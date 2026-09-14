@@ -24,12 +24,16 @@
  * so a long intake costs more than a short one - that is our problem to carry,
  * not a reason to cut somebody off mid-thought.
  *
- * What we DO stop paying for is silence. An open microphone with nobody in
- * front of it bills exactly the same as somebody thinking out loud, so the
- * loudness of the incoming audio is watched here in the browser - which costs
- * nothing and needs no service - and the socket closes after a long enough
- * stretch of nothing. Resuming is one press. The distinction matters: we are
- * cutting off dead air, never a person mid-thought.
+ * What we DO stop paying for is everything that is not somebody speaking. An
+ * open microphone with nobody talking into it - a fan, traffic, a corridor -
+ * bills exactly the same as somebody thinking out loud, so whether anybody is
+ * speaking is decided here in the browser, for free (`voice.ts`): the recorder
+ * is paused whenever nobody is, so that audio is never sent at all, and 45
+ * seconds with nothing said turns the microphone off. Resuming is one press.
+ * The distinction matters: we are cutting off dead air and noise, never a
+ * person mid-thought - a pause of up to 1.2s mid-sentence still goes up.
+ * (Deepgram's own docs: audio may stop and resume on the same connection with
+ * `KeepAlive` between, and its clock counts audio sent, not time connected.)
  */
 
 'use client';
@@ -38,6 +42,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { countWords, dropWords } from './caret';
 import { useSpeech, type SpeechBlock, type SpeechState } from './speech';
 import { authHeaders } from './api';
+import { hear, newVoice, QUIET_OFF_MS, type Frame } from './voice';
 
 export type Engine = 'model' | 'browser' | 'none';
 
@@ -65,16 +70,73 @@ const SLICE_MS = 250;
 const KEEPALIVE_MS = 7000;
 
 /**
- * How long the room can be silent before we stop listening and stop paying.
+ * The two levels `voice.ts` decides on, measured off the microphone locally.
  *
- * Twenty seconds, because working out a hard problem out loud involves real
- * pauses and being cut off mid-think is worse than a fraction of a rupee.
+ * An AudioWorklet where there is one (`public/voice-meter.js`): it keeps time
+ * with the audio, so a backgrounded tab - whose timers the browser slows to
+ * once a second - still hears somebody start talking. Two analysers on a timer
+ * where there is not. Returns how to stop it.
  */
-const SILENCE_MS = 20000;
-/** RMS below this is a quiet room, not a quiet speaker. Deliberately generous. */
-const SILENCE_FLOOR = 0.008;
-/** Cheap to run, and fine at spotting the difference between speech and nothing. */
-const LEVEL_CHECK_MS = 400;
+async function meter(
+  ctx: AudioContext,
+  mic: MediaStream,
+  onFrame: (frame: Frame, ms: number) => void,
+): Promise<() => void> {
+  const source = ctx.createMediaStreamSource(mic);
+  const low = ctx.createBiquadFilter();
+  low.type = 'highpass';
+  low.frequency.value = 300;
+  const band = ctx.createBiquadFilter();
+  band.type = 'lowpass';
+  band.frequency.value = 3400;
+  source.connect(low);
+  low.connect(band);
+
+  try {
+    await ctx.audioWorklet.addModule('/voice-meter.js');
+    const node = new AudioWorkletNode(ctx, 'voice-meter', {
+      numberOfInputs: 2,
+      numberOfOutputs: 1,
+      outputChannelCount: [1],
+    });
+    source.connect(node, 0, 0);
+    band.connect(node, 0, 1);
+    // Pulled by the graph through a silent gain, so every browser runs it.
+    const mute = ctx.createGain();
+    mute.gain.value = 0;
+    node.connect(mute);
+    mute.connect(ctx.destination);
+    node.port.onmessage = (e: MessageEvent<{ rms: number; band: number; ms: number }>) => {
+      onFrame({ rms: e.data.rms, band: e.data.band }, e.data.ms);
+    };
+    return () => {
+      node.port.onmessage = null;
+    };
+  } catch {
+    const full = ctx.createAnalyser();
+    const voice = ctx.createAnalyser();
+    full.fftSize = 1024;
+    voice.fftSize = 1024;
+    source.connect(full);
+    band.connect(voice);
+    const a = new Float32Array(full.fftSize);
+    const b = new Float32Array(voice.fftSize);
+    const rms = (x: Float32Array) => {
+      let sum = 0;
+      for (let i = 0; i < x.length; i += 1) sum += x[i] * x[i];
+      return Math.sqrt(sum / x.length);
+    };
+    let last = performance.now();
+    const timer = setInterval(() => {
+      full.getFloatTimeDomainData(a);
+      voice.getFloatTimeDomainData(b);
+      const now = performance.now();
+      onFrame({ rms: rms(a), band: rms(b) }, now - last);
+      last = now;
+    }, 50);
+    return () => clearInterval(timer);
+  }
+}
 
 const LISTEN_URL =
   'wss://api.deepgram.com/v1/listen' +
@@ -111,8 +173,7 @@ function useModel(onPhrase: (phrase: string) => void) {
   const wanted = useRef(false);
 
   const audio = useRef<AudioContext | null>(null);
-  const levels = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastSound = useRef(0);
+  const stopMeter = useRef<(() => void) | null>(null);
 
   // The unfinished words as they stand, for `claim`, and how many words of the
   // segment in flight have already been claimed. See `claim` in speech.ts.
@@ -146,8 +207,8 @@ function useModel(onPhrase: (phrase: string) => void) {
     claimed.current = 0;
     if (keepalive.current) clearInterval(keepalive.current);
     keepalive.current = null;
-    if (levels.current) clearInterval(levels.current);
-    levels.current = null;
+    stopMeter.current?.();
+    stopMeter.current = null;
 
     if (audio.current) {
       void audio.current.close().catch(() => {});
@@ -269,40 +330,41 @@ function useModel(onPhrase: (phrase: string) => void) {
         }
       }, KEEPALIVE_MS);
 
-      // Watch the loudness here rather than asking the service whether anybody
-      // is talking - the service charges by the minute for that answer, and the
-      // browser already knows it for free.
+      // Whether anybody is actually speaking, decided here rather than asked of
+      // the service - it charges by the minute for that answer, and the
+      // browser knows it for free (voice.ts). Audio goes up only while somebody
+      // is; 45 seconds with nothing said turns the microphone off. Noise never
+      // counts as saying something.
+      const voice = newVoice();
+      const onFrame = (frame: Frame, ms: number) => {
+        if (!wanted.current || socket.current !== sock) return;
+        const speaking = hear(voice, frame, ms);
+        const rec = recorder.current;
+        if (rec) {
+          if (speaking && rec.state === 'paused') rec.resume();
+          else if (!speaking && rec.state === 'recording') rec.pause();
+        }
+        if (voice.quiet < QUIET_OFF_MS) return;
+        wanted.current = false;
+        setIdled(true);
+        setListening(false);
+        setInterim('');
+        teardown();
+      };
       try {
         const ctx = new AudioContext();
         audio.current = ctx;
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 2048;
-        ctx.createMediaStreamSource(mic).connect(analyser);
-        const frame = new Float32Array(analyser.fftSize);
-        lastSound.current = Date.now();
-
-        levels.current = setInterval(() => {
-          analyser.getFloatTimeDomainData(frame);
-          let sum = 0;
-          for (let i = 0; i < frame.length; i += 1) sum += frame[i] * frame[i];
-          const rms = Math.sqrt(sum / frame.length);
-
-          if (rms > SILENCE_FLOOR) {
-            lastSound.current = Date.now();
-            return;
-          }
-          if (Date.now() - lastSound.current < SILENCE_MS) return;
-
-          // Nothing but room tone for a long time. Stop the meter running.
-          wanted.current = false;
-          setIdled(true);
-          setListening(false);
-          setInterim('');
-          teardown();
-        }, LEVEL_CHECK_MS);
+        void ctx.resume().catch(() => {});
+        void meter(ctx, mic, onFrame)
+          .then((stop) => {
+            // Torn down while the meter was loading: stop it here, not never.
+            if (!wanted.current || socket.current !== sock) stop();
+            else stopMeter.current = stop;
+          })
+          .catch(() => {});
       } catch {
-        // No AudioContext means no idle detection, which is a worse deal for us
-        // and no worse for the person. Carry on listening.
+        // No AudioContext means nothing decides, so everything goes up, as it
+        // always used to. A worse deal for us and no worse for the person.
       }
     };
 

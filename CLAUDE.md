@@ -48,6 +48,10 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
+**LATEST DEPLOY: 14 Sep 22:15 IST, `dpl_FjCpUNvhBvoeK2pMjtpEUthEBAmi`** (aliased
+to xorics.com) - the intro's last-problem story feeding the hidden rating, the
+laptop size step, write-ups as a grid, the microphone that only sends speech,
+your initials, ChatGPT's sidebar toggle. See "14 September, later still".
 
 Read this before doing anything. The environment has several traps that cost
 real time to rediscover.
@@ -143,6 +147,8 @@ node server/check-engine-sql.ts                        # engine.sql EXECUTED on 
 node server/check-moderation.ts                        # what may go in front of people, pure
 node server/check-moderation-sql.ts                    # moderation.sql EXECUTED on PGlite + parity with the TS
 node server/check-launch-sql.ts                        # launch.sql EXECUTED: daily limits, recovery codes, delete
+node server/check-voice.ts                              # speech vs noise: what the paid microphone sends
+node server/check-initials.ts                           # your two letters
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -176,6 +182,9 @@ the one after, with git hidden from the CLI, went through. The cause is
 unproven. If "Not authorized" comes back, deploy exactly as it worked before
 git existed:
 `GIT_DIR=/nonexistent-git-dir npx vercel deploy --prod --yes --global-config "D:/1New_Attempt/Claude1/.vercel-config"`
+(it happened AGAIN on 14 Sep at 22:15 WITH git hidden: "Not authorized" while
+`whoami` answered and `web/.vercel/project.json` was there; the identical
+command run straight after went through - retry once before investigating)
 - and check the result with `vercel inspect <url>`: the output lists
 "Promote to production" as a next step even when the target already IS
 production, so read `target` and the aliases rather than that list.
@@ -489,10 +498,13 @@ path on 7 September 2026.
   use, the header says so in those words. Nothing said inside a room ever
   leaves — those calls are peer to peer. Do not blur that distinction.
 - **There is no limit on how long somebody may talk**, ever. What we do stop
-  paying for is silence: loudness is measured locally (free, no service) and
-  the socket closes after 20 seconds of nothing, with copy that makes clear we
-  cut off dead air rather than a person mid-thought. Any copy implying somebody
-  has "said enough" is a bug — the more they say, the more there is to read.
+  paying for is everything that is not somebody speaking (since 14 Sep late,
+  `lib/voice.ts`): speech vs noise is decided locally, fifty times a second,
+  for free; the recorder is PAUSED whenever nobody is speaking, so that audio
+  is never sent; and 45 seconds with nothing said turns the microphone off
+  ("NOTHING SAID FOR A WHILE"). Noise never counts as saying something. Any
+  copy implying somebody has "said enough" is a bug — the more they say, the
+  more there is to read.
 
 **Known mis-hears** live in `MISHEARD` in `reading.ts` and are offered back as
 questions, never applied silently. Only add entries for mis-hears actually
@@ -1118,6 +1130,78 @@ paper band of what we do not know and its "Delete all of it" appear only once
 there is a record. The account moved to **`/account`** (a flow, You stays lit):
 signed in as, recovery code, what we keep, sign out, delete my account. For an
 empty record You went 1,310px -> 768px on a 1366x768 laptop.
+
+## 14 September, later still — a story instead of a rating question, a laptop size, write-ups as posts, pay only for speech (DEPLOYED 14 Sep 22:15 IST, `dpl_FjCpUNvhBvoeK2pMjtpEUthEBAmi`)
+
+**Where the hidden rating starts.** He found it had no real input: /hello never
+asked about ability, and production has no model key, so on xorics.com nobody
+is seeded, no doubt is filed and the rating never moves. **His rules: never ask
+anybody how good they are** (strong areas, a rating, problem counts - "every
+other platform" does that), ground the intro in coding lightly, and - his idea -
+ask for **the last problem that really stumped them and what they did**.
+`PROMPTS` (intro.ts) are now: which companies or roles and when / how far your
+DSA prep has got / the last problem that really stumped you, and what you did /
+what you want to get better at; the page-head says YOUR CODING INTERVIEW PREP and
+the empty surface shows an example in somebody's own voice (people copy the
+shape of an example). The intro read returns `start.story` {area, level, did:
+cracked | hinted | looked | stuck}; `withStory` in `filing.ts` folds it into the
+existing `seed_skills` call (NO SQL change): cracked a medium/hard one = strong
+area, looked/stuck on an easy/medium one = weak area, a hint / an easy win / a
+hard loss says nothing, never sets the level. `check-engine` pins that it lands
+within 100 of what one engine game would. `check-intro` fails if a prompt ever
+asks how good somebody is. **All of it needs the model key** - his, in Vercel.
+His direction the same night: "use AI like hell... make it intelligent no
+matter what".
+
+**The laptop size** (globals.css, "A LAPTOP, AND A BIG SCREEN"): he saw the
+whole screen properly only at 90% zoom. From 768px the root font-size is 90%
+(every rem margin and gap shrinks with it), rungs 43/29/22/17, act 16, controls
+48px, `--gutter: 4rem` (so page heads stay in line with `md:px-16`), and
+`--type-scale: 0.9` multiplies `fit()` and `t-speech`. The old sizes return only
+from 2200px. The label stays 15px. Measured at 1536x864: Home, /experiences and
+/hello each fit with no scroll. **This supersedes "two tiers" above.**
+**The fold** is ChatGPT's panel icon (`sidebar` in Icons.tsx) top right of the
+sidebar (`.rail-head`), no word - his "people are smart enough"; under the mark
+when folded. From 1280px a press anywhere on the sidebar's EMPTY space folds or
+opens it, with a `w-resize` / `e-resize` cursor saying which way (his "like
+ChatGPT, touching it closes"); links and buttons keep their own press.
+**Write-ups** are `.cards.is-grid` (auto-fill, min 21rem): one 395px card at
+1536 where one card used to be 1,232px wide; one column on a phone.
+**The dock's `nowrap` (from the night before) was a bug**: "Say a little more"
+and "What did you see?" sat 24px under the mic on a 375px phone. A dock label
+now wraps inside its own side (16px, balanced) and "Say a little more" is "Say
+more"; "Read it back" is one line at 360px.
+
+**Pay only for speech** (`lib/voice.ts`, `public/voice-meter.js`, `meter()` in
+`listen.ts`; pinned by `check-voice.ts`). His words: users leave the microphone
+open, "the noise just records... the tokens are burning" - and it did: every
+250ms slice went up while the socket was open, and it only closed after 20s
+below a fixed RMS line a fan never goes under. Now an AudioWorklet (keeps time
+in a background tab; analysers on a timer as a fallback) measures full-band and
+300-3400 Hz RMS every 20ms; voice = voice-band level 2.5x above the ROOM (the
+10th-quietest moment of the last 3s, first 0.3s ignored) AND >= 45% of the
+level in the voice band; 40ms to start, 1.2s hangover (so a sentence's end
+reaches the model). `MediaRecorder.pause()/resume()` gates the sending - the
+webm stream stays valid and Deepgram's docs say audio may stop and resume on
+one socket with `KeepAlive` between (its clock counts audio sent; the docs do
+not state billing outright - check the usage page after a real test). 45s with
+nothing said turns it off. **FOUND IN THE BROWSER**: with "quietest moment"
+as the room, a microphone's near-silent first frames made a fan count as
+speech for 4.2s; the quantile + warm-up fixed it (0.9s), and the suite has
+that case (proven to fail on the old logic). Verified with a faked microphone
+(noise + syllable bursts) and a faked mint through the dev relay: noise stops
+going up after ~0.9s, speech starts in ~0.14s and stops ~1s after, 45s idle
+turns it off. **Not verified: a real microphone in a real room.** The free
+browser engine is unchanged (it costs us nothing).
+**Your initials** (`lib/initials.ts`, `check-initials.ts`): two letters in a
+cream circle - the cream dot of the mark is "you" - in place of the You icon in
+the sidebar and the phone tab bar (orange ring when You is open), and at 52px
+on You. The one round thing in the product, on purpose.
+**Studying with the same person again** was already built (12 Sep, "keep each
+other"): both say yes to SIT WITH THEM AGAIN in the debrief -> PEOPLE YOU KEPT
+on You -> a private thread on `/people/[id]` (no numbers, emails or handles),
+HERE NOW, a one-minute knock to sit now, and the engine favours a kept pair
+(`KEPT`). Never yet driven between two real accounts.
 
 ## Environment traps
 

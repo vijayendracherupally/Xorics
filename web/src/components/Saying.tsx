@@ -379,7 +379,7 @@ export function MicNotes({ speech }: { speech: Listening }) {
   if (idled) {
     return (
       <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--on-ink-label)' }}>
-        NOTHING FOR TWENTY SECONDS, SO WE STOPPED THE MICROPHONE.
+        NOTHING SAID FOR A WHILE, SO WE STOPPED THE MICROPHONE.
       </p>
     );
   }

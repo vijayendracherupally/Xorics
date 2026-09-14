@@ -34,6 +34,8 @@ const SAID =
 section('the four prompts');
 ok('there are four, in the order a person would say them', PROMPTS.map((p) => p.key).join() === 'goal,where,stuck,want');
 ok('nothing is read below a sentence', INTRO_AT_LEAST >= 6);
+ok('they are about coding interview prep, not about anything at all', PROMPTS.some((p) => /DSA/.test(p.say)) && PROMPTS.some((p) => /problem/.test(p.say)));
+ok('none of them asks how good somebody is', !PROMPTS.some((p) => /strong|weak|good at|rating|how many/i.test(p.say)));
 
 section('a good reply survives, with its receipts');
 {

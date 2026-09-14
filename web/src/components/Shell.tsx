@@ -37,6 +37,7 @@ import { Mark } from './Mark';
 import { useWaiting } from './Waiting';
 import { usePeople } from './People';
 import { lastTab, noteTab, useClaims } from '@/lib/chrome';
+import { initials } from '@/lib/initials';
 import { useUser } from '@/lib/use-user';
 
 type Tab = {
@@ -215,7 +216,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
         <Arrive>{children}</Arrive>
       </div>
-      {bar && <TabBar path={path} dots={dots} />}
+      {bar && <TabBar path={path} dots={dots} username={user?.username ?? null} />}
     </div>
   );
 }
@@ -254,21 +255,29 @@ function Rail({
   onToggle: () => void;
 }) {
   return (
-    <nav aria-label="Main" className="rail">
+    <nav
+      aria-label="Main"
+      className="rail"
+      // ChatGPT's sidebar, his ask: from 1280px a press anywhere on its empty
+      // space folds it or opens it, and the cursor turns into an arrow
+      // pointing the way it will go (globals.css). Links and buttons inside
+      // keep their own press; the toggle button is the keyboard's way.
+      onClick={(e) => {
+        if (!window.matchMedia('(min-width: 1280px)').matches) return;
+        if ((e.target as Element).closest('a, button')) return;
+        onToggle();
+      }}
+    >
       {/* The name, not initials. "HR" read as nothing in particular - and in a
           product about interviews it reads as the HR round. Xorics since 13 Sep.
           From 1200px the rail is a sidebar and this is a row, top left. */}
-      <Link href="/" className="rail-mark" aria-label="Xorics, home">
-        <Mark size={30} motion="meet" />
-        <span>Xorics</span>
-      </Link>
-      <div className="flex flex-col gap-1">
-        {TABS.slice(0, 4).map((tab) => (
-          <TabLink key={tab.href} tab={tab} path={path} dots={dots} />
-        ))}
-      </div>
-      <div className="mt-auto">
-        <TabLink tab={TABS[4]} path={path} dots={dots} sub={username} />
+      <div className="rail-head">
+        <Link href="/" className="rail-mark" aria-label="Xorics, home">
+          <Mark size={30} motion="meet" />
+          <span>Xorics</span>
+        </Link>
+        {/* ChatGPT's panel icon, no word - his call: "people are smart
+            enough". It still names itself on hover and to a screen reader. */}
         <button
           type="button"
           className="rail-toggle"
@@ -276,9 +285,22 @@ function Rail({
           aria-label={size === 'wide' ? 'Fold the sidebar' : 'Open the sidebar'}
           title={size === 'wide' ? 'Fold the sidebar' : 'Open the sidebar'}
         >
-          <Icon name={size === 'wide' ? 'back' : 'arrow'} size={16} />
-          <span>FOLD</span>
+          <Icon name="sidebar" size={20} />
         </button>
+      </div>
+      <div className="flex flex-col gap-1">
+        {TABS.slice(0, 4).map((tab) => (
+          <TabLink key={tab.href} tab={tab} path={path} dots={dots} />
+        ))}
+      </div>
+      <div className="mt-auto">
+        <TabLink
+          tab={TABS[4]}
+          path={path}
+          dots={dots}
+          sub={username}
+          avatar={username ? initials(username) : null}
+        />
       </div>
     </nav>
   );
@@ -309,11 +331,17 @@ function AppTop({ path }: { path: string }) {
 
 /* ---- a phone: along the bottom ------------------------------------------- */
 
-function TabBar({ path, dots }: { path: string; dots: Dots }) {
+function TabBar({ path, dots, username }: { path: string; dots: Dots; username: string | null }) {
   return (
     <nav aria-label="Main" className="tabbar">
       {TABS.map((tab) => (
-        <TabLink key={tab.href} tab={tab} path={path} dots={dots} />
+        <TabLink
+          key={tab.href}
+          tab={tab}
+          path={path}
+          dots={dots}
+          avatar={tab.href === '/record' && username ? initials(username) : null}
+        />
       ))}
     </nav>
   );
@@ -324,12 +352,15 @@ function TabLink({
   path,
   dots,
   sub,
+  avatar,
 }: {
   tab: Tab;
   path: string;
   dots: Dots;
   /** A second line in the wide sidebar only - who is signed in, under You. */
   sub?: string | null;
+  /** Your two letters in place of the You icon, once we know who you are. */
+  avatar?: string | null;
 }) {
   const active = tab.owns(path);
   const live =
@@ -348,6 +379,10 @@ function TabLink({
       {tab.speak ? (
         <span className="tab-speak">
           <Icon name="mic" size={21} />
+        </span>
+      ) : avatar ? (
+        <span className="tab-avatar" aria-hidden>
+          {avatar}
         </span>
       ) : (
         <Icon name={tab.icon} size={24} />

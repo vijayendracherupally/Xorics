@@ -26,12 +26,23 @@
 
 import { quoted } from './reading.ts';
 
-/** The four things we ask, in the order a person would say them. */
+/**
+ * The four things we ask, in the order a person would say them.
+ *
+ * ABOUT CODING, SINCE 14 SEPTEMBER. They were "what you are preparing for",
+ * "where you are with it", "what you do when you get stuck" - plain enough
+ * that somebody could talk about anything, and his words were exactly that.
+ * They are grounded in interview prep now, on this screen only.
+ * And the third asks for a STORY rather than a habit: the last problem that
+ * really stumped them and what they did. That one answer is the engine's first
+ * game (`withStory` in filing.ts) - his rule is never to ask anybody how good
+ * they are or what their strong areas are, and this never does.
+ */
 export const PROMPTS = [
-  { key: 'goal', say: 'What you are preparing for, and when' },
-  { key: 'where', say: 'Where you are with it so far' },
-  { key: 'stuck', say: 'What you do when you get stuck' },
-  { key: 'want', say: 'What you want out of this' },
+  { key: 'goal', say: 'Which companies or roles, and when' },
+  { key: 'where', say: 'How far your DSA prep has got' },
+  { key: 'stuck', say: 'The last problem that really stumped you, and what you did' },
+  { key: 'want', say: 'What you want to get better at' },
 ] as const;
 
 export type Part = (typeof PROMPTS)[number]['key'];

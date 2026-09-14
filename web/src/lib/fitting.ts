@@ -40,7 +40,8 @@ export function fit(chars: number) {
   const f = FITS.find((step) => chars <= step.upTo) ?? FITS[FITS.length - 1];
   return {
     // Reaches the laptop size at 1440 wide and never goes under the phone one.
-    fontSize: `clamp(${f.small}px, ${(f.size / 14.4).toFixed(3)}vw, ${f.size}px)`,
+    // `--type-scale` is the laptop step in globals.css (0.9 on a laptop).
+    fontSize: `calc(clamp(${f.small}px, ${(f.size / 14.4).toFixed(3)}vw, ${f.size}px) * var(--type-scale, 1))`,
     lineHeight: f.leading,
     maxWidth: f.measure,
     // Tracking has to loosen as the size drops, or small text set with display

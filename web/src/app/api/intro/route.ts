@@ -33,7 +33,7 @@ export async function GET(request: Request) {
 
   const began = Date.now();
   const result = await introIt(
-    "so I'm in third year, placements start in December and I'm mostly aiming for Amazon and maybe Zoho, I've done around 150 problems on leetcode mostly arrays and strings, graphs I haven't really touched, and honestly when I get stuck I look at the solution after like 20 minutes, I want to get to where I can explain my approach out loud",
+    "so I'm in third year, placements start in December and I'm mostly aiming for Amazon and maybe Zoho, I've done around 150 problems on leetcode mostly arrays and strings, graphs I haven't really touched, last week rotting oranges beat me and I looked at the solution after like half an hour, I want to get to where I can explain my approach out loud",
   );
   return Response.json({ keys: all.length, ms: Date.now() - began, ...result });
 }

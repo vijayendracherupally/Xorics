@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 38e839af-d709-4e28-861e-bf8dcca56e4c
-  modified: 2026-09-14T12:11:58.458Z
+  modified: 2026-09-14T13:36:14.608Z
 ---
 
 Vijayendra has said three times in one day that the product is "not up to the
@@ -179,6 +179,18 @@ add a section to gets its height measured before and after (You had grown to
 1,310px / 1,843px for an EMPTY record), and our own copy is read aloud once as
 a first-time user would - a gloomy count as a display headline and fragments
 like "WHO YOU ARE, HERE" are the "not professional" feeling in words.
+
+## 14 September, later — "congested at 100%, proper at 90%"
+
+He found the missing size step by zooming: two tiers (phone / 768px+) gave a
+14-inch laptop (1536 wide, ~730 tall under the browser bars) the same 48px
+heads and 64px margins as a 27-inch monitor. Fixed as a laptop tier: from 768px
+the root is 90% (every rem margin shrinks with it), rungs 43/29/22/17, 48px
+controls, `--type-scale` 0.9 for `fit()`; full sizes only from 2200px. Also:
+the dock's `nowrap` (my own fix the night before) put "Say a little more" 24px
+under the mic on a 375px phone - **re-measure a phone after every CSS rule
+that stops wrapping.** Lesson: when he reports a zoom level that "looks
+right", treat it as a measurement of the scale he wants.
 
 ## The lesson for finding this class of thing
 

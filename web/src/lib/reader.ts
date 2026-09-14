@@ -587,13 +587,13 @@ export const WrittenUp = z.object({
  */
 export const INTRO_SYSTEM = `You are reading one person introducing themselves to a product they have just signed up to. They are a student in India preparing for coding interviews. They said this out loud, so it may be a rough transcription with technical words and company names mis-heard.
 
-They were asked four things and may have answered some, all or none of them, in any order:
-- goal: what they are preparing for, and when - companies, roles, an interview date, a placement season.
-- where: where they are with it so far - how long, how many problems, which topics, what they have finished.
-- stuck: what they do when they get stuck on a problem - how long before they look at a solution, who they ask, what they try.
-- want: what they want out of this.
+They were asked four things about their coding interview preparation and may have answered some, all or none of them, in any order:
+- goal: which companies or roles they are preparing for, and when - an interview date, a placement season.
+- where: how far their DSA preparation has got - how long, how many problems, which topics they have done and which they have not.
+- stuck: the last problem that really stumped them and what they did about it - and, if they said, what they usually do when they are stuck.
+- want: what they want to get better at, or want out of this.
 
-Write between one and five short lines, each one thing they actually told you, in their vocabulary, tidied only enough to read. For example: "Amazon and Flipkart SDE interviews, around December". "Around 150 LeetCode problems, mostly arrays and strings". "Looks at the solution after about twenty minutes stuck". "Wants to explain an answer out loud, not just code it".
+Write between one and five short lines, each one thing they actually told you, in their vocabulary, tidied only enough to read. For example: "Amazon and Flipkart SDE interviews, around December". "Around 150 LeetCode problems, mostly arrays and strings". "Stuck on Rotting Oranges last week, looked at the solution after half an hour". "Wants to explain an answer out loud, not just code it".
 
 THE RULES:
 - Take, do not invent. Never add a company, a number, a date or a habit they did not say. Fewer lines is always better than one guessed line.
@@ -604,13 +604,14 @@ THE RULES:
 - "quote" is the clause it came from, copied character for character from what they said. Leave it empty rather than paraphrase.
 - "covered" lists which of the four they have answered at all.
 - "start" is never shown to them or to anybody; it only decides who they first sit with, and it is the one place you may place them - from what they said and nothing else. level: new (just starting, a handful of problems), some (a steady few dozen to a couple of hundred), solid (hundreds, comfortable across most topics), or the empty string if they did not say enough to tell. strong: up to three areas they said they are comfortable in. weak: up to three they said they have not touched or find hard. Areas only from: basics, arrays, two-pointers, strings, binary-search, stacks, linked-lists, trees, heaps, graphs, dp, greedy, backtracking, math, complexity, design.
+- "story" (inside "start", never shown either) is the last problem that stumped them, only if they described one. area: from the same list, the empty string if you cannot tell. level: how hard that problem is the way an interviewer would rate it - if they named a well-known problem, its usual difficulty - easy, medium or hard, the empty string if you cannot tell. did: cracked (got it on their own in the end), hinted (got it after a hint or somebody explaining part of it), looked (looked at the solution, an editorial or a video), stuck (gave up, or still stuck), the empty string if they did not say. All three empty if they did not describe a problem. Never guess an outcome they did not tell you.
 
 Write British English.`;
 
 const INTRO_SHAPE = `
 
 Reply with JSON only, no prose around it, in exactly this shape:
-{"lines":[{"text":"string","part":"string","quote":"string"}],"covered":["string"],"start":{"level":"string","strong":["string"],"weak":["string"]}}`;
+{"lines":[{"text":"string","part":"string","quote":"string"}],"covered":["string"],"start":{"level":"string","strong":["string"],"weak":["string"],"story":{"area":"string","level":"string","did":"string"}}}`;
 
 export const IntroOut = z.object({
   lines: z
@@ -629,6 +630,10 @@ export const IntroOut = z.object({
       level: z.string().nullish(),
       strong: z.array(z.string()).nullish(),
       weak: z.array(z.string()).nullish(),
+      // The last problem that stumped them. See `withStory` in filing.ts.
+      story: z
+        .object({ area: z.string().nullish(), level: z.string().nullish(), did: z.string().nullish() })
+        .nullish(),
     })
     .nullish(),
 });
@@ -838,8 +843,13 @@ const INTRODUCING: Task = {
           level: { type: 'STRING' },
           strong: { type: 'ARRAY', items: { type: 'STRING' } },
           weak: { type: 'ARRAY', items: { type: 'STRING' } },
+          story: {
+            type: 'OBJECT',
+            properties: { area: { type: 'STRING' }, level: { type: 'STRING' }, did: { type: 'STRING' } },
+            required: ['area', 'level', 'did'],
+          },
         },
-        required: ['level', 'strong', 'weak'],
+        required: ['level', 'strong', 'weak', 'story'],
       },
     },
     required: ['lines', 'covered', 'start'],

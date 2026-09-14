@@ -36,6 +36,7 @@ import { update, useLedger, wipe } from '@/lib/use-ledger';
 import { canShowEvidence, worthAsking } from '@/lib/assessment';
 import { usePeople, type People } from '@/components/People';
 import { useUser } from '@/lib/use-user';
+import { initials } from '@/lib/initials';
 
 export default function RecordPage() {
   const { user, loading } = useUser();
@@ -107,7 +108,7 @@ export default function RecordPage() {
       <header className="page-head is-row is-profile">
         <div className="flex min-w-0 items-center gap-4">
           <span className="avatar" aria-hidden>
-            {user.username.charAt(0).toUpperCase()}
+            {initials(user.username)}
           </span>
           <div className="min-w-0">
             <p className="t-lede truncate" style={{ fontWeight: 700 }}>

@@ -97,7 +97,7 @@ export default function ExperiencesPage() {
         ) : shown.length === 0 ? (
           <p className="t-read max-w-[46ch]">Nothing matches that.</p>
         ) : (
-          <div className="cards">
+          <div className="cards is-grid">
             {shown.map((w, i) => (
               <Row key={w.id} writeup={w} now={now} order={i} />
             ))}
@@ -117,7 +117,7 @@ function Row({ writeup, now, order }: { writeup: Writeup; now: number; order: nu
   return (
     <Link
       href={`/experiences/${writeup.id}`}
-      className="settle card p-5 md:p-7"
+      className="settle card p-5 md:p-6"
       style={{ animationDelay: `${Math.min(order, 8) * 45}ms` }}
     >
       {/* A card: the company first, because that is what somebody is scanning
@@ -139,10 +139,11 @@ function Row({ writeup, now, order }: { writeup: Writeup; now: number; order: nu
         </p>
       )}
       {writeup.rounds.length > 0 && (
-        <p className="t-read mt-3 max-w-[62ch] line-clamp-2">{writeup.rounds[0].said}</p>
+        <p className="t-read mt-3 line-clamp-3">{writeup.rounds[0].said}</p>
       )}
+      {/* The foot sits at the bottom of the card, so a row of cards ends on one line. */}
       {(writeup.happened || writeup.how) && (
-        <p className="t-label mt-3" style={{ color: 'var(--on-ink-faint)' }}>
+        <p className="t-label mt-auto pt-3" style={{ color: 'var(--on-ink-faint)' }}>
           {[writeup.happened, writeup.how].filter(Boolean).join('  /  ').toUpperCase()}
         </p>
       )}

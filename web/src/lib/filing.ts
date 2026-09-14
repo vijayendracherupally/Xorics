@@ -102,7 +102,10 @@ export function cleanFiling(raw: unknown): Filing | null {
   };
 }
 
-/** At most three each way, only real areas, and never the same area on both sides. */
+/**
+ * At most three each way, only real areas, and never the same area on both
+ * sides - with the story of the last problem that stumped them folded in.
+ */
 export function cleanStart(raw: unknown): Start {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const list = (value: unknown): Area[] =>
@@ -113,5 +116,66 @@ export function cleanStart(raw: unknown): Start {
   const level = word(r.level);
   const strong = list(r.strong);
   const weak = list(r.weak).filter((a) => !strong.includes(a));
-  return { level: START_SET.has(level) ? (level as Start['level']) : null, strong, weak };
+  return withStory(
+    { level: START_SET.has(level) ? (level as Start['level']) : null, strong, weak },
+    cleanStory(r.story),
+  );
+}
+
+/**
+ * THE LAST PROBLEM THAT REALLY STUMPED THEM, AND WHAT THEY DID ABOUT IT.
+ *
+ * His call, 14 September: never ask anybody how good they are, what their
+ * strong areas are or how many problems they have done - every other platform
+ * does that. Ask for a story instead ("a graph one beat me last week, I looked
+ * at the answer after half an hour"), and let the story place them. A problem
+ * named or described is an area and a difficulty; what they did is an outcome.
+ * That is one game against a problem, before they have sat a single room.
+ */
+export const DIDS = [
+  'cracked', // got it on their own in the end
+  'hinted', // got it after a hint, or somebody explaining part of it
+  'looked', // looked at the solution, an editorial or a video
+  'stuck', // gave up, or still stuck
+] as const;
+export type Did = (typeof DIDS)[number];
+export type Story = { area: Area; level: Level; did: Did };
+
+const DID_SET = new Set<string>(DIDS);
+
+/** A story with no real area or no outcome teaches nothing, so it is none. */
+export function cleanStory(raw: unknown): Story | null {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const area = word(r.area);
+  const did = word(r.did);
+  if (!AREA_SET.has(area) || !DID_SET.has(did)) return null;
+  const level = word(r.level);
+  return { area: area as Area, level: (LEVEL_SET.has(level) ? level : 'medium') as Level, did: did as Did };
+}
+
+/**
+ * The story, folded into where they start, by the same rules the engine plays
+ * every later doubt by (engine.ts), so the first game and the hundredth agree:
+ *  - cracked on their own: a medium or hard problem makes that area a strong
+ *    one. An easy one says nothing - nearly everybody cracks those.
+ *  - looked at the answer, or still stuck: an easy or medium problem makes it
+ *    a weak one. A hard one says nothing - being stuck on a hard problem is
+ *    ordinary, which is why asking about one barely moves the number either.
+ *  - got there with a hint: nothing either way.
+ * It goes to the front of its list, the most concrete thing they told us, and
+ * comes off the other one. It never sets the level: one problem is one game,
+ * and how far along somebody is overall is theirs to say.
+ */
+export function withStory(start: Start, story: Story | null): Start {
+  if (!story) return start;
+  const { area, level, did } = story;
+  const strongHere = did === 'cracked' && level !== 'easy';
+  const weakHere = (did === 'looked' || did === 'stuck') && level !== 'hard';
+  if (!strongHere && !weakHere) return start;
+  const others = (list: Area[]) => list.filter((a) => a !== area);
+  return {
+    level: start.level,
+    strong: strongHere ? [area, ...others(start.strong)].slice(0, 3) : others(start.strong),
+    weak: weakHere ? [area, ...others(start.weak)].slice(0, 3) : others(start.weak),
+  };
 }

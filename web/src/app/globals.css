@@ -79,6 +79,8 @@
 
   --gutter: 20px;
   --control-h: 52px;
+  /* The laptop step, for sizes computed outside these rungs (`fit()`, speech). */
+  --type-scale: 1;
 
   /* Set by the shell; zero wherever it is not drawing that piece. */
   --rail-w: 0px;
@@ -86,13 +88,41 @@
   --top-h: 0px;
 }
 
+/* A LAPTOP, AND A BIG SCREEN - 14 September, late.
+ *
+ * Two tiers put a 14-inch laptop on the same 48px headlines and 64px margins
+ * as a 27-inch monitor, and he found it by zooming out: at 100% the screens
+ * felt "congested", at 90% he could see "the entire proper screen". A laptop
+ * is 1280-1536 wide and, under the browser's own bars, barely 700 tall. So
+ * from 768px everything is what he saw at 90% - the spacing as well as the
+ * type, which is why the root size moves: every margin, gap and padding in the
+ * screens is a rem - and only a big monitor gets the old sizes back.
+ * The label stays at 15px: it is the floor, and the floor is about reading.
+ * `--gutter` is 4rem so the page heads (which read it) stay in line with the
+ * screens' own `md:px-16` (which is 4rem) at every size. */
 @media (min-width: 768px) {
   :root {
+    font-size: 90%;
+    --type-scale: 0.9;
+    --fs-display: 43px;
+    --fs-head: 29px;
+    --fs-lede: 22px;
+    --fs-read: 17px;
+    --fs-act: 16px;
+    --gutter: 4rem;
+    --control-h: 48px;
+  }
+}
+@media (min-width: 2200px) {
+  :root {
+    font-size: 100%;
+    --type-scale: 1;
     --fs-display: 48px;
     --fs-head: 32px;
     --fs-lede: 24px;
     --fs-read: 19px;
-    --gutter: 64px;
+    --fs-act: 17px;
+    --control-h: 52px;
   }
 }
 
@@ -228,7 +258,7 @@ body {
 
 /* Speech, as it is being said. Bigger than reading, because it is being said. */
 .t-speech {
-  font-size: clamp(24px, 3.6vw, 52px);
+  font-size: calc(clamp(24px, 3.6vw, 52px) * var(--type-scale));
   line-height: 1.34;
   letter-spacing: -0.03em;
   font-weight: 400;
@@ -943,13 +973,20 @@ a:active,
    first thing to go, so "Read it back" stays on one line. */
 @media (max-width: 767px) {
   .dock {
-    gap: 10px;
+    gap: 8px;
   }
-  /* One line, always: "Read it back" broke over two lines in a 52px button
-     on a 375px phone, which is the look of a layout nobody checked. */
+  /* One line when it fits, two balanced lines when it cannot - and never
+     under the microphone. It was `nowrap`, to keep "Read it back" on one
+     line; measured 14 Sep late, that pushed "Say a little more" (161px) and
+     "What did you see?" 24px under the mic on a 375px phone, where each side
+     gets about 127px. So a label stays inside its own side and wraps there,
+     and the type is a touch tighter so the short ones never need to. */
   .dock .btn {
-    padding-inline: 14px;
-    white-space: nowrap;
+    max-width: 100%;
+    padding-inline: 10px;
+    font-size: 16px;
+    line-height: 1.15;
+    text-wrap: balance;
   }
   .dock .btn svg {
     display: none;
@@ -1090,10 +1127,19 @@ a:active,
   align-items: center;
   gap: 0.5em;
 }
+/* The name and, from 1280px, the fold - top left, where ChatGPT and YouTube
+   keep theirs. It sat at the foot of the sidebar saying FOLD, which he called
+   "way too vague": an arrow says it. Stacked in the folded rail, one row open. */
+.rail-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 16px;
+}
 .rail-mark {
   display: flex;
   min-height: 48px;
-  margin-bottom: 16px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -1256,6 +1302,7 @@ a:active,
   color: var(--on-paper);
 }
 .shell[data-ground='paper'] .tab,
+.shell[data-ground='paper'] .rail-toggle,
 .shell[data-ground='paper'] .flow-close {
   color: var(--on-paper-label);
 }
@@ -1358,6 +1405,19 @@ button.card:not(:disabled):hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* Cards laid out as posts - write-ups, 14 September late. One card across the
+   whole screen was 1,232px wide for a company name and one sentence, most of
+   it empty. Now each is sized to what is in it: one column on a phone, as many
+   as fit from there, the foot of every card on one line. */
+.cards.is-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 14px;
+}
+.cards.is-grid > a.card {
+  display: flex;
+  flex-direction: column;
 }
 
 /* ---- the frame, finished ----------------------------------------------- */
@@ -1474,24 +1534,18 @@ button.card:not(:disabled):hover {
 }
 .rail-toggle {
   display: none;
-  width: 100%;
-  min-height: 40px;
-  margin-top: 6px;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
-  font-size: 13px;
-  letter-spacing: 0.06em;
   color: var(--on-ink-faint);
   cursor: pointer;
 }
 .rail-toggle:hover {
   filter: none;
   color: var(--on-ink);
-}
-.rail-toggle > span {
-  display: none;
+  background: var(--ink-card);
 }
 @media (min-width: 1280px) {
   .rail-toggle {
@@ -1504,12 +1558,16 @@ button.card:not(:disabled):hover {
     width: 208px;
     padding: 20px 12px 14px;
   }
+  .shell[data-rail-size='wide'] .rail-head {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 22px;
+  }
   .shell[data-rail-size='wide'] .rail-mark {
     flex-direction: row;
     justify-content: flex-start;
     gap: 10px;
     min-height: 44px;
-    margin-bottom: 22px;
     padding: 0 10px;
     font-size: 21px;
     letter-spacing: -0.035em;
@@ -1575,13 +1633,6 @@ button.card:not(:disabled):hover {
   }
   .shell[data-rail-size='wide'] .rail .tab.is-speak .tab-label {
     font-weight: 700;
-  }
-  .shell[data-rail-size='wide'] .rail-toggle {
-    justify-content: flex-start;
-    padding: 0 10px;
-  }
-  .shell[data-rail-size='wide'] .rail-toggle > span {
-    display: inline;
   }
   .shell[data-ground='paper'] .rail .tab:not(.is-speak):hover,
   .shell[data-ground='paper'] .rail .tab:not(.is-speak)[aria-current='page'] {
@@ -1678,23 +1729,62 @@ main.landing {
 }
 
 /* ---- You, as a profile ---------------------------------------------------
- * Who you are at the top of You: your initial in a square - the product's
- * only shape - and your name beside it. Centred on the row at every width,
- * which `.page-head`'s baseline alignment is not. */
+ * Who you are at the top of You: your two letters and your name beside it.
+ * Centred on the row at every width, which `.page-head`'s baseline alignment
+ * is not.
+ *
+ * TWO LETTERS IN A CIRCLE, 14 September - his ask, "like ChatGPT does". The
+ * one round thing in the product, and on purpose: it is the cream dot from
+ * the mark, where you are the cream one and the other person the orange. The
+ * same circle stands in for the You icon in the sidebar and the tab bar. */
 .page-head.is-profile {
   align-items: center;
 }
-.avatar {
+.avatar,
+.tab-avatar {
   display: grid;
-  width: 52px;
-  height: 52px;
   flex-shrink: 0;
   place-items: center;
-  border: 1px solid var(--ink-card-edge);
-  box-shadow: inset 2px 0 0 var(--accent);
-  background: var(--ink-card);
+  border-radius: 50%;
+  background: var(--on-ink);
   font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
-  font-size: 24px;
   font-weight: 800;
-  color: var(--on-ink);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--ink);
+}
+.avatar {
+  width: 52px;
+  height: 52px;
+  font-size: 19px;
+}
+.tab-avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+.tab[aria-current='page'] .tab-avatar {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 3.5px var(--accent);
+}
+.shell[data-ground='paper'] .tab-avatar {
+  background: var(--on-paper);
+  color: var(--paper);
+}
+.shell[data-ground='paper'] .tab[aria-current='page'] .tab-avatar {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 3.5px var(--accent);
+}
+
+/* The sidebar folds on a press anywhere on its empty space (Shell.tsx), and
+   the cursor says which way it will go - ChatGPT's sidebar, his ask. */
+@media (min-width: 1280px) {
+  .shell[data-rail-size='wide'] .rail {
+    cursor: w-resize;
+  }
+  .shell[data-rail-size='compact'] .rail {
+    cursor: e-resize;
+  }
 }

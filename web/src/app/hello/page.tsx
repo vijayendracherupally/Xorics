@@ -137,7 +137,7 @@ function Hello({ userId }: { userId: string }) {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">WHO YOU ARE, HERE</p>
+        <p className="t-label">YOUR CODING INTERVIEW PREP</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
           NOBODY YOU SIT WITH SEES THIS
         </p>
@@ -171,8 +171,11 @@ function Hello({ userId }: { userId: string }) {
             <Surface
               saying={saying}
               label="Who you are"
+              // An example in somebody's own voice, not an instruction: people
+              // copy the shape of an example, so it carries the four answers -
+              // and the story - without us asking anybody how good they are.
               placeholder={[
-                'Press the microphone and say it however it comes out.',
+                'Like: “Amazon in December. Arrays and strings done, not DP yet. Last week a graph one beat me — I looked at the answer after half an hour.”',
                 'Go on. What are you preparing for?',
               ]}
               maxHeight={SURFACE_MAX}
@@ -282,7 +285,7 @@ function Hello({ userId }: { userId: string }) {
             disabled={!enough || saving}
             className={enough ? 'btn btn-primary act-accent' : 'btn btn-secondary'}
           >
-            {enough ? (saving ? 'Saving' : 'That’s me') : 'Say a little more'}
+            {enough ? (saving ? 'Saving' : 'That’s me') : 'Say more'}
             {enough && !saving && <Icon name="arrow" size={18} />}
           </button>
         }

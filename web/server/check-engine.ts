@@ -40,7 +40,7 @@ import {
   type Person,
   type Skill,
 } from '../src/lib/engine.ts';
-import { cleanFiling, cleanStart, type Filing } from '../src/lib/filing.ts';
+import { cleanFiling, cleanStart, cleanStory, withStory, type Filing } from '../src/lib/filing.ts';
 import { pairKey } from '../src/lib/matching.ts';
 
 let failures = 0;
@@ -118,6 +118,26 @@ check('a missing kind stays missing', cleanFiling({ area: 'graphs', kind: 'vibes
 const start = cleanStart({ level: 'SOME', strong: ['arrays', 'arrays', 'junk', 'strings', 'trees', 'dp'], weak: ['arrays', 'graphs'] });
 check('sign-up: at most three strong areas, real ones only', start.strong.join() === 'arrays,strings,trees');
 check('sign-up: an area is never both strong and weak', start.weak.join() === 'graphs');
+
+console.log('\nThe last problem that stumped them, told at sign-up:');
+check('a story needs a real area and an outcome', cleanStory({ area: 'graphs', level: 'medium' }) === null && cleanStory({ area: 'vibes', did: 'looked' }) === null);
+check('a story with no difficulty is the honest middle', cleanStory({ area: 'graphs', did: 'looked' })?.level === 'medium');
+const looked = cleanStart({ level: '', strong: [], weak: [], story: { area: 'graphs', level: 'medium', did: 'looked' } });
+check('looked at the answer on a medium one: that area starts lower', looked.weak.join() === 'graphs' && looked.strong.length === 0);
+const cracked = cleanStart({ level: 'some', strong: ['arrays', 'strings', 'trees'], weak: ['dp'], story: { area: 'dp', level: 'hard', did: 'cracked' } });
+check('cracked a hard one alone: strong there, first, and off the weak list', cracked.strong.join() === 'dp,arrays,strings' && cracked.weak.length === 0);
+check('stuck on a hard one says nothing - that is ordinary', cleanStart({ story: { area: 'dp', level: 'hard', did: 'stuck' } }).weak.length === 0);
+check('cracking an easy one says nothing', cleanStart({ story: { area: 'arrays', level: 'easy', did: 'cracked' } }).strong.length === 0);
+check('a hint says nothing either way', withStory({ level: null, strong: [], weak: [] }, { area: 'trees', level: 'medium', did: 'hinted' }).strong.length === 0);
+check('the story never sets the level', looked.level === null && cracked.level === 'some');
+// The story is one game, so it should land about where the engine would put
+// somebody after playing that game from nothing.
+const upByStory = seeded(cleanStart({ story: { area: 'dp', level: 'medium', did: 'cracked' } })).areas.dp?.r ?? 0;
+const upByGame = play({ r: START_RATING, rd: START_RD }, 'medium', 'solved').r;
+check('cracked alone lands near where one game would', Math.abs(upByStory - upByGame) < 100, [upByStory, Math.round(upByGame)]);
+const downByStory = seeded(looked).areas.graphs?.r ?? 0;
+const downByGame = play({ r: START_RATING, rd: START_RD }, 'medium', 'asked').r;
+check('looked at the answer lands near where one game would', Math.abs(downByStory - downByGame) < 100, [downByStory, Math.round(downByGame)]);
 
 console.log('\nThe other two numbers:');
 check('somebody we know nothing about is assumed to turn up', reliability([], 0) === 0.75);

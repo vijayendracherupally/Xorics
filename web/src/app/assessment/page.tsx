@@ -1,5 +1,7 @@
 'use client';
 
+import { DENIED } from '@/lib/api';
+
 /**
  * The ten minutes.
  *
@@ -796,7 +798,7 @@ function Result({
                 and this one is ours to own, in the same words the intake uses.
               */}
               <p className="t-label" style={{ color: 'var(--accent)' }}>
-                THAT ONE IS ON US
+                {verdict.denied ? DENIED[verdict.denied] : 'THAT ONE IS ON US'}
               </p>
               <p className="t-statement mt-4 max-w-[24ch] t-head">
                 We did not get back through it.

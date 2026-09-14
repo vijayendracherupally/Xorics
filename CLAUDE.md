@@ -35,6 +35,19 @@ until a key is added; the safety judgement needs no key and is fully on.
 `writeup_reports` refuses, and the new write-up columns answer. The screens
 that use it and the 14 Sep animations were **DEPLOYED 14 Sep 12:23 IST**
 (`dpl_7ExBsf8gv2C9kpaBj7bF3hdGEgP1`, aliased to xorics.com) and checked live.
+**14 Sep NIGHT - GOING PUBLIC, DEPLOYED (`dpl_3eju6U4tWDHeWXhJ3HAmd9VsCMgY`,
+aliased to xorics.com; checked live: signed-out `/api/read`, `?check=1` and
+the listen mint all 401 `signed-out`, Tomato off the shelf, /privacy up,
+/account sends a signed-out visitor home) - together with the late-night
+batch below. `supabase/launch.sql` WAS RUN BY HIM the same night** and probed
+anonymously: `spend`,
+`keep_recovery_code`, `delete_my_account`, `recovery_norm` answer 401 42501;
+`reset_with_code` answers anon with its own word (`"short-password"` for a
+one-character password - the probe that touches nothing); `spend_counts`,
+`recovery_codes`, `recovery_tries` refuse; a made-up function 404 PGRST202.
+Every `/api` model route wants a signed-in person and counts a daily limit;
+password reset by recovery code; delete my account; `/privacy`. See "14
+September, night" and "late night" below.
 
 Read this before doing anything. The environment has several traps that cost
 real time to rediscover.
@@ -75,7 +88,7 @@ D:\1New_Attempt\Claude1
 │  ├─ src/app/          routes: / (landing + home), /speak, /understood, /lobby,
 │  │                    /record, /return, /debrief, /assessment, /room/[id],
 │  │                    /experiences, /experiences/[id], /write-up,
-│  │                    /hello, /people/[id],
+│  │                    /hello, /people/[id], /account, /recovery, /privacy,
 │  │                    /api/listen, /api/read, /api/debrief, /api/assess,
 │  │                    /api/writeup, /api/intro
 │  ├─ server/           node scripts: dev signaling server + check-* suites
@@ -90,6 +103,9 @@ D:\1New_Attempt\Claude1
 │                       PGlite by check-engine-sql.ts (sql-harness.ts)
 │                       moderation.sql — RUN 14 Sep, probed.
 │                       Executed on PGlite by check-moderation-sql.ts
+│                       launch.sql — RUN by him 14 Sep night, probed: spend()
+│                       limits, recovery codes, delete_my_account.
+│                       Executed on PGlite by check-launch-sql.ts
 ├─ design/              *.dc.html design artboards + canvas.json
 └─ .vercel-config/      Vercel CLI config + auth token (gitignored)
 ```
@@ -126,6 +142,7 @@ node server/check-trust.ts                             # reports and blocks, jud
 node server/check-engine-sql.ts                        # engine.sql EXECUTED on PGlite + parity with the TS
 node server/check-moderation.ts                        # what may go in front of people, pure
 node server/check-moderation-sql.ts                    # moderation.sql EXECUTED on PGlite + parity with the TS
+node server/check-launch-sql.ts                        # launch.sql EXECUTED: daily limits, recovery codes, delete
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -974,6 +991,133 @@ routes); 1440x900 and 375x812 signed out and (with the `useUser` stub,
 removed after) signed in; 0 sideways on /, /lobby, /experiences, /speak,
 /record at 375. **Not verified:** a real phone, the sidebar with a real
 account, reduced motion.
+
+## 14 September, night — going public: the lock, the limits, a way back in, a way out (DEPLOYED `dpl_3eju6U4tWDHeWXhJ3HAmd9VsCMgY`; `launch.sql` RUN by him and probed)
+
+He had tested two accounts on a phone and a laptop ("everything is going
+fine") and handed over the remaining steps. Four were ours to finish:
+
+**1. THE LOCK (`lib/gate.ts`, `lib/limits.ts`, `lib/api.ts`).** No `/api` route
+asked who was calling, so a paid key would have been anybody's to spend. Every
+model route's POST, every `?check=1` (it calls every key for real) and the
+listen-key mint now call `admit(request, kind)` first: the browser's access
+token is checked with `getClaims()` (role must be `authenticated` - the public
+key is a valid token too, with role `anon`), then `spend(kind)` in launch.sql
+counts it per person per India day. Answers: null (go on), 401 `signed-out`,
+429 `limit`. Limits (mirrored in SQL): read 150, debrief 60, intro 40, writeup
+60, assess 150, listen 100; 400 per person across all; 6000 for the whole
+product. **If `spend()` is missing** (file not run) the gate counts in memory
+per server copy and logs it - weak, never a refusal for our own absence. The
+availability GETs (`/api/read` with no `?check`, `/api/listen`) stay public;
+they spend nothing. **The browser** sends `authHeaders()` on every call, and a
+refusal is its own state - `denied` on `useReading`/`useDebrief`/`useIntro`,
+`Verdict.denied`, write-up's `denied` - shown as `DENIED[...]` ("SIGN IN AND
+WE'LL READ IT." / "THAT'S TODAY'S READING USED UP - IT COMES BACK
+TOMORROW."), never as "that one is on us", which would be false. The read-back
+signed out: "Sign in and we'll read it." + Sign in. **Verified with curl on the
+dev server**: all six refuse no token, a garbage token and the anon key (401).
+**NOT verified: the signed-in path** - nothing here can sign in (no password
+may be typed). The one check: on his own dev server, signed in, /speak ->
+Read it back still reads.
+
+**2. FEWER READS.** Counted from the code, a two-minute doubt cost 15-25 model
+reads plus one on the read-back. The /speak margin is `live` now: it reads only
+after `LIVE_GROWTH` (8) more words, at most `LIVE_MAX` (6) times, with 2s of
+quiet; a model's answer is kept per tab (`heard`, keyed by exact text + refused
+words) so the read-back reuses it when the words are the same. Debrief and
+intro wait 2s, not 1.4. Client aborts do NOT save money - a route keeps running
+after the browser hangs up - so the saving is in not asking.
+
+**3. A WAY BACK IN (`lib/code.ts`, `lib/recovery.ts`, `/recovery`, launch.sql).**
+The sign-up email field said "only for password recovery" and there was none:
+accounts are `username@honest-room.vercel.app`, so a reset email had nowhere to
+go. **The email field is gone**; a recovery code replaces it - 16 characters
+(no 0/O/1/I, 80 bits), made on a press, shown once, kept only as a bcrypt hash
+after "I've saved it". Home shows A WAY BACK IN until one is kept; You shows its
+state. FORGOT YOUR PASSWORD on the log-in form takes username + code + new
+password -> `reset_with_code()` (anon-callable, answers a word, never which half
+was wrong, 5 tries per username per 15 min, used up on success, signs every
+other device out by deleting that user's `auth.sessions`/`auth.refresh_tokens`)
+then signs in. **It writes `auth.users.encrypted_password` directly** with
+pgcrypto bcrypt (cost 10, what GoTrue itself uses) - the common SQL-editor
+pattern; if Supabase ever refuses it the function errors loudly rather than
+half-working. Old accounts' `recovery_email` metadata stays and is read by
+nothing.
+
+**4. A WAY OUT, AND SAYING WHAT WE KEEP.** `delete_my_account(name)` removes
+the account after the username is typed back; every one of the 29 foreign keys
+to auth.users cascades or sets null (checked by the suite, not assumed). The
+browser also clears that user's keys from local/session storage. `/privacy`
+(a flow) says, from the code, what is kept, what goes to a model (text, never
+the username; free plans may train on it), that audio never passes our
+servers, that rooms are peer to peer, the hidden pairing numbers, and how to
+leave - no vendor names. Linked from the landing footer, the sign-in form and
+You. You's foot no longer says the record is "the only thing that decides who
+you are put with" - untrue since the engine.
+
+**`check-launch-sql.ts` (36 checks)** runs the file on PGlite after the whole
+chain, twice: every limit found by spending until refused and equal to
+limits.ts; counts invisible to everybody; a new day starts fresh; codes stored
+hashed; `recovery_norm` = `normCode` on odd input; reset wrong/unknown/short/
+right/reused; other devices signed out and nobody else's; five wrong tries lock
+even the right code for 15 minutes; every FK cascades; delete refuses a wrong
+name and a signed-out caller. The harness now loads pgcrypto into `extensions`
+and stubs `auth.users.encrypted_password`, `auth.sessions`, `auth.refresh_tokens`.
+**Also verified in the browser (dev, signed out):** the read-back's refusal
+state, /privacy, the reset form (short code caught before a try; a full code
+reaches the database and says "Password reset isn't switched on yet."),
+/recovery sends a signed-out visitor home. Typecheck, lint, 23 suites, build
+(27 routes).
+
+**HIS ORDER:** launch.sql is run and the lock is deployed, so keys may now go
+into Vercel - that is his, whenever he chooses. Not done and still his: bot protection on sign-up (anybody
+can script accounts - the 6000 ceiling is what bounds that), a TURN relay, a
+contact address on /privacy.
+
+## 14 September, late night — words that are not words, a smaller sidebar, You as a profile (DEPLOYED `dpl_3eju6U4tWDHeWXhJ3HAmd9VsCMgY`)
+
+His three notes: be careful what text we show on Home "or anywhere"; the left
+sidebar "seems to occupy too much space"; You "became congested".
+
+**The text was one real fault and a tone.** The fault: the "Tomato" write-up,
+role "sdfkf", had sat on the public shelf for days and went onto everybody's
+Home when Home started showing the newest write-ups - nothing checked whether
+posted text was words. `isMash` / `mashIn` / `mostlyMash` in `moderation.ts`:
+no vowel in 4+ letters, one letter 4 times, 4 keys along the middle or bottom
+keyboard row (5 on the top row - "property" holds e-r-t-y), 5 consonants
+running; an acronym in capitals (KPMG, HDFC) passes the vowel rules, and a
+short allowlist covers lower-case ones. A write-up's short fields fail on one
+mash token, its long fields only when mostly mash (a variable name like "ptrs"
+is not a hand on the keyboard); the problem is a new `Problem` kind 'mash'
+with its own line. Because the shelf filters on `publishable`, Tomato is off
+the shelf and Home with no data change. /speak refuses a mostly-mash doubt
+("THAT DOESN'T READ AS WORDS YET."), and Rooms drops one arriving from another
+browser. Pure only - NOT in moderation.sql: it is quality, not safety, and the
+receiving side filters it. Pinned in `check-moderation.ts`, including 31 real
+words, Indian place and company names that must pass.
+**The tone:** Home's display headline was the count ("Nobody has a room open
+right now." - on most evenings the first thing anybody read). It is a question
+now - "What are you stuck on?", or "Your room is open." / "How did your last
+room go?" / "Welcome back." - and the real count is the line under it
+(`Crowd`, caps: "NO ROOMS OPEN RIGHT NOW"; the "— AND WE SAY SO" that narrated
+our own honesty is gone). Card copy rewritten to say what each is for (FOR
+BETTER MATCHES / Introduce yourself; KEEP YOUR ACCOUNT SAFE / Make a code);
+the empty Rooms line no longer repeats its header ("It's quiet right now.").
+
+**The sidebar** (globals.css "A LAPTOP: ICONS, AND FROM 1280px..."; Shell.tsx
+`useRailSize`): it was 244px from 1200px - 18% of a 1366px laptop, content
+starting 308px in. Now 76px of icons under 1280px (labels hidden, each icon's
+`title` names it), and from 1280px a 208px sidebar with FOLD at its foot that
+folds it to the icons, remembered per device in localStorage
+(`honest-room.rail`, useSyncExternalStore, server snapshot 'wide'). Measured
+at 1366: 208px, content at 272px; folded, 76px and 140px.
+
+**You is a profile** (`record/page.tsx`): your initial in a square (`.avatar`)
+and your name at the top with an Account button; the record's heading, its
+paper band of what we do not know and its "Delete all of it" appear only once
+there is a record. The account moved to **`/account`** (a flow, You stays lit):
+signed in as, recovery code, what we keep, sign out, delete my account. For an
+empty record You went 1,310px -> 768px on a 1366x768 laptop.
 
 ## Environment traps
 

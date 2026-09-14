@@ -27,7 +27,7 @@ import { applyRepair, repairs, wordCount, type Notice, type Repair } from '@/lib
 import { type Engine } from '@/lib/listen';
 import { useReading } from '@/lib/understand';
 import { screen, type Screen } from '@/lib/language';
-import { DOUBT_HELD, doubtHeld } from '@/lib/moderation';
+import { DOUBT_HELD, doubtHeld, mostlyMash } from '@/lib/moderation';
 import { forget, keep, useSpoken } from '@/lib/session';
 import { clear as clearNudge, useNudge, type Nudge } from '@/lib/nudge';
 import { useUser } from '@/lib/use-user';
@@ -116,7 +116,9 @@ export default function SpeakPage() {
   // model - but only of settled text, and only once they have paused. Sending
   // words the engine has not finished deciding on spends a call on a sentence
   // that is about to change.
-  const margin = useReading(text, dropped, 1200);
+  // Live: a preview that reads only after real growth, a few times at most.
+  // The read-back does the real read - see LIVE_GROWTH in understand.ts.
+  const margin = useReading(text, dropped, 2000, true);
 
   // Read on every change, which means every keystroke AND every phrase the
   // microphone finishes - somebody who said it out loud gets checked the moment
@@ -127,6 +129,8 @@ export default function SpeakPage() {
   // A number, an email or a handle. Everybody in Rooms reads a doubt, and the
   // promise is that nobody here ever has to hand one over (moderation.ts).
   const held = useMemo(() => doubtHeld(text) !== null, [text]);
+  // Mostly keyboard mash does not go up either: everybody in Rooms reads it.
+  const junk = useMemo(() => mostlyMash(text), [text]);
   // Only the settled text is offered for repair. Suggesting a fix to words the
   // engine has not finished deciding on would be arguing with a moving target.
   const mishears = useMemo(() => repairs(text), [text]);
@@ -215,7 +219,7 @@ export default function SpeakPage() {
             maxHeight={SURFACE_MAX}
             type={fit(text.length + speech.interim.length)}
           />
-          <Warning screen={flagged} held={held} />
+          <Warning screen={flagged} held={held} junk={junk} />
           <Mishears repairs={mishears} onFix={fix} />
           <MicNotes speech={speech} />
         </section>
@@ -226,7 +230,7 @@ export default function SpeakPage() {
         supported={speech.supported}
         said={said}
         correcting={(spoken?.takenOut.length ?? 0) > 0}
-        barred={flagged.level === 'mostly' || held}
+        barred={flagged.level === 'mostly' || held || junk}
         onListen={listen}
         onStop={speech.stop}
         onRead={readBack}
@@ -317,7 +321,14 @@ function Header({
  * The flagged word is always quoted back. That is the whole point: if we got it
  * wrong, the only way anybody can tell is by seeing which word we meant.
  */
-function Warning({ screen, held }: { screen: Screen; held: boolean }) {
+function Warning({ screen, held, junk }: { screen: Screen; held: boolean; junk: boolean }) {
+  if (junk && !held && screen.level !== 'mostly') {
+    return (
+      <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
+        THAT DOESN&rsquo;T READ AS WORDS YET.
+      </p>
+    );
+  }
   if (held && screen.level !== 'mostly') {
     return (
       <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>

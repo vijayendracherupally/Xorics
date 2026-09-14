@@ -1046,7 +1046,7 @@ a:active,
     --top-h: 0px;
   }
   .shell[data-rail='on'] {
-    --rail-w: 88px;
+    --rail-w: 76px;
   }
 }
 .shell-main {
@@ -1070,7 +1070,7 @@ a:active,
   inset: 0 auto 0 0;
   z-index: 40;
   display: none;
-  width: 88px;
+  width: 76px;
   flex-direction: column;
   padding: 20px 0 16px;
   border-right: 1px solid var(--ink-rule);
@@ -1440,7 +1440,7 @@ button.card:not(:disabled):hover {
   -webkit-backdrop-filter: blur(16px);
 }
 
-/* The rail's parts, stacked under an icon on a phone and a narrow laptop. */
+/* The rail's parts, stacked under an icon on a phone. */
 .tab-text {
   display: flex;
   flex-direction: column;
@@ -1451,46 +1451,90 @@ button.card:not(:disabled):hover {
   display: none;
 }
 
-/* A LAPTOP WIDE ENOUGH FOR A REAL SIDEBAR. The 88px rail put the name in
-   15px under a 30px mark and every label at 13px under its icon - a phone's
-   tab bar turned on its side. From 1200px it is the sidebar every product he
-   named uses: the name top left, each place a row, SPEAK as the one filled
-   action (X's Post), and who you are at the foot. Under 1200 the rail stays. */
-@media (min-width: 1200px) {
-  .shell[data-rail='on'] {
-    --rail-w: 244px;
+/* A LAPTOP: ICONS, AND FROM 1280px A SIDEBAR THAT FOLDS AWAY.
+ *
+ * 14 September, evening: the 88px rail read as a phone's tab bar on its side,
+ * so from 1200px it became a 244px sidebar. The same night he said it "seems
+ * to occupy too much space" - and it did: 18% of a 1366px laptop, with every
+ * screen starting 308px in. So:
+ *  - under 1280px, 76px of icons. The mark goes home, each icon names itself
+ *    on hover (title), SPEAK is the one filled square. Instagram and X both
+ *    fold to exactly this.
+ *  - from 1280px, a 208px sidebar - the name top left, a row per place, SPEAK
+ *    filled, who you are at the foot - with a button at its foot that folds it
+ *    back to the icons. Remembered per device (`useRailSize` in Shell.tsx).
+ */
+.rail .tab-label,
+.rail .tab-sub,
+.rail-mark > span {
+  display: none;
+}
+.rail .tab {
+  min-height: 54px;
+}
+.rail-toggle {
+  display: none;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 6px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--on-ink-faint);
+  cursor: pointer;
+}
+.rail-toggle:hover {
+  filter: none;
+  color: var(--on-ink);
+}
+.rail-toggle > span {
+  display: none;
+}
+@media (min-width: 1280px) {
+  .rail-toggle {
+    display: flex;
   }
-  .rail {
-    width: 244px;
-    padding: 22px 14px 18px;
+  .shell[data-rail-size='wide'] {
+    --rail-w: 208px;
   }
-  .rail-mark {
+  .shell[data-rail-size='wide'] .rail {
+    width: 208px;
+    padding: 20px 12px 14px;
+  }
+  .shell[data-rail-size='wide'] .rail-mark {
     flex-direction: row;
     justify-content: flex-start;
-    gap: 11px;
+    gap: 10px;
     min-height: 44px;
-    margin-bottom: 26px;
-    padding: 0 12px;
-    font-size: 23px;
+    margin-bottom: 22px;
+    padding: 0 10px;
+    font-size: 21px;
     letter-spacing: -0.035em;
   }
-  .rail .tab {
+  .shell[data-rail-size='wide'] .rail-mark > span {
+    display: inline;
+  }
+  .shell[data-rail-size='wide'] .rail .tab {
     flex-direction: row;
     justify-content: flex-start;
-    gap: 14px;
-    min-height: 48px;
-    padding: 0 12px;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 10px;
   }
-  .rail .tab-text {
+  .shell[data-rail-size='wide'] .rail .tab-text {
     align-items: flex-start;
   }
-  .rail .tab-label {
-    font-size: 16px;
+  .shell[data-rail-size='wide'] .rail .tab-label {
+    display: block;
+    font-size: 15px;
     font-weight: 600;
   }
-  .rail .tab-sub {
+  .shell[data-rail-size='wide'] .rail .tab-sub {
     display: block;
-    max-width: 150px;
+    max-width: 130px;
     overflow: hidden;
     font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
     font-size: 13px;
@@ -1499,38 +1543,45 @@ button.card:not(:disabled):hover {
     white-space: nowrap;
     color: var(--on-ink-faint);
   }
-  .rail .tab:hover,
-  .rail .tab[aria-current='page'] {
+  .shell[data-rail-size='wide'] .rail .tab:hover,
+  .shell[data-rail-size='wide'] .rail .tab[aria-current='page'] {
     background: var(--ink-card);
   }
-  .rail .tab[aria-current='page']::before {
-    inset: 10px auto 10px -14px;
+  .shell[data-rail-size='wide'] .rail .tab[aria-current='page']::before {
+    inset: 10px auto 10px -12px;
   }
-  .rail .tab-dot {
+  .shell[data-rail-size='wide'] .rail .tab-dot {
     top: 50%;
     left: auto;
-    right: 14px;
+    right: 12px;
     translate: 0 -50%;
   }
-  .rail .tab.is-speak {
-    margin: 12px 0;
+  .shell[data-rail-size='wide'] .rail .tab.is-speak {
+    margin: 10px 0;
     background: var(--accent);
     color: var(--on-accent);
     box-shadow: 0 12px 30px -16px var(--glow);
   }
-  .rail .tab.is-speak:hover {
+  .shell[data-rail-size='wide'] .rail .tab.is-speak:hover {
     background: var(--accent-lit);
   }
-  .rail .tab.is-speak::before {
+  .shell[data-rail-size='wide'] .rail .tab.is-speak::before {
     display: none;
   }
-  .rail .tab.is-speak .tab-speak {
+  .shell[data-rail-size='wide'] .rail .tab.is-speak .tab-speak {
     width: auto;
     height: auto;
     background: transparent;
   }
-  .rail .tab.is-speak .tab-label {
+  .shell[data-rail-size='wide'] .rail .tab.is-speak .tab-label {
     font-weight: 700;
+  }
+  .shell[data-rail-size='wide'] .rail-toggle {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+  .shell[data-rail-size='wide'] .rail-toggle > span {
+    display: inline;
   }
   .shell[data-ground='paper'] .rail .tab:not(.is-speak):hover,
   .shell[data-ground='paper'] .rail .tab:not(.is-speak)[aria-current='page'] {
@@ -1624,4 +1675,26 @@ main.landing {
   button.card:hover {
     transform: none;
   }
+}
+
+/* ---- You, as a profile ---------------------------------------------------
+ * Who you are at the top of You: your initial in a square - the product's
+ * only shape - and your name beside it. Centred on the row at every width,
+ * which `.page-head`'s baseline alignment is not. */
+.page-head.is-profile {
+  align-items: center;
+}
+.avatar {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--ink-card-edge);
+  box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--ink-card);
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--on-ink);
 }

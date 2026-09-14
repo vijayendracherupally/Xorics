@@ -17,6 +17,8 @@
  * you worse, and it says which one it is using.
  */
 
+import { admit } from '@/lib/gate';
+
 const DEEPGRAM = 'https://api.deepgram.com/v1';
 
 /** Long enough to start a session, short enough to be worthless if it leaks. */
@@ -39,6 +41,8 @@ export async function GET(request: Request) {
   // about which permission is missing, and guessing at somebody's console
   // settings from here wastes their time, not ours.
   if (secret && new URL(request.url).searchParams.has('check')) {
+    const no = await admit(request, 'listen');
+    if (no) return no;
     const auth = { Authorization: `Token ${secret}` };
     const probe = async (path: string) => {
       try {
@@ -68,7 +72,16 @@ export async function GET(request: Request) {
   return Response.json({ available: Boolean(secret) });
 }
 
-export async function POST() {
+/**
+ * A key to listen with costs money for as long as somebody talks into it, so
+ * it is minted only for a signed-in person with listening left today. Anybody
+ * refused falls back to the browser's own engine - see `listen.ts` - so the
+ * microphone still works; it just hears worse.
+ */
+export async function POST(request: Request) {
+  const no = await admit(request, 'listen');
+  if (no) return no;
+
   const secret = process.env.DEEPGRAM_API_KEY;
   if (!secret) {
     return Response.json(

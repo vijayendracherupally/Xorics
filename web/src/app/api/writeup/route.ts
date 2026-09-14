@@ -17,6 +17,7 @@
  */
 
 import { providers, writeItUp } from '@/lib/reader';
+import { admit } from '@/lib/gate';
 
 /** Five minutes of somebody talking about an interview, with room to spare. */
 const TOO_LONG = 20_000;
@@ -29,6 +30,8 @@ export async function GET(request: Request) {
   if (!new URL(request.url).searchParams.has('check')) {
     return Response.json({ available: all.length > 0, keys: all.length });
   }
+  const no = await admit(request, 'writeup');
+  if (no) return no;
 
   const began = Date.now();
   const said =
@@ -39,6 +42,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  // Posting one needs an account anyway; so, since 14 September, does having
+  // one read. The route still never learns WHO - only that somebody is signed in.
+  const no = await admit(request, 'writeup');
+  if (no) return no;
+
   let said = '';
   try {
     const body = (await request.json()) as { said?: unknown };

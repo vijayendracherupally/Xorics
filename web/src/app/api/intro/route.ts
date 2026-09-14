@@ -13,6 +13,7 @@
 import { introIt, providers } from '@/lib/reader';
 import { INTRO_AT_LEAST } from '@/lib/intro';
 import { wordCount } from '@/lib/reading';
+import { admit } from '@/lib/gate';
 
 /** A couple of minutes of talking. Past this it is not an introduction. */
 const TOO_LONG = 12_000;
@@ -27,6 +28,8 @@ export async function GET(request: Request) {
   if (!new URL(request.url).searchParams.has('check')) {
     return Response.json({ available: all.length > 0, keys: all.length });
   }
+  const no = await admit(request, 'intro');
+  if (no) return no;
 
   const began = Date.now();
   const result = await introIt(
@@ -36,6 +39,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const no = await admit(request, 'intro');
+  if (no) return no;
+
   let said = '';
   try {
     const body = (await request.json()) as Record<string, unknown>;

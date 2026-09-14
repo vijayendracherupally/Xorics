@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-14T10:56:45.335Z
+  modified: 2026-09-14T12:22:03.210Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -15,6 +15,32 @@ carries the commands, the design system, the speech setup and every trap.
 ## WHERE IT STANDS RIGHT NOW — read this, then jump to "Next, in order"
 
 This file is long and mostly history. The current state is short:
+
+- **14 SEPTEMBER, LATE NIGHT - TEXT, SIDEBAR, YOU (DEPLOYED with the night's
+  batch, dpl_3eju6U4tWDHeWXhJ3HAmd9VsCMgY, checked live, backed up).** His notes:
+  careful what text shows anywhere; sidebar too wide; You congested. Found the
+  "Tomato / sdfkf" junk write-up on everybody's Home -> `isMash`/`mostlyMash`
+  in moderation.ts (write-ups, doubts, Rooms; not SQL). Home headline is a
+  question now, the count a caps line under it. Sidebar 76px icons <1280, 208px
+  foldable (FOLD, remembered) >=1280. You = profile header + record only;
+  settings moved to new `/account`. Details in CLAUDE.md "14 September, late
+  night".
+
+- **14 SEPTEMBER, NIGHT - GOING PUBLIC, BUILT AND DEPLOYED; `launch.sql` RUN
+  by him the same night and probed (every function 401 42501, reset answers
+  anon "short-password", tables refuse).** He tested two accounts on phone + laptop ("everything is going fine")
+  and delegated the rest. Built: `lib/gate.ts` (every /api model route + every
+  ?check + listen mint wants a signed-in token via getClaims, then `spend()`
+  daily limits - read 150/debrief 60/intro 40/writeup 60/assess 150/listen 100,
+  400 per person, 6000 total; in-memory fallback when the SQL is absent),
+  refusals as `denied` (never "on us"), lean /speak margin (LIVE_GROWTH 8,
+  LIVE_MAX 6, per-tab answer cache reused by the read-back), recovery codes
+  replacing the dead email field (`/recovery`, FORGOT YOUR PASSWORD, bcrypt
+  hash, 5 tries/15 min, signs other devices out), `delete_my_account`,
+  `/privacy`. `check-launch-sql.ts` 36/36 on PGlite; curl: all six routes 401
+  without a real token. NOT verified: the signed-in path through the gate
+  (cannot sign in here). Next: keys, when he chooses. Details
+  in CLAUDE.md "14 September, night".
 
 - **14 SEPTEMBER, EVENING - "ALIVE, SAME IDENTITY" BUILT, DEPLOYED
   (dpl_7387zzVRDfvKVwTT1j42SHKxrCtN, xorics.com, checked live) AND BACKED UP.** He called it standard/boring with the logo and home button

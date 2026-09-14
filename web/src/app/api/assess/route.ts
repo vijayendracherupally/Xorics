@@ -20,6 +20,7 @@
 
 import { concludeIt, providers, watchIt } from '@/lib/reader';
 import { PROBLEMS } from '@/lib/assessment';
+import { admit } from '@/lib/gate';
 
 /** Anybody talking for ten minutes, with room to spare. */
 const TOO_LONG = 20_000;
@@ -42,6 +43,8 @@ export async function GET(request: Request) {
   if (!new URL(request.url).searchParams.has('check')) {
     return Response.json({ available: all.length > 0, keys: all.length });
   }
+  const no = await admit(request, 'assess');
+  if (no) return no;
 
   const problem = PROBLEMS[0];
   const began = Date.now();
@@ -62,6 +65,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const no = await admit(request, 'assess');
+  if (no) return no;
+
   let body: Record<string, unknown>;
   try {
     body = (await request.json()) as Record<string, unknown>;

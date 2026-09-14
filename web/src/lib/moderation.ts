@@ -133,7 +133,79 @@ export function fieldsOf(w: {
 
 export type Problem =
   | { key: string; label: string; kind: 'words'; words: string[] }
-  | { key: string; label: string; kind: 'contact'; contact: Contact };
+  | { key: string; label: string; kind: 'contact'; contact: Contact }
+  | { key: string; label: string; kind: 'mash'; word: string };
+
+/* ---- text that is not words ------------------------------------------------ */
+
+/**
+ * A key held down, a hand dragged across the keyboard: "sdfkf", "asdfgh",
+ * "jjjjj". Not abuse - so never the language screen's business - but not
+ * something to put on a public page or in front of a stranger either.
+ *
+ * FOUND 14 SEPTEMBER, and he was the one who saw it: a write-up whose role was
+ * "sdfkf" sat on the public shelf for days, and then on everybody's Home the
+ * moment Home started showing the newest write-ups. Nothing anywhere checked
+ * whether posted text was words at all.
+ *
+ * The rules, each chosen so real text passes: no vowel in four letters or more;
+ * one letter four times running; four keys in a row along the middle or bottom
+ * row (no English word holds that), five along the top row ("property" holds
+ * e-r-t-y); five consonants running. An acronym typed in capitals - KPMG, HDFC
+ * - is a name, not mash, and the line under a flagged field says so.
+ */
+const MASH_ALLOWED = new Set([
+  // Filler people really type.
+  'hmmm', 'hmmmm', 'mmmm', 'shhh', 'psst', 'pfft', 'brrr',
+  // Words English really has.
+  'strengths', 'lengths', 'twelfths', 'angsts',
+  // Names and formats people type in lower case.
+  'html', 'xhtml', 'http', 'https', 'grpc', 'xlsx', 'nltk', 'kpmg', 'hdfc', 'hsbc', 'jpmc', 'msft', 'nvda', 'bnym',
+]);
+
+const LOW_ROWS = ['asdfghjkl', 'zxcvbnm'];
+const TOP_ROW = 'qwertyuiop';
+
+function hasRun(word: string, row: string, n: number): boolean {
+  for (const line of [row, [...row].reverse().join('')]) {
+    for (let i = 0; i + n <= line.length; i += 1) {
+      if (word.includes(line.slice(i, i + n))) return true;
+    }
+  }
+  return false;
+}
+
+/** One token, letters only, judged on its own. */
+export function isMash(token: string): boolean {
+  if (token.length < 4 || !/^[A-Za-z]+$/.test(token)) return false;
+  const w = token.toLowerCase();
+  if (MASH_ALLOWED.has(w)) return false;
+  if (/(.)\1{3,}/.test(w)) return true;
+  if (LOW_ROWS.some((row) => hasRun(w, row, 4)) || hasRun(w, TOP_ROW, 5)) return true;
+  // Past here the rules are about vowels, which acronyms do not have.
+  if (token === token.toUpperCase()) return false;
+  if (!/[aeiouy]/.test(w)) return true;
+  return /[^aeiouy]{5,}/.test(w);
+}
+
+/** The first token in the text that is not a word, if any. */
+export function mashIn(text: string): string | null {
+  for (const token of text.split(/[^A-Za-z]+/)) {
+    if (isMash(token)) return token;
+  }
+  return null;
+}
+
+/**
+ * Most of it is not words. For long text, where one stray token is a variable
+ * name somebody typed ("my ptrs cross") and not a hand on the keyboard.
+ */
+export function mostlyMash(text: string): boolean {
+  const words = text.split(/[^A-Za-z]+/).filter((t) => t.length >= 2);
+  if (words.length === 0) return false;
+  const mash = words.filter(isMash).length;
+  return mash > 0 && mash * 2 >= words.length;
+}
 
 export function problemsIn(fields: Field[]): Problem[] {
   const out: Problem[] = [];
@@ -143,6 +215,11 @@ export function problemsIn(fields: Field[]): Problem[] {
     if (s.level !== 'clear') out.push({ key: f.key, label: f.label, kind: 'words', words: s.flags.map((x) => x.word) });
     const c = contactIn(f.text);
     if (c) out.push({ key: f.key, label: f.label, kind: 'contact', contact: c });
+    // A short field is a name or a label, and one token of mash is the whole
+    // of it. A long one is somebody's account, where it takes most of it.
+    const long = f.key === 'advice' || f.key.endsWith('-said');
+    const junk = long ? (mostlyMash(f.text) ? mashIn(f.text) : null) : mashIn(f.text);
+    if (junk) out.push({ key: f.key, label: f.label, kind: 'mash', word: junk });
   }
   return out;
 }
@@ -158,6 +235,9 @@ export function problemLine(p: Problem): string {
     // Only an action that exists: change the word. "We may have misheard" is
     // the humility, said once, with nowhere else to press.
     return `WE WON'T PUT ${p.words.map((w) => `“${w.toUpperCase()}”`).join(', ')} UP — CHANGE IT. WE MAY HAVE MISHEARD.`;
+  }
+  if (p.kind === 'mash') {
+    return `“${p.word.toUpperCase()}” DOESN’T READ AS A WORD — CHANGE IT, OR WRITE A NAME IN CAPITALS.`;
   }
   return 'NO NUMBERS, EMAILS, HANDLES OR LINKS — ANYONE CAN READ THIS.';
 }

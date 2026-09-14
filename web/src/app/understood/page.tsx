@@ -171,6 +171,23 @@ function Understood({ spoken }: { spoken: Spoken }) {
               </p>
               <Settling text={spoken.text} />
             </>
+          ) : reading.failed && reading.denied ? (
+            <>
+              {/* Refused, not lost - so not "on us". Signed out, the way on is
+                  signing in; out of reading, it is tomorrow, and a button to
+                  read it again would only be refused again. */}
+              <p className="t-label" style={{ color: 'var(--accent)' }}>
+                {reading.denied === 'signed-out' ? 'NOT SIGNED IN' : 'TODAY’S READING IS USED UP'}
+              </p>
+              <h1 className="t-display rise mt-6">
+                {reading.denied === 'signed-out' ? 'Sign in and we’ll read it.' : 'It comes back tomorrow.'}
+              </h1>
+              {reading.denied === 'signed-out' && (
+                <Link href="/#get-in" className="btn btn-primary mt-9">
+                  Sign in
+                </Link>
+              )}
+            </>
           ) : reading.failed ? (
             <>
               <p className="t-label" style={{ color: 'var(--accent)' }}>

@@ -1,4 +1,4 @@
-- [Build state](honest-room-build-state.md) — START HERE. 14 Sep evening: "alive, same identity" redesign built (sidebar, phone top bar, cards, grain, hero demo) - DEPLOYED + backed up. Still: /api sign-in, one read per doubt, no keys, no TURN, no password reset
+- [Build state](honest-room-build-state.md) — START HERE. 14 Sep night: /api sign-in + daily limits, lean reads, recovery codes, delete account, /privacy DEPLOYED 14 Sep night (dpl_3eju6U4…); launch.sql RUN + probed. Late night: mash filter, 208px foldable sidebar, You as profile + /account. Evening redesign deployed. Still: keys, TURN, sign-up bot protection
 - [Guard every surface](guard-every-surface.md) — 14 Sep feedback: find safety gaps before he does; screen writer, table, receiver, plus report + our judgement
 - [GitHub backup](github-backup.md) — 14 Sep: private repo vijayendracherupally/Xorics; backup.ps1 mirrors memory + pushes; keys and transcripts never go
 - [Know the user](know-the-user.md) — his 12 Sep rules: understand people at every stage, feedback not optional (incl. 20s), keep pairs mutually with no personal details

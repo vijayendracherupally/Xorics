@@ -33,7 +33,7 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { DoubtCard } from '@/components/DoubtCard';
-import { fitToShow } from '@/lib/moderation';
+import { fitToShow, mostlyMash } from '@/lib/moderation';
 import { Icon } from '@/components/Icons';
 import { Mark } from '@/components/Mark';
 import { useWaiting } from '@/components/Waiting';
@@ -95,7 +95,9 @@ export default function LobbyPage() {
     .filter((p) => p.id !== mine && stillOpenTo(p, mine, myAvoid))
     // A room whose doubt is mostly abuse is not a room anybody is offered -
     // only a hand-made client can put one here (moderation.ts, fitToShow).
-    .filter((p) => fitToShow(p.said) && (p.asks ?? []).every(fitToShow))
+    // Nor one that is a hand across the keyboard - not harmful, and not a
+    // room anybody can do anything with (moderation.ts, mostlyMash).
+    .filter((p) => fitToShow(p.said) && (p.asks ?? []).every(fitToShow) && !mostlyMash(p.said))
     .sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1))
     .sort((a, b) => (rank.get(a.id) ?? unranked) - (rank.get(b.id) ?? unranked));
   // Your room is up if the table says so - not if this tab still holds a sentence.
@@ -330,7 +332,9 @@ function Empty({ settled }: { settled: boolean }) {
   return (
     <div className="settle mt-14 flex flex-col items-start gap-7">
       <Mark size={72} motion="wait" />
-      <p className="t-statement t-head max-w-[22ch]">Nobody else is here right now.</p>
+      {/* The header already says NOTHING OPEN RIGHT NOW; this says it once
+          more only in a warmer voice, not the same words twice. */}
+      <p className="t-statement t-head max-w-[22ch]">It&rsquo;s quiet right now.</p>
     </div>
   );
 }

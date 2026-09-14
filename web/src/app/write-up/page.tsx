@@ -54,6 +54,7 @@ import {
   type Concern,
 } from '@/lib/moderation';
 import { GIVE_UP_MS, TRIES } from '@/lib/understand';
+import { authHeaders, DENIED, Denied, refusalOf, type Refusal } from '@/lib/api';
 
 /** Past this the surface scrolls rather than pushing the panel off the page. */
 const SURFACE_MAX = 'min(40vh, 360px)';
@@ -92,6 +93,8 @@ export default function WriteUpPage() {
    * has told us everything and is waiting on us.
    */
   const [failed, setFailed] = useState(false);
+  /** Why, when it was refused rather than lost - signed out, or today's reading used. */
+  const [denied, setDenied] = useState<Refusal | null>(null);
   /** Bumped by `again()`, which is the only way a failed read is retried. */
   const [asked, setAsked] = useState(0);
   const [reviewing, setReviewing] = useState(false);
@@ -131,6 +134,7 @@ export default function WriteUpPage() {
       busy.current = true;
       formedFrom.current = text.length;
       setReading(true);
+      let why: Refusal | null = null;
 
       for (let attempt = 1; attempt <= TRIES && !dropped; attempt += 1) {
         const stop = new AbortController();
@@ -138,11 +142,15 @@ export default function WriteUpPage() {
         try {
           const r = await fetch('/api/writeup', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: await authHeaders(),
             body: JSON.stringify({ said: text }),
             signal: stop.signal,
           });
-          if (!r.ok) throw new Error(String(r.status));
+          if (!r.ok) {
+            const no = refusalOf(r.status);
+            if (no) throw new Denied(no);
+            throw new Error(String(r.status));
+          }
           const data = (await r.json()) as Record<string, unknown>;
           // A reply that fell back to the word list has no shape in it. From
           // where somebody is sitting that is the same as no reply, so it is
@@ -151,6 +159,7 @@ export default function WriteUpPage() {
           if (dropped) return;
           setFormed(true);
           setFailed(false);
+          setDenied(null);
           // Anything they have corrected by hand wins. The panel is theirs the
           // moment they touch it, and a later read must not undo an edit.
           setShape((was) => merge(was, data, touched.current));
@@ -158,8 +167,13 @@ export default function WriteUpPage() {
           busy.current = false;
           setReading(false);
           return;
-        } catch {
-          // Transient far more often than not, so the first one is ours alone.
+        } catch (error) {
+          // A refusal will not change on a second asking. Anything else is
+          // transient far more often than not, so the first one is ours alone.
+          if (error instanceof Denied) {
+            why = error.why;
+            break;
+          }
         } finally {
           clearTimeout(deadline);
         }
@@ -169,6 +183,7 @@ export default function WriteUpPage() {
       if (dropped) return;
       setReading(false);
       setFailed(true);
+      setDenied(why);
     };
 
     const timer = setTimeout(() => void run(), FORM_AFTER);
@@ -308,16 +323,19 @@ export default function WriteUpPage() {
           {failed ? (
             <div className="mt-5">
               <p className="t-label max-w-[46ch]" style={{ color: 'var(--accent)' }}>
-                THAT ONE IS ON US &mdash; NOTHING FORMED.
+                {denied ? DENIED[denied] : 'THAT ONE IS ON US — NOTHING FORMED.'}
               </p>
-              <button
-                type="button"
-                onClick={again}
-                className="t-label mt-1 cursor-pointer underline decoration-1 underline-offset-4"
-                style={{ color: 'var(--on-ink-label)' }}
-              >
-                TRY IT AGAIN
-              </button>
+              {/* Refused, a second try would only be refused again. */}
+              {!denied && (
+                <button
+                  type="button"
+                  onClick={again}
+                  className="t-label mt-1 cursor-pointer underline decoration-1 underline-offset-4"
+                  style={{ color: 'var(--on-ink-label)' }}
+                >
+                  TRY IT AGAIN
+                </button>
+              )}
             </div>
           ) : !formed ? (
             <p className="t-label mt-5 max-w-[46ch]" style={{ color: 'var(--on-ink-drop)' }}>

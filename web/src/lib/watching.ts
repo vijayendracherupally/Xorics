@@ -16,6 +16,7 @@
 
 import type { Marks, Seen } from '@/lib/assessment';
 import { GIVE_UP_MS } from '@/lib/understand';
+import { authHeaders, refusalOf, type Refusal } from '@/lib/api';
 
 /**
  * A deadline on both calls, for the reason every other read has one.
@@ -61,7 +62,7 @@ export async function askAbout(input: {
     const response = await fetch('/api/assess', {
       signal: deadline.signal,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authHeaders(),
       body: JSON.stringify({
         problem: input.problem,
         ask: input.ask,
@@ -144,6 +145,8 @@ export type Verdict = {
    * screen can own it and offer to go again.
    */
   failed: boolean;
+  /** Refused rather than lost - today's reading used up. Not ours to own. */
+  denied?: Refusal | null;
 };
 
 export async function concludeAbout(input: {
@@ -167,7 +170,7 @@ export async function concludeAbout(input: {
     const response = await fetch('/api/assess', {
       signal: deadline.signal,
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authHeaders(),
       body: JSON.stringify({
         mode: 'conclude',
         problem: input.problem,
@@ -176,7 +179,7 @@ export async function concludeAbout(input: {
         turns: input.turns,
       }),
     });
-    if (!response.ok) return { ...nothing, failed: true };
+    if (!response.ok) return { ...nothing, failed: true, denied: refusalOf(response.status) };
 
     const data = (await response.json()) as {
       guess?: string;

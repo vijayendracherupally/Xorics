@@ -1,5 +1,7 @@
 'use client';
 
+import { DENIED } from '@/lib/api';
+
 /**
  * Who you are, here.
  *
@@ -206,7 +208,9 @@ function Hello({ userId }: { userId: string }) {
           {enough && (intro.failed || (intro.settled && intro.source === 'none')) && (
             <div className="mt-5">
               <p className="t-label max-w-[52ch]" style={{ color: 'var(--accent)' }}>
-                WE COULDN&rsquo;T READ THAT INTO LINES — YOUR WORDS ARE KEPT AS THEY ARE.
+                {intro.denied
+                  ? `${DENIED[intro.denied]} YOUR WORDS ARE KEPT AS THEY ARE.`
+                  : 'WE COULDN’T READ THAT INTO LINES — YOUR WORDS ARE KEPT AS THEY ARE.'}
               </p>
               <button type="button" onClick={intro.again} className="btn-quiet mt-1">
                 READ IT AGAIN

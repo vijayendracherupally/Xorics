@@ -21,6 +21,7 @@
 import { debriefIt, providers } from '@/lib/reader';
 import { ENOUGH_WORDS } from '@/lib/debrief';
 import { wordCount } from '@/lib/reading';
+import { admit } from '@/lib/gate';
 
 /** Twenty seconds of talking. Anything past this is not the twenty seconds. */
 const TOO_LONG = 6_000;
@@ -39,6 +40,8 @@ export async function GET(request: Request) {
   if (!new URL(request.url).searchParams.has('check')) {
     return Response.json({ available: all.length > 0, keys: all.length });
   }
+  const no = await admit(request, 'debrief');
+  if (no) return no;
 
   const began = Date.now();
   const result = await debriefIt({
@@ -54,6 +57,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const no = await admit(request, 'debrief');
+  if (no) return no;
+
   let doubt = '';
   let said = '';
   let minutes = 0;

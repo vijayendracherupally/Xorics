@@ -1,40 +1,83 @@
 'use client';
 
 /**
- * Sign up or log in.
+ * Sign up, log in, or get back in with a recovery code.
  *
  * The copy here is doing real work. Somebody arriving at an anonymous product is
  * deciding whether to trust it, and the fastest way to earn that is to say
- * plainly what we ask for and what we do not - including the genuine downside
- * of leaving the email blank, rather than quietly letting people lock
- * themselves out later.
+ * plainly what we ask for and what we do not.
+ *
+ * NO EMAIL, SINCE 14 SEPTEMBER. The optional field said "only for password
+ * recovery", and there was no password recovery - accounts are
+ * `username@honest-room.vercel.app`, so a reset email had nowhere to go. It
+ * promised the one thing it could not do, and asked an anonymous product's
+ * users for the one thing that identifies them. A recovery code replaces it
+ * (`lib/code.ts`); Home asks for one after sign-up, and FORGOT YOUR PASSWORD
+ * here uses it.
  *
  * It sits on paper because it is the system asking somebody for something, and
  * that is what a paper ground means everywhere else in this product.
  */
 
 import { useState } from 'react';
-import { signIn, signUp, PASSWORD_MIN, USERNAME_MAX } from '@/lib/auth';
+import Link from 'next/link';
+import { signIn, signUp, PASSWORD_MIN, USERNAME_MAX, validatePassword } from '@/lib/auth';
+import { looksLikeCode } from '@/lib/code';
+import { resetWithCode, type Reset } from '@/lib/recovery';
 
-type Mode = 'login' | 'signup';
+type Mode = 'login' | 'signup' | 'reset';
+
+/** What each answer from reset_with_code tells the person. Never which half was wrong. */
+const RESET_SAYS: Record<Exclude<Reset, 'ok'>, string> = {
+  'no-match': 'That username and recovery code do not match.',
+  'too-many': 'Too many tries for that username. Wait fifteen minutes.',
+  busy: 'Too many resets at once right now. Try again in a minute.',
+  'short-password': `Password needs at least ${PASSWORD_MIN} characters.`,
+  absent: 'Password reset isn’t switched on yet.',
+  failed: 'That didn’t go through. Try again.',
+};
 
 export function AuthForm() {
   const [mode, setMode] = useState<Mode>('signup');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const switchTo = (next: Mode) => {
+    setMode(next);
+    setError(null);
+    setPassword('');
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
 
-    const result =
-      mode === 'signup'
-        ? await signUp(username, password, email)
-        : await signIn(username, password);
+    if (mode === 'reset') {
+      // A typo is caught here rather than spending one of five tries on it.
+      const problem = !username.trim()
+        ? 'Enter your username.'
+        : !looksLikeCode(code)
+          ? 'A recovery code is 16 letters and digits.'
+          : validatePassword(password);
+      if (problem) {
+        setError(problem);
+        setBusy(false);
+        return;
+      }
+      const said = await resetWithCode(username, code, password);
+      if (said !== 'ok') {
+        setError(RESET_SAYS[said]);
+        setBusy(false);
+      }
+      // On 'ok' it has signed in, and the auth listener swaps this screen out.
+      return;
+    }
+
+    const result = mode === 'signup' ? await signUp(username, password) : await signIn(username, password);
 
     if (!result.ok) {
       setError(result.error);
@@ -52,12 +95,14 @@ export function AuthForm() {
           ANONYMOUS BY DEFAULT
         </p>
         <h2 className="t-statement mt-3 t-head" style={{ fontWeight: 700 }}>
-          {mode === 'signup' ? 'Make an account.' : 'Welcome back.'}
+          {mode === 'signup' ? 'Make an account.' : mode === 'login' ? 'Welcome back.' : 'Back in with your code.'}
         </h2>
         <p className="t-read mt-3">
           {mode === 'signup'
-            ? 'A username and a password. No real name, no college, no phone number. Nobody you talk to ever sees any of it.'
-            : 'Log in with the username you chose.'}
+            ? 'A username and a password. No email, no real name, no college, no phone number. Nobody you talk to ever sees any of it.'
+            : mode === 'login'
+              ? 'Log in with the username you chose.'
+              : 'Your username, the recovery code you saved, and a new password.'}
         </p>
 
         <form className="mt-8 flex flex-col gap-6" onSubmit={submit}>
@@ -73,65 +118,77 @@ export function AuthForm() {
             />
           </Field>
 
+          {mode === 'reset' && (
+            <Field label="RECOVERY CODE">
+              <input
+                id="code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                placeholder="ABCD-EFGH-JKLM-NPQR"
+                className="w-full bg-transparent outline-none"
+                style={{ ...paperInput, letterSpacing: '0.06em' }}
+              />
+            </Field>
+          )}
+
           <Field
-            label="PASSWORD"
-            hint={mode === 'signup' ? `At least ${PASSWORD_MIN} characters.` : undefined}
+            label={mode === 'reset' ? 'NEW PASSWORD' : 'PASSWORD'}
+            hint={mode !== 'login' ? `At least ${PASSWORD_MIN} characters.` : undefined}
           >
             <input
               id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               className="w-full bg-transparent outline-none"
               style={paperInput}
             />
           </Field>
 
-          {mode === 'signup' && (
-            <Field
-              label="EMAIL — OPTIONAL"
-              hint="Leave it blank if you want. Be aware that if you do, a forgotten password means the account is gone for good — we will have no way to prove it was yours."
-            >
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                placeholder="only for password recovery"
-                className="w-full bg-transparent outline-none"
-                style={paperInput}
-              />
-            </Field>
-          )}
-
           {error && (
-            <p className="t-label" style={{ color: 'var(--accent)' }}>
+            <p className="settle t-label" style={{ color: 'var(--accent)' }}>
               {error}
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="btn btn-ink self-start disabled:opacity-50"
-          >
-            {busy ? 'Working…' : mode === 'signup' ? 'Create the account' : 'Log in'}
+          <button type="submit" disabled={busy} className="btn btn-ink self-start disabled:opacity-50">
+            {busy
+              ? 'Working…'
+              : mode === 'signup'
+                ? 'Create the account'
+                : mode === 'login'
+                  ? 'Log in'
+                  : 'Set the new password'}
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={() => {
-            setMode(mode === 'signup' ? 'login' : 'signup');
-            setError(null);
-          }}
-          className="t-label mt-5 cursor-pointer underline decoration-1 underline-offset-4"
-          style={{ color: 'var(--on-paper-label)' }}
-        >
-          {mode === 'signup' ? 'I ALREADY HAVE AN ACCOUNT' : 'I NEED TO MAKE AN ACCOUNT'}
-        </button>
+        <div className="mt-5 flex flex-col items-start gap-1">
+          {mode === 'login' && (
+            <button type="button" onClick={() => switchTo('reset')} className="btn-quiet">
+              FORGOT YOUR PASSWORD?
+            </button>
+          )}
+          {mode === 'reset' && (
+            <p className="t-label max-w-[46ch]" style={{ color: 'var(--on-paper-faint)' }}>
+              WITHOUT A SAVED CODE, A PASSWORD CAN&rsquo;T BE RESET &mdash; WE NEVER KNEW WHO YOU WERE.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => switchTo(mode === 'signup' ? 'login' : mode === 'login' ? 'signup' : 'login')}
+            className="t-label cursor-pointer underline decoration-1 underline-offset-4"
+            style={{ color: 'var(--on-paper-label)', minHeight: 44 }}
+          >
+            {mode === 'signup' ? 'I ALREADY HAVE AN ACCOUNT' : mode === 'login' ? 'I NEED TO MAKE AN ACCOUNT' : 'BACK TO LOG IN'}
+          </button>
+          <Link href="/privacy" className="btn-quiet">
+            WHAT WE KEEP
+          </Link>
+        </div>
       </div>
     </div>
   );

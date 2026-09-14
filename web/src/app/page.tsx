@@ -43,6 +43,7 @@ import { Presence } from '@/components/Presence';
 import { usePeople } from '@/components/People';
 import { howLong } from '@/lib/debrief';
 import { deferred, useIntroduced } from '@/lib/intros';
+import { useRecoveryKept } from '@/lib/recovery';
 import { useUser } from '@/lib/use-user';
 import { isSupabaseConfigured } from '@/lib/supabase-client';
 import { useCrowd } from '@/lib/crowd';
@@ -100,7 +101,7 @@ function Landing() {
         </Link>
         <div className="flex items-center gap-6">
           <span className="t-label hidden md:inline" style={{ color: 'var(--on-ink-faint)' }}>
-            <Crowd crowd={crowd} short />
+            <Crowd crowd={crowd} />
           </span>
           <a href="#get-in" className="btn-quiet" style={{ color: 'var(--accent)' }}>
             SIGN IN
@@ -130,7 +131,7 @@ function Landing() {
           {crowd.live && crowd.count !== null && (
             <p className="t-label mt-8 flex items-center gap-3 md:hidden" style={{ color: 'var(--on-ink-faint)' }}>
               <Presence count={crowd.count} />
-              <Crowd crowd={crowd} short />
+              <Crowd crowd={crowd} />
             </p>
           )}
         </div>
@@ -195,9 +196,14 @@ function Landing() {
         <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
           YOU TALK FIRST, ALONE. THEN YOU DECIDE.
         </p>
-        <Link href="/experiences" className="btn-quiet">
-          WRITE-UPS
-        </Link>
+        <div className="flex flex-wrap gap-x-6">
+          <Link href="/experiences" className="btn-quiet">
+            WRITE-UPS
+          </Link>
+          <Link href="/privacy" className="btn-quiet">
+            PRIVACY
+          </Link>
+        </div>
       </footer>
     </main>
   );
@@ -359,6 +365,11 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
     if (introduced === 'no' && !later) router.replace('/hello');
   }, [introduced, later, router]);
 
+  // No email is ever asked for, so without a recovery code a forgotten
+  // password is the end of the account. Asked for on Home until it is made;
+  // never while the database cannot keep one ('absent').
+  const recovery = useRecoveryKept(userId);
+
   const enter = (roomCode: string) => {
     const clean = roomCode.trim().toUpperCase();
     if (!clean) return;
@@ -378,12 +389,24 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
         <p className="settle t-label" style={{ color: 'var(--on-ink-faint)' }}>
           {greeting(now)}, {username.toUpperCase()}
         </p>
-        <h1 className="t-display mt-3 max-w-[20ch]">
-          <Crowd crowd={crowd} others={Boolean(room)} />
+        {/* A QUESTION, NOT A HEADCOUNT. Home's headline used to be the count -
+            "Nobody has a room open right now." in the largest type on the
+            screen, which on most evenings of a young product is the first
+            thing everybody reads. The count is still here and still the real
+            one, as the line under it; the headline is what Home is for. */}
+        <h1 className="t-display mt-3 max-w-[18ch]">
+          {owed
+            ? 'How did your last room go?'
+            : returning
+              ? 'Welcome back.'
+              : room
+                ? 'Your room is open.'
+                : 'What are you stuck on?'}
         </h1>
-        <div className="mt-5">
+        <p className="t-label mt-4 flex items-center gap-3" style={{ color: 'var(--on-ink-label)' }}>
           <Presence count={crowd.count} />
-        </div>
+          <Crowd crowd={crowd} others={Boolean(room)} />
+        </p>
       </div>
 
       <div className="mt-10 grid flex-1 content-start gap-12 px-5 md:mt-12 md:px-16 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-14">
@@ -399,6 +422,8 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
           )}
 
           {introduced === 'no' && later && <Introduce />}
+
+          {recovery === 'no' && <WayBackIn />}
 
           {nudge && (
             <Reminder
@@ -521,7 +546,7 @@ function YourRoom({ room, now }: { room: Doubt; now: number }) {
   return (
     <section className="card is-yours max-w-[64ch] p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
-        YOUR ROOM &mdash; UP {upFor(room.openedAt, now)}
+        UP {upFor(room.openedAt, now)}
       </p>
       <div className="mt-3">
         <DoubtCard asks={room.asks} said={room.said} />
@@ -543,9 +568,10 @@ function NoRoom() {
   return (
     <section className="max-w-[64ch]">
       <div className="actions">
+        {/* The headline already asks it; the button only has to start it. */}
         <Link href="/speak" className="btn btn-primary">
           <Icon name="mic" size={20} />
-          Say what you&rsquo;re stuck on
+          Say it out loud
         </Link>
         <Link href="/lobby" className="btn btn-secondary">
           See the rooms
@@ -560,10 +586,9 @@ function Owed({ seconds }: { seconds: number }) {
   return (
     <section className="card is-yours max-w-[64ch] p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
-        YOUR LAST ROOM{seconds > 0 ? ` — ${howLong(seconds)}` : ''}
+        YOUR LAST ROOM{seconds > 0 ? ` — ${howLong(seconds)}` : ''} &mdash; BEFORE THE NEXT ONE
       </p>
-      <p className="t-lede mt-3 max-w-[36ch]">Say how it went before the next one.</p>
-      <Link href="/debrief" className="btn btn-primary act-accent mt-6">
+      <Link href="/debrief" className="btn btn-primary act-accent mt-5">
         Say how it went
         <Icon name="arrow" size={18} />
       </Link>
@@ -576,11 +601,28 @@ function Introduce() {
   return (
     <section className="card max-w-[64ch] p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
-        WHO YOU ARE, HERE
+        FOR BETTER MATCHES
       </p>
-      <p className="t-lede mt-3 max-w-[36ch]">Thirty seconds on what you are preparing for.</p>
+      <p className="t-lede mt-3 max-w-[38ch]">Say what you&rsquo;re preparing for &mdash; thirty seconds, out loud.</p>
       <Link href="/hello" className="btn btn-secondary mt-6">
-        Tell us
+        Introduce yourself
+      </Link>
+    </section>
+  );
+}
+
+/** No recovery code yet. A card, not a wall - the account works without one. */
+function WayBackIn() {
+  return (
+    <section className="card max-w-[64ch] p-6 md:p-7">
+      <p className="t-label" style={{ color: 'var(--accent)' }}>
+        KEEP YOUR ACCOUNT SAFE
+      </p>
+      <p className="t-lede mt-3 max-w-[38ch]">
+        Save a recovery code &mdash; it&rsquo;s how you get back in if you ever forget your password.
+      </p>
+      <Link href="/recovery" className="btn btn-secondary mt-6">
+        Make a code
       </Link>
     </section>
   );
@@ -592,9 +634,7 @@ function Returning({ away }: { away: number }) {
       <p className="t-label" style={{ color: 'var(--accent)' }}>
         AWAY {away} DAYS
       </p>
-      <p className="t-lede mt-3 max-w-[36ch]">
-        We do not know what has happened since, so we will ask before we assume anything.
-      </p>
+      <p className="t-lede mt-3 max-w-[36ch]">We&rsquo;ll ask what changed before assuming anything.</p>
       <Link href="/return" className="btn btn-primary mt-6">
         Pick up where you left off
         <Icon name="arrow" size={18} />
@@ -645,47 +685,27 @@ function Reminder({
  */
 function Crowd({
   crowd,
-  short,
   others,
 }: {
   crowd: ReturnType<typeof useCrowd>;
-  short?: boolean;
   /**
-   * Their own room is up, so the count is of everybody ELSE. "Nobody has a
-   * room open" above a card saying yours has been up two hours would be two
-   * claims on one screen that cannot both be true.
+   * Their own room is up, so the count is of everybody ELSE. "No rooms open"
+   * above a card saying yours has been up two hours would be two claims on one
+   * screen that cannot both be true.
    */
   others?: boolean;
 }) {
-  if (!crowd.live) return short ? null : <>Nobody is here — accounts are switched off.</>;
-  if (crowd.count === null) {
-    return short ? null : <>Counting who is here.</>;
-  }
-  if (others && !short) {
-    const n = crowd.count;
-    return n === 0 ? (
-      <>Nobody else has a room open right now.</>
-    ) : (
-      <>
-        {n} other {n === 1 ? 'person has' : 'people have'} a room open right now.
-      </>
-    );
-  }
-  if (crowd.count === 0) {
-    return short ? (
-      <>NOBODY HAS A ROOM OPEN RIGHT NOW &mdash; AND WE SAY SO</>
-    ) : (
-      <>Nobody has a room open right now.</>
-    );
-  }
+  // Not live, or not converged yet: say nothing rather than a number we lack.
+  if (!crowd.live || crowd.count === null) return null;
   const n = crowd.count;
-  return short ? (
+  const other = others ? 'OTHER ' : '';
+  // "— AND WE SAY SO" used to follow the zero: the product narrating its own
+  // honesty. Saying it plainly is the honesty.
+  if (n === 0) return <>NO {other}ROOMS OPEN RIGHT NOW</>;
+  return (
     <>
-      {n} {n === 1 ? 'PERSON HAS' : 'PEOPLE HAVE'} A ROOM OPEN RIGHT NOW
-    </>
-  ) : (
-    <>
-      {n} {n === 1 ? 'person has' : 'people have'} a room open right now.
+      {n} {other}
+      {n === 1 ? 'ROOM' : 'ROOMS'} OPEN RIGHT NOW
     </>
   );
 }

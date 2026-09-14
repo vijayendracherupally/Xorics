@@ -31,7 +31,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, ViewTransition } from 'react';
+import { useCallback, useEffect, useSyncExternalStore, ViewTransition } from 'react';
 import { Icon, type IconName } from './Icons';
 import { Mark } from './Mark';
 import { useWaiting } from './Waiting';
@@ -70,6 +70,8 @@ const TABS: Tab[] = [
     icon: 'you',
     owns: (p) =>
       p === '/record' ||
+      p === '/account' ||
+      p === '/recovery' ||
       p === '/assessment' ||
       p === '/return' ||
       p === '/hello' ||
@@ -78,6 +80,50 @@ const TABS: Tab[] = [
 ];
 
 type Place = 'tab' | 'flow' | 'bare';
+
+/* ---- the sidebar, folded or open ---------------------------------------- */
+
+/**
+ * Whether the laptop sidebar is open or folded to icons. His call on the night
+ * of 14 September - the sidebar "seems to occupy too much space" - so it can be
+ * folded, the way ChatGPT's and YouTube's can, and it stays how he left it on
+ * this device. A per-device convenience, so localStorage is the right home;
+ * the server and the first paint say open. Only matters from 1280px; below
+ * that the rail is icons whatever this says (globals.css).
+ */
+type RailSize = 'wide' | 'compact';
+const RAIL_KEY = 'honest-room.rail';
+const railListeners = new Set<() => void>();
+
+function readRail(): RailSize {
+  try {
+    return window.localStorage.getItem(RAIL_KEY) === 'compact' ? 'compact' : 'wide';
+  } catch {
+    return 'wide';
+  }
+}
+
+function onRail(fire: () => void) {
+  railListeners.add(fire);
+  window.addEventListener('storage', fire);
+  return () => {
+    railListeners.delete(fire);
+    window.removeEventListener('storage', fire);
+  };
+}
+
+function useRailSize(): [RailSize, () => void] {
+  const size = useSyncExternalStore(onRail, readRail, () => 'wide' as const);
+  const toggle = useCallback(() => {
+    try {
+      window.localStorage.setItem(RAIL_KEY, readRail() === 'wide' ? 'compact' : 'wide');
+    } catch {
+      // Blocked storage: it folds for this page and forgets, which is harmless.
+    }
+    railListeners.forEach((fire) => fire());
+  }, []);
+  return [size, toggle];
+}
 
 function placeOf(path: string): Place {
   // /stats is his own page with its own login, not part of the product.
@@ -96,6 +142,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   // Your room is up and you are in the lobby, from any tab. See Waiting.tsx.
   const waiting = useWaiting().mode === 'waiting';
   const people = usePeople();
+  const [railSize, toggleRail] = useRailSize();
   // Somebody you kept wrote to you. The same dot, on You. See People.tsx.
   const written = people.unread.size > 0;
   const dots = { waiting, written };
@@ -141,12 +188,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div
       className="shell"
       data-rail="on"
+      data-rail-size={railSize}
       data-bar={bar ? 'on' : 'off'}
       data-top={top ? 'on' : 'off'}
       data-apptop={bar ? 'on' : 'off'}
       data-ground={paper ? 'paper' : 'ink'}
     >
-      <Rail path={path} dots={dots} username={user?.username ?? null} />
+      <Rail
+        path={path}
+        dots={dots}
+        username={user?.username ?? null}
+        size={railSize}
+        onToggle={toggleRail}
+      />
       <div className="shell-main">
         {bar && <AppTop path={path} />}
         {top && <FlowTop />}
@@ -186,7 +240,19 @@ type Dots = { waiting: boolean; written: boolean };
 
 /* ---- a laptop: down the left ----------------------------------------------- */
 
-function Rail({ path, dots, username }: { path: string; dots: Dots; username: string | null }) {
+function Rail({
+  path,
+  dots,
+  username,
+  size,
+  onToggle,
+}: {
+  path: string;
+  dots: Dots;
+  username: string | null;
+  size: RailSize;
+  onToggle: () => void;
+}) {
   return (
     <nav aria-label="Main" className="rail">
       {/* The name, not initials. "HR" read as nothing in particular - and in a
@@ -203,6 +269,16 @@ function Rail({ path, dots, username }: { path: string; dots: Dots; username: st
       </div>
       <div className="mt-auto">
         <TabLink tab={TABS[4]} path={path} dots={dots} sub={username} />
+        <button
+          type="button"
+          className="rail-toggle"
+          onClick={onToggle}
+          aria-label={size === 'wide' ? 'Fold the sidebar' : 'Open the sidebar'}
+          title={size === 'wide' ? 'Fold the sidebar' : 'Open the sidebar'}
+        >
+          <Icon name={size === 'wide' ? 'back' : 'arrow'} size={16} />
+          <span>FOLD</span>
+        </button>
       </div>
     </nav>
   );
@@ -265,6 +341,8 @@ function TabLink({
       className={tab.speak ? 'tab is-speak' : 'tab'}
       aria-current={active ? 'page' : undefined}
       aria-label={live ? `${tab.label} - ${why}` : undefined}
+      // The folded rail is icons only; each one names itself on hover.
+      title={tab.label}
     >
       {live && <span className="tab-dot breathe" aria-hidden />}
       {tab.speak ? (

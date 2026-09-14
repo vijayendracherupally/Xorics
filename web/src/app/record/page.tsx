@@ -21,8 +21,6 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { signOut } from '@/lib/auth';
 import {
   ACT_ABOVE,
   correct,
@@ -40,7 +38,6 @@ import { usePeople, type People } from '@/components/People';
 import { useUser } from '@/lib/use-user';
 
 export default function RecordPage() {
-  const router = useRouter();
   const { user, loading } = useUser();
   const { ledger, ready } = useLedger(user?.id ?? null);
   const people = usePeople();
@@ -97,49 +94,52 @@ export default function RecordPage() {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       {/*
-        THIS IS THE "YOU" TAB, SO THE ACCOUNT LIVES HERE. Username and sign out
-        used to sit in Home's header, which was the only place anybody could find
-        them because Home was the only place anybody could get to. The record is
-        what we think we know about you; who you are signed in as belongs beside
-        it, the way every product he named puts the account under the profile.
+        A PROFILE, NOT A FORM - 14 September, night. His words: You "became
+        congested". Measured for an account with nothing on its record: 1,310px
+        on a laptop, 1,843px on a phone - a heading about the record, a line of
+        caps about it, an empty state, the paper band of what we do not know,
+        "Delete all of it" for a record with nothing in it, then an account
+        section with its own delete. Now: who you are at the top, the way every
+        profile he named opens; the record, and its band and its delete, only
+        when there is a record; and the account's settings on /account, one
+        press from here.
       */}
-      <header className="page-head is-row">
-        <p className="t-label">YOUR RECORD</p>
-        <p className="t-label flex items-center gap-4 md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          <span>{user.username.toUpperCase()}</span>
-          <button
-            type="button"
-            onClick={() => {
-              void signOut().then(() => router.push('/'));
-            }}
-            className="btn-quiet"
-          >
-            SIGN OUT
-          </button>
-        </p>
+      <header className="page-head is-row is-profile">
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="avatar" aria-hidden>
+            {user.username.charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <p className="t-lede truncate" style={{ fontWeight: 700 }}>
+              {user.username}
+            </p>
+            <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+              {ledger.sessions === 0
+                ? 'NEW HERE'
+                : `${ledger.sessions} SESSION${ledger.sessions === 1 ? '' : 'S'}${since(ledger.since)}`}
+            </p>
+          </div>
+        </div>
+        <Link href="/account" className="btn btn-secondary shrink-0">
+          Account
+        </Link>
       </header>
-
-      <div className="mt-8 px-5 md:mt-10 md:px-16">
-        <h1 className="t-statement max-w-[34ch]" style={{ fontWeight: 700 }}>
-          Everything we think we know, and where each of it came from.
-        </h1>
-        <p className="t-label mt-4 max-w-[96ch]" style={{ color: 'var(--on-ink-label)' }}>
-          {ledger.sessions === 0
-            ? 'NOTHING WRITTEN DOWN YET'
-            : `${ledger.sessions} SESSION${ledger.sessions === 1 ? '' : 'S'}${since(ledger.since)}`}
-          {'  /  '}IT FADES ON ITS OWN{'  /  '}NOBODY ELSE CAN SEE ANY OF THIS
-        </p>
-      </div>
 
       <KeptList people={people} now={now} />
 
       <Ask theory={worthAsking(ledger, now)} />
 
-      <div className="mt-12 flex-1 px-5 md:px-16">
+      <div className="mt-10 flex-1 px-5 md:mt-12 md:px-16">
         {beliefs.length === 0 ? (
           <Nothing />
         ) : (
           <>
+            <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+              YOUR RECORD{'  /  '}ONLY YOU CAN SEE IT{'  /  '}IT FADES ON ITS OWN
+            </p>
+            <h1 className="t-statement mt-2 mb-8 max-w-[34ch]" style={{ fontWeight: 700 }}>
+              What we think we know, and where each line came from.
+            </h1>
             <Line
               left={<span style={{ color: 'var(--on-ink-faint)' }}>WHEN, AND FROM WHAT</span>}
               right={null}
@@ -163,14 +163,22 @@ export default function RecordPage() {
         )}
       </div>
 
-      <Holes sessions={ledger.sessions} />
+      {/* What we do not know, and the way to erase what we do - both only
+          once there is something written down. Before that, the band argued
+          with a record that did not exist, and the delete deleted nothing. */}
+      {beliefs.length > 0 && <Holes sessions={ledger.sessions} />}
 
       {/* Deliberately NOT pinned - you should have to reach the end of your
           own record before you can erase it. And a secondary, not the accent:
           the accent is the way on, and erasing everything is not that. */}
+      {beliefs.length > 0 && (
       <footer className="action-bar">
+        {/* It used to say this record is the only thing that decides who you
+            are put with. Since the engine (13 Sep) that is not true - hidden
+            numbers from rooms decide it too, and /privacy says so - so the
+            line says what is true about this button instead. */}
         <p className="action-note t-label" style={{ color: 'var(--on-ink-label)' }}>
-          THIS RECORD IS THE ONLY THING THAT DECIDES WHO YOU ARE PUT WITH.
+          DELETING IT CAN&rsquo;T BE UNDONE.
         </p>
         <button
           type="button"
@@ -192,11 +200,13 @@ export default function RecordPage() {
           </button>
         )}
       </footer>
+      )}
     </main>
   );
 }
 
 /* ---- pieces ------------------------------------------------------------ */
+
 
 function Line({
   left,
@@ -632,19 +642,17 @@ function Holes({ sessions }: { sessions: number }) {
   );
 }
 
+/** An empty record: one card, one line, one way on. The paragraph that was here explained the mechanism. */
 function Nothing() {
   return (
-    <div className="max-w-[52ch]">
-      <p className="t-statement t-head">
-        Nothing yet.
+    <div className="card max-w-[60ch] p-6 md:p-8">
+      <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+        YOUR RECORD
       </p>
-      <p className="t-read mt-6">
-        This fills up when you say what you are stuck on and let a reading stand. Nothing goes in
-        here that you have not seen first — and nothing said inside a room, because calls are
-        not recorded.
-      </p>
-      <Link href="/speak" className="btn btn-primary mt-8">
-        Say something
+      <p className="t-statement t-head mt-2">Nothing on it yet.</p>
+      <p className="t-read mt-3">It fills in as you say what you&rsquo;re stuck on. Only you can see it.</p>
+      <Link href="/speak" className="btn btn-primary mt-6">
+        Say what you&rsquo;re stuck on
       </Link>
     </div>
   );

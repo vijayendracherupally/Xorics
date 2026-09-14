@@ -22,6 +22,7 @@
  */
 
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -39,18 +40,35 @@ export const CHAIN = [
   'people.sql',
   'engine.sql',
   'moderation.sql',
+  'launch.sql',
 ];
 
+// launch.sql (14 Sep) needs what Supabase has and the earlier files did not:
+// pgcrypto in the `extensions` schema, a password column on auth.users, and
+// the two tables a sign-in lives in - the reset signs every device out.
 const STUBS = `
   create role anon nologin;
   create role authenticated nologin;
   create role service_role nologin bypassrls;
 
+  create schema extensions;
+  create extension if not exists pgcrypto schema extensions;
+
   create schema auth;
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
     email text,
+    encrypted_password text,
+    updated_at timestamptz,
     created_at timestamptz not null default now()
+  );
+  create table auth.refresh_tokens (
+    id bigint generated always as identity primary key,
+    user_id varchar(255)
+  );
+  create table auth.sessions (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid
   );
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
@@ -74,7 +92,7 @@ export function sqlFile(name: string): string {
 
 /** A fresh database with the chain run up to and including `until`. */
 export async function boot(until = 'engine.sql'): Promise<Db> {
-  const db = new PGlite();
+  const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
   for (const name of CHAIN) {
     try {

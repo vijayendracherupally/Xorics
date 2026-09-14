@@ -33,6 +33,9 @@ import {
   roomSendable,
   strayLink,
   doubtHeld,
+  isMash,
+  mashIn,
+  mostlyMash,
 } from '../src/lib/moderation.ts';
 
 let failures = 0;
@@ -140,6 +143,49 @@ check('frustration is', fitToShow('this dp problem is stupid, I cannot see the r
 console.log('\na doubt');
 check('a number in a doubt is held', doubtHeld('stuck on graphs, call 9876543210') === 'phone');
 check('a doubt is not held for code', doubtHeld('why does @Override break my compareTo') === null);
+
+console.log('\ntext that is not words');
+{
+  const mash = ['sdfkf', 'Sdfkf', 'asdfgh', 'jjjjj', 'zxcvb', 'hjkl', 'lkjh', 'dfghjk', 'qwerty', 'ASDF'];
+  const words = [
+    'property', 'liberty', 'strengths', 'rhythm', 'Tomato', 'Jetta', 'engineer', 'aptitude',
+    'KPMG', 'HDFC', 'kpmg', 'SDE', 'SDET', 'html', 'hmmm', 'Bangalore', 'Thiruvananthapuram',
+    'Visakhapatnam', 'Tiruchirappalli', 'Chennai', 'Zomato', 'Swiggy', 'Flipkart', 'Myntra',
+    'Nykaa', 'Zscaler', 'Birlasoft', 'LTIMindtree', 'Mphasis', 'offcampus', 'ghosted',
+  ];
+  const caught = mash.filter(isMash);
+  const passed = words.filter((w) => !isMash(w));
+  check('a hand across the keyboard is caught', caught.length === mash.length, mash.filter((m) => !isMash(m)));
+  check('and real words, names and acronyms are not', passed.length === words.length, words.filter(isMash));
+  check('the first one is named', mashIn('role: sdfkf engineer') === 'sdfkf');
+  check('one variable name in a long account is not mash', !mostlyMash('my two ptrs cross over when the array is empty'));
+  check('most of it being mash is', mostlyMash('asdf asdf') && mostlyMash('sdfsdf sdfsdf hi'));
+
+  // The write-up he found on the shelf, and the real one beside it.
+  const tomato = {
+    company: 'Tomato',
+    role: 'sdfkf',
+    package: '12 LPA',
+    happened: '',
+    advice: '',
+    rounds: [
+      { what: '', howLong: '', said: 'basic aptitude and the logical reasoning test' },
+      { what: '', howLong: '', said: 'technical interview' },
+    ],
+  };
+  const jetta = {
+    company: 'Jetta Global',
+    role: 'ai engineer',
+    package: '12',
+    happened: '12/09/2025',
+    advice: '',
+    rounds: [{ what: 'online', howLong: '', said: 'Anything that will test your logical skills and, mostly under analytical.' }],
+  };
+  const why = problemsIn(fieldsOf(tomato));
+  check('"sdfkf" as a role keeps it off the shelf', !publishable(tomato), why);
+  check('and the line names it', why[0]?.kind === 'mash' && problemLine(why[0]).includes('“SDFKF”'), why.map(problemLine));
+  check('a real write-up is untouched', publishable(jetta), problemsIn(fieldsOf(jetta)));
+}
 
 console.log('\nwhat the table says back');
 check('each refusal has words', ['writeup:words', 'writeup:contact', 'writeup:too-many', 'doubt:words', 'doubt:contact', 'note:words'].every((c) => refusal(`ERROR: ${c}`)));

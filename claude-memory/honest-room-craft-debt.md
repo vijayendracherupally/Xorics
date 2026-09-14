@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 38e839af-d709-4e28-861e-bf8dcca56e4c
-  modified: 2026-09-14T10:51:41.914Z
+  modified: 2026-09-14T12:11:58.458Z
 ---
 
 Vijayendra has said three times in one day that the product is "not up to the
@@ -166,6 +166,19 @@ with a greeting and the newest write-ups beside your status, Rooms' empty state
 as the waiting mark. **Lesson: "boring" on this product meant a text document -
 flat ground, rules instead of surfaces, and the core mechanic described instead
 of shown.** Keep the identity, add depth and show the thing.
+
+## 14 September, late night — "careful what text we show", and congestion
+
+Same night, three notes: text on Home "or anywhere", the sidebar too wide, You
+congested. **The text note was a real fault I had created and flagged twice
+without fixing:** adding "newest write-ups" to Home put a junk post ("sdfkf")
+in front of every user. Lesson: when a new surface shows user-generated text,
+check what is actually in the table first - and a flagged junk item is a bug
+to fix in code (a quality filter), not a chore to hand him. Also: every page I
+add a section to gets its height measured before and after (You had grown to
+1,310px / 1,843px for an EMPTY record), and our own copy is read aloud once as
+a first-time user would - a gloomy count as a display headline and fragments
+like "WHO YOU ARE, HERE" are the "not professional" feeling in words.
 
 ## The lesson for finding this class of thing
 

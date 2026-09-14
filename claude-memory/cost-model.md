@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 14dc5f85-bf3e-4ac7-847b-3e6dbef9467e
-  modified: 2026-09-13T07:26:40.850Z
+  modified: 2026-09-14T11:50:31.571Z
 ---
 
 Worked through on 12 September 2026 (prices as of that week, volatile - recheck).
@@ -67,7 +67,12 @@ under half that per user. The API IS "give ChatGPT the text, get structure back"
 only wins at thousands of users; Chrome's built-in Gemini Nano is desktop-only
 (4 GB VRAM, 22 GB disk), not on phones where his users are.
 
-**SECURITY, found 12 Sep, NOT FIXED:** no `/api` route checks sign-in and there is
+**FIXED IN CODE 14 Sep night (not deployed until he says; needs launch.sql
+run for the database count):** `lib/gate.ts` on every route below, daily limits
+in `spend()`, and the /speak margin reads at most 6 times per doubt instead of
+every pause. The paragraph below is the history.
+
+**SECURITY, found 12 Sep:** no `/api` route checks sign-in and there is
 no middleware/proxy (`/api/read`, `/debrief`, `/assess`, `/writeup`, `/intro`,
 `/listen` - the last mints Deepgram session tokens for anyone). Harmless on free
 tiers; with paid keys anyone can script spend. Sign-up has no email check, so

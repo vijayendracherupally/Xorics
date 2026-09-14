@@ -18,6 +18,7 @@
 
 import { cleanRead, providers, readIt } from '@/lib/reader';
 import { wordCount } from '@/lib/reading';
+import { admit } from '@/lib/gate';
 
 /** Under this there is nothing to read, and pretending otherwise costs trust. */
 const TOO_SHORT = 4;
@@ -39,6 +40,9 @@ export async function GET(request: Request) {
   if (!new URL(request.url).searchParams.has('check')) {
     return Response.json({ available: all.length > 0, keys: all.length });
   }
+  // The check calls every key for real, so it costs what a read costs.
+  const no = await admit(request, 'read');
+  if (no) return no;
 
   // Two doubts in one breath, on purpose - the case he reported the reading
   // could not handle. A healthy key comes back with two asks.
@@ -74,6 +78,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const no = await admit(request, 'read');
+  if (no) return no;
+
   let transcript = '';
   let refused: string[] = [];
 

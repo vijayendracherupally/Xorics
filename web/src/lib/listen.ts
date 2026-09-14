@@ -37,6 +37,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { countWords, dropWords } from './caret';
 import { useSpeech, type SpeechBlock, type SpeechState } from './speech';
+import { authHeaders } from './api';
 
 export type Engine = 'model' | 'browser' | 'none';
 
@@ -208,7 +209,9 @@ function useModel(onPhrase: (phrase: string) => void) {
     // client guessing and getting a silent 401.
     let sock: WebSocket;
     try {
-      const res = await fetch('/api/listen', { method: 'POST' });
+      // As the person signed in: a key to listen with is minted only for them
+      // (gate.ts). Refused, this falls through to the browser's own engine.
+      const res = await fetch('/api/listen', { method: 'POST', headers: await authHeaders() });
       if (!res.ok) throw new Error('no way in');
       const body = (await res.json()) as {
         mode?: 'direct' | 'relay';

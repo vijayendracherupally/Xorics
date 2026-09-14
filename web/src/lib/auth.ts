@@ -11,9 +11,12 @@
  * session handling and token refresh are Supabase's problem rather than
  * hand-written crypto, which is the last place anyone should be inventive.
  *
- * A real email, if given, is kept in user metadata purely so a password can be
- * recovered. Leaving it blank is a supported choice, and the cost of that
- * choice - an account nobody can recover - is stated plainly at signup.
+ * NO EMAIL IS ASKED FOR SINCE 14 SEPTEMBER. It used to be, optionally, "for
+ * recovery" - and nothing ever recovered anything with it, because Supabase
+ * only mails the address an account is registered under, which here is
+ * username@INTERNAL_DOMAIN. Accounts made before then may still carry a
+ * `recovery_email` in their metadata; nothing reads it. Getting back in is a
+ * recovery code now - see `code.ts`, `recovery.ts` and launch.sql.
  */
 
 import { getSupabase } from './supabase-client';

@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-14T18:45:17.198Z
+  modified: 2026-09-14T18:48:51.614Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -17,8 +17,10 @@ carries the commands, the design system, the speech setup and every trap.
 This file is long and mostly history. The current state is short:
 
 - **15 SEP 00:13 IST - DEPLOYED `dpl_BFXFWt6g5P1CJMohGf4BR4pHGooD`** (relay +
-  the advisor's site half; backed up 80b6ee1). Next: he runs advisor.sql, then
-  I probe `writeups?select=author&limit=0`; his Cloudflare TURN key; model key.
+  the advisor's site half; backed up 80b6ee1). **advisor.sql RUN by him 15 Sep
+  and probed: author / moderation cols / select=* now 401 42501, shelf still
+  200 with account age - the leak is closed.** Next: his Cloudflare TURN key;
+  a paid model key; him posting one real write-up (posting path unproven).
 - **14 SEPTEMBER, LAST (2) - SUPABASE ADVISOR: A REAL LEAK, FIXED IN FILES,
   `advisor.sql` NOT RUN.** His CSV export: 2 CRITICAL on `writeups_public`.
   Probed live: `writeups?select=author` answered 200 to the public key - the

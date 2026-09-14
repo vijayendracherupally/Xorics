@@ -58,11 +58,14 @@ your initials, ChatGPT's sidebar toggle. See "14 September, later still".
 **DEPLOYED 15 Sep 00:13: a relay for calls** (`/api/relay`, Cloudflare's
 TURN). Switched off until `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` are in Vercel -
 his. Until then calls are exactly what they were. See "14 September, last".
-**AND THE ADVISOR'S FIXES, NOT YET LIVE**: anybody with the public key could
-read `writeups.author` (probed, 200). Fixed in the files; `supabase/advisor.sql`
-is his to run in the SQL editor - the new site (which posts without reading
-the row back) is deployed, so it can be run now. See "what Supabase's advisor
-found".
+**AND THE ADVISOR'S FIXES, LIVE**: anybody with the public key could read
+`writeups.author` (probed, 200). **`supabase/advisor.sql` WAS RUN by him 15 Sep
+and probed anonymously**: `author`, the moderation columns and `select=*` on
+`writeups` answer 401 42501; the public columns and `writeups_public` (with
+account age) answer 200; report_user, not_suspended, block_user and
+writeups_by_me_today refuse anon; writeup_about and reset_with_code answer it;
+/experiences renders with no console errors. A real post through the site is
+still unproven (nothing here signs in). See "what Supabase's advisor found".
 
 Read this before doing anything. The environment has several traps that cost
 real time to rediscover.
@@ -122,8 +125,8 @@ D:\1New_Attempt\Claude1
 │                       launch.sql — RUN by him 14 Sep night, probed: spend()
 │                       limits, recovery codes, delete_my_account.
 │                       Executed on PGlite by check-launch-sql.ts
-│                       advisor.sql — NOT RUN: the advisor's fixes for his
-│                       live project (run AFTER the deploy). Proved to equal
+│                       advisor.sql — RUN by him 15 Sep, probed: the advisor's
+│                       fixes for his live project. Proved to equal
 │                       the other files' delta by check-advisor-sql.ts
 ├─ design/              *.dc.html design artboards + canvas.json
 └─ .vercel-config/      Vercel CLI config + auth token (gitignored)
@@ -1299,7 +1302,7 @@ dropped the patch ("Failed to fetch RSC payload... Falling back to browser
 navigation" in the console). A stub in the route is the better test anyway: it
 runs the real fetch, the real cleaning and the real swap.
 
-## 14 September, last — what Supabase's advisor found (SITE HALF DEPLOYED 15 Sep 00:13; `advisor.sql` NOT YET RUN)
+## 14 September, last — what Supabase's advisor found (DEPLOYED 15 Sep 00:13; `advisor.sql` RUN by him 15 Sep and probed)
 
 He exported the advisor: two CRITICAL rows on `writeups_public`, plus WARN and
 INFO rows. **The critical one was real, and the table under it was worse.**

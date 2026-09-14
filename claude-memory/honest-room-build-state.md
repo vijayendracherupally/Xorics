@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-14T12:22:03.210Z
+  modified: 2026-09-14T18:39:55.433Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -15,6 +15,31 @@ carries the commands, the design system, the speech setup and every trap.
 ## WHERE IT STANDS RIGHT NOW — read this, then jump to "Next, in order"
 
 This file is long and mostly history. The current state is short:
+
+- **14 SEPTEMBER, LAST (2) - SUPABASE ADVISOR: A REAL LEAK, FIXED IN FILES,
+  `advisor.sql` NOT RUN.** His CSV export: 2 CRITICAL on `writeups_public`.
+  Probed live: `writeups?select=author` answered 200 to the public key - the
+  view hid the author, the table did not. Column grants + invoker view +
+  `writeup_about()` + `writeups_by_me_today()`; posting now makes its own id
+  and reads nothing back. 27 functions get a search path; report_user /
+  block_user / not_suspended closed to anon. `check-advisor-sql.ts` proves
+  (his files at fb3fe1b + advisor.sql) == current files. ORDER: deploy, THEN he
+  runs advisor.sql, THEN probe `writeups?select=author&limit=0` (must refuse).
+  CLAUDE.md "what Supabase's advisor found".
+
+- **14 SEPTEMBER, LAST - A RELAY FOR CALLS, BUILT, NOT DEPLOYED, OFF UNTIL HIS
+  KEY.** He asked "what next"; I led with what is OFF in production (no model
+  key: nothing read/filed/seeded; STUN only: strict networks cannot connect)
+  and he picked the relay. `/api/relay` (Cloudflare TURN, env `TURN_KEY_ID` +
+  `TURN_KEY_API_TOKEN`), `lib/relay.ts` + `relays.ts`, `signedIn()` in gate.ts,
+  `PeerSession` `{ relays, onlyRelay }`, `?relay=only` to prove it, honest
+  copy on landing / privacy / COULD NOT OPEN A LINE. **Found in the browser**:
+  `setConfiguration()` makes Chrome send an empty offer into an empty room and
+  deadlock - would have broken EVERY call once the key went in; fixed by
+  rebuilding the connection. NOT verified: Cloudflare's real reply (no key).
+  Still his: a model key (biggest unlock), a Cloudflare TURN key, then deploy
+  and a phone+laptop `?relay=only` check. Details: CLAUDE.md "14 September,
+  last".
 
 - **14 SEPTEMBER, LATE NIGHT - TEXT, SIDEBAR, YOU (DEPLOYED with the night's
   batch, dpl_3eju6U4tWDHeWXhJ3HAmd9VsCMgY, checked live, backed up).** His notes:

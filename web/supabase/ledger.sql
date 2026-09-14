@@ -117,3 +117,6 @@ drop trigger if exists ledger_touched on public.ledger;
 create trigger ledger_touched
   before update on public.ledger
   for each row execute function public.ledger_touched();
+
+-- A fixed search path (Supabase's advisor, lint 0011).
+alter function public.ledger_touched set search_path = public;

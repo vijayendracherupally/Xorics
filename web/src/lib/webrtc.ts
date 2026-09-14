@@ -38,6 +38,11 @@ export interface ConnectionDiagnostics {
   iceState: RTCIceConnectionState;
   /** 'relay' means traffic is going through a TURN server, which costs money. */
   path: 'unknown' | 'direct' | 'relay';
+  /**
+   * Whether a relay was on offer to this call at all. The could-not-connect
+   * screen says different things when a relay was tried and still failed.
+   */
+  relayOffered: boolean;
   localCandidate: string;
   remoteCandidate: string;
   roundTripMs: number | null;
@@ -126,13 +131,30 @@ function envelope(raw: string): Message | null {
 
 /**
  * The public STUN servers are free and only help each side discover its own
- * public address. They never see call content. A TURN server, which does relay
- * content and is the one thing we will have to pay for, gets added to this list
- * at deploy time.
+ * public address. They never see call content. A relay (TURN), which carries
+ * the call when no direct path exists, is added per sitting - see `relay.ts`.
  */
 const ICE_SERVERS: RTCIceServer[] = [
   { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
 ];
+
+const RELAYING = /^turns?:/i;
+
+export interface PeerOptions {
+  /**
+   * The relay servers for this sitting (`relayServers` in `relays.ts`). Asked
+   * for alongside the microphone, before the room is joined. Must not reject;
+   * an empty list is a call with STUN only.
+   */
+  relays?: () => Promise<RTCIceServer[]>;
+  /**
+   * Refuse every direct path, so the call works through the relay or not at
+   * all. Only for proving the relay works: two tabs on one machine always find
+   * a direct path, so nothing else can show it. The room reads it from
+   * `?relay=only`.
+   */
+  onlyRelay?: boolean;
+}
 
 const STATS_INTERVAL_MS = 1000;
 
@@ -162,10 +184,13 @@ export class PeerSession {
   private chatChannel: RTCDataChannel | null = null;
   /** Held until there is a channel to send it down. See `carry`. */
   private carrying: { wall: string; want: string } | null = null;
+  /** STUN, plus this sitting's relay once it arrives. Rebuilt connections reuse it. */
+  private servers: RTCIceServer[] = ICE_SERVERS;
 
   constructor(
     private signaling: Signaling,
     private handlers: PeerHandlers,
+    private options: PeerOptions = {},
   ) {
     this.pc = this.createPeerConnection();
     this.attachSignalingEvents();
@@ -184,6 +209,12 @@ export class PeerSession {
    * room was simply unreachable for anybody whose browser said no.
    */
   async start(roomId: string) {
+    // Asked for now, while the microphone prompt is up, so it costs no time of
+    // its own on a normal day.
+    const reaching = this.options.relays
+      ? this.options.relays().catch(() => [])
+      : Promise.resolve([]);
+
     try {
       this.localStream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
@@ -201,6 +232,20 @@ export class PeerSession {
     // release it again rather than leaving the light on.
     if (this.closed) {
       this.localStream?.getTracks().forEach((t) => t.stop());
+      return;
+    }
+
+    // Before joining: nothing looks for a path until somebody is here to
+    // negotiate with, so the relay is on the list before the first candidate.
+    const relays = await reaching;
+    if (this.closed) return;
+    this.takeRelays(relays);
+
+    // Relay-only with no relay finds no path at all, and a connection with no
+    // path never reaches 'failed' - it sits at 'new' for ever, and so would the
+    // room. Say so at once instead.
+    if (this.options.onlyRelay && !this.relayOffered) {
+      this.handlers.onError('relay only, and no relay for this call');
       return;
     }
 
@@ -291,8 +336,52 @@ export class PeerSession {
 
   // ---------------------------------------------------------------- internals
 
+  private config(): RTCConfiguration {
+    return {
+      iceServers: this.servers,
+      // 'all' lets the browser rank direct paths first and the relay last.
+      iceTransportPolicy: this.options.onlyRelay ? 'relay' : 'all',
+    };
+  }
+
+  private get relayOffered(): boolean {
+    return this.servers.some(
+      (s) => Boolean(s.username && s.credential) && [s.urls].flat().some((u) => RELAYING.test(u)),
+    );
+  }
+
+  /**
+   * Put the relay on the list, by building a fresh connection with it.
+   *
+   * NOT `setConfiguration()`, AND THIS IS THE WHOLE REASON FOR THE SHAPE.
+   * Chrome answers new ICE servers on an existing connection by asking to
+   * renegotiate: `onnegotiationneeded` fires, an offer with nothing in it goes
+   * out into a room nobody else is in yet, and the connection then sits in
+   * `have-local-offer` for ever, with every later offer queued behind the one
+   * nobody answered. Found on 14 September with a trace, before any relay was
+   * live - it would have stopped every call connecting the moment the key went
+   * in. Rule 1 at the top of this file, broken from a direction nobody expected.
+   * Nothing is attached to the connection yet (tracks and the notes channel go
+   * on once somebody arrives), so swapping it here loses nothing.
+   *
+   * If the browser refuses the list, the call carries on with STUN alone -
+   * exactly the call it was before there was a relay.
+   */
+  private takeRelays(relays: RTCIceServer[]) {
+    if (relays.length === 0) return;
+    const before = this.servers;
+    this.servers = [...ICE_SERVERS, ...relays];
+    try {
+      const next = this.createPeerConnection();
+      this.pc.close();
+      this.pc = next;
+    } catch {
+      this.servers = before;
+    }
+  }
+
   private createPeerConnection(): RTCPeerConnection {
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new RTCPeerConnection(this.config());
 
     pc.onnegotiationneeded = async () => {
       try {
@@ -306,8 +395,17 @@ export class PeerSession {
       }
     };
 
+    // A connection that finishes looking and found no path at all can never
+    // connect - and it never says 'failed' either, it sits at 'new' for ever.
+    // That happens when the only allowed path is a relay that did not answer.
+    let found = 0;
     pc.onicecandidate = ({ candidate }) => {
-      if (candidate) this.signaling.signal({ candidate });
+      if (candidate) {
+        found += 1;
+        this.signaling.signal({ candidate });
+      } else if (found === 0 && pc === this.pc && !this.closed) {
+        this.handlers.onError('no path found for this call');
+      }
     };
 
     pc.ontrack = ({ track }) => {
@@ -541,6 +639,7 @@ export class PeerSession {
       connectionState: this.pc.connectionState,
       iceState: this.pc.iceConnectionState,
       path: 'unknown',
+      relayOffered: this.relayOffered,
       localCandidate: '-',
       remoteCandidate: '-',
       roundTripMs: null,

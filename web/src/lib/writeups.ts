@@ -242,10 +242,16 @@ export function usePost(): (w: Writeup, userId: string | null) => Promise<Posted
 
     if (!userId) return { ok: false, error: 'Sign in first — a write-up is posted by an account.' };
 
+    // The id is made here and nothing is asked back. Nobody - the writer
+    // included - may read a write-up's `author` any more (writeups.sql), and a
+    // post that asks for its row back depends on how the API writes that
+    // request; one that asks for nothing cannot trip over it.
+    const id = crypto.randomUUID();
     const client = getSupabase();
-    const { data, error } = await client!
+    const { error } = await client!
       .from('writeups')
       .insert({
+        id,
         author: userId,
         company: w.company.trim(),
         role: w.role.trim() || null,
@@ -255,14 +261,12 @@ export function usePost(): (w: Writeup, userId: string | null) => Promise<Posted
         happened: w.happened.trim() || null,
         rounds: w.rounds,
         advice: w.advice.trim() || null,
-      })
-      .select('id')
-      .single();
+      });
 
     // The table's own refusals (moderation.sql) come back as short codes, and
     // are said in the screen's words rather than the database's.
     if (error) return { ok: false, error: refusal(error.message) ?? error.message };
-    return { ok: true, id: String((data as { id: string }).id) };
+    return { ok: true, id };
   }, []);
 }
 

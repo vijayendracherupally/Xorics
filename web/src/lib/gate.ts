@@ -21,6 +21,9 @@
  *
  * With no Supabase project at all (a laptop running `npm run dev` with no
  * .env.local) there are no accounts to be signed in with, so nothing is gated.
+ *
+ * `signedIn()` is the same door without the count, for `/api/relay`: a relay
+ * credential costs nothing to make, so there is nothing to count.
  */
 
 import { createClient } from '@supabase/supabase-js';
@@ -35,27 +38,46 @@ function refuse(status: 401 | 429, why: Refusal): Response {
   return Response.json({ error: why }, { status });
 }
 
-export async function admit(request: Request, what: Spend): Promise<Response | null> {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+function tokenOf(request: Request): string | null {
+  return /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1] ?? null;
+}
 
-  const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1];
-  if (!token) return refuse(401, 'signed-out');
-
-  // A client that acts as them, so the database's auth.uid() is them too.
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+/** A client that acts as them, so the database's auth.uid() is them too. */
+function actingAs(url: string, key: string, token: string) {
+  return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
+}
 
-  let id: string | null = null;
+async function idOf(db: ReturnType<typeof actingAs>, token: string): Promise<string | null> {
   try {
     const { data, error } = await db.auth.getClaims(token);
     const claims = data?.claims as { sub?: string; role?: string } | undefined;
     // The public key is a valid token too - with the role `anon`.
-    if (!error && claims?.role === 'authenticated' && claims.sub) id = claims.sub;
+    if (!error && claims?.role === 'authenticated' && claims.sub) return claims.sub;
   } catch {
     // A token we cannot check is a token we do not take.
   }
+  return null;
+}
+
+export async function signedIn(request: Request): Promise<Response | null> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+  const token = tokenOf(request);
+  if (!token) return refuse(401, 'signed-out');
+  const id = await idOf(actingAs(SUPABASE_URL, SUPABASE_ANON_KEY, token), token);
+  return id ? null : refuse(401, 'signed-out');
+}
+
+export async function admit(request: Request, what: Spend): Promise<Response | null> {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+
+  const token = tokenOf(request);
+  if (!token) return refuse(401, 'signed-out');
+
+  const db = actingAs(SUPABASE_URL, SUPABASE_ANON_KEY, token);
+  const id = await idOf(db, token);
   if (!id) return refuse(401, 'signed-out');
 
   const spent = await db.rpc('spend', { kind: what });

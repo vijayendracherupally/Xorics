@@ -52,6 +52,13 @@ September, night" and "late night" below.
 to xorics.com) - the intro's last-problem story feeding the hidden rating, the
 laptop size step, write-ups as a grid, the microphone that only sends speech,
 your initials, ChatGPT's sidebar toggle. See "14 September, later still".
+**BUILT AFTER IT, NOT DEPLOYED: a relay for calls** (`/api/relay`, Cloudflare's
+TURN). Switched off until `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` are in Vercel -
+his. Until then calls are exactly what they were. See "14 September, last".
+**AND THE ADVISOR'S FIXES, NOT YET LIVE**: anybody with the public key could
+read `writeups.author` (probed, 200). Fixed in the files; `supabase/advisor.sql`
+is his to run in the SQL editor - AFTER the next deploy, because the new site
+posts without reading the row back. See "what Supabase's advisor found".
 
 Read this before doing anything. The environment has several traps that cost
 real time to rediscover.
@@ -76,7 +83,8 @@ D:\1New_Attempt\Claude1
 │  │                    after/intro (what a room owes, who you are — pure),
 │  │                    sittings/kept/intros (their storage, 12 Sep),
 │  │                    engine/trust/filing (the engine's rules, pure,
-│  │                    13 Sep) + matchmaker (its browser half)
+│  │                    13 Sep) + matchmaker (its browser half),
+│  │                    relay (pure) + relays (browser): a call's relay
 │  ├─ src/components/   Shell.tsx — the frame: five tabs, rail/bar/close,
 │  │                    in the root layout. Dock.tsx — the one microphone.
 │  │                    Icons.tsx. Waiting.tsx — the lobby itself, owned by
@@ -110,6 +118,9 @@ D:\1New_Attempt\Claude1
 │                       launch.sql — RUN by him 14 Sep night, probed: spend()
 │                       limits, recovery codes, delete_my_account.
 │                       Executed on PGlite by check-launch-sql.ts
+│                       advisor.sql — NOT RUN: the advisor's fixes for his
+│                       live project (run AFTER the deploy). Proved to equal
+│                       the other files' delta by check-advisor-sql.ts
 ├─ design/              *.dc.html design artboards + canvas.json
 └─ .vercel-config/      Vercel CLI config + auth token (gitignored)
 ```
@@ -147,8 +158,10 @@ node server/check-engine-sql.ts                        # engine.sql EXECUTED on 
 node server/check-moderation.ts                        # what may go in front of people, pure
 node server/check-moderation-sql.ts                    # moderation.sql EXECUTED on PGlite + parity with the TS
 node server/check-launch-sql.ts                        # launch.sql EXECUTED: daily limits, recovery codes, delete
+node server/check-advisor-sql.ts                       # advisor.sql = the live delta; nobody reads a write-up's author
 node server/check-voice.ts                              # speech vs noise: what the paid microphone sends
 node server/check-initials.ts                           # your two letters
+node server/check-relay.ts                              # what the relay service returns, cleaned
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -496,7 +509,9 @@ path on 7 September 2026.
 
 - **Audio leaving the browser must be stated on screen.** When the model is in
   use, the header says so in those words. Nothing said inside a room ever
-  leaves — those calls are peer to peer. Do not blur that distinction.
+  reaches us — calls are peer to peer, and when a network forces a relay the
+  relay forwards what it cannot open (see "14 September, last"). Do not blur
+  that distinction.
 - **There is no limit on how long somebody may talk**, ever. What we do stop
   paying for is everything that is not somebody speaking (since 14 Sep late,
   `lib/voice.ts`): speech vs noise is decided locally, fifty times a second,
@@ -1203,6 +1218,133 @@ on You -> a private thread on `/people/[id]` (no numbers, emails or handles),
 HERE NOW, a one-minute knock to sit now, and the engine favours a kept pair
 (`KEPT`). Never yet driven between two real accounts.
 
+## 14 September, last — a relay for calls (BUILT, NOT DEPLOYED; off until he adds a key)
+
+His pick from "what next" (the others were filing without a key, and a
+two-network test first). Calls had STUN only, so two people behind hostel
+wifi, college networks or much Indian mobile data got COULD NOT OPEN A LINE -
+and nobody knows how many, because no two real people on different networks
+have tried.
+
+**What is built.** `lib/relay.ts` (pure): cleans what the relay service
+returns - three shapes, port 53 dropped (browsers will not open it), at most
+three servers, and a relay address without its username and credential never
+reaches the browser, because one bad entry makes it refuse the WHOLE list.
+`lib/relays.ts` (browser): POST `/api/relay` with the token, 5s deadline, never
+rejects, kept for half the credential's life. `/api/relay`: Cloudflare's TURN,
+env `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` (the dashboard's own names),
+`generate-ice-servers` falling back to `generate` on a 404, 4-hour credentials;
+GET says whether one is configured, `?check=1` (signed in) asks for real and
+shows the addresses, never the credentials. `signedIn()` in gate.ts is the door
+without the count - minting costs nothing, and `spend()` raises on a kind it
+does not know anyway. `PeerSession` takes `{ relays, onlyRelay }`; the room
+passes both. ICE policy stays `all`, so the relay is the last resort and a call
+that can go direct still does, at no cost. `check-relay.ts`, 19 checks.
+**With no key - production today - every answer is an empty list and calls
+are exactly what they were.**
+
+**THE BUG THE BROWSER FOUND, which would have stopped every call connecting
+the day the key went in.** The first version put the relay on with
+`pc.setConfiguration()`. Chrome answers new ICE servers by asking to
+renegotiate: `onnegotiationneeded` fired straight after join, an EMPTY offer
+(no m-lines, so no gathering) went into a room nobody else was in yet, and both
+sides then sat in `have-local-offer` for ever - ICE and gathering at `new`,
+every later offer queued behind the unanswered one. Rule 1 of webrtc.ts, broken
+from a direction nobody expected. Invisible to typecheck, lint and an isolated
+two-connection test (a bare connection has no negotiation handler). Found with a
+temporary stub relay in the route plus a trace, both removed; fixed by building
+a fresh connection with the full list before joining (`takeRelays`). **Never
+call `setConfiguration` on a connection that has a negotiation handler.**
+**Also found:** a connection allowed only a relay that answers nothing finds
+zero candidates and sits at `new` for ever - it never says `failed`, so neither
+did the room. Now gathering that ends with no candidate at all raises
+`onError('no path found for this call')`, and relay-only with no relay says so
+at once.
+
+**The promise, changed and said.** A relayed call passes through the relay
+service's machine, still encrypted between the two browsers (DTLS-SRTP for
+voice and screen, DTLS for the notes) - the relay forwards what it cannot open.
+"Nothing is recorded" and "we never hear it" stay true; "it never passes
+through a server" does not. Rewritten: the landing card ("Browser to browser,
+encrypted the whole way. We never hear it, so there is nothing to record."),
+/privacy's rooms paragraph, the connecting line (no longer "directly"), and
+COULD NOT OPEN A LINE, which now says which was tried
+(`ConnectionDiagnostics.relayOffered`): no relay -> the network line plus WAIT
+FOR A RELAY ("This call didn't have one"); relay tried -> "We tried a direct
+line and then a relay, and neither got through." The old "it would mean your
+audio passes through our machine" was false for a TURN relay and is gone.
+
+**Proving it: `?relay=only` on a room URL** refuses every direct path
+(`iceTransportPolicy: 'relay'`), because two tabs on one machine always go
+direct and nothing else can show a relay working. Verified here with the stub
+(an unreachable relay): normal call -> DIRECT, 2ms (a relay that answers
+nothing never costs a direct call anything); relay-only -> COULD NOT OPEN A
+LINE with the relay-tried copy when gathering ends (~30s); relay-only with no
+relay -> at once, no-relay copy; no relay -> DIRECT as before. Typecheck, lint,
+all 22 pure suites, production build.
+**NOT verified: Cloudflare's actual reply** - there is no key here and the Bash
+tool has no internet; the shapes are from its documentation and the cleaner
+takes all three. **The first real check is his**: key in Vercel, deploy, then
+signed in on phone and laptop open the same room with `?relay=only` on both -
+the header should say RELAY. Then without it, phone on mobile data and laptop
+on college wifi: the path row answers the Phase 0 question.
+**Trap for testing in the in-app browser:** a `window.fetch` patch must handle
+`Request` and `URL` inputs. Mine read `.url` off a URL object, Next's RSC fetch
+threw, and every `router.push` silently fell back to a full page load that
+dropped the patch ("Failed to fetch RSC payload... Falling back to browser
+navigation" in the console). A stub in the route is the better test anyway: it
+runs the real fetch, the real cleaning and the real swap.
+
+## 14 September, last — what Supabase's advisor found (FIXED IN THE FILES; `advisor.sql` NOT YET RUN)
+
+He exported the advisor: two CRITICAL rows on `writeups_public`, plus WARN and
+INFO rows. **The critical one was real, and the table under it was worse.**
+`writeups` had "anyone may read" and Supabase's default grants, so
+`GET /rest/v1/writeups?select=author` answered 200 to the public key (probed
+with `limit=0`, so no row came back) - the view that "exposes NO identifier"
+was simply walked round. The room URL carries the partner's id (`?with=`), so
+anyone you sat with could have listed your write-ups. `hidden_why`,
+`hidden_at` and `reviewed_at` were readable too. **A view that hides a column
+means nothing while the table under it grants that column.**
+
+**The fix** (writeups.sql and moderation.sql, and `supabase/advisor.sql` for his
+live project): table SELECT revoked from anon and authenticated, then granted
+column by column (id, company, role, package, outcome, how, happened, rounds,
+advice, created_at, updated_at, hidden) - `author` and the moderation columns
+are readable by nobody, the writer included. RLS policies still use `author`
+(a policy needs no column privilege - proved). `writeups_public` is
+`security_invoker = on` and no longer joins auth.users; account age and count
+come from `writeup_about(id)` (runs as owner, answers only for a visible
+write-up, anon may call it). The guard's three-a-day count read `author` as
+the writer, so it calls `writeups_by_me_today()` (counts only `auth.uid()`).
+**The site now posts with an id made in the browser and asks nothing back**
+(writeups.ts): `.select('id')` depends on how PostgREST writes RETURNING, and
+`returning *` is refused. **So: deploy first, then run advisor.sql.**
+**Search path**: the 27 flagged functions get `set search_path = public` by
+`alter function` at the END of engine.sql (16), moderation.sql (10) and
+ledger.sql (1) - the end, because `create or replace` drops it on every re-run
+- and in advisor.sql. report_user, block_user and not_suspended are closed to
+signed-out callers (people.sql and standing.sql already said so; neither was
+re-run after).
+**Left as they are, on purpose**: signed-out callers may run reset_with_code
+(a forgotten password is signed out), the /stats token functions (its own
+login) and writeup_about; signed-in callers run the product's own functions,
+each of which checks who is asking; the 17 "RLS enabled, no policy" tables are
+the hidden ones. Leaked-password protection is a dashboard switch (a paid-plan
+feature, as far as known).
+
+**`check-advisor-sql.ts` (29 checks)** boots THREE databases - the files as he
+ran them (git `fb3fe1b`) plus advisor.sql, the current files plus advisor.sql,
+and the current files alone - and requires all three identical: every
+function's definition and grants, every view, every column's readers. So
+advisor.sql is exactly the live delta, and a project built from the files gets
+the same without it. It reproduces the leak on the old files first, then proves
+posting, the limit, edit, delete, the shelf and a hidden write-up. advisor.sql
+is last in `CHAIN`; `boot(until, read)` can read files out of git.
+**Check after he runs it** (anonymous, `limit=0`, nothing comes back):
+`writeups?select=author` must refuse; `writeups_public?select=author_days` must
+still answer 200; the advisor's two CRITICAL rows must be gone.
+
 ## Environment traps
 
 **HIS OWN `npm run dev` MAY ALREADY HOLD 3000–3002.** `preview_start` by name
@@ -1835,9 +1977,10 @@ two disagree and sends somebody to a room nobody joins.
   **What is still unproven is the whole rule end to end**: an abort needs one
   person to turn up and one not, which needs two accounts.
 - **The Phase 0 network question is unanswered.** Only same-machine tests have
-  run, so candidates were `host`. Whether two people on different Indian
-  networks connect `direct` or need a paid TURN relay is still unknown; the
-  room's diagnostics strip reports it the first time two real people connect.
+  run, so candidates were `host`. How many pairs on different Indian networks
+  need the relay is still unknown; the relay is BUILT (14 Sep, off until his
+  key), so the answer no longer decides whether they can talk at all. The
+  room's path row reports DIRECT or RELAY the first time two real people connect.
 - **The reading needs a key, and any of four will do.** `src/lib/reader.ts`
   tries every key that is set, free ones first: `GEMINI_API_KEY` →
   `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `ANTHROPIC_API_KEY`, all commented

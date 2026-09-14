@@ -175,6 +175,20 @@ alter table public.writeups add column if not exists hidden_why text;
 alter table public.writeups add column if not exists hidden_at timestamptz;
 alter table public.writeups add column if not exists reviewed_at timestamptz;
 
+-- How many write-ups the person asking has posted in the last day - and only
+-- the person asking. The guard below runs as them, and nobody can read
+-- `author` (writeups.sql), so the count is made here, as the owner.
+create or replace function public.writeups_by_me_today()
+returns int
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select count(*)::int from public.writeups
+   where author = auth.uid() and created_at > now() - interval '1 day'
+$$;
+
 -- NOT security definer, on purpose: `current_user` has to be the person
 -- writing, so the moderation columns can be theirs to leave alone and ours to
 -- change (report_writeup and decide_writeup run as the owner).
@@ -193,8 +207,9 @@ begin
       new.hidden_why := null;
       new.hidden_at := null;
       new.reviewed_at := null;
-      if (select count(*) from public.writeups
-           where author = new.author and created_at > now() - interval '1 day') >= 3 then
+      -- Counted by writeups_by_me_today(): this trigger runs as the person
+      -- writing, and nobody can read `author` (writeups.sql).
+      if public.writeups_by_me_today() >= 3 then
         raise exception 'writeup:too-many' using errcode = 'P0001';
       end if;
     end if;
@@ -481,3 +496,21 @@ grant execute on function public.mod_contact(text) to authenticated;
 revoke all on function public.writeups_guard() from public, anon, authenticated;
 revoke all on function public.doubts_guard() from public, anon, authenticated;
 revoke all on function public.kept_notes_guard() from public, anon, authenticated;
+
+-- The guard calls it as the person writing; it only ever counts their own.
+revoke all on function public.writeups_by_me_today() from public, anon;
+grant execute on function public.writeups_by_me_today() to authenticated;
+
+-- A fixed search path on every function in this file, so no caller's path can
+-- change what a name inside one means (Supabase's advisor, lint 0011). Here at
+-- the end because `create or replace` above drops it on every re-run.
+alter function public.mod_norm set search_path = public;
+alter function public.mod_severity set search_path = public;
+alter function public.mod_flags set search_path = public;
+alter function public.mod_barred set search_path = public;
+alter function public.mod_held set search_path = public;
+alter function public.mod_stray_link set search_path = public;
+alter function public.mod_contact set search_path = public;
+alter function public.writeups_guard set search_path = public;
+alter function public.doubts_guard set search_path = public;
+alter function public.kept_notes_guard set search_path = public;

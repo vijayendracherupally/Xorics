@@ -1246,3 +1246,24 @@ revoke all on function public.engine_evidence(uuid) from public, anon, authentic
 revoke all on function public.engine_judge(uuid) from public, anon, authenticated;
 revoke all on function public.engine_on_report() from public, anon, authenticated;
 revoke all on function public.engine_on_block() from public, anon, authenticated;
+
+-- A fixed search path on the pure helpers too, so no caller's path can change
+-- what a name inside one means (Supabase's advisor, lint 0011; the functions
+-- that run as the owner already carry one). Here at the end because
+-- `create or replace` above drops it on every re-run.
+alter function public.engine_ms set search_path = public;
+alter function public.engine_g set search_path = public;
+alter function public.engine_expected set search_path = public;
+alter function public.engine_problem set search_path = public;
+alter function public.engine_aged set search_path = public;
+alter function public.engine_step set search_path = public;
+alter function public.engine_key set search_path = public;
+alter function public.engine_crack set search_path = public;
+alter function public.engine_helps set search_path = public;
+alter function public.engine_needs_care set search_path = public;
+alter function public.engine_fit set search_path = public;
+alter function public.engine_allowed set search_path = public;
+alter function public.engine_pair_up set search_path = public;
+alter function public.engine_rooms_for set search_path = public;
+alter function public.engine_severity set search_path = public;
+alter function public.engine_decide set search_path = public;

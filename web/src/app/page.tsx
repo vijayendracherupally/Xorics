@@ -152,7 +152,7 @@ function Landing() {
         <Step
           n="03"
           title="Voice, screen, half an hour"
-          body="Browser to browser. It never passes through a server of ours, so there is nothing to record."
+          body="Browser to browser, encrypted the whole way. We never hear it, so there is nothing to record."
         />
       </section>
 

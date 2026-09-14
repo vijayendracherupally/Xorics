@@ -89,9 +89,10 @@ export default function PrivacyPage() {
         </Part>
 
         <Part title="Rooms are between the two of you">
-          Voice, screen and notes go straight from one browser to the other. Nothing is recorded,
-          and we can&rsquo;t hear it &mdash; which is also why we can&rsquo;t police it. Block and
-          report are how you tell us.
+          Voice, screen and notes go from one browser to the other, encrypted. When two networks
+          won&rsquo;t connect directly, a relay service passes the call along still sealed &mdash;
+          it can&rsquo;t open it either. Nothing is recorded, and we can&rsquo;t hear it &mdash;
+          which is also why we can&rsquo;t police it. Block and report are how you tell us.
         </Part>
 
         <Part title="Who sees what">

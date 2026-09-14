@@ -54,6 +54,7 @@ import {
   type Carried,
 } from '@/lib/room';
 import { PeerSession, MAX_CHAT_LENGTH, type ConnectionDiagnostics } from '@/lib/webrtc';
+import { relayServers } from '@/lib/relays';
 import { HELD_BACK, fitToShow, roomSendable, roomWhyNot } from '@/lib/moderation';
 import { Mark } from '@/components/Mark';
 import { ABORT_AFTER_MS } from '@/lib/standing';
@@ -82,6 +83,8 @@ export default function RoomPage() {
   // Present when the matcher put these two together. Absent in a room joined by
   // code, where there is no trustworthy way to know who the other person is.
   const partnerId = searchParams.get('with');
+  // Relay or nothing - only for proving the relay works. See `PeerOptions`.
+  const onlyRelay = searchParams.get('relay') === 'only';
 
   const { spoken } = useSpoken();
   const { user } = useUser();
@@ -231,7 +234,7 @@ export default function RoomPage() {
         setStatus('error');
         setError(message);
       },
-    });
+    }, { relays: relayServers, onlyRelay });
 
     sessionRef.current = session;
     void session.start(roomId).then(() => {
@@ -243,7 +246,7 @@ export default function RoomPage() {
       session.close();
       sessionRef.current = null;
     };
-  }, [roomId, bothAgreed]);
+  }, [roomId, bothAgreed, onlyRelay]);
 
   // What this side carries goes over as soon as there is anybody to send it to.
   // It never touches a server: the same peer-to-peer channel as the notes.
@@ -1307,11 +1310,13 @@ function TheyWent({
 /**
  * Two networks that will not let two browsers find each other.
  *
- * The honest version of this screen matters more than most, because the cause
- * is a decision we made: calls go straight between the two people, which is
- * what makes "nothing is recorded" true, and the price is that some networks
- * refuse. Saying that plainly - including that the fix costs money we do not
- * have - is the whole difference between an explanation and an excuse.
+ * The honest version of this screen matters more than most, because part of
+ * the cause is a decision we made: calls go straight between the two people
+ * where they can, and through a relay only where they cannot. So it says
+ * which of those was tried. With no relay on offer, some networks simply
+ * refuse; with one tried and failed, a network is blocking calls outright -
+ * and "wait for a relay" would then be a promise about something that already
+ * happened.
  */
 function CannotConnect({
   detail,
@@ -1324,6 +1329,7 @@ function CannotConnect({
   onLeave: () => void;
   onPutBack: () => void;
 }) {
+  const relayTried = diagnostics?.relayOffered === true;
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
@@ -1340,9 +1346,9 @@ function CannotConnect({
           Your two networks will not let your browsers talk to each other.
         </h1>
         <p className="t-read mt-8 max-w-[52ch]">
-          Calls here go straight between the two of you, which is why nothing is recorded. The
-          cost of that is this: some networks &mdash; college wifi and office wifi most of all
-          &mdash; refuse to let two browsers find each other at all.
+          {relayTried
+            ? 'We tried a direct line and then a relay, and neither got through. That usually means one of the networks blocks calls altogether.'
+            : 'Some networks — college wifi and office wifi most of all — refuse to let two browsers find each other at all.'}
         </p>
       </div>
 
@@ -1355,10 +1361,12 @@ function CannotConnect({
           title="Try a different person"
           body="It takes two networks to fail. Somebody else may reach you fine."
         />
-        <Fix
-          title="Wait for us to pay for a relay"
-          body="A relay server would route the call through us and this would stop happening. It costs money we do not have yet, and it would mean your audio passes through our machine. We would tell you if that ever changed."
-        />
+        {!relayTried && (
+          <Fix
+            title="Wait for a relay"
+            body="A relay carries a call when two networks refuse each other — still encrypted between you two, so it can’t listen in. This call didn’t have one."
+          />
+        )}
       </div>
 
       <div className="mt-12 px-5 md:px-14">
@@ -1623,7 +1631,7 @@ function subtext(status: Status, roomId: string): string {
     case 'waiting':
       return `The room stays open and you do not need to reload. Open this same code in another window to test it: ${roomId}`;
     case 'connecting':
-      return 'Both browsers are working out how to reach each other directly. On some college networks this is the part that fails, and if it does we will say so plainly.';
+      return 'Both browsers are working out how to reach each other. On some college networks this is the part that fails, and if it does we will say so plainly.';
     default:
       return '';
   }

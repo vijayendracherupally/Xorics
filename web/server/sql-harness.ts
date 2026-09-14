@@ -41,6 +41,9 @@ export const CHAIN = [
   'engine.sql',
   'moderation.sql',
   'launch.sql',
+  // 14 Sep: the advisor's fixes for his live project. Changes nothing on a
+  // database built from the files above - check-advisor-sql.ts proves it.
+  'advisor.sql',
 ];
 
 // launch.sql (14 Sep) needs what Supabase has and the earlier files did not:
@@ -90,13 +93,17 @@ export function sqlFile(name: string): string {
   return readFileSync(join(SQL_DIR, name), 'utf8');
 }
 
-/** A fresh database with the chain run up to and including `until`. */
-export async function boot(until = 'engine.sql'): Promise<Db> {
+/**
+ * A fresh database with the chain run up to and including `until`. `read`
+ * supplies each file - the files on disk unless told otherwise (the advisor
+ * check reads the versions he actually ran, out of git).
+ */
+export async function boot(until = 'engine.sql', read: (name: string) => string = sqlFile): Promise<Db> {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(STUBS);
   for (const name of CHAIN) {
     try {
-      await db.exec(sqlFile(name));
+      await db.exec(read(name));
     } catch (error) {
       throw new Error(`${name} did not run: ${error instanceof Error ? error.message : String(error)}`);
     }

@@ -23,7 +23,8 @@
 -- posted it is exactly the thing that could cost somebody an offer, and the
 -- product is anonymous by default everywhere else. `author` exists so a person
 -- can edit or delete their own and so account age can be looked up - it is
--- never selected by anybody else, which is what the view below enforces.
+-- never selected by anybody, the writer included, which the column grants
+-- below enforce.
 
 -- ---------------------------------------------------------------- writeups
 
@@ -96,6 +97,23 @@ create policy "delete your own"
   on public.writeups for delete to authenticated
   using (author = auth.uid());
 
+-- ------------------------------------------------------- who wrote it
+--
+-- NOBODY READS `author`, NOT EVEN ITS WRITER. Until 14 September the policy
+-- above let anybody holding the public key select every column of this table -
+-- `author` included - straight past the view below, which existed to keep it
+-- private. A person you sat with has your id (it is in the room's address), so
+-- they could have listed every write-up you ever posted. Found when Supabase's
+-- advisor pointed at the view and a probe of the table answered. Now the
+-- readable columns are named one by one; `author` and the moderation columns
+-- (moderation.sql adds them later, and they are not granted either) are not
+-- among them. Posting does not read anything back (writeups.ts).
+
+revoke select on public.writeups from anon, authenticated;
+grant select (id, company, role, package, outcome, how, happened, rounds, advice,
+              created_at, updated_at, hidden)
+  on public.writeups to anon, authenticated;
+
 -- ------------------------------------------------------- what we do know
 --
 -- Not verification. Context somebody can weigh for themselves, which is the
@@ -103,12 +121,35 @@ create policy "delete your own"
 -- person has actually sat in. Both are things we observed rather than things
 -- anybody told us, which is exactly why they are worth showing.
 --
--- It is a view with security_invoker off so that account age can be read
--- without exposing auth.users, and it exposes NO identifier for the author -
--- only facts about them. Reading it can never tell you who wrote anything.
+-- Account age lives in auth.users, which no reader may touch, so it comes from
+-- one function that runs as the owner and answers for a single write-up that
+-- anybody can already read - never a hidden one, never with an identifier. The
+-- view runs as whoever is reading (`security_invoker = on`), so the policy and
+-- the column grants above hold through it. It used to run as its owner and
+-- join auth.users itself - the two CRITICAL rows in the advisor.
+
+create or replace function public.writeup_about(
+  w uuid, out author_days int, out author_writeups bigint
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  -- Whole days, so nothing here narrows down a person by the minute they
+  -- signed up. Deliberately coarse.
+  select greatest(0, floor(extract(epoch from (now() - u.created_at)) / 86400))::int,
+         (select count(*) from public.writeups o where o.author = x.author and o.hidden = false)
+    from public.writeups x
+    join auth.users u on u.id = x.author
+   where x.id = w and x.hidden = false
+$$;
+
+revoke all on function public.writeup_about(uuid) from public;
+grant execute on function public.writeup_about(uuid) to anon, authenticated;
 
 create or replace view public.writeups_public
-with (security_invoker = off) as
+with (security_invoker = on) as
 select
   w.id,
   w.company,
@@ -120,14 +161,10 @@ select
   w.rounds,
   w.advice,
   w.created_at,
-  -- Whole days, so nothing here narrows down a person by the minute they
-  -- signed up. Deliberately coarse.
-  greatest(0, floor(extract(epoch from (now() - u.created_at)) / 86400))::int
-    as author_days,
-  (select count(*) from public.writeups o where o.author = w.author and o.hidden = false)
-    as author_writeups
+  a.author_days,
+  a.author_writeups
 from public.writeups w
-join auth.users u on u.id = w.author
+cross join lateral public.writeup_about(w.id) a
 where w.hidden = false;
 
 revoke all on public.writeups_public from public;

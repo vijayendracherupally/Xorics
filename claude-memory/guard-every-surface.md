@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: 93addcb5-228e-4cb2-ba6a-1b4c66351777
-  modified: 2026-09-14T06:30:24.046Z
+  modified: 2026-09-14T18:40:06.304Z
 ---
 
 On 14 Sep he asked for abuse detection on write-ups (public, anyone reads, anyone
@@ -26,3 +26,11 @@ kept person in strictness. Also sweep for phone numbers / handles / scam links,
 not only swear words. Built for write-ups, doubts, room notes, kept threads and
 the partner's read on 14 Sep - see [[honest-room-build-state]], CLAUDE.md "14
 September". Apply the same checklist to anything new.
+
+**Also check who can READ the table, not only what goes in** (found 14 Sep late,
+from his Supabase advisor export): `writeups_public` hid the author, but the
+`writeups` table under it had "anyone may read" plus Supabase's default grants,
+so the public key read `author` directly - and the room URL hands your partner
+your id. Supabase grants every table to anon/authenticated; a view is not a
+privacy boundary unless the base table's column grants are too. Probe live with
+`select=<column>&limit=0` (answers readable-or-not, returns no rows).

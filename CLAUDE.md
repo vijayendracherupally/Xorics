@@ -48,17 +48,21 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
-**LATEST DEPLOY: 14 Sep 22:15 IST, `dpl_FjCpUNvhBvoeK2pMjtpEUthEBAmi`** (aliased
+**LATEST DEPLOY: 15 Sep 00:13 IST, `dpl_BFXFWt6g5P1CJMohGf4BR4pHGooD`** (aliased
+to xorics.com and www; the first upload died "fetch failed", a plain retry
+worked) - the relay for calls and the advisor's site half, below. Before it:
+14 Sep 22:15 IST, `dpl_FjCpUNvhBvoeK2pMjtpEUthEBAmi` (aliased
 to xorics.com) - the intro's last-problem story feeding the hidden rating, the
 laptop size step, write-ups as a grid, the microphone that only sends speech,
 your initials, ChatGPT's sidebar toggle. See "14 September, later still".
-**BUILT AFTER IT, NOT DEPLOYED: a relay for calls** (`/api/relay`, Cloudflare's
+**DEPLOYED 15 Sep 00:13: a relay for calls** (`/api/relay`, Cloudflare's
 TURN). Switched off until `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` are in Vercel -
 his. Until then calls are exactly what they were. See "14 September, last".
 **AND THE ADVISOR'S FIXES, NOT YET LIVE**: anybody with the public key could
 read `writeups.author` (probed, 200). Fixed in the files; `supabase/advisor.sql`
-is his to run in the SQL editor - AFTER the next deploy, because the new site
-posts without reading the row back. See "what Supabase's advisor found".
+is his to run in the SQL editor - the new site (which posts without reading
+the row back) is deployed, so it can be run now. See "what Supabase's advisor
+found".
 
 Read this before doing anything. The environment has several traps that cost
 real time to rediscover.
@@ -1218,7 +1222,7 @@ on You -> a private thread on `/people/[id]` (no numbers, emails or handles),
 HERE NOW, a one-minute knock to sit now, and the engine favours a kept pair
 (`KEPT`). Never yet driven between two real accounts.
 
-## 14 September, last — a relay for calls (BUILT, NOT DEPLOYED; off until he adds a key)
+## 14 September, last — a relay for calls (DEPLOYED 15 Sep 00:13 IST, `dpl_BFXFWt6g5P1CJMohGf4BR4pHGooD`; off until he adds a key)
 
 His pick from "what next" (the others were filing without a key, and a
 two-network test first). Calls had STUN only, so two people behind hostel
@@ -1295,7 +1299,7 @@ dropped the patch ("Failed to fetch RSC payload... Falling back to browser
 navigation" in the console). A stub in the route is the better test anyway: it
 runs the real fetch, the real cleaning and the real swap.
 
-## 14 September, last — what Supabase's advisor found (FIXED IN THE FILES; `advisor.sql` NOT YET RUN)
+## 14 September, last — what Supabase's advisor found (SITE HALF DEPLOYED 15 Sep 00:13; `advisor.sql` NOT YET RUN)
 
 He exported the advisor: two CRITICAL rows on `writeups_public`, plus WARN and
 INFO rows. **The critical one was real, and the table under it was worse.**

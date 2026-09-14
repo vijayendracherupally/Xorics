@@ -31,6 +31,7 @@ import { useRouter } from 'next/navigation';
 import { AuthForm } from '@/components/AuthForm';
 import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
+import { Lockup } from '@/components/Mark';
 import { usePeople } from '@/components/People';
 import { howLong } from '@/lib/debrief';
 import { deferred, useIntroduced } from '@/lib/intros';
@@ -77,7 +78,7 @@ function Landing() {
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
         <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-          XORICS
+          <Lockup size={18} caps />
         </p>
         {/*
           SIGN IN IS BACK IN THE HEADER, WHERE THE ARTBOARD PUT IT.
@@ -263,7 +264,9 @@ function SignedIn({ userId }: { userId: string }) {
       {/* The name, on a phone - the rail carries it on a laptop. The status
           label that used to sit here said the headline again in caps. */}
       <header className="page-head">
-        <p className="wordmark md:hidden">Xorics</p>
+        <p className="wordmark md:hidden">
+          <Lockup size={22} />
+        </p>
       </header>
 
       <div className="px-5 pt-6 md:px-16 md:pt-10">

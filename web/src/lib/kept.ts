@@ -15,6 +15,7 @@
  */
 
 import { getSupabase } from '@/lib/supabase-client';
+import { HELD_BACK, fitToShow } from '@/lib/moderation';
 
 export type Kept = {
   id: string;
@@ -127,7 +128,9 @@ export async function write(
 }
 
 function asNote(n: NoteRow, userId: string): Note {
-  return { id: n.id, mine: n.author === userId, text: n.text, at: Date.parse(n.at) || 0 };
+  // Anything written before moderation.sql held the floor, shown as held back.
+  const text = n.author === userId || fitToShow(n.text) ? n.text : HELD_BACK;
+  return { id: n.id, mine: n.author === userId, text, at: Date.parse(n.at) || 0 };
 }
 
 /**

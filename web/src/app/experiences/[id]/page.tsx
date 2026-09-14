@@ -20,11 +20,13 @@
  * number without saying so is participating.
  */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { PACKAGE_WARNING, UNCHECKED, summary } from '@/lib/writeup';
-import { NOT_PUBLISHED, useWriteups } from '@/lib/writeups';
+import { NOT_PUBLISHED, reportWriteup, useWriteups, type Reported } from '@/lib/writeups';
+import { WRITEUP_REPORTS, type WriteupReport } from '@/lib/moderation';
+import { useUser } from '@/lib/use-user';
 import { Icon } from '@/components/Icons';
 
 export default function ExperiencePage() {
@@ -127,6 +129,8 @@ export default function ExperiencePage() {
         )}
       </div>
 
+      <Report id={writeup.id} local={shelf.kind === 'local'} />
+
       <footer className="action-bar mt-12">
         <Link href="/experiences" className="btn btn-secondary">
           All write-ups
@@ -136,5 +140,90 @@ export default function ExperiencePage() {
         </Link>
       </footer>
     </main>
+  );
+}
+
+/**
+ * Telling us this one should come down.
+ *
+ * His rule, 14 September: anybody can read these and anybody can write them,
+ * so a reader who finds something wrong needs a way to say so - and a report is
+ * an opinion, not a verdict. Three different accounts take it down until we
+ * have looked (moderation.sql), and nothing is ever deleted by a report.
+ * Signed in only, because a report nobody has to own is one person reloading
+ * until anything they dislike is gone. Quiet on purpose: this sits under a
+ * stranger's interview, and the page is for reading it.
+ */
+function Report({ id, local }: { id: string; local: boolean }) {
+  const { user } = useUser();
+  const [state, setState] = useState<'closed' | 'choosing' | 'sending' | Reported>('closed');
+
+  if (local) return null;
+
+  const send = async (why: WriteupReport) => {
+    setState('sending');
+    setState(await reportWriteup(id, why));
+  };
+
+  const after: Record<Exclude<Reported, 'failed'>, string> = {
+    noted: 'THANKS — WE’LL LOOK AT IT.',
+    hidden: 'THANKS — WE’LL LOOK AT IT.',
+    gone: 'THANKS — WE’LL LOOK AT IT.',
+    yours: 'THIS ONE IS YOURS.',
+    absent: 'REPORTING ISN’T SWITCHED ON YET.',
+  };
+
+  return (
+    <div className="mt-12 px-5 md:px-16">
+      {!user ? (
+        <Link href="/#get-in" className="btn-quiet" style={{ color: 'var(--on-ink-faint)' }}>
+          SIGN IN TO REPORT THIS
+        </Link>
+      ) : state === 'closed' || state === 'failed' ? (
+        <>
+          {state === 'failed' && (
+            <p className="t-label" style={{ color: 'var(--accent)' }}>
+              THAT DIDN&rsquo;T GO THROUGH &mdash; TRY AGAIN.
+            </p>
+          )}
+          <button
+            type="button"
+            className="btn-quiet"
+            style={{ color: 'var(--on-ink-faint)' }}
+            onClick={() => setState('choosing')}
+          >
+            REPORT THIS WRITE-UP
+          </button>
+        </>
+      ) : state === 'choosing' || state === 'sending' ? (
+        <div className="settle rule-top pt-6">
+          <p className="t-label" style={{ color: 'var(--on-ink)' }}>
+            WHAT IS WRONG WITH IT
+          </p>
+          <ul className="mt-2 flex flex-col">
+            {WRITEUP_REPORTS.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  disabled={state === 'sending'}
+                  onClick={() => void send(r.id)}
+                  className="cursor-pointer text-left"
+                  style={{ fontSize: 'var(--fs-read)', minHeight: 44, color: 'var(--on-ink-label)' }}
+                >
+                  {r.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="btn-quiet mt-2" onClick={() => setState('closed')}>
+            NOT NOW
+          </button>
+        </div>
+      ) : (
+        <p className="settle t-label" style={{ color: 'var(--on-ink-faint)' }}>
+          {after[state]}
+        </p>
+      )}
+    </div>
   );
 }

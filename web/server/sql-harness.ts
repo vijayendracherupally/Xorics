@@ -38,6 +38,7 @@ export const CHAIN = [
   'standing.sql',
   'people.sql',
   'engine.sql',
+  'moderation.sql',
 ];
 
 const STUBS = `

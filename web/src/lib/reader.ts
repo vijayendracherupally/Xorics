@@ -29,6 +29,7 @@ import { notice, quoted, type Notice } from '@/lib/reading';
 import { cleanAsks } from '@/lib/asks';
 import { cleanIntro, NOTHING_READ, type Introduced } from '@/lib/intro';
 import { cleanFiling, cleanStart, NO_START, type Filing, type Start } from '@/lib/filing';
+import { cleanConcerns, type Concern } from '@/lib/moderation';
 // Types only, so the pure module - and the React import inside its own
 // dependency - never becomes part of what the route loads.
 import type { Read as DebriefRead, Step } from '@/lib/debrief';
@@ -538,12 +539,19 @@ THE ONE RULE: TAKE, DO NOT INVENT. Every single field may be empty and empty is 
 
 HOW TO WRITE THE ROUNDS. Their vocabulary, their specifics, ordinary English. Keep the detail that would help somebody walking into that round in November: what the question actually was, what the interviewer pushed on, what surprised them. Drop the filler and the false starts. Never add an assessment of how it went, never add advice into a round, and never praise or sympathise anywhere.
 
-Write British English. Do not add a company you were not told. Do not tidy a rejection into something softer - the rejections are worth more than the offers here and almost nobody posts them.`;
+Write British English. Do not add a company you were not told. Do not tidy a rejection into something softer - the rejections are worth more than the offers here and almost nobody posts them.
+
+CONCERNS. This will be public: anybody can read it, with no name attached. Separately from the fields, list anything in what they said that should not go on a public page, each with the exact words it is in:
+- "person": a real individual named - an interviewer, a recruiter, a friend, themselves. Not a company, and not a company named after a person.
+- "college": the name of their own college or university.
+- "abuse": an insult, a slur or a threat aimed at anybody, however politely it is worded.
+- "off-topic": this is not an account of an interview at all - an advert, a request for referrals or money, spam, or unrelated text. Quote a short piece of it.
+Quote their exact words, a few at most. Most write-ups have no concerns, and an empty list is the usual answer. Never raise a concern about how the interview went, about a company being criticised, or about a rejection - an honest bad experience is exactly what somebody reading needs.`;
 
 const WRITEUP_SHAPE = `
 
 Reply with JSON only, no prose around it, in exactly this shape:
-{"company":"string","role":"string","package":"string","outcome":"string","how":"string","happened":"string","rounds":[{"what":"string","howLong":"string","said":"string"}],"advice":"string"}`;
+{"company":"string","role":"string","package":"string","outcome":"string","how":"string","happened":"string","rounds":[{"what":"string","howLong":"string","said":"string"}],"advice":"string","concerns":[{"kind":"string","quote":"string"}]}`;
 
 export const WrittenUp = z.object({
   company: z.string().nullish(),
@@ -562,6 +570,7 @@ export const WrittenUp = z.object({
     )
     .nullish(),
   advice: z.string().nullish(),
+  concerns: z.array(z.object({ kind: z.string().nullish(), quote: z.string().nullish() })).nullish(),
 });
 
 /* ---- the sixth reading: who somebody is --------------------------------- */
@@ -787,8 +796,16 @@ const WRITING_UP: Task = {
         },
       },
       advice: { type: 'STRING' },
+      concerns: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: { kind: { type: 'STRING' }, quote: { type: 'STRING' } },
+          required: ['kind', 'quote'],
+        },
+      },
     },
-    required: ['company', 'role', 'package', 'outcome', 'how', 'happened', 'rounds', 'advice'],
+    required: ['company', 'role', 'package', 'outcome', 'how', 'happened', 'rounds', 'advice', 'concerns'],
   },
   zod: WrittenUp,
   // Four rounds of real detail in somebody's own words is a lot of text, and
@@ -1292,6 +1309,8 @@ export type WrittenOut = {
   happened: string;
   rounds: { what: string; howLong: string; said: string }[];
   advice: string;
+  /** What should not go on a public page, as the model saw it. Proposed to the writer, never a gate. */
+  concerns: Concern[];
 };
 
 const NOTHING_WRITTEN: WrittenOut = {
@@ -1303,6 +1322,7 @@ const NOTHING_WRITTEN: WrittenOut = {
   happened: '',
   rounds: [],
   advice: '',
+  concerns: [],
 };
 
 /**
@@ -1343,6 +1363,8 @@ export async function writeItUp(said: string): Promise<WrittenOut & { reader: Re
       .filter((r) => r.what || r.said)
       .slice(0, 10),
     advice: String(value.advice ?? '').trim().slice(0, 600),
+    // Checked, not trusted: a known kind, quoting words that are really there.
+    concerns: cleanConcerns(value.concerns, said),
     reader: { kind: 'model', by: by ?? undefined },
   };
 }

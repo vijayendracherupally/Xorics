@@ -29,6 +29,11 @@ not read them. Adding keys is his, and should wait for sign-in on `/api/*`.
 with "fetch failed" halfway and a plain retry worked). With no reading key
 nothing gets filed, so production pairs on reliability and topic words only
 until a key is added; the safety judgement needs no key and is fully on.
+**`supabase/moderation.sql` WAS RUN by him 14 Sep** and probed anonymously:
+`report_writeup`, the `mod_*` functions and `stats_allowed` answer 401 42501,
+`writeups_waiting`/`decide_writeup` refuse a made-up token with "not allowed",
+`writeup_reports` refuses, and the new write-up columns answer. The screens
+that use it (and the 14 Sep animations) are NOT DEPLOYED until he says so.
 
 Read this before doing anything. The environment has several traps that cost
 real time to rediscover.
@@ -82,6 +87,8 @@ D:\1New_Attempt\Claude1
 │                       refuses anon (401 42501, a made-up one 404), all
 │                       9 hidden tables refuse. Executed here FIRST on
 │                       PGlite by check-engine-sql.ts (sql-harness.ts)
+│                       moderation.sql — RUN 14 Sep, probed.
+│                       Executed on PGlite by check-moderation-sql.ts
 ├─ design/              *.dc.html design artboards + canvas.json
 └─ .vercel-config/      Vercel CLI config + auth token (gitignored)
 ```
@@ -116,6 +123,8 @@ node server/check-copy.ts                              # the humility rule, on O
 node server/check-engine.ts                            # the engine's rules: numbers, pairing, care
 node server/check-trust.ts                             # reports and blocks, judged by us
 node server/check-engine-sql.ts                        # engine.sql EXECUTED on PGlite + parity with the TS
+node server/check-moderation.ts                        # what may go in front of people, pure
+node server/check-moderation-sql.ts                    # moderation.sql EXECUTED on PGlite + parity with the TS
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -825,6 +834,85 @@ Supabase the block that follows every report would suspend a second time.
 determined could misfile their own doubt; only their own matching changes.
 **NOT verified:** anything between two real signed-in browsers; a model
 actually returning `file` and `start` (production has no keys).
+
+## 14 September — the mark everywhere, and nothing public goes unread
+
+His words: show the logo "wherever it is necessary"; and write-ups can be read
+by anybody and written by anybody, so if we do not check what goes up and
+whether it belongs, "we are giving up our user" - and dig for every case like
+it. **What the dig found** (all fixed): write-ups, the one PUBLIC surface, were
+screened nowhere; a doubt was screened only in the writer's browser; notes in a
+room were screened nowhere; and everything arriving from ANOTHER browser - lobby
+cards (presence), knock cards, room notes, kept-thread broadcasts, the partner's
+read - was rendered raw, so a hand-made client skipped the sender's screen
+entirely. Links and phone numbers could go in a write-up ("paid referrals,
+message on Telegram" is the commonest scam aimed at this audience), and /speak
+let a phone number into a doubt every signed-in person reads. The two live
+write-ups were scanned first: both clean.
+
+**Three layers.** `lib/moderation.ts` (pure, the writer's browser, shows the
+word), `supabase/moderation.sql` (the same floor in the tables, RUN by him
+14 Sep), and people + us (reports). `check-moderation-sql.ts` proves the two
+agree on 793 generated texts - disguised, pointed and not, numbers, handles,
+practice links and stray ones, code, non-English. **Write-ups are stricter than
+a doubt on purpose**: public and permanent, so ANY flagged word keeps one down
+until changed, with the word shown (we may have misheard). Frustration at a
+question is still no flag; code like `arr.length/2` is not a link (a web
+address must end in a real TLD). Links to practice sites are allowed. Three a
+day per account.
+**Reports: his rule that a report is an opinion and WE judge.** Signed-in only,
+one say per account, three different accounts since he last looked take a
+write-up down UNTIL he decides; nothing is deleted. /stats shows WRITE-UPS
+WAITING FOR YOU (with their words, never who) and Keep it up / Take it down,
+behind the /stats token (`stats_allowed` uses built-in `sha256`, the same hex as
+admin.sql's pgcrypto digest - proven).
+**The model reads for what a list cannot** (`concerns` in the write-up
+extraction: a person named, their college, an insult, not an interview at all).
+Proposed on the read-back, never a gate, dropped once the quoted words are
+edited out. Verified live: it flagged a Telegram-referral line as "may not be
+about an interview".
+**Received text** goes through `fitToShow`; what fails shows `HELD_BACK`, never
+nothing. **Room notes** are checked as you type: a problem link goes, a number,
+email or handle does not - keep each other after the room instead.
+
+**The mark** (`components/Mark.tsx`: `Mark` and `Lockup`, brackets and your dot
+in `currentColor`, their dot accent, cropped viewBox; geometry exported once
+from `lib/mark.tsx`): the rail, the signed-out strip, the landing, the phone
+Home, /stats. New, all carrying it: `not-found.tsx` (a mistyped write-up link
+was the one page with no name on it), `error.tsx` and `global-error.tsx` (**the
+Next 16 prop is `retry`, not `reset`**), `opengraph-image.tsx` (the WhatsApp
+preview), `manifest.ts` + `/pwa-icon` (512, maskable) for the home screen, and
+the notification icon. `check-copy` caught "Say out loud where you are stuck."
+at display size in the preview image - rewritten, not allowed.
+
+**Verified:** typecheck, lint, 20 pure suites, both SQL suites, production
+build (25 routes); on the production build in the browser: the lockup, the
+404, the preview image, the icon, the report control signed out, and the
+write-up read-back against the real model. **NOT verified:** the rail signed
+in, a real report or a refused post against the live database (the file is run
+and probed, but no row has gone through it), room notes between two browsers.
+
+**Motion, the same day** - "a few quality and suitable animations wherever
+necessary". The motion rule held: each one says something, one easing curve,
+only waiting loops, and reduced motion turns all of them off (globals.css,
+the motion section). **Moving between places** is React's
+`<ViewTransition update="arrive">` around the screen in `Shell.tsx`: the
+screen settles in (`xo-leave` / `xo-arrive`) while the frame is the root and
+only crossfades, which also softens the paper turn. Next 16 needs no config
+for it; `src/react-canary.d.ts` exists only for the types. No page calls
+`startTransition` itself, so only a navigation triggers it. **The mark
+assembles** once (`motion="meet"`: brackets draw, you, then them) on the rail
+and the 404 / error pages; **a room waiting for somebody** shows the mark with
+their dot breathing (`motion="wait"`); **the door screens arrive**
+(`.door-in`); **rows** in Rooms and Write-ups settle in staggered (keyed, so
+never again on a tick); **warnings, problem lines, the report panel and the
+owed strip** settle. Verified in the browser: a navigation made React start
+one view transition and the browser ran `xo-arrive` / `xo-leave` on the named
+screen with the root fading; rows staggered 0 / 45ms; the mark's parts carry
+their animations; the room's waiting mark breathes. **Trap:** the pane is
+hidden (`document.visibilityState` is `hidden`), so computed styles can read
+an entrance animation's first frame while the screenshot shows its end - that
+is the pane, not a stuck animation. Reduced motion could not be emulated here.
 
 ## Environment traps
 

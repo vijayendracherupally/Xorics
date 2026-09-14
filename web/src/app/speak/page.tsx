@@ -27,6 +27,7 @@ import { applyRepair, repairs, wordCount, type Notice, type Repair } from '@/lib
 import { type Engine } from '@/lib/listen';
 import { useReading } from '@/lib/understand';
 import { screen, type Screen } from '@/lib/language';
+import { DOUBT_HELD, doubtHeld } from '@/lib/moderation';
 import { forget, keep, useSpoken } from '@/lib/session';
 import { clear as clearNudge, useNudge, type Nudge } from '@/lib/nudge';
 import { useUser } from '@/lib/use-user';
@@ -123,6 +124,9 @@ export default function SpeakPage() {
   // warning about a word the engine has not finished deciding on would accuse
   // people of things they did not say.
   const flagged = useMemo(() => screen(text), [text]);
+  // A number, an email or a handle. Everybody in Rooms reads a doubt, and the
+  // promise is that nobody here ever has to hand one over (moderation.ts).
+  const held = useMemo(() => doubtHeld(text) !== null, [text]);
   // Only the settled text is offered for repair. Suggesting a fix to words the
   // engine has not finished deciding on would be arguing with a moving target.
   const mishears = useMemo(() => repairs(text), [text]);
@@ -209,7 +213,7 @@ export default function SpeakPage() {
             maxHeight={SURFACE_MAX}
             type={fit(text.length + speech.interim.length)}
           />
-          <Warning screen={flagged} />
+          <Warning screen={flagged} held={held} />
           <Mishears repairs={mishears} onFix={fix} />
           <MicNotes speech={speech} />
         </section>
@@ -220,7 +224,7 @@ export default function SpeakPage() {
         supported={speech.supported}
         said={said}
         correcting={(spoken?.takenOut.length ?? 0) > 0}
-        barred={flagged.level === 'mostly'}
+        barred={flagged.level === 'mostly' || held}
         onListen={listen}
         onStop={speech.stop}
         onRead={readBack}
@@ -311,21 +315,28 @@ function Header({
  * The flagged word is always quoted back. That is the whole point: if we got it
  * wrong, the only way anybody can tell is by seeing which word we meant.
  */
-function Warning({ screen }: { screen: Screen }) {
+function Warning({ screen, held }: { screen: Screen; held: boolean }) {
+  if (held && screen.level !== 'mostly') {
+    return (
+      <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
+        {DOUBT_HELD}
+      </p>
+    );
+  }
   if (screen.level === 'clear') return null;
 
   const words = screen.flags.map((f) => `“${f.word}”`).join(', ');
 
   if (screen.level === 'mostly') {
     return (
-      <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
+      <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
         THIS IS NOT GOING TO A ROOM.
       </p>
     );
   }
 
   return (
-    <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
+    <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
       WE HEARD {words} IN THERE.
     </p>
   );
@@ -526,7 +537,7 @@ function Footer({
   supported: boolean;
   said: number;
   correcting: boolean;
-  /** The passage is abuse rather than a doubt. It does not go to a room. */
+  /** Abuse rather than a doubt, or a number, email or handle in it. It does not go to a room. */
   barred: boolean;
   onListen: () => void;
   onStop: () => void;

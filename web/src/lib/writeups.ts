@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase-client';
 import { BLANK, type Writeup } from '@/lib/writeup';
+import { publishable, refusal, type WriteupReport } from '@/lib/moderation';
 
 export type Kind = 'supabase' | 'local';
 
@@ -179,7 +180,7 @@ export function useWriteups(): Shelf {
     void (async () => {
       const kind = await which();
       if (kind === 'local') {
-        if (!dropped) setShelf({ all: localAll(), kind, ready: true, failed: false });
+        if (!dropped) setShelf({ all: localAll().filter(publishable), kind, ready: true, failed: false });
         return;
       }
       const client = getSupabase();
@@ -198,7 +199,10 @@ export function useWriteups(): Shelf {
         return;
       }
       setShelf({
-        all: (data ?? []).map((r) => fromRow(r as Row)),
+        // The same floor the table holds on the way in, held again on the way
+        // out: a row from before moderation.sql existed, or one the table was
+        // never asked about, is not put in front of a stranger either.
+        all: (data ?? []).map((r) => fromRow(r as Row)).filter(publishable),
         kind,
         ready: true,
         failed: false,
@@ -255,9 +259,28 @@ export function usePost(): (w: Writeup, userId: string | null) => Promise<Posted
       .select('id')
       .single();
 
-    if (error) return { ok: false, error: error.message };
+    // The table's own refusals (moderation.sql) come back as short codes, and
+    // are said in the screen's words rather than the database's.
+    if (error) return { ok: false, error: refusal(error.message) ?? error.message };
     return { ok: true, id: String((data as { id: string }).id) };
   }, []);
+}
+
+export type Reported = 'noted' | 'hidden' | 'yours' | 'gone' | 'absent' | 'failed';
+
+/**
+ * Tell us a write-up should come down. One account is one say; three
+ * different accounts since we last looked take it down until we decide
+ * (`report_writeup` in moderation.sql). The reader is never told how many
+ * others have - that would turn a report into a vote.
+ */
+export async function reportWriteup(id: string, why: WriteupReport): Promise<Reported> {
+  const client = getSupabase();
+  if (!client) return 'absent';
+  const { data, error } = await client.rpc('report_writeup', { target: id, why });
+  if (error) return error.code === 'PGRST202' ? 'absent' : 'failed';
+  const v = String(data ?? '');
+  return v === 'noted' || v === 'hidden' || v === 'yours' || v === 'gone' ? v : 'failed';
 }
 
 /**

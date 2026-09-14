@@ -41,6 +41,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { KNOCK_MS } from '@/lib/after';
+import { fitToShow } from '@/lib/moderation';
 import { callThemBack, unflash } from '@/lib/alarm';
 import { useChrome } from '@/lib/chrome';
 import { keptBy, keptRoom, newest, seenAt, markSeen, type Kept, type Note } from '@/lib/kept';
@@ -234,6 +235,9 @@ export function PeopleProvider({ children }: { children: React.ReactNode }) {
       channel.on('broadcast', { event: 'note' }, ({ payload }) => {
         const n = payload as Partial<Note> & { author?: string };
         if (typeof n.id !== 'string' || typeof n.text !== 'string') return;
+        // Our page cannot send this and the table will not keep it
+        // (moderation.sql), so one arriving live came from a hand-made client.
+        if (!fitToShow(n.text)) return;
         // The far end is a person's browser. Anything that does not look like
         // a message is dropped rather than rendered.
         const note: Note = {

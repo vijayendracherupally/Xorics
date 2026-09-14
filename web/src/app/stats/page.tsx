@@ -18,6 +18,11 @@
  * said. Closing the tab ends the session and a reload keeps it (his rules,
  * both 13 September - see the note on the token below); LOCK ends it sooner.
  *
+ * ONE EXCEPTION, 14 September: write-ups taken down by reports, or reported
+ * since he last looked (`writeups_waiting()` in moderation.sql), come with
+ * their words, because judging one needs them - never with who wrote or who
+ * reported it. His rule: a report is an opinion, and WE decide.
+ *
  * Every chart holds its last answer while a new count is on its way (the page
  * dims rather than blanks), and a tap or hover on any bar reads its number out
  * above it - on a phone there is no hover, so the tap has to do it.
@@ -26,6 +31,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { getSupabase } from '@/lib/supabase-client';
+import { Mark } from '@/components/Mark';
 import {
   dayLabel,
   hourLabel,
@@ -250,6 +256,7 @@ export default function StatsPage() {
       style={{ opacity: busy ? 0.55 : 1, transition: 'opacity 200ms' }}
     >
       <Head at={load.at} busy={busy} onAgain={again} onLock={lock} />
+      <Review token={token} />
       <Headline d={d} />
       <Daily days={d.daily} />
       <Funnel f={d.funnel} />
@@ -259,7 +266,9 @@ export default function StatsPage() {
       <Doubts q={d.doubts} />
       <Writeups w={d.writeups} />
       <Safety s={d.safety} />
-      <p className="t-label mt-16 px-5 md:px-16">COUNTS ONLY. NO NAMES, NO WORDS.</p>
+      <p className="t-label mt-16 px-5 md:px-16">
+        COUNTS ONLY, BUT FOR WRITE-UPS WAITING FOR YOU. NEVER A NAME.
+      </p>
     </main>
   );
 }
@@ -321,7 +330,7 @@ function Login() {
     <main className="flex min-h-screen flex-col">
       <header className="page-head">
         <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-          <Link href="/">XORICS</Link> &nbsp;/&nbsp; STATS
+          <Link href="/" className="lockup"><Mark size={18} />XORICS</Link> &nbsp;/&nbsp; STATS
         </p>
       </header>
       <form onSubmit={submit} className="mt-16 flex max-w-[440px] flex-col gap-8 px-5 md:mt-24 md:px-16">
@@ -380,7 +389,7 @@ function Head({
   return (
     <header className="page-head">
       <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-        <Link href="/">XORICS</Link> &nbsp;/&nbsp; STATS
+        <Link href="/" className="lockup"><Mark size={18} />XORICS</Link> &nbsp;/&nbsp; STATS
       </p>
       <p className="t-label flex flex-wrap items-center gap-x-6 md:justify-end">
         {at !== null && <span>COUNTED {clock(at)}</span>}
@@ -410,7 +419,7 @@ function Gate({
   return (
     <main className="flex min-h-screen flex-col justify-between gap-12">
       <p className="t-label px-5 pt-11 md:px-16" style={{ color: 'var(--on-ink)' }}>
-        <Link href="/">XORICS</Link> &nbsp;/&nbsp; STATS
+        <Link href="/" className="lockup"><Mark size={18} />XORICS</Link> &nbsp;/&nbsp; STATS
       </p>
       <div className="px-5 md:px-16">
         <h1 className="t-head max-w-[26ch]" style={{ fontWeight: 700 }}>
@@ -855,6 +864,145 @@ function Safety({ s }: { s: Insights['safety'] }) {
         <Tile label="BLOCKS" value={s.blocks} />
         <Tile label="NO-SHOWS" value={s.noShows} />
       </div>
+    </Section>
+  );
+}
+
+/* ---- write-ups waiting for him --------------------------------------------- */
+
+type Waiting = {
+  id: string;
+  company: string;
+  role: string | null;
+  package: string | null;
+  happened: string | null;
+  rounds: { what?: string; howLong?: string; said?: string }[] | null;
+  advice: string | null;
+  hidden: boolean;
+  reports: Record<string, number>;
+};
+
+type Queue =
+  | { kind: 'loading' }
+  | { kind: 'ready'; items: Waiting[] }
+  | { kind: 'missing' }
+  | { kind: 'failed' };
+
+async function waitingFor(token: string): Promise<Queue> {
+  const supabase = getSupabase();
+  if (!supabase) return { kind: 'failed' };
+  try {
+    const { data, error } = await supabase
+      .rpc('writeups_waiting', { token })
+      .abortSignal(AbortSignal.timeout(DEADLINE_MS));
+    if (error) return error.code === 'PGRST202' ? { kind: 'missing' } : { kind: 'failed' };
+    return { kind: 'ready', items: Array.isArray(data) ? (data as Waiting[]) : [] };
+  } catch {
+    return { kind: 'failed' };
+  }
+}
+
+/**
+ * Write-ups for him to judge: taken down by three reports, or reported since
+ * he last looked. Keeping one puts it back and answers the reports so far;
+ * taking it down hides it - nothing is deleted, so a wrong call can be undone.
+ * Says nothing at all when nothing is waiting.
+ */
+function Review({ token }: { token: string }) {
+  const [queue, setQueue] = useState<{ token: string; q: Queue } | null>(null);
+  const [asked, setAsked] = useState(0);
+  const [deciding, setDeciding] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void waitingFor(token).then((q) => {
+      if (live) setQueue({ token, q });
+    });
+    return () => {
+      live = false;
+    };
+  }, [token, asked]);
+
+  const decide = async (id: string, keep: boolean) => {
+    const supabase = getSupabase();
+    if (!supabase) return;
+    setDeciding(id);
+    await supabase.rpc('decide_writeup', { token, target: id, keep });
+    setDeciding(null);
+    setAsked((n) => n + 1);
+  };
+
+  const q: Queue = queue?.token === token ? queue.q : { kind: 'loading' };
+
+  if (q.kind === 'missing') {
+    return (
+      <Section title="WRITE-UPS WAITING FOR YOU">
+        <p className="t-label">SWITCHED OFF — RUN web/supabase/moderation.sql ONCE IN SUPABASE.</p>
+      </Section>
+    );
+  }
+  if (q.kind !== 'ready' || q.items.length === 0) return null;
+
+  return (
+    <Section title={`WRITE-UPS WAITING FOR YOU  ·  ${q.items.length}`}>
+      <ul className="flex flex-col gap-12">
+        {q.items.map((w) => {
+          const why = Object.entries(w.reports)
+            .map(([k, n]) => `${k.toUpperCase()} ${n}`)
+            .join('  ·  ');
+          return (
+            <li key={w.id}>
+              <p className="t-label" style={{ color: w.hidden ? 'var(--accent)' : 'var(--on-ink)' }}>
+                {w.hidden ? 'DOWN UNTIL YOU DECIDE' : 'STILL UP'}
+                {why && `  ·  REPORTED: ${why}`}
+              </p>
+              <p className="t-head mt-2" style={{ fontWeight: 700, color: 'var(--on-ink)' }}>
+                {w.company}
+              </p>
+              <p className="t-label mt-1">
+                {[w.role, w.package, w.happened].filter(Boolean).join('  /  ').toUpperCase()}
+              </p>
+              {(w.rounds ?? []).map((r, i) => (
+                <div key={i} className="mt-4 max-w-[70ch]">
+                  <p className="t-label" style={{ color: 'var(--accent)' }}>
+                    ROUND {i + 1}
+                    {r.what ? `  ·  ${r.what.toUpperCase()}` : ''}
+                  </p>
+                  <p className="t-read" style={{ color: 'var(--on-ink)' }}>
+                    {r.said}
+                  </p>
+                </div>
+              ))}
+              {w.advice && (
+                <div className="mt-4 max-w-[70ch]">
+                  <p className="t-label">WHAT THEY WOULD TELL SOMEBODY</p>
+                  <p className="t-read" style={{ color: 'var(--on-ink)' }}>
+                    {w.advice}
+                  </p>
+                </div>
+              )}
+              <div className="actions mt-6">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={deciding === w.id}
+                  onClick={() => void decide(w.id, false)}
+                >
+                  Take it down
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={deciding === w.id}
+                  onClick={() => void decide(w.id, true)}
+                >
+                  Keep it up
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </Section>
   );
 }

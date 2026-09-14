@@ -41,7 +41,7 @@ export function Knocking({ peer, onStop }: { peer: WaitingPeer; onStop: () => vo
   useChrome({ paper: true, focus: true });
 
   return (
-    <main className="on-paper flex min-h-screen shrink-0 flex-col justify-between">
+    <main className="on-paper door-in flex min-h-screen shrink-0 flex-col justify-between">
       <header className="page-head">
         <p className="t-label" style={{ color: 'var(--on-paper)' }}>
           <span className="breathe" style={{ color: 'var(--accent)' }}>
@@ -91,7 +91,7 @@ export default function Joining({
   useChrome({ paper: true, focus: true });
 
   return (
-    <main className="on-paper flex min-h-screen shrink-0 flex-col">
+    <main className="on-paper door-in flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
         <p className="t-label" style={{ color: 'var(--on-paper)' }}>
           SOMEBODY WANTS TO JOIN YOUR ROOM

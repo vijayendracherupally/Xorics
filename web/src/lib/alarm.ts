@@ -99,7 +99,13 @@ export function sound(): void {
 export function notify(title: string, body: string): void {
   if (!canNotify()) return;
   try {
-    const n = new Notification(title, { body, tag: 'honest-room-match', renotify: true } as NotificationOptions);
+    // The mark, so the notification says whose it is before anybody reads it.
+    const n = new Notification(title, {
+      body,
+      icon: '/pwa-icon',
+      tag: 'honest-room-match',
+      renotify: true,
+    } as NotificationOptions);
     n.onclick = () => {
       window.focus();
       n.close();

@@ -54,6 +54,8 @@ import {
   type Carried,
 } from '@/lib/room';
 import { PeerSession, MAX_CHAT_LENGTH, type ConnectionDiagnostics } from '@/lib/webrtc';
+import { HELD_BACK, fitToShow, roomSendable, roomWhyNot } from '@/lib/moderation';
+import { Mark } from '@/components/Mark';
 import { ABORT_AFTER_MS } from '@/lib/standing';
 import { record as recordAbort } from '@/lib/use-standing';
 import { post as postDoubt } from '@/lib/doubts';
@@ -69,7 +71,8 @@ type Status =
   | 'aborted'
   | 'error';
 
-type Note = { id: string; mine: boolean; text: string };
+/** `held`: what arrived was mostly abuse, and HELD_BACK is shown in its place. */
+type Note = { id: string; mine: boolean; text: string; held?: boolean };
 
 export default function RoomPage() {
   const params = useParams<{ id: string }>();
@@ -175,11 +178,18 @@ export default function RoomPage() {
       onRemoteStream: setRemoteStream,
       onRemoteVideo: setRemoteSharing,
       onChatReady: setNotesReady,
+      // The far end is a stranger's browser. What is mostly abuse is not shown;
+      // the notes say something was held back rather than pretending nothing came.
       onChatMessage: (text) =>
-        setNotes((prev) => [...prev, { id: crypto.randomUUID(), mine: false, text }]),
+        setNotes((prev) => [
+          ...prev,
+          fitToShow(text)
+            ? { id: crypto.randomUUID(), mine: false, text }
+            : { id: crypto.randomUUID(), mine: false, text: HELD_BACK, held: true },
+        ]),
       onCarried: (c) =>
         setTheirs({
-          wall: c.wall,
+          wall: fitToShow(c.wall) ? c.wall : '',
           want: c.want === 'understand' || c.want === 'explain' ? c.want : 'either',
         }),
       onDiagnostics: (d) => {
@@ -335,6 +345,7 @@ export default function RoomPage() {
   }, [sharing]);
 
   const onSendNote = useCallback((text: string) => {
+    if (!roomSendable(text).ok) return false;
     if (!sessionRef.current?.sendChat(text)) return false;
     setNotes((prev) => [...prev, { id: crypto.randomUUID(), mine: true, text: text.trim() }]);
     return true;
@@ -833,6 +844,14 @@ function Alone({ status, roomId, mine }: { status: Status; roomId: string; mine:
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between gap-8 pb-6">
       <div>
+        {/* Two in a room, one seat still empty: their dot breathes until they
+            arrive, and this whole panel goes when they do. Only while we are
+            actually waiting on a person - not while the microphone starts. */}
+        {(status === 'waiting' || status === 'connecting') && (
+          <span className="mb-8 block" style={{ color: 'var(--on-ink)' }}>
+            <Mark size={44} motion="wait" />
+          </span>
+        )}
         <h2 className="t-display max-w-[18ch]">{headlineBig(status)}</h2>
         <p className="t-read mt-6 max-w-[50ch]">{subtext(status, roomId)}</p>
       </div>
@@ -875,7 +894,12 @@ function Notes({
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [notes]);
 
+  // Checked as they type, the way a doubt is: a problem link goes, a phone
+  // number does not - keep each other after the room instead - and something
+  // that is mostly abuse does not go to them at all.
+  const verdict = roomSendable(draft);
   const send = () => {
+    if (!verdict.ok) return;
     if (onSend(draft)) setDraft('');
   };
 
@@ -908,12 +932,18 @@ function Notes({
                 <p className="t-label" style={{ color: n.mine ? 'var(--accent)' : 'var(--on-ink-faint)' }}>
                   {n.mine ? 'YOU' : 'THEM'}
                 </p>
-                <p
-                  className="mt-0.5 whitespace-pre-wrap break-words"
-                  style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--on-ink-read)' }}
-                >
-                  {n.text}
-                </p>
+                {n.held ? (
+                  <p className="t-label mt-0.5" style={{ color: 'var(--on-ink-faint)' }}>
+                    {n.text}
+                  </p>
+                ) : (
+                  <p
+                    className="mt-0.5 whitespace-pre-wrap break-words"
+                    style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--on-ink-read)' }}
+                  >
+                    {n.text}
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -922,6 +952,11 @@ function Notes({
       </div>
 
       <div className="px-6 pb-6">
+        {draft.trim() && !verdict.ok && (
+          <p className="settle t-label mb-2" style={{ color: 'var(--accent)' }}>
+            {roomWhyNot(verdict.why)}
+          </p>
+        )}
         <label htmlFor="note" className="sr-only">
           Note
         </label>

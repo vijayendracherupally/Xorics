@@ -38,6 +38,12 @@ export const metadata: Metadata = {
     url: "/",
     type: "website",
   },
+  // The picture itself is `opengraph-image.tsx`; this asks for it large.
+  twitter: {
+    card: "summary_large_image",
+    title: "Xorics",
+    description: DESCRIPTION,
+  },
 };
 
 // `viewport-fit=cover` so the tab bar can sit under a phone's home indicator

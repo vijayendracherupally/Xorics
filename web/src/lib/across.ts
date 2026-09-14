@@ -27,6 +27,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createSignaling } from '@/lib/create-signaling';
 import type { Signaling } from '@/lib/signaling';
 import type { Notice } from '@/lib/reading';
+import { fitToShow } from '@/lib/moderation';
+import { heldBack } from '@/lib/after';
 
 /** What travels. Nothing else about either person goes anywhere. */
 type Message = {
@@ -40,9 +42,18 @@ function isMessage(value: unknown): value is Message {
   return Boolean(m && m.kind === 'read' && Array.isArray(m.notices));
 }
 
-/** At most two, and only ever the fields a notice actually needs to be read. */
+/**
+ * At most two, and only ever the fields a notice actually needs to be read.
+ * And nothing that is mostly abuse or carries a way to find somebody: this
+ * lands on a person's own record, from a browser that is not ours to trust.
+ */
 function trim(notices: Notice[]): Notice[] {
-  return notices.slice(0, 2).map((n) => ({
+  const fine = (n: Partial<Notice> | null) => {
+    const text = String(n?.text ?? '');
+    const detail = String(n?.detail ?? '');
+    return Boolean(text) && fitToShow(text) && fitToShow(detail) && !heldBack(text) && !heldBack(detail);
+  };
+  return notices.filter(fine).slice(0, 2).map((n) => ({
     text: String(n.text ?? '').slice(0, 200),
     detail: n.detail ? String(n.detail).slice(0, 200) : undefined,
     confident: false,

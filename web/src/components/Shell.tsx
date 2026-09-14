@@ -31,8 +31,9 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, ViewTransition } from 'react';
 import { Icon, type IconName } from './Icons';
+import { Lockup, Mark } from './Mark';
 import { useWaiting } from './Waiting';
 import { usePeople } from './People';
 import { lastTab, noteTab, useClaims } from '@/lib/chrome';
@@ -125,7 +126,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return (
       <div className="shell" data-top="on">
         <GuestTop />
-        <div className="shell-main">{children}</div>
+        <div className="shell-main">
+          <Arrive>{children}</Arrive>
+        </div>
       </div>
     );
   }
@@ -148,16 +151,32 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {remind && (
           <Link
             href="/debrief"
-            className="t-label block px-5 py-3.5 md:px-16"
+            className="settle t-label block px-5 py-3.5 md:px-16"
             style={{ color: 'var(--accent)', borderBottom: '1px solid var(--ink-rule)' }}
           >
             YOUR LAST ROOM — SAY HOW IT WENT BEFORE THE NEXT ONE
           </Link>
         )}
-        {children}
+        <Arrive>{children}</Arrive>
       </div>
       {bar && <TabBar path={path} dots={dots} />}
     </div>
+  );
+}
+
+/**
+ * Moving between places, 14 September ("a few quality and suitable
+ * animations"). A navigation is a transition, so the screen inside this
+ * settles in (`.arrive` in globals.css) while the frame around it - rail, tab
+ * bar - stays exactly where it is. Nothing else triggers it: an ordinary state
+ * change is not a transition, and `default="none"` keeps it still for anything
+ * that is not an update to what this holds.
+ */
+function Arrive({ children }: { children: React.ReactNode }) {
+  return (
+    <ViewTransition update="arrive" default="none">
+      {children}
+    </ViewTransition>
   );
 }
 
@@ -171,6 +190,7 @@ function Rail({ path, dots }: { path: string; dots: Dots }) {
       {/* The name, not initials. "HR" read as nothing in particular - and in a
           product about interviews it reads as the HR round. Xorics since 13 Sep. */}
       <Link href="/" className="rail-mark" aria-label="Xorics, home">
+        <Mark size={30} motion="meet" />
         <span>Xorics</span>
       </Link>
       <div className="flex flex-col gap-1">
@@ -245,8 +265,8 @@ function FlowTop() {
 function GuestTop() {
   return (
     <header className="guest-top">
-      <Link href="/" className="t-label" style={{ color: 'var(--on-ink)' }}>
-        XORICS
+      <Link href="/" className="t-label" style={{ color: 'var(--on-ink)' }} aria-label="Xorics, home">
+        <Lockup size={18} caps />
       </Link>
       <Link href="/#get-in" className="btn-quiet" style={{ color: 'var(--accent)' }}>
         SIGN IN

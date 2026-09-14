@@ -19,6 +19,7 @@
 
 import { useState } from 'react';
 import { titlesFor } from '@/lib/asks';
+import { HELD_BACK, fitToShow } from '@/lib/moderation';
 
 /** Past this the preview is folded to two lines with a way to open it. */
 const FOLD_OVER = 150;
@@ -39,6 +40,17 @@ export function DoubtCard({
   const read = (asks ?? []).some((a) => a.trim());
   const rest = read ? flat : flat.slice((titles[0] ?? '').replace(/…$/, '').length).trim();
   const faint = paper ? 'var(--on-paper-label)' : 'var(--on-ink-faint)';
+
+  // This came from somebody else's browser. Our page never sends what fails
+  // this; a hand-made one can, and a card is the biggest type they would get
+  // in front of a stranger - in Rooms, on Home, and on the door.
+  if (!fitToShow(said) || !(asks ?? []).every(fitToShow)) {
+    return (
+      <p className="t-label" style={{ color: faint }}>
+        {HELD_BACK}
+      </p>
+    );
+  }
 
   return (
     <div className="min-w-0">

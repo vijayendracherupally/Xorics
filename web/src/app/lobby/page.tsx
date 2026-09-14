@@ -33,6 +33,7 @@
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { DoubtCard } from '@/components/DoubtCard';
+import { fitToShow } from '@/lib/moderation';
 import { Icon } from '@/components/Icons';
 import { useWaiting } from '@/components/Waiting';
 import { usePeople } from '@/components/People';
@@ -91,6 +92,9 @@ export default function LobbyPage() {
   const unranked = rank.size;
   const others = [...byId.values()]
     .filter((p) => p.id !== mine && stillOpenTo(p, mine, myAvoid))
+    // A room whose doubt is mostly abuse is not a room anybody is offered -
+    // only a hand-made client can put one here (moderation.ts, fitToShow).
+    .filter((p) => fitToShow(p.said) && (p.asks ?? []).every(fitToShow))
     .sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1))
     .sort((a, b) => (rank.get(a.id) ?? unranked) - (rank.get(b.id) ?? unranked));
   // Your room is up if the table says so - not if this tab still holds a sentence.
@@ -154,9 +158,10 @@ export default function LobbyPage() {
 
         {others.length > 0 && (
           <div className="mt-4">
-            {others.map((peer) => (
+            {others.map((peer, i) => (
               <Room
                 key={peer.id}
+                order={i}
                 peer={peer}
                 now={now}
                 here={hereNow.has(peer.id) && !owed}
@@ -192,9 +197,12 @@ function Room({
   peer,
   now,
   here,
+  order,
   onGoIn,
 }: {
   peer: WaitingPeer;
+  /** Its place in the list, for the settle-in stagger. */
+  order: number;
   now: number;
   /**
    * Whether they are in the lobby right now. A doubt stays up until it is
@@ -205,7 +213,13 @@ function Room({
   onGoIn: () => void;
 }) {
   return (
-    <article className="rule-top flex flex-col gap-4 py-6 md:flex-row md:items-start md:gap-10">
+    // Keyed by person, so a room settles in once - when the list arrives, or
+    // when somebody new puts one up while you are looking - and never again on
+    // the lobby's own ticks.
+    <article
+      className="settle rule-top flex flex-col gap-4 py-6 md:flex-row md:items-start md:gap-10"
+      style={{ animationDelay: `${Math.min(order, 8) * 45}ms` }}
+    >
       <div className="min-w-0 flex-1">
         <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
           {ago(peer.joinedAt, now)}

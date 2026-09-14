@@ -99,18 +99,25 @@ export default function ExperiencesPage() {
         ) : shown.length === 0 ? (
           <p className="t-read max-w-[46ch]">Nothing matches that.</p>
         ) : (
-          shown.map((w) => <Row key={w.id} writeup={w} now={now} />)
+          shown.map((w, i) => <Row key={w.id} writeup={w} now={now} order={i} />)
         )}
       </div>
     </main>
   );
 }
 
-function Row({ writeup, now }: { writeup: Writeup; now: number }) {
+function Row({ writeup, now, order }: { writeup: Writeup; now: number; order: number }) {
   const days = Math.max(0, Math.floor((now - writeup.postedAt) / (24 * 60 * 60 * 1000)));
 
+  // Rows settle in one after another when the shelf arrives, and a row the
+  // search brings back settles in on its own. Capped, so the tenth is not
+  // kept waiting behind the first nine.
   return (
-    <Link href={`/experiences/${writeup.id}`} className="rule-top block py-7">
+    <Link
+      href={`/experiences/${writeup.id}`}
+      className="settle rule-top block py-7"
+      style={{ animationDelay: `${Math.min(order, 8) * 45}ms` }}
+    >
       <div className="flex flex-col gap-2 md:flex-row md:gap-10">
         {/* Only what they said. "WHEN NOT SAID" and "route not said" printed
             our own gaps on every row. */}

@@ -43,6 +43,16 @@ import {
   type Writeup,
 } from '@/lib/writeup';
 import { NOT_PUBLISHED, usePost, useWriteups } from '@/lib/writeups';
+import {
+  MARKED,
+  cleanConcerns,
+  concernLine,
+  fieldsOf,
+  liveConcerns,
+  problemLine,
+  problemsIn,
+  type Concern,
+} from '@/lib/moderation';
 import { GIVE_UP_MS, TRIES } from '@/lib/understand';
 
 /** Past this the surface scrolls rather than pushing the panel off the page. */
@@ -87,6 +97,8 @@ export default function WriteUpPage() {
   const [reviewing, setReviewing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** What the reading noticed that should not go on a public page. Proposals, never a gate. */
+  const [concerns, setConcerns] = useState<Concern[]>([]);
 
   /** Fields the person has edited themselves. A read never overwrites these. */
   const touched = useRef<Set<keyof Writeup>>(new Set());
@@ -142,6 +154,7 @@ export default function WriteUpPage() {
           // Anything they have corrected by hand wins. The panel is theirs the
           // moment they touch it, and a later read must not undo an edit.
           setShape((was) => merge(was, data, touched.current));
+          setConcerns(cleanConcerns(data.concerns, text));
           busy.current = false;
           setReading(false);
           return;
@@ -215,6 +228,7 @@ export default function WriteUpPage() {
       <ReadItBack
         shape={shape}
         gaps={gaps}
+        concerns={concerns}
         local={shelf.kind === 'local'}
         publishing={publishing}
         error={error}
@@ -401,6 +415,7 @@ export default function WriteUpPage() {
 function ReadItBack({
   shape,
   gaps,
+  concerns,
   local,
   publishing,
   error,
@@ -410,6 +425,7 @@ function ReadItBack({
 }: {
   shape: Writeup;
   gaps: string[];
+  concerns: Concern[];
   local: boolean;
   publishing: boolean;
   error: string | null;
@@ -418,6 +434,20 @@ function ReadItBack({
   onPublish: () => void;
 }) {
   const short = shortOf(shape);
+  // THE FLOOR, field by field, with the word shown - his rule, 14 September:
+  // anyone can read this, so it is checked before it goes up. The table
+  // refuses exactly the same (moderation.sql); this is the screen saying why
+  // before the database has to.
+  const fields = fieldsOf(shape);
+  const problems = problemsIn(fields);
+  const wrong = (...keys: string[]) => {
+    const p = problems.find((x) => keys.includes(x.key));
+    return p ? problemLine(p) : undefined;
+  };
+  const marked = problems.length > 0;
+  // What the reading noticed that a word list cannot: proposed, never a gate,
+  // and gone once the words it quoted have been edited out.
+  const noticed = liveConcerns(concerns, fields);
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
@@ -441,17 +471,42 @@ function ReadItBack({
             You didn&rsquo;t say the {gaps.join(', ')}. None of it is required.
           </p>
         )}
+        {noticed.length > 0 && (
+          <ul className="mt-6 flex flex-col gap-2">
+            {noticed.map((c) => (
+              <li
+                key={`${c.kind}-${c.quote}`}
+                className="settle t-label max-w-[70ch]"
+                style={{ color: 'var(--accent)' }}
+              >
+                {concernLine(c)}
+                {c.kind !== 'off-topic' && <> &mdash; &ldquo;{c.quote}&rdquo;</>} &mdash; ANYONE CAN READ IT.
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="mt-12 flex-1 px-5 md:px-16">
-        <Line label="COMPANY" value={shape.company} onChange={(v) => onEdit('company', v)} />
-        <Line label="WHEN" value={shape.happened} onChange={(v) => onEdit('happened', v)} />
-        <Line label="ROLE" value={shape.role} onChange={(v) => onEdit('role', v)} />
+        <Line
+          label="COMPANY"
+          value={shape.company}
+          onChange={(v) => onEdit('company', v)}
+          problem={wrong('company')}
+        />
+        <Line
+          label="WHEN"
+          value={shape.happened}
+          onChange={(v) => onEdit('happened', v)}
+          problem={wrong('happened')}
+        />
+        <Line label="ROLE" value={shape.role} onChange={(v) => onEdit('role', v)} problem={wrong('role')} />
         <Line
           label="PACKAGE"
           value={shape.package}
           onChange={(v) => onEdit('package', v)}
           reading={readPackage}
+          problem={wrong('package')}
         />
         <Choice
           label="HOW IT ENDED"
@@ -481,6 +536,7 @@ function ReadItBack({
             it goes public, that is the wrong way round.
           */}
           {shape.rounds.map((round, i) => {
+            const problem = wrong(`round-${i}-what`, `round-${i}-howLong`, `round-${i}-said`);
             const edit = (part: Partial<Round>) =>
               onEdit(
                 'rounds',
@@ -545,6 +601,11 @@ function ReadItBack({
                     borderBottom: '1px solid var(--ink-rule)'
                   }}
                 />
+                {problem && (
+                  <p className="settle t-label mt-2 max-w-[70ch]" style={{ color: 'var(--accent)' }}>
+                    {problem}
+                  </p>
+                )}
               </div>
             );
           })}
@@ -576,6 +637,11 @@ function ReadItBack({
               borderBottom: '1px solid var(--ink-rule)'
             }}
           />
+          {wrong('advice') && (
+            <p className="settle t-label mt-2 max-w-[70ch]" style={{ color: 'var(--accent)' }}>
+              {wrong('advice')}
+            </p>
+          )}
         </div>
       </div>
 
@@ -598,9 +664,11 @@ function ReadItBack({
         <p className="action-note t-label max-w-[52ch]" style={{ color: 'var(--on-ink-faint)' }}>
           {short
             ? 'EVERYTHING ELSE CAN STAY EMPTY.'
-            : local
-              ? 'NOBODY ELSE CAN SEE IT UNTIL THE TABLE EXISTS'
-              : 'ANYONE CAN READ IT. NEVER YOUR NAME.'}
+            : marked
+              ? 'ANYONE CAN READ IT — THE MARKED LINES CAN’T GO UP.'
+              : local
+                ? 'NOBODY ELSE CAN SEE IT UNTIL THE TABLE EXISTS'
+                : 'ANYONE CAN READ IT. NEVER YOUR NAME.'}
         </p>
         <button type="button" onClick={onBack} className="btn btn-secondary">
           No, let me say more
@@ -608,14 +676,16 @@ function ReadItBack({
         <button
           type="button"
           onClick={onPublish}
-          disabled={publishing || !enough(shape)}
+          disabled={publishing || !enough(shape) || marked}
           className="btn btn-primary"
         >
           {publishing
             ? 'Putting it up…'
             : short
               ? `Add ${short} and this goes up`
-              : local
+              : marked
+                ? MARKED
+                : local
                 ? 'Save it on this machine'
                 : 'Put it up'}
         </button>
@@ -675,12 +745,15 @@ function Line({
    * would say and waits to be pressed, like everything else here.
    */
   reading,
+  /** Why this field cannot go up as it stands, with the word in it. */
+  problem,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   hint?: string;
   reading?: (value: string) => string | null;
+  problem?: string;
 }) {
   const meant = reading?.(value) ?? null;
 
@@ -716,6 +789,12 @@ function Line({
             <span className="underline decoration-1 underline-offset-4">{meant.toUpperCase()}</span>
             ?{'  '}TAP TO USE IT
           </button>
+        )}
+
+        {problem && (
+          <p className="settle t-label mt-2 max-w-[56ch]" style={{ color: 'var(--accent)' }}>
+            {problem}
+          </p>
         )}
 
         {hint && (

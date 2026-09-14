@@ -1,11 +1,11 @@
 ---
 name: honest-room-build-state
-description: "START HERE. Xorics, 13 Sep 2026 late night - THE MATCHING ENGINE IS BUILT (hidden ratings, swap-first, safety judged by us, owed = reminder not mark); engine.sql RUN 14 Sep + probed, DEPLOYED 14 Sep 00:08 IST (no key in prod, so nothing filed yet); SQL executed locally on PGlite first. Still owed: /api sign-in, one read per doubt, his paid key, TURN, two-device test, classmates"
+description: "START HERE. Xorics, 14 Sep - moderation + the mark + animations built, moderation.sql RUN, NOT DEPLOYED. 13 Sep 2026 late night - THE MATCHING ENGINE IS BUILT (hidden ratings, swap-first, safety judged by us, owed = reminder not mark); engine.sql RUN 14 Sep + probed, DEPLOYED 14 Sep 00:08 IST (no key in prod, so nothing filed yet); SQL executed locally on PGlite first. Still owed: /api sign-in, one read per doubt, his paid key, TURN, two-device test, classmates"
 metadata: 
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-13T18:40:01.647Z
+  modified: 2026-09-14T06:50:29.623Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,6 +16,21 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **14 SEPTEMBER - THE MARK EVERYWHERE + NOTHING PUBLIC GOES UNREAD + MOTION
+  (built, NOT DEPLOYED; `supabase/moderation.sql` RUN by him 14 Sep + probed;
+  animations added the same day - ViewTransition page settle in Shell, mark
+  assembling, waiting mark, door-in, staggered rows).** His ask: logo wherever
+  needed; abuse detection on write-ups; "dig through these cases". Found and
+  fixed: write-ups screened nowhere, doubts browser-only, room notes nowhere,
+  received text (lobby cards, knocks, room notes, kept broadcasts, partner read)
+  rendered raw, links/phones allowed in write-ups, phones in doubts. Built
+  `lib/moderation.ts`, `moderation.sql` (triggers + reports: 3 accounts hide
+  until he decides on /stats), `check-moderation(-sql).ts` (793-text parity),
+  model `concerns` in the write-up read, report button, /stats review, `Mark`/
+  `Lockup`, not-found/error/global-error, OG image, manifest + /pwa-icon. All
+  suites, typecheck, lint, build green; browser-verified on the prod build.
+  Waiting on him: say deploy, say back up (git push).
+  See [[guard-every-surface]].
 - **13 SEPTEMBER, LATE NIGHT - THE ENGINE IS BUILT (he delegated every
   decision: "be smart, never forget to care for the user").** Hidden Glicko per
   area, person vs problem; 6 choices (swap first); care rules; safety judged by

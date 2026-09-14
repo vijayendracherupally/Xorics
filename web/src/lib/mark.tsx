@@ -8,7 +8,22 @@
  * renders it identically everywhere and it needs no font file. Strokes and dots
  * are a touch heavier than they would be at a large size, because the size
  * that matters is 16px in a browser tab.
+ *
+ * The geometry is exported once, so the tab icon, the home-screen icon, the
+ * link preview and `<Mark>` inside the product can never drift apart.
  */
+
+export const BRACKETS = 'M11.5 7.5H7.5V24.5H11.5M20.5 7.5H24.5V24.5H20.5';
+export const STROKE = 2.6;
+export const YOU = { cx: 13, cy: 16, r: 2.8 };
+export const THEM = { cx: 19, cy: 16, r: 2.8 };
+/** The drawing alone, stroke included, with nothing around it - for use inside a layout. */
+export const TIGHT = '6 6 20 20';
+
+export const INK = '#0b0b0c';
+export const CREAM = '#efebe3';
+export const ACCENT = '#ff4a1c';
+
 export function mark(side: number, rounded: boolean) {
   return (
     <div
@@ -16,21 +31,21 @@ export function mark(side: number, rounded: boolean) {
         width: '100%',
         height: '100%',
         display: 'flex',
-        background: '#0b0b0c',
+        background: INK,
         borderRadius: rounded ? side * 0.22 : 0,
       }}
     >
       <svg width={side} height={side} viewBox="0 0 32 32">
         <path
-          d="M11.5 7.5H7.5V24.5H11.5M20.5 7.5H24.5V24.5H20.5"
+          d={BRACKETS}
           fill="none"
-          stroke="#efebe3"
-          strokeWidth={2.6}
+          stroke={CREAM}
+          strokeWidth={STROKE}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx={13} cy={16} r={2.8} fill="#efebe3" />
-        <circle cx={19} cy={16} r={2.8} fill="#ff4a1c" />
+        <circle {...YOU} fill={CREAM} />
+        <circle {...THEM} fill={ACCENT} />
       </svg>
     </div>
   );

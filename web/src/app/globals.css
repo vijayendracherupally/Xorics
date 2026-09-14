@@ -258,6 +258,14 @@ body {
  * Three animations carry meaning and earn their place: a word settling as it
  * is heard, the screen turning to paper when the system speaks, and confidence
  * visibly decaying. Everything else stays still.
+ *
+ * 14 SEPTEMBER, his ask: "a few quality and suitable animations wherever
+ * necessary". The rule above survives it - every one added still says
+ * something: moving between places (the screen settles in, the frame stays
+ * put), the mark assembling (the room, you, then them), the other person's dot
+ * breathing while a room waits for them, a door arriving because a person just
+ * did, and a new row or a warning arriving. One easing curve for all of it,
+ * nothing loops except waiting, and reduced motion turns every one of them off.
  */
 
 @keyframes settle {
@@ -368,16 +376,125 @@ body {
   }
 }
 
+/* Moving between places. `Shell.tsx` wraps the screen in React's
+   <ViewTransition update="arrive">, and everything outside it - the rail, the
+   tab bar - is the root, which only crossfades: the frame stays where it is
+   while what is beside it settles in, the same settle a word does, at page
+   scale. The paper turn rides the root's crossfade. A browser without the View
+   Transitions API simply swaps, as it always did. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+::view-transition-old(.arrive) {
+  animation: 140ms cubic-bezier(0.4, 0, 1, 1) both xo-leave;
+}
+::view-transition-new(.arrive) {
+  animation: 340ms cubic-bezier(0.2, 0.7, 0.3, 1) 70ms both xo-arrive;
+}
+@keyframes xo-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes xo-arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* The mark assembling: the room is drawn, you arrive, then they do - which is
+   the product. Once: on the rail when the app opens, and on the two pages that
+   are ours to own (a wrong link, something broken). See components/Mark.tsx. */
+.mark-draw {
+  stroke-dasharray: 100;
+  animation: mark-draw 560ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes mark-draw {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+.mark-you,
+.mark-them {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mark-arrive 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.mark-you {
+  animation-delay: 380ms;
+}
+.mark-them {
+  animation-delay: 640ms;
+}
+@keyframes mark-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A room waiting for the other person: their dot breathes, yours does not. */
+.mark-wait {
+  animation: breathe 1800ms ease-in-out infinite;
+}
+
+/* Somebody at the door. The paper arrives rather than appearing, because a
+   person just did. `both` ends on `transform: none`, so the pinned bar inside
+   is back to being pinned the moment it lands. */
+.door-in {
+  animation: door-in 360ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes door-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .settle,
   .rise,
   .caret,
   .breathe,
-  .settling {
+  .settling,
+  .mark-draw,
+  .mark-you,
+  .mark-them,
+  .mark-wait,
+  .door-in {
     animation: none;
   }
   .weigh {
     transition: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
@@ -949,6 +1066,12 @@ a:active,
 /* The product's name, set as a name. It was "HR" at 20px until 10 September,
    which nobody read as Honest Room - and in a product about interviews, HR is
    a round. Two stacked words fit the 88px rail at the label floor. */
+/* The mark beside the name, wherever the name is shown (components/Mark.tsx). */
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
 .rail-mark {
   display: flex;
   min-height: 48px;
@@ -956,6 +1079,7 @@ a:active,
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   font-size: 15px;
   font-weight: 800;
   line-height: 1.05;

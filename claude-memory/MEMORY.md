@@ -1,4 +1,5 @@
 - [Build state](honest-room-build-state.md) — START HERE. 13 Sep late night: THE ENGINE BUILT (hidden ratings, swap-first, safety judged by us); engine.sql RUN 14 Sep + probed; DEPLOYED 14 Sep 00:08 (no key in prod = nothing filed yet); SQL executed locally on PGlite first. Still: /api sign-in, one read per doubt, no keys, no TURN
+- [GitHub backup](github-backup.md) — 14 Sep: private repo vijayendracherupally/Xorics; backup.ps1 mirrors memory + pushes; keys and transcripts never go
 - [Know the user](know-the-user.md) — his 12 Sep rules: understand people at every stage, feedback not optional (incl. 20s), keep pairs mutually with no personal details
 - [Big-tech navigation standard](big-tech-navigation.md) — every feature one press away; he picked Home/Rooms/SPEAK/Write-ups/You; tab vs flow vs bare
 - [Vijayendra — the founder](vijayendra-founder.md) — who he is, how he works, and how to read a one-line bug report from him

@@ -143,7 +143,8 @@ cd web && npx vercel deploy --prod --yes --global-config "D:/1New_Attempt/Claude
 ```
 
 **BACKUP: this folder is a git repository since 14 September**, pushed to a
-PRIVATE GitHub repository at his request ("push everything, including
+PRIVATE GitHub repository (https://github.com/vijayendracherupally/Xorics,
+branch `main`) at his request ("push everything, including
 memory"). `claude-memory/` is a COPY of Claude's memory folder, refreshed by
 `backup.ps1` (copies, commits, pushes) - run it at the end of a working
 session, or the copy goes stale. **Never in git**: `web/.env.local`,

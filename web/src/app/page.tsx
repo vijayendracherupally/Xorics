@@ -20,18 +20,26 @@
  * those words - because the alternative is a spinner over an empty lobby to
  * make it feel busier, which is the oldest lie in software.
  *
+ * 14 SEPTEMBER, EVENING - "ALIVE, SAME IDENTITY". He called the product
+ * standard and boring, and picked the direction. The landing now shows the
+ * thing itself - a sentence being weighed as it is said, marked as an example
+ * - instead of only describing it; Home greets you, draws who is here, and
+ * puts the newest write-ups beside your status so it is never one sentence on
+ * an empty screen.
+ *
  * It still routes. Away for a few days with things on the record means the
  * return screen is the one thing offered, so neither screen has to know about
  * the other.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AuthForm } from '@/components/AuthForm';
 import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
-import { Lockup } from '@/components/Mark';
+import { Mark } from '@/components/Mark';
+import { Presence } from '@/components/Presence';
 import { usePeople } from '@/components/People';
 import { howLong } from '@/lib/debrief';
 import { deferred, useIntroduced } from '@/lib/intros';
@@ -43,6 +51,9 @@ import { useWaiting } from '@/components/Waiting';
 import { clear as clearNudge, useNudge } from '@/lib/nudge';
 import { type Ledger } from '@/lib/ledger';
 import { useLedger } from '@/lib/use-ledger';
+import { weigh, type Weight } from '@/lib/reading';
+import { newestFirst, summary } from '@/lib/writeup';
+import { useWriteups } from '@/lib/writeups';
 import { GAP_DAYS } from '@/app/return/page';
 
 /** Days since anything was last written down, or null if nothing ever was. */
@@ -64,7 +75,7 @@ export default function HomePage() {
   const { user, loading } = useUser();
 
   if (loading) return <main className="min-h-screen" />;
-  if (user) return <SignedIn userId={user.id} />;
+  if (user) return <SignedIn userId={user.id} username={user.username} />;
   if (!isSupabaseConfigured) return <LocalDevNotice />;
   return <Landing />;
 }
@@ -75,51 +86,58 @@ function Landing() {
   const crowd = useCrowd();
 
   return (
-    <main className="flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-          <Lockup size={18} caps />
-        </p>
-        {/*
-          SIGN IN IS BACK IN THE HEADER, WHERE THE ARTBOARD PUT IT.
-          The drawn landing is one 1440x900 screen with this link top-right and
-          a way in along the bottom. This page is a longer pitch than that, which
-          is a better landing page - but it was built without either, so at
-          1440x900 there was not one clickable thing above the fold. On the page
-          that is supposed to be the answer to distribution, the only way in was
-          1136px down.
-        */}
-        <p className="t-label flex items-center gap-6" style={{ color: 'var(--on-ink-faint)' }}>
-          <span className="hidden md:inline">
+    <main className="landing flex min-h-screen shrink-0 flex-col">
+      {/*
+        SIGN IN IS IN THE HEADER, WHERE THE ARTBOARD PUT IT - and since 14
+        September the header is one row on a phone too. It used to stack, so
+        SIGN IN sat on a line of its own under the name, which read as a stray
+        link rather than the way in.
+      */}
+      <header className="site-top">
+        <Link href="/" className="brand" aria-label="Xorics, home">
+          <Mark size={26} motion="meet" />
+          <span>Xorics</span>
+        </Link>
+        <div className="flex items-center gap-6">
+          <span className="t-label hidden md:inline" style={{ color: 'var(--on-ink-faint)' }}>
             <Crowd crowd={crowd} short />
           </span>
           <a href="#get-in" className="btn-quiet" style={{ color: 'var(--accent)' }}>
             SIGN IN
           </a>
-        </p>
+        </div>
       </header>
 
-      <div className="px-5 pt-12 md:px-16 md:pt-16">
-        <h1 className="t-display max-w-[14ch]">
-          Everything else in your prep is{' '}
-          <span style={{ color: 'var(--accent)' }}>flattering you.</span>
-        </h1>
-        <p className="t-read mt-8 max-w-[50ch]">
-          Green squares, streaks, tutorials you nod along to &mdash; all of it is built so the
-          hour feels like it counted. Half an hour explaining yourself out loud to one stranger
-          who is exactly as stuck as you does not do that.
-        </p>
-        <div className="actions mt-8">
-          <a href="#get-in" className="btn btn-primary">
-            Get in
-          </a>
-          <Link href="/experiences" className="btn btn-secondary">
-            Read what companies asked
-          </Link>
+      <section className="grid items-center gap-14 px-5 pt-12 md:px-16 md:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
+        <div>
+          <h1 className="rise t-display max-w-[14ch]">
+            Everything else in your prep is{' '}
+            <span style={{ color: 'var(--accent)' }}>flattering you.</span>
+          </h1>
+          <p className="rise t-read mt-8 max-w-[50ch]" style={{ animationDelay: '90ms' }}>
+            Green squares, streaks, tutorials you nod along to &mdash; all of it is built so the
+            hour feels like it counted. Half an hour explaining yourself out loud to one stranger
+            who is exactly as stuck as you does not do that.
+          </p>
+          <div className="rise actions mt-8" style={{ animationDelay: '180ms' }}>
+            <a href="#get-in" className="btn btn-primary">
+              Get in
+            </a>
+            <Link href="/experiences" className="btn btn-secondary">
+              Read what companies asked
+            </Link>
+          </div>
+          {crowd.live && crowd.count !== null && (
+            <p className="t-label mt-8 flex items-center gap-3 md:hidden" style={{ color: 'var(--on-ink-faint)' }}>
+              <Presence count={crowd.count} />
+              <Crowd crowd={crowd} short />
+            </p>
+          )}
         </div>
-      </div>
+        <Heard />
+      </section>
 
-      <div className="mt-16 flex flex-col gap-9 px-5 md:flex-row md:gap-12 md:px-16">
+      <section className="mt-20 grid gap-3 px-5 md:mt-28 md:grid-cols-3 md:px-16">
         <Step
           n="01"
           title="You say what you’re stuck on"
@@ -135,11 +153,11 @@ function Landing() {
           title="Voice, screen, half an hour"
           body="Browser to browser. It never passes through a server of ours, so there is nothing to record."
         />
-      </div>
+      </section>
 
       {/* The half that makes the other half checkable. Anybody can list what a
           product does; this is the list somebody can hold us to. */}
-      <div className="mt-20 px-5 md:px-16">
+      <section className="mt-24 px-5 md:px-16">
         <p className="t-label" style={{ color: 'var(--accent)' }}>
           SAID ON THE FRONT PAGE, NOT BURIED IN A POLICY
         </p>
@@ -160,28 +178,121 @@ function Landing() {
             so="only that you hear how somebody else went at it"
           />
         </div>
-      </div>
+      </section>
 
-      <div id="get-in" className="mt-16" style={{ scrollMarginTop: 24 }}>
+      <div id="get-in" className="mt-20" style={{ scrollMarginTop: 72 }}>
         <AuthForm />
       </div>
 
-      <footer className="px-5 py-8 md:px-16" style={{ borderTop: '1px solid var(--ink-rule)' }}>
+      <footer
+        className="flex flex-col gap-5 px-5 py-10 md:flex-row md:items-center md:justify-between md:px-16"
+        style={{ borderTop: '1px solid var(--ink-rule)' }}
+      >
+        <Link href="/" className="brand" style={{ fontSize: 18 }} aria-label="Xorics, home">
+          <Mark size={20} />
+          <span>Xorics</span>
+        </Link>
         <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
           YOU TALK FIRST, ALONE. THEN YOU DECIDE.
         </p>
+        <Link href="/experiences" className="btn-quiet">
+          WRITE-UPS
+        </Link>
       </footer>
     </main>
   );
 }
 
+/**
+ * The product, shown rather than described - on the page that has to explain
+ * it to somebody who has never seen it. The words ARE the meter here the same
+ * way they are on /speak: each one arrives into the weight `weigh()` gives it,
+ * the same function, the same colours. It is marked AN EXAMPLE in the header
+ * of the card, because a made-up sentence presented as somebody's live doubt
+ * would be exactly the lie the rest of this page refuses to tell.
+ *
+ * It plays once and stays - the motion rule lets only waiting loop.
+ */
+const EXAMPLE =
+  'I get the recursion, but once the grid has obstacles I lose track of what the DP state even is, and I don’t know why.';
+
+const HEARD_WEIGHT: Record<Weight, string> = {
+  drop: 'var(--on-ink-drop)',
+  soft: 'var(--on-ink-faint)',
+  kept: 'var(--on-ink)',
+  key: 'var(--accent)',
+};
+
+/** Weighed once at import - `weigh` is pure - with a stagger per word. */
+const HEARD = (() => {
+  let word = 0;
+  return weigh(EXAMPLE).map((token) => ({
+    token,
+    delay: token.gap ? 0 : 260 + word++ * 75,
+  }));
+})();
+const HEARD_DONE = 260 + HEARD.filter((h) => !h.token.gap).length * 75;
+
+function Heard() {
+  return (
+    <div className="hero-halo">
+      <div className="card w-full max-w-[540px] p-6 md:p-8">
+        <div className="flex items-center justify-between gap-4">
+          <p className="t-label" style={{ color: 'var(--accent)' }}>
+            <span className="breathe">●</span>
+            {'  '}LISTENING
+          </p>
+          <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+            AN EXAMPLE
+          </p>
+        </div>
+
+        <p className="mt-5" style={{ fontSize: 'var(--fs-lede)', lineHeight: 1.38, letterSpacing: '-0.02em' }}>
+          {HEARD.map(({ token, delay }, i) =>
+            token.gap ? (
+              <span key={i}>{token.text}</span>
+            ) : (
+              <span
+                key={i}
+                className="settling"
+                style={{ color: HEARD_WEIGHT[token.weight], animationDelay: `${delay}ms` }}
+              >
+                {token.text}
+              </span>
+            ),
+          )}
+        </p>
+
+        <div className="settle rule-top mt-6 pt-5" style={{ animationDelay: `${HEARD_DONE + 250}ms` }}>
+          <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+            WHAT WE HEARD YOU ASK
+          </p>
+          <p className="t-read mt-1" style={{ color: 'var(--on-ink)' }}>
+            How to keep track of the DP state when the grid has obstacles
+          </p>
+        </div>
+
+        <div
+          className="settle mt-5 flex items-center gap-4"
+          style={{ animationDelay: `${HEARD_DONE + 650}ms` }}
+        >
+          <Mark size={34} />
+          <p className="t-label" style={{ color: 'var(--on-ink-label)' }}>
+            THEN ONE PERSON, LIVE &mdash; VOICE, SCREEN, HALF AN HOUR
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Step({ n, title, body }: { n: string; title: string; body: string }) {
   return (
-    <div className="flex-1">
+    <div className="card p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
         {n}
       </p>
-      <p className="t-lede mt-2" style={{ fontWeight: 500 }}>
+      <p className="t-lede mt-3" style={{ fontWeight: 600 }}>
         {title}
       </p>
       <p className="t-read mt-2 max-w-[38ch]">{body}</p>
@@ -202,7 +313,7 @@ function Cannot({ what, so }: { what: string; so: string }) {
 
 /* ---- signed in: Home ---------------------------------------------------- */
 
-function SignedIn({ userId }: { userId: string }) {
+function SignedIn({ userId, username }: { userId: string; username: string }) {
   const router = useRouter();
   const [code, setCode] = useState('');
   const [showCode, setShowCode] = useState(false);
@@ -261,40 +372,44 @@ function SignedIn({ userId }: { userId: string }) {
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
-      {/* The name, on a phone - the rail carries it on a laptop. The status
-          label that used to sit here said the headline again in caps. */}
-      <header className="page-head">
-        <p className="wordmark md:hidden">
-          <Lockup size={22} />
+      {/* The name is the frame's now - top left on a phone, the sidebar on a
+          laptop - so Home opens on you: a greeting, then who is here. */}
+      <div className="px-5 pt-8 md:px-16 md:pt-16">
+        <p className="settle t-label" style={{ color: 'var(--on-ink-faint)' }}>
+          {greeting(now)}, {username.toUpperCase()}
         </p>
-      </header>
-
-      <div className="px-5 pt-6 md:px-16 md:pt-10">
-        <h1 className="t-display max-w-[20ch]">
+        <h1 className="t-display mt-3 max-w-[20ch]">
           <Crowd crowd={crowd} others={Boolean(room)} />
         </h1>
+        <div className="mt-5">
+          <Presence count={crowd.count} />
+        </div>
       </div>
 
-      <div className="mt-10 flex-1 px-5 md:mt-14 md:px-16">
-        {owed ? (
-          <Owed seconds={owed.seconds} />
-        ) : returning ? (
-          <Returning away={away ?? 0} />
-        ) : room ? (
-          <YourRoom room={room} now={now} />
-        ) : (
-          <NoRoom />
-        )}
+      <div className="mt-10 grid flex-1 content-start gap-12 px-5 md:mt-12 md:px-16 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-14">
+        <div className="flex min-w-0 flex-col gap-4">
+          {owed ? (
+            <Owed seconds={owed.seconds} />
+          ) : returning ? (
+            <Returning away={away ?? 0} />
+          ) : room ? (
+            <YourRoom room={room} now={now} />
+          ) : (
+            <NoRoom />
+          )}
 
-        {introduced === 'no' && later && <Introduce />}
+          {introduced === 'no' && later && <Introduce />}
 
-        {nudge && (
-          <Reminder
-            what={nudge.what}
-            because={nudge.because}
-            onClear={() => clearNudge(userId)}
-          />
-        )}
+          {nudge && (
+            <Reminder
+              what={nudge.what}
+              because={nudge.because}
+              onClear={() => clearNudge(userId)}
+            />
+          )}
+        </div>
+
+        <Latest />
       </div>
 
       {/* Scaffolding from the Phase 0 connection test, kept because it is how
@@ -348,14 +463,67 @@ function SignedIn({ userId }: { userId: string }) {
   );
 }
 
+/** What time of day it is where they are, the way a person would say it. */
+function greeting(now: number): string {
+  const hour = new Date(now).getHours();
+  if (hour >= 5 && hour < 12) return 'GOOD MORNING';
+  if (hour >= 12 && hour < 17) return 'GOOD AFTERNOON';
+  if (hour >= 17 && hour < 22) return 'GOOD EVENING';
+  return 'UP LATE';
+}
+
+/**
+ * The newest write-ups, beside your status. Something real to read while a
+ * room is up and nobody has come - the one public thing in the product, one
+ * press from the screen everybody opens first. Nothing if there are none, or
+ * if they could not be fetched: Write-ups says which, this does not need to.
+ */
+function Latest() {
+  const shelf = useWriteups();
+  const latest = useMemo(() => newestFirst(shelf.all).slice(0, 3), [shelf.all]);
+  if (!shelf.ready || shelf.failed || latest.length === 0) return null;
+  return (
+    <section className="min-w-0">
+      <div className="flex items-center justify-between gap-4">
+        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+          NEWEST WRITE-UPS
+        </p>
+        <Link href="/experiences" className="btn-quiet">
+          ALL
+          <Icon name="arrow" size={16} />
+        </Link>
+      </div>
+      <div className="cards mt-2">
+        {latest.map((w, i) => (
+          <Link
+            key={w.id}
+            href={`/experiences/${w.id}`}
+            className="settle card px-5 py-4"
+            style={{ animationDelay: `${i * 45}ms` }}
+          >
+            <p className="t-lede" style={{ fontWeight: 600 }}>
+              {w.company}
+            </p>
+            {summary(w).length > 0 && (
+              <p className="t-label mt-0.5 truncate" style={{ color: 'var(--on-ink-label)' }}>
+                {summary(w).join('  /  ')}
+              </p>
+            )}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Your room is up. The one thing Home most needs to say when it is true. */
 function YourRoom({ room, now }: { room: Doubt; now: number }) {
   return (
-    <section className="rule-top max-w-[64ch] pt-6">
+    <section className="card is-yours max-w-[64ch] p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
         YOUR ROOM &mdash; UP {upFor(room.openedAt, now)}
       </p>
-      <div className="mt-3 pl-5" style={{ borderLeft: '2px solid var(--accent)' }}>
+      <div className="mt-3">
         <DoubtCard asks={room.asks} said={room.said} />
       </div>
       <div className="actions mt-6">
@@ -390,7 +558,7 @@ function NoRoom() {
 /** A room you sat in and have not answered about. Nothing else is offered until it is. */
 function Owed({ seconds }: { seconds: number }) {
   return (
-    <section className="rule-top max-w-[64ch] pt-6">
+    <section className="card is-yours max-w-[64ch] p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
         YOUR LAST ROOM{seconds > 0 ? ` — ${howLong(seconds)}` : ''}
       </p>
@@ -406,7 +574,7 @@ function Owed({ seconds }: { seconds: number }) {
 /** Who you are, still unanswered after "later". A card, not a wall. */
 function Introduce() {
   return (
-    <section className="rule-top mt-12 max-w-[64ch] pt-6">
+    <section className="card max-w-[64ch] p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
         WHO YOU ARE, HERE
       </p>
@@ -420,7 +588,7 @@ function Introduce() {
 
 function Returning({ away }: { away: number }) {
   return (
-    <section className="rule-top max-w-[64ch] pt-6">
+    <section className="card is-yours max-w-[64ch] p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
         AWAY {away} DAYS
       </p>
@@ -449,7 +617,7 @@ function Reminder({
   onClear: () => void;
 }) {
   return (
-    <section className="rule-top mt-12 max-w-[64ch] pt-6">
+    <section className="card max-w-[64ch] p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
         YOU ASKED TO BE REMINDED OF THIS
       </p>

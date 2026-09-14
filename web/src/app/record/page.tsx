@@ -103,7 +103,7 @@ export default function RecordPage() {
         what we think we know about you; who you are signed in as belongs beside
         it, the way every product he named puts the account under the profile.
       */}
-      <header className="page-head">
+      <header className="page-head is-row">
         <p className="t-label">YOUR RECORD</p>
         <p className="t-label flex items-center gap-4 md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
           <span>{user.username.toUpperCase()}</span>

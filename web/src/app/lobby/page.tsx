@@ -35,6 +35,7 @@ import Link from 'next/link';
 import { DoubtCard } from '@/components/DoubtCard';
 import { fitToShow } from '@/lib/moderation';
 import { Icon } from '@/components/Icons';
+import { Mark } from '@/components/Mark';
 import { useWaiting } from '@/components/Waiting';
 import { usePeople } from '@/components/People';
 import { stillOpenTo } from '@/lib/joining';
@@ -157,7 +158,7 @@ export default function LobbyPage() {
         {others.length === 0 && !error && <Empty settled={settled} />}
 
         {others.length > 0 && (
-          <div className="mt-4">
+          <div className="cards mt-6">
             {others.map((peer, i) => (
               <Room
                 key={peer.id}
@@ -217,8 +218,8 @@ function Room({
     // when somebody new puts one up while you are looking - and never again on
     // the lobby's own ticks.
     <article
-      className="settle rule-top flex flex-col gap-4 py-6 md:flex-row md:items-start md:gap-10"
-      style={{ animationDelay: `${Math.min(order, 8) * 45}ms` }}
+      className="settle card flex flex-col gap-4 p-5 md:flex-row md:items-start md:gap-10 md:p-7"
+      style={{ animationDelay: `${Math.min(order, 8) * 45}ms`, opacity: here ? undefined : 0.72 }}
     >
       <div className="min-w-0 flex-1">
         <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
@@ -324,7 +325,14 @@ function Empty({ settled }: { settled: boolean }) {
       </p>
     );
   }
-  return <p className="t-statement t-head mt-12 max-w-[22ch]">Nobody else is here right now.</p>;
+  // Not one sentence on an empty screen: the mark, with the other person's dot
+  // breathing - a room waiting for somebody, which is what this is.
+  return (
+    <div className="settle mt-14 flex flex-col items-start gap-7">
+      <Mark size={72} motion="wait" />
+      <p className="t-statement t-head max-w-[22ch]">Nobody else is here right now.</p>
+    </div>
+  );
 }
 
 function Gate({ reason, href, cta }: { reason: string; href: '/' | '/speak'; cta: string }) {

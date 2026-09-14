@@ -36,16 +36,6 @@ export default function ExperiencesPage() {
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-          WRITE-UPS
-        </p>
-        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          {/* A count we could not read is not zero, so it is not printed. */}
-          {shelf.ready && !shelf.failed ? `${all.length} WRITE-UP${all.length === 1 ? '' : 'S'}` : ''}
-        </p>
-      </header>
-
       {shelf.ready && shelf.kind === 'local' && <NotPublished />}
 
       {/* A title and the one action. This used to open with a pitch - Google,
@@ -53,14 +43,22 @@ export default function ExperiencesPage() {
           ones are worth writing - on a page people come to read, not to be
           sold. His words, 10 September: "why are you being so detailist on
           every page like even on write ups". That each one is unchecked is
-          still said, on the write-up itself, under the company name. */}
-      <div className="mt-10 flex flex-col gap-6 px-5 md:flex-row md:items-end md:justify-between md:px-16">
-        <h1
-          className="t-head max-w-[20ch]"
-          style={{ fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}
-        >
-          What companies actually asked
-        </h1>
+          still said, on the write-up itself, under the company name.
+          The caps "WRITE-UPS" that sat over it said the tab's name a second
+          time; the frame says where you are now, so only the count is left. */}
+      <div className="mt-8 flex flex-col gap-6 px-5 md:mt-16 md:flex-row md:items-end md:justify-between md:px-16">
+        <div>
+          <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+            {/* A count we could not read is not zero, so it is not printed. */}
+            {shelf.ready && !shelf.failed ? `${all.length} WRITE-UP${all.length === 1 ? '' : 'S'}` : ' '}
+          </p>
+          <h1
+            className="t-head mt-2 max-w-[20ch]"
+            style={{ fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}
+          >
+            What companies actually asked
+          </h1>
+        </div>
         <Link href="/write-up" className="btn btn-primary">
           <Icon name="plus" size={18} />
           Write one up
@@ -99,7 +97,11 @@ export default function ExperiencesPage() {
         ) : shown.length === 0 ? (
           <p className="t-read max-w-[46ch]">Nothing matches that.</p>
         ) : (
-          shown.map((w, i) => <Row key={w.id} writeup={w} now={now} order={i} />)
+          <div className="cards">
+            {shown.map((w, i) => (
+              <Row key={w.id} writeup={w} now={now} order={i} />
+            ))}
+          </div>
         )}
       </div>
     </main>
@@ -115,40 +117,35 @@ function Row({ writeup, now, order }: { writeup: Writeup; now: number; order: nu
   return (
     <Link
       href={`/experiences/${writeup.id}`}
-      className="settle rule-top block py-7"
+      className="settle card p-5 md:p-7"
       style={{ animationDelay: `${Math.min(order, 8) * 45}ms` }}
     >
-      <div className="flex flex-col gap-2 md:flex-row md:gap-10">
-        {/* Only what they said. "WHEN NOT SAID" and "route not said" printed
-            our own gaps on every row. */}
-        <div className="t-label shrink-0 md:w-[180px]">
-          {writeup.happened && (
-            <span style={{ color: 'var(--on-ink-read)' }}>{writeup.happened.toUpperCase()}</span>
-          )}
-          {writeup.happened && writeup.how && <br />}
-          {writeup.how && (
-            <span style={{ color: 'var(--on-ink-faint)' }}>{writeup.how.toUpperCase()}</span>
-          )}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <p className="t-statement t-head" style={{ fontWeight: 500 }}>
-            {writeup.company}
-          </p>
-          {summary(writeup).length > 0 && (
-            <p className="t-label mt-1" style={{ color: 'var(--on-ink-label)' }}>
-              {summary(writeup).join('  /  ')}
-            </p>
-          )}
-          {writeup.rounds.length > 0 && (
-            <p className="t-read mt-2 max-w-[62ch] line-clamp-2">{writeup.rounds[0].said}</p>
-          )}
-        </div>
-
-        <p className="t-label shrink-0 md:w-[130px] md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
+      {/* A card: the company first, because that is what somebody is scanning
+          for. When and how it happened used to be a 180px column of its own,
+          empty on every write-up that did not say, so the first row of the
+          shelf opened on a hole. Only what they said, as ever - "WHEN NOT
+          SAID" printed our own gaps on every row. */}
+      <div className="flex items-start justify-between gap-4">
+        <p className="t-lede min-w-0" style={{ fontWeight: 600 }}>
+          {writeup.company}
+        </p>
+        <p className="t-label shrink-0" style={{ color: 'var(--on-ink-faint)' }}>
           {days === 0 ? 'TODAY' : `${days}D AGO`}
         </p>
       </div>
+      {summary(writeup).length > 0 && (
+        <p className="t-label mt-1" style={{ color: 'var(--on-ink-label)' }}>
+          {summary(writeup).join('  /  ')}
+        </p>
+      )}
+      {writeup.rounds.length > 0 && (
+        <p className="t-read mt-3 max-w-[62ch] line-clamp-2">{writeup.rounds[0].said}</p>
+      )}
+      {(writeup.happened || writeup.how) && (
+        <p className="t-label mt-3" style={{ color: 'var(--on-ink-faint)' }}>
+          {[writeup.happened, writeup.how].filter(Boolean).join('  /  ').toUpperCase()}
+        </p>
+      )}
     </Link>
   );
 }

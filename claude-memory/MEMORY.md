@@ -1,4 +1,4 @@
-- [Build state](honest-room-build-state.md) — START HERE. 13 Sep late night: THE ENGINE BUILT (hidden ratings, swap-first, safety judged by us); engine.sql RUN 14 Sep + probed; DEPLOYED 14 Sep 00:08 (no key in prod = nothing filed yet); SQL executed locally on PGlite first. Still: /api sign-in, one read per doubt, no keys, no TURN
+- [Build state](honest-room-build-state.md) — START HERE. 14 Sep evening: "alive, same identity" redesign built (sidebar, phone top bar, cards, grain, hero demo) - DEPLOYED + backed up. Still: /api sign-in, one read per doubt, no keys, no TURN, no password reset
 - [Guard every surface](guard-every-surface.md) — 14 Sep feedback: find safety gaps before he does; screen writer, table, receiver, plus report + our judgement
 - [GitHub backup](github-backup.md) — 14 Sep: private repo vijayendracherupally/Xorics; backup.ps1 mirrors memory + pushes; keys and transcripts never go
 - [Know the user](know-the-user.md) — his 12 Sep rules: understand people at every stage, feedback not optional (incl. 20s), keep pairs mutually with no personal details

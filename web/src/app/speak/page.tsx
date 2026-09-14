@@ -207,7 +207,9 @@ export default function SpeakPage() {
             marked={flagged.marked}
             label="What you are stuck on"
             placeholder={[
-              'Press the microphone and just say it. You can fix any word while you talk.',
+              // The fixing is the hint's line under the surface; saying it
+              // here as well put the same sentence on screen twice.
+              'Press the microphone and just say it.',
               'Go on, then. What are you stuck on?',
             ]}
             maxHeight={SURFACE_MAX}

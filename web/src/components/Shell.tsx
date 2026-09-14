@@ -33,7 +33,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, ViewTransition } from 'react';
 import { Icon, type IconName } from './Icons';
-import { Lockup, Mark } from './Mark';
+import { Mark } from './Mark';
 import { useWaiting } from './Waiting';
 import { usePeople } from './People';
 import { lastTab, noteTab, useClaims } from '@/lib/chrome';
@@ -143,10 +143,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
       data-rail="on"
       data-bar={bar ? 'on' : 'off'}
       data-top={top ? 'on' : 'off'}
+      data-apptop={bar ? 'on' : 'off'}
       data-ground={paper ? 'paper' : 'ink'}
     >
-      <Rail path={path} dots={dots} />
+      <Rail path={path} dots={dots} username={user?.username ?? null} />
       <div className="shell-main">
+        {bar && <AppTop path={path} />}
         {top && <FlowTop />}
         {remind && (
           <Link
@@ -184,11 +186,12 @@ type Dots = { waiting: boolean; written: boolean };
 
 /* ---- a laptop: down the left ----------------------------------------------- */
 
-function Rail({ path, dots }: { path: string; dots: Dots }) {
+function Rail({ path, dots, username }: { path: string; dots: Dots; username: string | null }) {
   return (
     <nav aria-label="Main" className="rail">
       {/* The name, not initials. "HR" read as nothing in particular - and in a
-          product about interviews it reads as the HR round. Xorics since 13 Sep. */}
+          product about interviews it reads as the HR round. Xorics since 13 Sep.
+          From 1200px the rail is a sidebar and this is a row, top left. */}
       <Link href="/" className="rail-mark" aria-label="Xorics, home">
         <Mark size={30} motion="meet" />
         <span>Xorics</span>
@@ -199,9 +202,32 @@ function Rail({ path, dots }: { path: string; dots: Dots }) {
         ))}
       </div>
       <div className="mt-auto">
-        <TabLink tab={TABS[4]} path={path} dots={dots} />
+        <TabLink tab={TABS[4]} path={path} dots={dots} sub={username} />
       </div>
     </nav>
+  );
+}
+
+/* ---- a phone, on a tab: where you are, and the way home ----------------- */
+
+/**
+ * The top of every tab on a phone. Home was the only screen that carried the
+ * name, so the other three opened on a grey caption - no name, nothing to say
+ * where you were, and the way home only in the bar at the bottom. His words,
+ * 14 September: the logo and the home button were "not properly placed". Every
+ * product he named puts the name top left on every tab and lets it go home.
+ */
+function AppTop({ path }: { path: string }) {
+  const tab = TABS.find((t) => t.owns(path));
+  const home = path === '/';
+  return (
+    <header className="app-top">
+      <Link href="/" className="brand" aria-label="Xorics, home">
+        <Mark size={24} />
+        {home ? <span>Xorics</span> : null}
+      </Link>
+      {!home && tab && <span className="app-top-title mr-auto">{tab.label}</span>}
+    </header>
   );
 }
 
@@ -217,7 +243,18 @@ function TabBar({ path, dots }: { path: string; dots: Dots }) {
   );
 }
 
-function TabLink({ tab, path, dots }: { tab: Tab; path: string; dots: Dots }) {
+function TabLink({
+  tab,
+  path,
+  dots,
+  sub,
+}: {
+  tab: Tab;
+  path: string;
+  dots: Dots;
+  /** A second line in the wide sidebar only - who is signed in, under You. */
+  sub?: string | null;
+}) {
   const active = tab.owns(path);
   const live =
     (dots.waiting && tab.href === '/lobby') || (dots.written && tab.href === '/record');
@@ -225,7 +262,7 @@ function TabLink({ tab, path, dots }: { tab: Tab; path: string; dots: Dots }) {
   return (
     <Link
       href={tab.href}
-      className="tab"
+      className={tab.speak ? 'tab is-speak' : 'tab'}
       aria-current={active ? 'page' : undefined}
       aria-label={live ? `${tab.label} - ${why}` : undefined}
     >
@@ -237,7 +274,10 @@ function TabLink({ tab, path, dots }: { tab: Tab; path: string; dots: Dots }) {
       ) : (
         <Icon name={tab.icon} size={24} />
       )}
-      <span className="tab-label">{tab.label}</span>
+      <span className="tab-text">
+        <span className="tab-label">{tab.label}</span>
+        {sub && <span className="tab-sub">{sub}</span>}
+      </span>
     </Link>
   );
 }
@@ -265,8 +305,9 @@ function FlowTop() {
 function GuestTop() {
   return (
     <header className="guest-top">
-      <Link href="/" className="t-label" style={{ color: 'var(--on-ink)' }} aria-label="Xorics, home">
-        <Lockup size={18} caps />
+      <Link href="/" className="brand" aria-label="Xorics, home">
+        <Mark size={24} />
+        <span>Xorics</span>
       </Link>
       <Link href="/#get-in" className="btn-quiet" style={{ color: 'var(--accent)' }}>
         SIGN IN

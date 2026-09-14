@@ -422,7 +422,7 @@ export function MicNotes({ speech }: { speech: Listening }) {
 
   return (
     <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--on-ink-faint)' }}>
-      CLICK INTO ANYTHING AND FIX IT WHILE YOU TALK.
+      ANY WORD CAN BE FIXED, EVEN WHILE YOU TALK.
     </p>
   );
 }

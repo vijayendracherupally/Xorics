@@ -51,6 +51,14 @@
   --ink-edge: #37363c;
   --paper-edge: #b3ab9c;
 
+  /* A card on black, since 14 September - see "alive" at the end of this
+     file. Still sharp-cornered: the edge is what makes it Black and Paper. */
+  --ink-card: #121114;
+  --ink-card-lit: #17161a;
+  --ink-card-edge: #242328;
+  --glow: rgba(255, 74, 28, 0.55);
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
   /* ---- the scale ----------------------------------------------------------
    * Two tiers, a phone and everything wider, and nothing in between. Every
    * role below reads one of these, so a size is decided here once and a
@@ -521,6 +529,8 @@ summary {
   transition:
     filter 130ms cubic-bezier(0.2, 0.7, 0.3, 1),
     background-color 130ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    border-color 130ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.2, 0.7, 0.3, 1),
     color 130ms cubic-bezier(0.2, 0.7, 0.3, 1),
     transform 90ms cubic-bezier(0.2, 0.7, 0.3, 1),
     opacity 130ms cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -714,9 +724,13 @@ a:active,
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
+  /* The way on gives off a little light - the one glow in the product, and
+     only on the one thing per screen that is meant to be pressed. */
+  box-shadow: 0 12px 30px -16px var(--glow);
 }
 .btn-primary:not(:disabled):not([aria-disabled='true']):hover {
   background: var(--accent-lit);
+  box-shadow: 0 14px 36px -12px var(--glow);
   filter: none;
 }
 /* A way on that is not open yet still reads as a button, and says what it is
@@ -726,6 +740,7 @@ a:active,
   background: transparent;
   color: var(--on-ink-faint);
   border-color: var(--ink-edge);
+  box-shadow: none;
 }
 
 .btn-secondary {
@@ -930,8 +945,11 @@ a:active,
   .dock {
     gap: 10px;
   }
+  /* One line, always: "Read it back" broke over two lines in a 52px button
+     on a 375px phone, which is the look of a layout nobody checked. */
   .dock .btn {
-    padding-inline: 16px;
+    padding-inline: 14px;
+    white-space: nowrap;
   }
   .dock .btn svg {
     display: none;
@@ -1248,5 +1266,362 @@ a:active,
   }
   .dock-meter > span {
     transition: none;
+  }
+}
+
+/* ---- alive: 14 September, evening ---------------------------------------
+ * His words: "very standard... boring... a straightforward approach", and the
+ * logo and the home button "not properly placed". He picked the direction from
+ * three: ALIVE, SAME IDENTITY. Black, paper and the one orange stay; what
+ * changes is that the ground stops reading like a text document.
+ *
+ *  - The ground has depth: a soft orange glow off the top corner and a fine
+ *    grain over everything - paper included, where it reads as paper.
+ *  - Anything you can open is a card: a raised surface with a hard 1px edge.
+ *    Still no rounded corners; the edge is the identity.
+ *  - The way on gives off a little light (see .btn-primary).
+ *  - The name is a name. It was a 15px tracked mono caption - the voice of a
+ *    receipt - so it read as a label, not a brand. It is the mark and "Xorics"
+ *    in the display face now, top left, on every screen, and it goes home.
+ */
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 540px at 82% -10%, rgba(255, 74, 28, 0.12), transparent 62%),
+    radial-gradient(760px 520px at -8% 110%, rgba(255, 74, 28, 0.05), transparent 60%);
+}
+/* Grain. A tiled 200px noise tile, drawn rather than fetched, over everything
+   and under nothing - pointer-events none, so it can never eat a tap. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+/* The name, wherever it stands for the product. */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  color: var(--on-ink);
+}
+a.brand:hover {
+  filter: none;
+  color: var(--on-ink);
+}
+
+/* ---- cards ---- */
+.card {
+  position: relative;
+  background: var(--ink-card);
+  border: 1px solid var(--ink-card-edge);
+}
+a.card,
+button.card {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+a.card:hover,
+button.card:not(:disabled):hover {
+  filter: none;
+  background: var(--ink-card-lit);
+  border-color: var(--ink-edge);
+  transform: translateY(-1px);
+}
+/* Yours: the accent down the leading edge, the way your room always was. */
+.card.is-yours {
+  border-color: rgba(255, 74, 28, 0.4);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.on-paper .card {
+  background: #e7e2d8;
+  border-color: var(--paper-rule);
+}
+/* A list of cards: a gap between them, never a rule. */
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- the frame, finished ----------------------------------------------- */
+
+/* A phone, on a tab: the name top left, every screen. It was on Home only, so
+   Rooms, Write-ups and You opened on a grey caption with nothing to say where
+   you were or how to get home. */
+.app-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--ink-rule);
+  background: rgba(11, 11, 12, 0.82);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+@media (min-width: 768px) {
+  .app-top {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .shell[data-apptop='on'] {
+    --top-h: 56px;
+  }
+}
+.app-top-title {
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--on-ink);
+}
+.app-top-action {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-ink);
+}
+.app-top-action:hover {
+  filter: none;
+  color: var(--accent-lit);
+}
+
+/* The signed-out strips and a flow's close: see-through, like every product
+   he named, so what scrolls under them is still there. */
+.guest-top,
+.site-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(11, 11, 12, 0.8);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+.guest-top {
+  height: 56px;
+}
+.site-top {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--ink-rule);
+}
+.flow-top {
+  background: rgba(11, 11, 12, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* The rail's parts, stacked under an icon on a phone and a narrow laptop. */
+.tab-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.tab-sub {
+  display: none;
+}
+
+/* A LAPTOP WIDE ENOUGH FOR A REAL SIDEBAR. The 88px rail put the name in
+   15px under a 30px mark and every label at 13px under its icon - a phone's
+   tab bar turned on its side. From 1200px it is the sidebar every product he
+   named uses: the name top left, each place a row, SPEAK as the one filled
+   action (X's Post), and who you are at the foot. Under 1200 the rail stays. */
+@media (min-width: 1200px) {
+  .shell[data-rail='on'] {
+    --rail-w: 244px;
+  }
+  .rail {
+    width: 244px;
+    padding: 22px 14px 18px;
+  }
+  .rail-mark {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 11px;
+    min-height: 44px;
+    margin-bottom: 26px;
+    padding: 0 12px;
+    font-size: 23px;
+    letter-spacing: -0.035em;
+  }
+  .rail .tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 14px;
+    min-height: 48px;
+    padding: 0 12px;
+  }
+  .rail .tab-text {
+    align-items: flex-start;
+  }
+  .rail .tab-label {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .rail .tab-sub {
+    display: block;
+    max-width: 150px;
+    overflow: hidden;
+    font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--on-ink-faint);
+  }
+  .rail .tab:hover,
+  .rail .tab[aria-current='page'] {
+    background: var(--ink-card);
+  }
+  .rail .tab[aria-current='page']::before {
+    inset: 10px auto 10px -14px;
+  }
+  .rail .tab-dot {
+    top: 50%;
+    left: auto;
+    right: 14px;
+    translate: 0 -50%;
+  }
+  .rail .tab.is-speak {
+    margin: 12px 0;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 0 12px 30px -16px var(--glow);
+  }
+  .rail .tab.is-speak:hover {
+    background: var(--accent-lit);
+  }
+  .rail .tab.is-speak::before {
+    display: none;
+  }
+  .rail .tab.is-speak .tab-speak {
+    width: auto;
+    height: auto;
+    background: transparent;
+  }
+  .rail .tab.is-speak .tab-label {
+    font-weight: 700;
+  }
+  .shell[data-ground='paper'] .rail .tab:not(.is-speak):hover,
+  .shell[data-ground='paper'] .rail .tab:not(.is-speak)[aria-current='page'] {
+    background: rgba(20, 19, 15, 0.06);
+  }
+  .shell[data-ground='paper'] .rail .tab.is-speak {
+    color: var(--on-accent);
+  }
+}
+
+/* CONTENT STAYS IN A COLUMN ON A BIG SCREEN. Every screen ran from the rail to
+   the far edge, so on a wide monitor the words hugged the left and the right
+   two thirds were empty black. Past 1360px the screen centres instead. */
+.shell-main > main,
+main.landing {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+}
+/* The hero's glow reaches past the card on purpose, and on a 375px phone it
+   reached past the screen: 20px of sideways scroll. `clip`, not `hidden` -
+   hidden would make this a scroll container and unpin the sticky header. */
+main.landing {
+  overflow-x: clip;
+}
+
+/* A head whose two halves are one row even on a phone - a name and a SIGN IN,
+   a record and a SIGN OUT. Stacked, the second half read as a stray line. */
+@media (max-width: 767px) {
+  .page-head.is-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .page-head.is-row > * {
+    text-align: right;
+  }
+  .page-head.is-row > :first-child {
+    text-align: left;
+  }
+}
+
+/* ---- who is here, as dots ----------------------------------------------
+ * One square per person with a room open, the same square as the live dot.
+ * A real count drawn rather than printed; people waiting breathe, which is
+ * the one thing the motion rule lets loop. */
+.presence {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.presence > i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  animation: breathe 2400ms ease-in-out infinite;
+}
+.presence > i:nth-child(3n + 2) {
+  animation-delay: 500ms;
+}
+.presence > i:nth-child(3n) {
+  animation-delay: 1100ms;
+}
+.presence > i.is-none {
+  background: transparent;
+  border: 1px solid var(--ink-edge);
+  animation: none;
+}
+
+/* ---- the landing's picture ---------------------------------------------- */
+.hero-halo {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.hero-halo::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  background: radial-gradient(circle, rgba(255, 74, 28, 0.26), transparent 62%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presence > i {
+    animation: none;
+  }
+  a.card:hover,
+  button.card:hover {
+    transform: none;
   }
 }

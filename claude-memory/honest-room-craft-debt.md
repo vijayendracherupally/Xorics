@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 38e839af-d709-4e28-861e-bf8dcca56e4c
-  modified: 2026-09-10T07:58:45.055Z
+  modified: 2026-09-14T10:51:41.914Z
 ---
 
 Vijayendra has said three times in one day that the product is "not up to the
@@ -141,6 +141,31 @@ means Tailwind utilities cannot override their alignment, padding or colour. Add
 a modifier class; do not reach for a utility, and never inline a colour on a
 `.btn`. Utilities for margin and width are fine because those classes do not set
 them.
+
+## 14 September, evening — "standard and boring", and the logo "not placed"
+
+He said it again before going public: standard, boring, "straightforward",
+the logo and the home button not properly placed. Measured first, and the
+placement half was real:
+- **The name existed only on Home.** On a phone, Rooms / Write-ups / You opened
+  on a grey mono caption; the landing's SIGN IN dropped onto its own line under
+  the logo. The brand itself was a 15px tracked mono caption - the receipt
+  voice - so it read as a label, not a name.
+- **The laptop rail was a phone tab bar turned sideways** (88px, 13px labels),
+  and every screen hugged the left with two thirds of a wide monitor empty.
+Fixed: `.app-top` on every phone tab (mark + tab name, mark goes home), a real
+244px sidebar from 1200px (lockup top left, rows, SPEAK as the filled action,
+username under You), `.brand` (mark + "Xorics" in Bricolage 800) everywhere the
+name stands for the product, content capped at 1360px.
+**The vibe half was a genuine fork, so it was ONE question with three
+directions; he took "Alive, same identity"**: grain + an orange glow on the
+ground, sharp-edged `.card`s for anything you can open, a glow on the primary
+action, `Presence` dots for who is here, a landing hero that SHOWS the product
+(an example sentence weighed by the real `weigh()`, marked AN EXAMPLE), Home
+with a greeting and the newest write-ups beside your status, Rooms' empty state
+as the waiting mark. **Lesson: "boring" on this product meant a text document -
+flat ground, rules instead of surfaces, and the core mechanic described instead
+of shown.** Keep the identity, add depth and show the thing.
 
 ## The lesson for finding this class of thing
 

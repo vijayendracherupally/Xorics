@@ -926,6 +926,55 @@ hidden (`document.visibilityState` is `hidden`), so computed styles can read
 an entrance animation's first frame while the screenshot shows its end - that
 is the pane, not a stuck animation. Reduced motion could not be emulated here.
 
+## 14 September, evening — "alive, same identity" (DEPLOYED 14 Sep, `dpl_7387zzVRDfvKVwTT1j42SHKxrCtN`, aliased to xorics.com, checked live at 375px: new header, the example, 0 sideways, no console errors; deployed with the GIT_DIR route below)
+
+His words: the product is "very standard... boring... a straightforward
+approach", and the logo and the home button are "not properly placed". The
+placement half was measurable: the name appeared on Home only (Rooms, Write-ups
+and You opened on a grey mono caption on a phone), the landing's SIGN IN
+stacked under the logo on a phone, the brand itself was a 15px tracked mono
+caption, the laptop rail was a phone tab bar on its side (88px, 13px labels),
+and every screen hugged the left of a wide monitor. The vibe half was a fork,
+asked as ONE question with three directions; **he chose "Alive, same
+identity"** - black, paper and the one orange stay; the ground gets depth.
+
+**The frame.** `.app-top` (Shell.tsx `AppTop`): every TAB on a phone opens with
+the mark (goes home) and the tab's name - "Xorics" on Home. From **1200px the
+rail is a 244px sidebar** (lockup top left, each place a row, SPEAK the one
+filled action like X's Post, the username under You); 768-1199 keeps the 88px
+rail. `.brand` = mark + "Xorics" in Bricolage 800, used wherever the name
+stands for the product (sidebar, phone top, signed-out strip, landing header
+and footer). Content is capped at 1360px and centred (`.shell-main > main`,
+`main.landing`). The signed-out strips and a flow's close are see-through with
+a blur. `.page-head.is-row` keeps a head on one row on a phone (You).
+**The ground** (end of globals.css, "alive"): a soft orange glow off the top
+corner (`body::before`, z -1) and fine grain over everything (`body::after`,
+z 100, pointer-events none - it can never eat a tap). `.card` / `.cards`: a
+raised surface with a hard 1px edge, still no rounded corners; `.is-yours`
+puts the accent down the leading edge. `.btn-primary` gives off a small glow.
+`Presence` draws one breathing square per person with a room open - the real
+count; nobody draws nothing, because the sentence already says so.
+**Screens.** The landing is a two-column hero with `Heard`: an EXAMPLE sentence
+weighed by the real `weigh()` word by word, then "what we heard you ask", then
+the mark - the core mechanic shown instead of described, labelled AN EXAMPLE,
+playing once. Steps are cards; there is a footer. Home greets you ("GOOD
+EVENING, NAME"), draws who is here, and puts the three newest write-ups beside
+your status (a column from 1280px); its status blocks are cards. Rooms are
+cards, and the empty state is the waiting mark. Write-ups are cards (company
+first, when/how at the foot - the old 180px date column was a hole on every
+write-up that did not say). Speak said "you can fix any word" twice and
+"CLICK" on a phone - one line now; "Read it back" no longer wraps in the dock.
+**Traps found:** the hero's glow (`inset: -12%`) scrolled a 375px phone 20px
+sideways - `main.landing { overflow-x: clip }`, and `clip` not `hidden`, which
+would unpin the sticky header. In the hidden pane `getAnimations()` reports
+entrance animations as `running` forever; finish them from the console to see
+the resting state before judging a screenshot.
+**Verified:** typecheck, lint, all 20 pure suites, production build (25
+routes); 1440x900 and 375x812 signed out and (with the `useUser` stub,
+removed after) signed in; 0 sideways on /, /lobby, /experiences, /speak,
+/record at 375. **Not verified:** a real phone, the sidebar with a real
+account, reduced motion.
+
 ## Environment traps
 
 **HIS OWN `npm run dev` MAY ALREADY HOLD 3000–3002.** `preview_start` by name

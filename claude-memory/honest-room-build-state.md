@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-14T06:54:59.274Z
+  modified: 2026-09-14T10:56:45.335Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,6 +16,17 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **14 SEPTEMBER, EVENING - "ALIVE, SAME IDENTITY" BUILT, DEPLOYED
+  (dpl_7387zzVRDfvKVwTT1j42SHKxrCtN, xorics.com, checked live) AND BACKED UP.** He called it standard/boring with the logo and home button
+  misplaced; he picked the direction from three. Phone top bar with the mark
+  on every tab, 244px sidebar from 1200px, `.brand` lockup, 1360px content cap,
+  grain + glow, `.card`s, `Presence` dots, landing hero showing `weigh()` on an
+  EXAMPLE sentence, Home greeting + newest write-ups, Rooms empty = waiting
+  mark, Speak copy/dock fixes. Typecheck, lint, 20 suites, build green; checked
+  at 1440 and 375. Details in CLAUDE.md "14 September, evening". Flagged to
+  him: the live "Tomato / sdfkf" write-up looks like a test post; no forgotten-
+  password path although sign-up collects an email "for recovery"; no privacy
+  page. Deploy + backup only when he says.
 - **14 SEPTEMBER - THE MARK EVERYWHERE + NOTHING PUBLIC GOES UNREAD + MOTION
   (DEPLOYED 14 Sep 12:23 IST dpl_7ExBsf8gv2C9kpaBj7bF3hdGEgP1, checked live;
   backed up to GitHub; `supabase/moderation.sql` RUN by him 14 Sep + probed;

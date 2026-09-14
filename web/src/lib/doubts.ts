@@ -1,0 +1,272 @@
+'use client';
+
+/**
+ * Where a posted doubt lives, so it outlives the tab it was posted from.
+ *
+ * The lobby used to be presence and nothing else: a room existed while that
+ * browser sat on the page and vanished the moment it did not. With two users
+ * who are rarely online in the same minute that is a permanently empty lobby,
+ * which is the product failing at the only thing it does.
+ *
+ * HIS RULE: a doubt sits there until the person marks it solved, or until they
+ * sat with somebody. Not until they close a tab.
+ *
+ * PRESENCE IS STILL THE OTHER HALF, and the two answer different questions.
+ * The table says WHAT IS OPEN. Presence says WHO IS HERE RIGHT NOW. You can
+ * only walk into a room whose owner is actually present - a knock at an empty
+ * house is a dead click - so the lobby shows both and says which is which.
+ *
+ * Detection is the same as `writeups.ts` and `use-ledger.ts`: ask for one row,
+ * and a missing table comes back as PGRST205 rather than an error anybody has
+ * to interpret. Until `supabase/doubts.sql` is run this falls back to the one
+ * browser, which is exactly the behaviour that existed before it.
+ *
+ * SINCE 13 SEPTEMBER A POST IS ALSO FILED, silently, for the engine: the area,
+ * how hard the problem is and what kind of stuck it is, as the model read them
+ * (`filing.ts`). The filing goes to a table no browser can read, through
+ * `file_doubt()` in engine.sql, and a post that cannot be filed - no reading,
+ * no engine yet - still goes up exactly as before.
+ */
+
+import { getSupabase } from '@/lib/supabase-client';
+import type { Notice } from '@/lib/reading';
+import type { Filing } from '@/lib/filing';
+import { fileDoubt } from '@/lib/matchmaker';
+
+export type Kind = 'supabase' | 'local';
+
+/** Why a doubt is no longer in the lobby. */
+export type Closed = 'solved' | 'sat' | 'withdrew';
+
+export type Doubt = {
+  id: string;
+  userId: string;
+  said: string;
+  notices: Notice[];
+  /** What they are asking - the card's title lines. See `asks.ts`. */
+  asks: string[];
+  /** Epoch ms, so it can be sorted and shown with the same clock as presence. */
+  openedAt: number;
+};
+
+const KEY = 'honest-room.doubts';
+
+type Row = {
+  id: string;
+  user_id: string;
+  said: string | null;
+  notices: unknown;
+  opened_at: string;
+};
+
+/**
+ * THE ASKS RIDE IN THE `notices` COLUMN, marked, rather than in a column of
+ * their own. They are what we read out of the sentence, which is what that
+ * column holds, and a new column would have meant one more SQL file for him to
+ * run before a single title could appear - with every post failing until he
+ * did. They are split back out here and nowhere else, so nothing above this
+ * file ever sees an ask dressed as a notice.
+ */
+type Stored = Notice & { ask?: true };
+
+function store(notices: Notice[], asks: string[]): Stored[] {
+  return [...notices, ...asks.map((text) => ({ text, ask: true as const, confident: true }))];
+}
+
+function unstore(raw: unknown): { notices: Notice[]; asks: string[] } {
+  const list = Array.isArray(raw) ? (raw as Stored[]) : [];
+  return {
+    notices: list.filter((n) => !n.ask),
+    asks: list.filter((n) => n.ask && typeof n.text === 'string').map((n) => n.text),
+  };
+}
+
+function shape(row: Row): Doubt {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    said: typeof row.said === 'string' ? row.said : '',
+    ...unstore(row.notices),
+    openedAt: Date.parse(row.opened_at) || Date.now(),
+  };
+}
+
+/* ---- which store ---------------------------------------------------------- */
+
+let known: Kind | null = null;
+let asking: Promise<Kind> | null = null;
+
+/**
+ * Asked once and cached, THE IN-FLIGHT PROMISE INCLUDED. The lobby asks on
+ * every presence sync, which is several times a second while people arrive, so
+ * caching only the answer would still fire a probe per sync until the first one
+ * came back.
+ */
+export function which(): Promise<Kind> {
+  if (known) return Promise.resolve(known);
+
+  asking ??= (async () => {
+    const client = getSupabase();
+    if (!client) {
+      known = 'local';
+      return known;
+    }
+    const { error } = await client.from('doubts').select('id').limit(1);
+    known = error ? 'local' : 'supabase';
+    return known;
+  })();
+
+  return asking;
+}
+
+/* ---- the local stand-in --------------------------------------------------- */
+
+function readLocal(): Doubt[] {
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw) as Doubt[];
+    return Array.isArray(list) ? list.map((d) => ({ ...d, asks: d.asks ?? [] })) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocal(list: Doubt[]) {
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(list));
+  } catch {
+    /* private windows throw; an empty lobby is survivable, a crash is not */
+  }
+}
+
+/* ---- what the lobby needs ------------------------------------------------- */
+
+/**
+ * Every doubt still open, longest wait first.
+ *
+ * This is the table's order. Since 13 September the Rooms screen reorders it
+ * for each reader when the engine can (`rooms_for_me()`), and keeps the
+ * longest-waiting room in the top two when it does - so this order is still
+ * what everybody sees whenever there is no engine to ask.
+ */
+export async function open(): Promise<Doubt[]> {
+  if ((await which()) === 'local') {
+    return readLocal().sort((a, b) => a.openedAt - b.openedAt);
+  }
+
+  const client = getSupabase();
+  const { data, error } = await client!
+    .from('doubts')
+    .select('id, user_id, said, notices, opened_at')
+    .is('closed_at', null)
+    .order('opened_at', { ascending: true });
+
+  if (error || !data) return [];
+  return (data as Row[]).map(shape);
+}
+
+/**
+ * Put one up, or update the one already up.
+ *
+ * Upsert on the person rather than insert, because the table allows one open
+ * doubt each and somebody who says it again has revised it rather than opened
+ * a second room. Revising deliberately does NOT reset `opened_at` - the lobby
+ * is ordered by who has waited longest, and letting an edit jump the queue
+ * would make editing a way to get to the front.
+ *
+ * `filing` is what the model read about where the doubt lives, for the engine.
+ * Filed after the row is saved, silently either way. A doubt put back up after
+ * a room carries none, and the database copies the last filing across for the
+ * same words (`engine_carry`), so it is not counted as being stuck twice.
+ */
+export async function post(
+  userId: string,
+  said: string,
+  notices: Notice[],
+  asks: string[] = [],
+  filing: Filing | null = null,
+): Promise<Doubt | null> {
+  const trimmed = said.trim();
+  if (!trimmed) return null;
+
+  if ((await which()) === 'local') {
+    const list = readLocal();
+    const had = list.find((d) => d.userId === userId);
+    const mine: Doubt = {
+      id: had?.id ?? `local-${userId}`,
+      userId,
+      said: trimmed,
+      notices,
+      asks,
+      openedAt: had?.openedAt ?? Date.now(),
+    };
+    writeLocal([...list.filter((d) => d.userId !== userId), mine]);
+    return mine;
+  }
+
+  const client = getSupabase()!;
+  const existing = await mine(userId);
+
+  if (existing) {
+    const { error } = await client
+      .from('doubts')
+      .update({ said: trimmed, notices: store(notices, asks) })
+      .eq('id', existing.id);
+    if (error) return null;
+    if (filing) await fileDoubt(client, existing.id, filing);
+    return { ...existing, said: trimmed, notices, asks };
+  }
+
+  const { data, error } = await client
+    .from('doubts')
+    .insert({ user_id: userId, said: trimmed, notices: store(notices, asks) })
+    .select('id, user_id, said, notices, opened_at')
+    .single();
+
+  if (error || !data) return null;
+  const saved = shape(data as Row);
+  if (filing) await fileDoubt(client, saved.id, filing);
+  return saved;
+}
+
+/** The one this person has open, if any. */
+export async function mine(userId: string): Promise<Doubt | null> {
+  if ((await which()) === 'local') {
+    return readLocal().find((d) => d.userId === userId) ?? null;
+  }
+
+  const client = getSupabase();
+  const { data, error } = await client!
+    .from('doubts')
+    .select('id, user_id, said, notices, opened_at')
+    .eq('user_id', userId)
+    .is('closed_at', null)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return shape(data as Row);
+}
+
+/**
+ * Take it out of the lobby, and say which of the three things happened.
+ *
+ * 'solved' and 'withdrew' are kept apart on purpose. Rolling "I gave up on
+ * this" into "I solved this" would be the product flattering itself with its
+ * own data, and the one number we might ever want out of this table is how
+ * often sitting with somebody actually helped. The engine reads the difference
+ * too: taking a doubt down as sorted, alone, is beating the problem.
+ */
+export async function close(userId: string, why: Closed): Promise<void> {
+  if ((await which()) === 'local') {
+    writeLocal(readLocal().filter((d) => d.userId !== userId));
+    return;
+  }
+
+  const client = getSupabase();
+  await client!
+    .from('doubts')
+    .update({ closed_at: new Date().toISOString(), closed_why: why })
+    .eq('user_id', userId)
+    .is('closed_at', null);
+}

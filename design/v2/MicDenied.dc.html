@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#8A8578">&larr;&nbsp;&nbsp;HONEST ROOM</div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#FF4A1C">MICROPHONE BLOCKED BY YOUR BROWSER</div>
+
+  <div style="position:absolute;top:128px;left:64px;width:1080px">
+    <div style="font-size:68px;line-height:1.0;letter-spacing:-0.045em;font-weight:700">
+      Your browser said no to the microphone.
+    </div>
+    <div class="read" style="margin-top:22px;max-width:60ch">
+      This happens a lot on shared and college machines, and it is not something we can fix
+      from our side. Two ways out, and the second one is not a downgrade we are hiding from you.
+    </div>
+  </div>
+
+  <div style="position:absolute;top:368px;left:64px;width:680px">
+    <div class="m" style="color:#FF4A1C">ONE &mdash; GIVE IT BACK, IN CHROME</div>
+    <div style="margin-top:18px">
+      <div style="border-top:1px solid #1E1E21;padding:14px 0;display:flex;gap:22px;align-items:flex-start">
+        <span class="m" style="color:#5C5850;width:24px;flex-shrink:0">01</span>
+        <span style="font-size:20px;line-height:1.4;letter-spacing:-0.012em;color:#C9C3B6">
+          Click the tune icon at the left end of the address bar
+        </span>
+      </div>
+      <div style="border-top:1px solid #1E1E21;padding:14px 0;display:flex;gap:22px;align-items:flex-start">
+        <span class="m" style="color:#5C5850;width:24px;flex-shrink:0">02</span>
+        <span style="font-size:20px;line-height:1.4;letter-spacing:-0.012em;color:#C9C3B6">
+          Open <span style="color:#EFEBE3">Site settings</span>, find <span style="color:#EFEBE3">Microphone</span>
+        </span>
+      </div>
+      <div style="border-top:1px solid #1E1E21;padding:14px 0;display:flex;gap:22px;align-items:flex-start">
+        <span class="m" style="color:#5C5850;width:24px;flex-shrink:0">03</span>
+        <span style="font-size:20px;line-height:1.4;letter-spacing:-0.012em;color:#C9C3B6">
+          Set it to <span style="color:#EFEBE3">Allow</span>, then reload this page
+        </span>
+      </div>
+      <div style="border-top:1px solid #1E1E21;border-bottom:1px solid #1E1E21;padding:14px 0;display:flex;gap:22px;align-items:flex-start">
+        <span class="m" style="color:#5C5850;width:24px;flex-shrink:0">&mdash;</span>
+        <span class="m" style="color:#8A8578;line-height:1.9">
+          On a locked-down college machine this may be off at the system level, and none of
+          the above will work. Then it is the other column.
+        </span>
+      </div>
+    </div>
+    <div class="m" style="color:#8A8578;margin-top:20px">SAFARI, FIREFOX, EDGE &nbsp;&nbsp;&rarr;</div>
+  </div>
+
+  <div style="position:absolute;top:368px;right:64px;width:632px;background:#EFEBE3;color:#14130F;padding:30px 40px 34px">
+    <div class="m" style="color:#FF4A1C">TWO &mdash; TYPE INSTEAD</div>
+    <div style="font-size:44px;line-height:1.06;letter-spacing:-0.038em;font-weight:700;margin-top:16px;max-width:16ch">
+      Everything works. You just type it.
+    </div>
+    <div class="read" style="color:#3E3A32;margin-top:16px;max-width:42ch">
+      You can post a doubt, be matched, sit in a room and write in the notes panel. The other
+      person can still talk to you, and you answer in text.
+    </div>
+    <div style="border-top:1px solid #14130F;margin-top:22px;padding-top:16px">
+      <div class="m" style="color:#14130F">WHAT YOU ACTUALLY LOSE, HONESTLY</div>
+      <div class="m" style="color:#6E675C;margin-top:9px;line-height:1.9">
+        We learn less about how you think, because we only ever see the tidy written version
+        rather than the false starts. Half an hour of typing is also slower than half an hour
+        of talking, and the other person will carry more of it.
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:104px;background:#FF4A1C;color:#0B0B0C;display:flex;align-items:center">
+    <div style="flex:1;padding-left:64px">
+      <div style="font-size:28px;font-weight:700;letter-spacing:-0.02em">Carry on by typing</div>
+    </div>
+    <div class="m" style="padding-right:64px;color:#3D1408">I FIXED IT &mdash; TRY THE MICROPHONE AGAIN</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

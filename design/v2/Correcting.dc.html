@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+    .drop { color:#3E3C40 } .kept { color:#EFEBE3 } .key { color:#FF4A1C }
+    @keyframes blink { 0%,45% { opacity:1 } 55%,100% { opacity:0.15 } }
+    .cur { animation:blink 1100ms steps(1,end) infinite }
+    @media (prefers-reduced-motion:reduce) { .cur { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#8A8578">
+    <span class="key">&#9679;</span>&nbsp;&nbsp;PUTTING IT RIGHT &nbsp;&nbsp;/&nbsp;&nbsp; YOU ARE SPEAKING AGAIN
+  </div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#5C5850">
+    THIS IS HOW YOU CORRECT ANYTHING, ANYWHERE &mdash; YOU SAY IT
+  </div>
+
+  <div style="position:absolute;top:126px;left:64px;right:64px;border-top:1px solid #1E1E21;padding-top:22px">
+    <div class="m" style="color:#8A8578">WHAT WE SAID, NOW TAKEN OUT</div>
+    <div style="font-size:34px;line-height:1.15;letter-spacing:-0.028em;margin-top:12px;color:#5C5850;text-decoration:line-through;text-decoration-color:#FF4A1C;text-decoration-thickness:2px">
+      You can write it. You can&rsquo;t say why it works.
+    </div>
+    <div class="m" style="color:#5C5850;margin-top:12px">
+      GONE FROM YOUR RECORD ALREADY. WE DO NOT KEEP THINGS YOU HAVE TOLD US ARE WRONG.
+    </div>
+  </div>
+
+  <div style="position:absolute;top:352px;left:64px;width:880px">
+    <div class="m" style="color:#FF4A1C">SO WHAT IS IT</div>
+    <div style="font-size:46px;line-height:1.34;letter-spacing:-0.03em;margin-top:18px">
+      <span class="drop">no it&rsquo;s not that, I can explain it fine,</span>
+      <span class="kept"> the bit I can&rsquo;t do is </span><span class="key">spot that a problem needs dp in the first place</span><span class="drop">, once someone tells me it&rsquo;s dp I&rsquo;m okay</span><span class="cur" style="display:inline-block;width:4px;height:38px;background:#FF4A1C;margin-left:5px;vertical-align:-5px"></span>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:352px;right:64px;width:400px">
+    <div class="m" style="color:#8A8578">FORMING INSTEAD</div>
+    <div style="border-top:1px solid #1E1E21;margin-top:16px;padding-top:16px">
+      <div style="font-size:26px;line-height:1.22;letter-spacing:-0.024em;color:#EFEBE3">
+        You can&rsquo;t tell that a problem is a dp problem.
+      </div>
+      <div class="m" style="color:#8A8578;margin-top:12px">
+        A COMPLETELY DIFFERENT WALL FROM THE ONE WE GUESSED &mdash; and a much earlier one.
+      </div>
+    </div>
+    <div style="border-top:1px solid #1E1E21;margin-top:20px;padding-top:16px">
+      <div class="m" style="color:#8A8578">WHAT THAT CHANGES</div>
+      <div class="m" style="color:#5C5850;margin-top:10px;line-height:2.1">
+        we stop looking for people stuck inside dp<br>
+        we start looking for people who are good at naming what kind of problem a thing is<br>
+        the three sessions we had filed under &ldquo;explaining&rdquo; get reopened
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:150px;height:1px;background:#1E1E21">
+    <div style="width:26%;height:1px;background:#FF4A1C"></div>
+  </div>
+
+  <div class="m" style="position:absolute;bottom:104px;left:64px;color:#8A8578;max-width:74ch">
+    WE WOULD RATHER BE CORRECTED NOW THAN MATCH YOU AGAINST SOMETHING YOU NEVER SAID. Being
+    confidently wrong about you is the only thing here that would actually be worth leaving over.
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:88px;border-top:1px solid #1E1E21;display:flex;align-items:center">
+    <div style="flex:1;padding-left:64px">
+      <span style="font-size:24px;letter-spacing:-0.02em;font-weight:500;color:#EFEBE3">Better &mdash; show me that</span>
+    </div>
+    <div class="m" style="padding-right:64px;color:#5C5850">STILL NOT RIGHT, LET ME KEEP GOING</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

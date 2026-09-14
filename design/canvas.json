@@ -1,0 +1,85 @@
+{
+  "pages": [
+    { "id": "page-1", "name": "The session" },
+    { "id": "page-2", "name": "The honest core" }
+  ],
+  "artboards": [
+    { "file": "Landing.dc.html",   "page": "page-1", "x": 0,    "y": 0,    "w": 1440, "h": 900, "title": "1 — Landing. The pitch, and the limits." },
+    { "file": "Signup.dc.html",    "page": "page-1", "x": 1600, "y": 0,    "w": 1440, "h": 900, "title": "2 — Sign up. Two fields." },
+    { "file": "Boundary.dc.html",  "page": "page-1", "x": 3200, "y": 0,    "w": 1440, "h": 900, "title": "3 — The contract. What we can see." },
+    { "file": "Onboarding.dc.html","page": "page-1", "x": 4800, "y": 0,    "w": 1440, "h": 900, "title": "4 — First time. Four spoken questions." },
+
+    { "file": "Main.dc.html",      "page": "page-1", "x": 0,    "y": 1040, "w": 1440, "h": 900, "title": "5 — Speak. No form, no tags." },
+    { "file": "Understood.dc.html","page": "page-1", "x": 1600, "y": 1040, "w": 1440, "h": 900, "title": "6 — What we understood. Correct us." },
+    { "file": "Waiting.dc.html",   "page": "page-1", "x": 3200, "y": 1040, "w": 1440, "h": 900, "title": "7 — Waiting. The search, widening." },
+    { "file": "WhyYouTwo.dc.html", "page": "page-1", "x": 4800, "y": 1040, "w": 1440, "h": 900, "title": "8 — Why you two. A real match." },
+    { "file": "ThinMatch.dc.html", "page": "page-1", "x": 6400, "y": 1040, "w": 1440, "h": 900, "title": "9 — Why you two. A bad one, said out loud." },
+    { "file": "Alone.dc.html",     "page": "page-1", "x": 8000, "y": 1040, "w": 1440, "h": 900, "title": "10 — Nobody came." },
+
+    { "file": "Room.dc.html",      "page": "page-1", "x": 0,    "y": 2080, "w": 1440, "h": 900, "title": "11 — The room." },
+    { "file": "RoomShare.dc.html", "page": "page-1", "x": 1600, "y": 2080, "w": 1440, "h": 900, "title": "12 — The room, sharing a screen." },
+    { "file": "PartnerLeft.dc.html","page": "page-1","x": 3200, "y": 2080, "w": 1440, "h": 900, "title": "13 — They're gone. We don't know why." },
+
+    { "file": "Debrief.dc.html",   "page": "page-1", "x": 0,    "y": 3120, "w": 1440, "h": 900, "title": "14 — Debrief, and what's next." },
+    { "file": "Return.dc.html",    "page": "page-1", "x": 1600, "y": 3120, "w": 1440, "h": 900, "title": "15 — Coming back after eleven days." },
+
+    { "file": "AssessmentInvite.dc.html", "page": "page-2", "x": 0,    "y": 0,    "w": 1440, "h": 900, "title": "16 — The pattern, with its evidence." },
+    { "file": "Assessment.dc.html",       "page": "page-2", "x": 1600, "y": 0,    "w": 1440, "h": 900, "title": "17 — Ten minutes, spoken. No code." },
+    { "file": "AssessmentResult.dc.html", "page": "page-2", "x": 3200, "y": 0,    "w": 1440, "h": 900, "title": "18 — What we saw, then one guess." },
+
+    { "file": "WhatWeKnow.dc.html","page": "page-2", "x": 0,    "y": 1040, "w": 1440, "h": 900, "title": "19 — Your record. Every belief, with its receipt." },
+    { "file": "Report.dc.html",    "page": "page-2", "x": 1600, "y": 1040, "w": 1440, "h": 900, "title": "20 — Report. We didn't see it." },
+    { "file": "Settings.dc.html",  "page": "page-2", "x": 3200, "y": 1040, "w": 1440, "h": 900, "title": "21 — Settings, and what we never held." }
+  ],
+  "annotations": [
+    {
+      "id": "row-entry",
+      "page": "page-1",
+      "x": 0,
+      "y": -210,
+      "w": 760,
+      "text": "GETTING IN\n\nScreen 3 is the new one and the important one. Before we ask for anything, we draw the line: here is exactly what we can see, and here is what we can't. Every claim the product makes later only means something because this screen came first."
+    },
+    {
+      "id": "row-loop",
+      "page": "page-1",
+      "x": 0,
+      "y": 830,
+      "w": 700,
+      "text": "THE LOOP\n\nNo topic. No level. You talk, we structure it, you correct us.\n\n9 and 10 are the screens no competitor ships. A thin match said out loud, and an empty room admitted to. Note there is no headcount anywhere in the queue — you said not at this stage, so the honesty comes from showing the search widening instead."
+    },
+    {
+      "id": "row-room",
+      "page": "page-1",
+      "x": 0,
+      "y": 1870,
+      "w": 640,
+      "text": "THE ROOM\n\nPeer to peer, nothing recorded. 13 is deliberately blunt: a dropped connection and a walk-out look identical from our side, so the screen says that rather than picking the flattering reading."
+    },
+    {
+      "id": "row-after",
+      "page": "page-1",
+      "x": 0,
+      "y": 2910,
+      "w": 700,
+      "text": "AFTER, AND COMING BACK\n\n15 is the staleness problem on a screen. Eleven days away, confidence visibly decayed, and the system asks instead of asserting. The bars falling to grey are σ — the maths made visible."
+    },
+    {
+      "id": "core-note",
+      "page": "page-2",
+      "x": 0,
+      "y": -220,
+      "w": 780,
+      "text": "THE HONEST CORE\n\n16 fires off the ledger noticing the same wall three times — your trigger design, with the three quotes shown as the reason. 17 is spoken reasoning, no code execution.\n\n18 is the one to judge hardest: pure observation on the left, exactly ONE inference on the right, labelled as a guess, correctable in one click, and followed by what it explicitly does not tell us."
+    },
+    {
+      "id": "record-note",
+      "page": "page-2",
+      "x": 0,
+      "y": 830,
+      "w": 780,
+      "text": "THE RECORD\n\n19 is the differentiator. Every belief with its evidence, its source, its age and its confidence — including the ones we hold weakly and the things we admit we don't know at all. Nothing else in this market shows a user the edges of its own knowledge.\n\nIf only one screen survives from this whole set, it should be that one."
+    }
+  ],
+  "launch": { "view": "canvas", "page": "page-1" }
+}

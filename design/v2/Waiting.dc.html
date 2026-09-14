@@ -1,0 +1,114 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+    @keyframes pulse { 0%,100% { opacity:0.35 } 50% { opacity:1 } }
+    .p { animation:pulse 1800ms ease-in-out infinite }
+    @media (prefers-reduced-motion:reduce) { .p { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#8A8578">
+    <span class="key p" style="color:#FF4A1C">&#9679;</span>&nbsp;&nbsp;YOUR ROOM IS OPEN &nbsp;&nbsp;/&nbsp;&nbsp; 1:12
+  </div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#5C5850">
+    YOU CAN LEAVE THIS PAGE &mdash; WE WILL HOLD THE ROOM FOR SIX MINUTES
+  </div>
+
+  <div style="position:absolute;top:126px;left:64px;width:760px">
+    <div style="font-size:60px;line-height:1.02;letter-spacing:-0.045em;font-weight:700">
+      Nobody else is in the lobby right now.
+    </div>
+    <div class="read" style="margin-top:20px;max-width:48ch">
+      So this is not a queue. Your room is sitting there in your own words, and the next
+      person who opens the lobby sees exactly one room, and it is yours.
+    </div>
+
+    <div style="border-top:1px solid #1E1E21;margin-top:32px;padding-top:20px">
+      <div class="m" style="color:#8A8578">WHAT IS ON YOUR ROOM, AS OTHERS READ IT</div>
+      <div style="font-size:26px;line-height:1.35;letter-spacing:-0.02em;margin-top:14px;border-left:2px solid #FF4A1C;padding-left:22px;color:#C9C3B6">
+        I&rsquo;m on coin change, it works but it times out, and I
+        <span style="color:#FF4A1C">don&rsquo;t actually get why</span> memoising fixes it
+      </div>
+      <div class="m" style="color:#5C5850;margin-top:14px;padding-left:24px">
+        NO NAME. NO LEVEL. NO TOPIC LABEL. JUST WHAT YOU SAID.
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:126px;right:64px;width:520px">
+    <div class="m" style="color:#8A8578">AND WE ARE STILL MATCHING YOU, WIDENING AS IT GOES</div>
+
+    <div style="margin-top:20px">
+      <div style="border-top:1px solid #1E1E21;padding:15px 0;background:#111012;padding-left:18px;margin-left:-18px;padding-right:18px;margin-right:-18px">
+        <div style="display:flex;justify-content:space-between;gap:20px;align-items:baseline">
+          <span style="font-size:20px;line-height:1.3;letter-spacing:-0.015em;color:#EFEBE3">Somebody stuck here who got out</span>
+          <span class="m" style="color:#FF4A1C;flex-shrink:0">NOW</span>
+        </div>
+        <div style="display:flex;gap:3px;margin-top:12px">
+          <span style="flex:1;height:3px;background:#FF4A1C"></span><span style="flex:1;height:3px;background:#FF4A1C"></span>
+          <span style="flex:1;height:3px;background:#FF4A1C"></span><span style="flex:1;height:3px;background:#FF4A1C"></span>
+          <span style="flex:1;height:3px;background:#2A2A2C"></span><span style="flex:1;height:3px;background:#2A2A2C"></span>
+        </div>
+      </div>
+      <div style="border-top:1px solid #1E1E21;padding:15px 0;display:flex;justify-content:space-between;gap:20px;align-items:baseline">
+        <span style="font-size:20px;line-height:1.3;letter-spacing:-0.015em;color:#8A8578">Somebody who thinks in tables, not recursion</span>
+        <span class="m" style="color:#5C5850;flex-shrink:0">AT 2:00</span>
+      </div>
+      <div style="border-top:1px solid #1E1E21;padding:15px 0;display:flex;justify-content:space-between;gap:20px;align-items:baseline">
+        <span style="font-size:20px;line-height:1.3;letter-spacing:-0.015em;color:#8A8578">Anyone on coin change</span>
+        <span class="m" style="color:#5C5850;flex-shrink:0">AT 3:30</span>
+      </div>
+      <div style="border-top:1px solid #1E1E21;border-bottom:1px solid #1E1E21;padding:15px 0;display:flex;justify-content:space-between;gap:20px;align-items:baseline">
+        <span style="font-size:20px;line-height:1.3;letter-spacing:-0.015em;color:#8A8578">Anyone who wants something explained</span>
+        <span class="m" style="color:#5C5850;flex-shrink:0">AT 5:00</span>
+      </div>
+    </div>
+
+    <div style="background:#EFEBE3;color:#14130F;padding:24px 30px 26px;margin-top:30px">
+      <div class="m" style="color:#FF4A1C">AND IF NOBODY COMES</div>
+      <div style="font-size:30px;line-height:1.15;letter-spacing:-0.028em;font-weight:700;margin-top:11px;max-width:22ch">
+        At six minutes we stop and say so.
+      </div>
+      <div class="m" style="color:#6E675C;margin-top:11px">
+        We will not leave a spinner turning to make an empty room feel busy. That is the
+        oldest lie in software and we are not telling it.
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:64px;bottom:150px;width:760px">
+    <div class="m" style="color:#8A8578">WHILE YOU WAIT &mdash; AND THIS IS NOT FILLER</div>
+    <div class="read" style="margin-top:12px;max-width:52ch">
+      Say the thing you are stuck on out loud once more, to nobody. It is the same work you
+      are about to do, and people quite often solve it here before anyone arrives.
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:104px;border-top:1px solid #1E1E21;display:flex;align-items:center">
+    <div style="flex:1;padding-left:64px">
+      <div style="font-size:26px;letter-spacing:-0.022em;font-weight:500;color:#EFEBE3">Tell me the moment somebody comes in</div>
+      <div class="m" style="color:#8A8578;margin-top:3px">NEEDS AN EMAIL OR A BROWSER ALERT &mdash; YOU HAVE NEITHER ON THE ACCOUNT</div>
+    </div>
+    <div class="m" style="padding-right:64px;color:#8A8578">READ WRITE-UPS WHILE YOU WAIT &nbsp;&nbsp;/&nbsp;&nbsp; TAKE THE ROOM DOWN</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

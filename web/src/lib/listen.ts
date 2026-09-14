@@ -1,0 +1,459 @@
+/**
+ * Listening, properly.
+ *
+ * The browser's own speech engine is free and noticeably bad at the vocabulary
+ * this product runs on. It guesses from surrounding words, so it does well on a
+ * flowing sentence and badly on an isolated technical term - which is exactly
+ * what somebody says when they describe where they are stuck. No amount of
+ * local cleverness fixes that; it needs a real speech model.
+ *
+ * So this hook prefers a streaming model when the server has one configured,
+ * and falls back to the browser engine when it does not. Same shape either way,
+ * so the screen never has to care - but it always knows WHICH, because a
+ * product that promises to say where things came from cannot be vague about
+ * where its own understanding came from.
+ *
+ * WHAT THIS COSTS, HONESTLY: when the model is in use, the audio of somebody
+ * saying what they are stuck on leaves their browser and goes to a
+ * transcription service. Nothing said inside a room ever does - those calls are
+ * peer to peer and there is nothing to send. That distinction has to be stated
+ * on the screen, in those words, or we are quietly doing the one thing we told
+ * people we do not do.
+ *
+ * There is no time limit on how long somebody may talk. Billing is per minute,
+ * so a long intake costs more than a short one - that is our problem to carry,
+ * not a reason to cut somebody off mid-thought.
+ *
+ * What we DO stop paying for is silence. An open microphone with nobody in
+ * front of it bills exactly the same as somebody thinking out loud, so the
+ * loudness of the incoming audio is watched here in the browser - which costs
+ * nothing and needs no service - and the socket closes after a long enough
+ * stretch of nothing. Resuming is one press. The distinction matters: we are
+ * cutting off dead air, never a person mid-thought.
+ */
+
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { countWords, dropWords } from './caret';
+import { useSpeech, type SpeechBlock, type SpeechState } from './speech';
+
+export type Engine = 'model' | 'browser' | 'none';
+
+/**
+ * How the audio reaches the speech service.
+ *
+ * 'direct'  - browser straight to the service. We never hold a byte, so
+ *             "we cannot keep your audio" is true by construction.
+ * 'relay'   - through our own server, because the credential cannot issue a
+ *             browser session token. Nothing is stored, but the promise weakens
+ *             from "cannot" to "do not" and the screen must say so.
+ */
+export type Route = 'direct' | 'relay' | null;
+
+export type Listening = SpeechState & {
+  /** Which one is actually hearing you. Shown, never hidden. */
+  engine: Engine;
+  /** And by what path, when it is the model. Also shown. */
+  route: Route;
+};
+
+/** Audio goes up in slices this big. Small enough to feel live, big enough to be sane. */
+const SLICE_MS = 250;
+/** The socket closes itself if we go quiet, and quiet is normal when thinking. */
+const KEEPALIVE_MS = 7000;
+
+/**
+ * How long the room can be silent before we stop listening and stop paying.
+ *
+ * Twenty seconds, because working out a hard problem out loud involves real
+ * pauses and being cut off mid-think is worse than a fraction of a rupee.
+ */
+const SILENCE_MS = 20000;
+/** RMS below this is a quiet room, not a quiet speaker. Deliberately generous. */
+const SILENCE_FLOOR = 0.008;
+/** Cheap to run, and fine at spotting the difference between speech and nothing. */
+const LEVEL_CHECK_MS = 400;
+
+const LISTEN_URL =
+  'wss://api.deepgram.com/v1/listen' +
+  '?model=nova-2' +
+  '&language=en-IN' + // the whole reason for doing this
+  '&smart_format=true' +
+  '&punctuate=true' +
+  '&interim_results=true' +
+  '&endpointing=400';
+
+type DeepgramMessage = {
+  type?: string;
+  is_final?: boolean;
+  channel?: { alternatives?: { transcript?: string; confidence?: number }[] };
+};
+
+/* ---- the streaming model ----------------------------------------------- */
+
+function useModel(onPhrase: (phrase: string) => void) {
+  const [available, setAvailable] = useState<boolean | null>(null);
+  const [listening, setListening] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
+  const [interim, setInterim] = useState('');
+  const [confidence, setConfidence] = useState(1);
+  const [failure, setFailure] = useState<SpeechBlock>(null);
+  // Stopped because the room went quiet, rather than because anything failed.
+  const [idled, setIdled] = useState(false);
+  const [route, setRoute] = useState<Route>(null);
+
+  const socket = useRef<WebSocket | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const stream = useRef<MediaStream | null>(null);
+  const keepalive = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wanted = useRef(false);
+
+  const audio = useRef<AudioContext | null>(null);
+  const levels = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastSound = useRef(0);
+
+  // The unfinished words as they stand, for `claim`, and how many words of the
+  // segment in flight have already been claimed. See `claim` in speech.ts.
+  const unfinished = useRef('');
+  const claimed = useRef(0);
+
+  const deliver = useRef(onPhrase);
+  useEffect(() => {
+    deliver.current = onPhrase;
+  });
+
+  // Ask once whether the server has a model at all. Until this answers we do
+  // not know which engine we are, and the screen shows neither.
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/listen')
+      .then((r) => r.json())
+      .then((d: { available?: boolean }) => {
+        if (alive) setAvailable(Boolean(d.available));
+      })
+      .catch(() => {
+        if (alive) setAvailable(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const teardown = useCallback(() => {
+    unfinished.current = '';
+    claimed.current = 0;
+    if (keepalive.current) clearInterval(keepalive.current);
+    keepalive.current = null;
+    if (levels.current) clearInterval(levels.current);
+    levels.current = null;
+
+    if (audio.current) {
+      void audio.current.close().catch(() => {});
+      audio.current = null;
+    }
+
+    const rec = recorder.current;
+    if (rec && rec.state !== 'inactive') rec.stop();
+    recorder.current = null;
+
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+
+    const sock = socket.current;
+    socket.current = null;
+    if (sock && sock.readyState === WebSocket.OPEN) {
+      // Tell the far end we meant it, so it flushes rather than timing out.
+      try {
+        sock.send(JSON.stringify({ type: 'CloseStream' }));
+      } catch {
+        // Closing anyway.
+      }
+    }
+    sock?.close();
+  }, []);
+
+  /**
+   * @returns whether it actually got going. False means the caller should fall
+   *   through to the browser engine rather than leaving somebody who pressed a
+   *   microphone button with nothing happening at all.
+   */
+  const start = useCallback(async (): Promise<boolean> => {
+    if (wanted.current) return true;
+    wanted.current = true;
+    setFailure(null);
+    setReconnecting(false);
+    setIdled(false);
+
+    let mic: MediaStream;
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      wanted.current = false;
+      setFailure('denied');
+      // The browser engine would be refused the same microphone, so there is
+      // nothing to fall through to. This one is genuinely blocked.
+      return true;
+    }
+    if (!wanted.current) {
+      mic.getTracks().forEach((t) => t.stop());
+      return true;
+    }
+    stream.current = mic;
+
+    // The server decides how we reach the service: straight there with a
+    // session token, or through its own relay when the credential cannot issue
+    // one. A granted bearer token and a minted key also authenticate
+    // differently on the socket, so it says which it handed us rather than the
+    // client guessing and getting a silent 401.
+    let sock: WebSocket;
+    try {
+      const res = await fetch('/api/listen', { method: 'POST' });
+      if (!res.ok) throw new Error('no way in');
+      const body = (await res.json()) as {
+        mode?: 'direct' | 'relay';
+        key?: string;
+        kind?: 'token' | 'bearer';
+        url?: string;
+      };
+
+      if (body.mode === 'relay' && body.url) {
+        setRoute('relay');
+        sock = new WebSocket(body.url);
+      } else if (body.key) {
+        setRoute('direct');
+        sock = new WebSocket(LISTEN_URL, [body.kind ?? 'token', body.key]);
+      } else {
+        throw new Error('no way in');
+      }
+    } catch {
+      // No key means no model - most often because the configured credential is
+      // not allowed to mint one. Hand the microphone back and let the caller
+      // use the browser engine, so the person who pressed the button still gets
+      // heard, just less well.
+      wanted.current = false;
+      mic.getTracks().forEach((t) => t.stop());
+      stream.current = null;
+      setRoute(null);
+      setAvailable(false);
+      return false;
+    }
+    if (!wanted.current) {
+      mic.getTracks().forEach((t) => t.stop());
+      sock.close();
+      return true;
+    }
+
+    socket.current = sock;
+
+    sock.onopen = () => {
+      if (!wanted.current) return;
+      setListening(true);
+      setReconnecting(false);
+
+      // Opus in a webm container, straight from the browser. No resampling, no
+      // worklet, and the service reads it as-is.
+      const rec = new MediaRecorder(mic, { mimeType: 'audio/webm;codecs=opus' });
+      rec.ondataavailable = (e) => {
+        if (e.data.size > 0 && sock.readyState === WebSocket.OPEN) sock.send(e.data);
+      };
+      rec.start(SLICE_MS);
+      recorder.current = rec;
+
+      keepalive.current = setInterval(() => {
+        if (sock.readyState === WebSocket.OPEN) {
+          sock.send(JSON.stringify({ type: 'KeepAlive' }));
+        }
+      }, KEEPALIVE_MS);
+
+      // Watch the loudness here rather than asking the service whether anybody
+      // is talking - the service charges by the minute for that answer, and the
+      // browser already knows it for free.
+      try {
+        const ctx = new AudioContext();
+        audio.current = ctx;
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 2048;
+        ctx.createMediaStreamSource(mic).connect(analyser);
+        const frame = new Float32Array(analyser.fftSize);
+        lastSound.current = Date.now();
+
+        levels.current = setInterval(() => {
+          analyser.getFloatTimeDomainData(frame);
+          let sum = 0;
+          for (let i = 0; i < frame.length; i += 1) sum += frame[i] * frame[i];
+          const rms = Math.sqrt(sum / frame.length);
+
+          if (rms > SILENCE_FLOOR) {
+            lastSound.current = Date.now();
+            return;
+          }
+          if (Date.now() - lastSound.current < SILENCE_MS) return;
+
+          // Nothing but room tone for a long time. Stop the meter running.
+          wanted.current = false;
+          setIdled(true);
+          setListening(false);
+          setInterim('');
+          teardown();
+        }, LEVEL_CHECK_MS);
+      } catch {
+        // No AudioContext means no idle detection, which is a worse deal for us
+        // and no worse for the person. Carry on listening.
+      }
+    };
+
+    sock.onmessage = (event) => {
+      let msg: DeepgramMessage;
+      try {
+        msg = JSON.parse(String(event.data));
+      } catch {
+        return;
+      }
+      if (msg.type && msg.type !== 'Results') return;
+
+      const alt = msg.channel?.alternatives?.[0];
+      const said = alt?.transcript?.trim() ?? '';
+
+      if (msg.is_final) {
+        // A finished segment covers the same audio its unfinished versions
+        // did, from the start - so words somebody claimed come off its front,
+        // and after it the next segment starts from nothing.
+        const fresh = dropWords(said, claimed.current);
+        claimed.current = 0;
+        unfinished.current = '';
+        setInterim('');
+        if (!said) return;
+        if (typeof alt?.confidence === 'number') setConfidence(alt.confidence);
+        if (fresh) deliver.current(fresh);
+      } else if (said) {
+        const tail = dropWords(said, claimed.current);
+        unfinished.current = tail;
+        setInterim(tail);
+      }
+    };
+
+    sock.onerror = () => {
+      if (wanted.current) setReconnecting(true);
+    };
+
+    sock.onclose = () => {
+      if (!wanted.current) {
+        setListening(false);
+        setInterim('');
+        return;
+      }
+      // The socket went away while somebody is still talking. Say so and stop
+      // cleanly rather than looking alive with a dead line.
+      setReconnecting(false);
+      setListening(false);
+      setInterim('');
+      setFailure('network');
+      wanted.current = false;
+      teardown();
+    };
+
+    // The socket is opening. Whether it succeeds is reported through the state
+    // above; what matters to the caller is that the model path took the press
+    // and there is no need to fall back to the browser engine.
+    return true;
+  }, [teardown]);
+
+  const stop = useCallback(() => {
+    wanted.current = false;
+    setListening(false);
+    setReconnecting(false);
+    setIdled(false);
+    setInterim('');
+    teardown();
+  }, [teardown]);
+
+  useEffect(() => () => teardown(), [teardown]);
+
+  /**
+   * Hand over the unfinished words now. See `claim` in speech.ts.
+   *
+   * And ask the service to finish the segment at once (`Finalize`), so the
+   * finished phrase that comes back lines up with what was claimed rather than
+   * arriving seconds later in a revised form that no longer matches.
+   */
+  const claim = useCallback(() => {
+    const words = unfinished.current.trim();
+    if (!wanted.current || !words) return '';
+    claimed.current += countWords(words);
+    unfinished.current = '';
+    setInterim('');
+    const sock = socket.current;
+    if (sock && sock.readyState === WebSocket.OPEN) {
+      try {
+        sock.send(JSON.stringify({ type: 'Finalize' }));
+      } catch {
+        // The segment finishes on its own a moment later; nothing is lost.
+      }
+    }
+    return words;
+  }, []);
+
+  return {
+    available,
+    listening,
+    reconnecting,
+    idled,
+    route,
+    interim,
+    confidence,
+    blocked: failure,
+    start,
+    stop,
+    claim,
+  };
+}
+
+/* ---- picking one ------------------------------------------------------- */
+
+export function useListen(onPhrase: (phrase: string) => void): Listening {
+  const model = useModel(onPhrase);
+  const browser = useSpeech(onPhrase);
+
+  // Hooks cannot be called conditionally, so both exist and neither does
+  // anything until started. Only one is ever started.
+  const useModelEngine = model.available === true;
+
+  const engine: Engine = useModelEngine ? 'model' : browser.supported ? 'browser' : 'none';
+
+  const start = useCallback(() => {
+    if (!useModelEngine) {
+      browser.start();
+      return;
+    }
+    // If the model cannot be reached - most often a credential that is not
+    // allowed to mint a session key - the press must not vanish. Fall through
+    // to the browser engine so somebody who pressed a microphone gets heard,
+    // just less well, and the header changes to say which one they got.
+    void model.start().then((began) => {
+      if (!began) browser.start();
+    });
+  }, [useModelEngine, model, browser]);
+
+  const stop = useCallback(() => {
+    model.stop();
+    browser.stop();
+  }, [model, browser]);
+
+  const active = useModelEngine ? model : browser;
+
+  return {
+    engine,
+    route: useModelEngine ? model.route : null,
+    supported: engine !== 'none',
+    listening: active.listening,
+    reconnecting: active.reconnecting,
+    idled: active.idled,
+    interim: active.interim,
+    confidence: active.confidence,
+    blocked: active.blocked,
+    start,
+    stop,
+    claim: active.claim,
+  };
+}

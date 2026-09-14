@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+    @keyframes blink { 0%,45% { opacity:1 } 55%,100% { opacity:0.15 } }
+    .cur { animation:blink 1100ms steps(1,end) infinite }
+    @media (prefers-reduced-motion:reduce) { .cur { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#8A8578">
+    <span style="color:#FF4A1C">&#9679;</span>&nbsp;&nbsp;TYPING &nbsp;&nbsp;/&nbsp;&nbsp; MICROPHONE OFF
+  </div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#5C5850">
+    NOTHING LEAVES THIS PAGE UNTIL YOU SAY SO
+  </div>
+
+  <div style="position:absolute;top:104px;left:0;right:0;background:#EFEBE3;color:#14130F;padding:26px 64px 28px">
+    <div style="display:flex;gap:56px;align-items:flex-start">
+      <div style="flex:1">
+        <div style="font-size:40px;line-height:1.06;letter-spacing:-0.035em;font-weight:700;max-width:22ch">
+          We only got about half of that.
+        </div>
+        <div class="read" style="color:#3E3A32;margin-top:14px;max-width:52ch">
+          Speech recognition is worse at Indian English than it should be. That is a real
+          limitation of the thing we use, not something you said wrong.
+        </div>
+      </div>
+      <div style="width:560px;flex-shrink:0;border-left:1px solid #D6D0C3;padding-left:40px">
+        <div class="m" style="color:#6E675C">WHAT IT THOUGHT IT HEARD</div>
+        <div style="font-size:23px;line-height:1.4;letter-spacing:-0.015em;color:#A39B8C;margin-top:10px;font-style:italic">
+          &ldquo;so I&rsquo;m on going chains and I already did the recursive worship and it walks
+          but it dies out on the big m puts&rdquo;
+        </div>
+        <div class="m" style="color:#6E675C;margin-top:12px">
+          WE ARE NOT GOING TO GUESS AT THAT AND PUT IT IN THE LOBBY UNDER YOUR NAME.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="m" style="position:absolute;top:406px;left:64px;color:#FF4A1C">
+    TYPE IT INSTEAD &mdash; IT IS NOT A LESSER VERSION
+  </div>
+
+  <div style="position:absolute;top:452px;left:64px;right:64px;
+              font-size:44px;line-height:1.36;letter-spacing:-0.028em;color:#EFEBE3">
+    I&rsquo;m on coin change, the recursive one works but it times out, and I don&rsquo;t get why
+    memoising fixes it<span class="cur" style="display:inline-block;width:4px;height:38px;background:#FF4A1C;margin-left:5px;vertical-align:-5px"></span>
+  </div>
+
+  <div style="position:absolute;left:64px;right:64px;bottom:206px;height:1px;background:#1E1E21"></div>
+
+  <div style="position:absolute;bottom:130px;left:64px;right:64px;display:flex;justify-content:space-between;gap:56px">
+    <div class="m" style="color:#8A8578;max-width:60ch">
+      WRITE IT THE WAY YOU WOULD SAY IT. Half sentences are fine. We are reading it for where
+      you are stuck, not for grammar, and nobody in the lobby sees your spelling &mdash; they see
+      what you meant.
+    </div>
+    <div class="m" style="color:#8A8578;text-align:right;flex-shrink:0">
+      TRY THE MICROPHONE AGAIN<br>
+      <span style="color:#5C5850">it is usually better in a quiet room</span>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:88px;border-top:1px solid #1E1E21;display:flex;align-items:center">
+    <div style="flex:1;padding-left:64px">
+      <span style="font-size:24px;letter-spacing:-0.02em;font-weight:500;color:#EFEBE3">That&rsquo;s it &mdash; show me what you heard</span>
+    </div>
+    <div class="m" style="padding-right:64px;color:#5C5850">CLEAR IT AND START AGAIN</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

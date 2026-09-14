@@ -1,0 +1,121 @@
+{
+  "pages": [
+    { "id": "page-1", "name": "Getting in" },
+    { "id": "page-2", "name": "Posting, and the lobby" },
+    { "id": "page-3", "name": "The room" },
+    { "id": "page-4", "name": "After, and your record" },
+    { "id": "page-5", "name": "Write-ups, safety, account" },
+    { "id": "page-6", "name": "On a phone" }
+  ],
+  "artboards": [
+    { "file": "Landing.dc.html",    "page": "page-1", "x": 0,    "y": 0,    "w": 1440, "h": 900, "title": "1 — Landing, limits on the front page" },
+    { "file": "SignUp.dc.html",     "page": "page-1", "x": 1600, "y": 0,    "w": 1440, "h": 900, "title": "2 — Sign up, two fields" },
+    { "file": "Contract.dc.html",   "page": "page-1", "x": 3200, "y": 0,    "w": 1440, "h": 900, "title": "3 — Exactly how much we can see" },
+    { "file": "Onboarding.dc.html", "page": "page-1", "x": 4800, "y": 0,    "w": 1440, "h": 900, "title": "4 — Four spoken questions" },
+    { "file": "MicDenied.dc.html",  "page": "page-1", "x": 6400, "y": 0,    "w": 1440, "h": 900, "title": "5 — EDGE: the browser blocked the mic" },
+
+    { "file": "Home.dc.html",       "page": "page-2", "x": 0,    "y": 0,    "w": 1440, "h": 900, "title": "6 — Home, the true number" },
+    { "file": "HomeEmpty.dc.html",  "page": "page-2", "x": 1600, "y": 0,    "w": 1440, "h": 900, "title": "7 — EDGE: nobody is here (the common one)" },
+    { "file": "Main.dc.html",       "page": "page-2", "x": 3200, "y": 0,    "w": 1440, "h": 900, "title": "8 — Speak. The words are the instrument." },
+    { "file": "SpeakTyped.dc.html", "page": "page-2", "x": 4800, "y": 0,    "w": 1440, "h": 900, "title": "9 — EDGE: it mis-heard you. Type instead." },
+    { "file": "Understood.dc.html", "page": "page-2", "x": 0,    "y": 1040, "w": 1440, "h": 900, "title": "10 — What we understood" },
+    { "file": "Correcting.dc.html", "page": "page-2", "x": 1600, "y": 1040, "w": 1440, "h": 900, "title": "11 — You say it's wrong. It goes." },
+    { "file": "Lobby.dc.html",      "page": "page-2", "x": 3200, "y": 1040, "w": 1440, "h": 900, "title": "12 — The lobby, longest wait first" },
+    { "file": "Waiting.dc.html",    "page": "page-2", "x": 4800, "y": 1040, "w": 1440, "h": 900, "title": "13 — Your room is open, nobody else here" },
+
+    { "file": "Joining.dc.html",    "page": "page-3", "x": 0,    "y": 0,    "w": 1440, "h": 900, "title": "14 — Somebody walked into your room" },
+    { "file": "Match.dc.html",      "page": "page-3", "x": 1600, "y": 0,    "w": 1440, "h": 900, "title": "15 — Matched automatically" },
+    { "file": "Room.dc.html",       "page": "page-3", "x": 3200, "y": 0,    "w": 1440, "h": 900, "title": "16 — The room" },
+    { "file": "RoomShare.dc.html",  "page": "page-3", "x": 4800, "y": 0,    "w": 1440, "h": 900, "title": "17 — Sharing a screen" },
+    { "file": "RoomQuiet.dc.html",  "page": "page-3", "x": 0,    "y": 1040, "w": 1440, "h": 900, "title": "18 — EDGE: a minute of silence" },
+    { "file": "TimeUp.dc.html",     "page": "page-3", "x": 1600, "y": 1040, "w": 1440, "h": 900, "title": "19 — Thirty minutes reached" },
+    { "file": "PartnerLeft.dc.html","page": "page-3", "x": 3200, "y": 1040, "w": 1440, "h": 900, "title": "20 — EDGE: they're gone, cause unknown" },
+    { "file": "CantConnect.dc.html","page": "page-3", "x": 4800, "y": 1040, "w": 1440, "h": 900, "title": "21 — EDGE: the call never opened" },
+
+    { "file": "Debrief.dc.html",         "page": "page-4", "x": 0,    "y": 0,    "w": 1440, "h": 900, "title": "22 — Debrief, and what's next" },
+    { "file": "Return.dc.html",          "page": "page-4", "x": 1600, "y": 0,    "w": 1440, "h": 900, "title": "23 — Back after eleven days" },
+    { "file": "AssessmentInvite.dc.html","page": "page-4", "x": 3200, "y": 0,    "w": 1440, "h": 900, "title": "24 — The same wall, three times" },
+    { "file": "Assessment.dc.html",      "page": "page-4", "x": 0,    "y": 1040, "w": 1440, "h": 900, "title": "25 — Ten minutes, spoken, no code" },
+    { "file": "AssessmentResult.dc.html","page": "page-4", "x": 1600, "y": 1040, "w": 1440, "h": 900, "title": "26 — What we saw, then one guess" },
+    { "file": "Record.dc.html",          "page": "page-4", "x": 3200, "y": 1040, "w": 1440, "h": 900, "title": "27 — Your record, fading on its own" },
+
+    { "file": "Experiences.dc.html",   "page": "page-5", "x": 0,    "y": 0,    "w": 1440, "h": 900, "title": "28 — What companies actually asked" },
+    { "file": "ExperienceFind.dc.html","page": "page-5", "x": 1600, "y": 0,    "w": 1440, "h": 900, "title": "29 — Finding a company, and the gaps" },
+    { "file": "Experience.dc.html",    "page": "page-5", "x": 3200, "y": 0,    "w": 1440, "h": 900, "title": "30 — One write-up, unverified out loud" },
+    { "file": "PostWriteup.dc.html",   "page": "page-5", "x": 0,    "y": 1040, "w": 1440, "h": 900, "title": "31 — Posting one. Spoken, no form." },
+    { "file": "Report.dc.html",        "page": "page-5", "x": 1600, "y": 1040, "w": 1440, "h": 900, "title": "32 — Report, and what it actually does" },
+    { "file": "Settings.dc.html",      "page": "page-5", "x": 3200, "y": 1040, "w": 1440, "h": 900, "title": "33 — Settings, and what we never held" },
+
+    { "file": "PhoneHome.dc.html",      "page": "page-6", "x": 0,   "y": 0, "w": 390, "h": 844, "title": "34 — Home" },
+    { "file": "PhoneSpeak.dc.html",     "page": "page-6", "x": 550, "y": 0, "w": 390, "h": 844, "title": "35 — Speak" },
+    { "file": "PhoneLobby.dc.html",     "page": "page-6", "x": 1100,"y": 0, "w": 390, "h": 844, "title": "36 — The lobby" },
+    { "file": "PhoneExperience.dc.html","page": "page-6", "x": 1650,"y": 0, "w": 390, "h": 844, "title": "37 — A write-up" }
+  ],
+  "annotations": [
+    {
+      "id": "type-fix",
+      "page": "page-1",
+      "x": 0,
+      "y": -290,
+      "w": 900,
+      "text": "THE TYPE IS FIXED FIRST.\n\nYou were right — I chased minimal until it stopped being readable. There was no reading size in the system at all: display, statement, labels, and anything with real sentences got crammed into a 10px label.\n\nNow: nothing below 12px anywhere, a 21px reading size added, tracking cut from 0.14em to 0.09em, and every dim grey lifted a full step. Four sizes, and one of them is meant for reading.\n\nThe nav frame is also consistent on all 37: top-left is where you are or where you came from, top-right is what is true right now, bottom is the action bar on the inverted ground."
+    },
+    {
+      "id": "edge-note",
+      "page": "page-1",
+      "x": 6400,
+      "y": -290,
+      "w": 620,
+      "text": "SCREENS MARKED 'EDGE' ARE THE ONES NOBODY DESIGNS.\n\nMic blocked. Speech mis-heard. Nobody in the lobby. A minute of silence. The other person vanishing. The call never opening at all.\n\nOn a product like this those are not rare — several of them are the MOST common thing a new user meets. Each one gets a real answer, not an apology."
+    },
+    {
+      "id": "lobby-fixes",
+      "page": "page-2",
+      "x": 3200,
+      "y": 1990,
+      "w": 780,
+      "text": "TWO BUGS FIXED IN THE LOBBY.\n\nThe topic tags down the right side are gone. They were the tag picker you banned, sneaking back in, and worse — they let people judge how basic your problem is before reading a word of it.\n\nAnd the order is now LONGEST WAIT FIRST, stated on the screen. That is the fix for cherry-picking: the two-sum beginner at eighteen minutes sits at the top, not the bottom. The auto-match runs underneath the whole time, so nobody depends on being chosen.\n\nOne row shows a room that has already closed — presence takes two to three seconds to settle, so ghosts are guaranteed at low volume rather than rare."
+    },
+    {
+      "id": "asymmetry",
+      "page": "page-3",
+      "x": 0,
+      "y": -290,
+      "w": 700,
+      "text": "THE ASYMMETRY NOBODY HAD DESIGNED.\n\nIf you click into a stranger's room, you chose them. If somebody clicks into YOURS, you chose nothing — and thirty minutes just started with a person you never picked.\n\nSo the person who was waiting gets the veto: their words, why they came, twelve seconds, mic off until you press something. Declining tells them only that the room closed."
+    },
+    {
+      "id": "network",
+      "page": "page-3",
+      "x": 4800,
+      "y": 1990,
+      "w": 720,
+      "text": "THE SCREEN OUR OWN NOTES SAY WE NEED.\n\nWebRTC will fail on some college networks — that is the open question in the project, and Indian campus wifi is the worst case for it. It has never been designed anywhere.\n\nIt gives the real fix (a phone hotspot, which genuinely works), says plainly that a paid relay would solve it and that we cannot afford one yet, and does the engineering thing: it will not pair those two people again tonight, because it would fail the same way twice."
+    },
+    {
+      "id": "record-note",
+      "page": "page-4",
+      "x": 3200,
+      "y": 1990,
+      "w": 700,
+      "text": "The record is the differentiator and it is now legible.\n\nDecay still reads as decay — size drops, weight drops — but the oldest line no longer disappears into the background. Nothing here goes below the point where you can read it, which was the whole complaint."
+    },
+    {
+      "id": "writeups",
+      "page": "page-5",
+      "x": 0,
+      "y": -290,
+      "w": 840,
+      "text": "THE WRITE-UPS, WITH THE MISSING PIECES BUILT.\n\nSearch existed nowhere before — 289 companies and no way to find one. It is here now, deliberately crippled: name search only. No sort by package (it would become a rankings page built on unverified numbers), no filter by tier (the point is that the small companies sit next to the big ones), no seeing who posted what (accounts are not profiles).\n\nPosting one is SPOKEN, like everything else — you talk, the structure forms beside you, you correct it. That was the trap: an interview has real structure (company, rounds, package) and the lazy answer is a form full of dropdowns. Same mechanic as the doubt intake instead.\n\nAnd it says out loud what nobody else will: the package figure is the most exaggerated number in Indian placements."
+    },
+    {
+      "id": "phone-note",
+      "page": "page-6",
+      "x": 0,
+      "y": -290,
+      "w": 760,
+      "text": "FOUR PHONE SCREENS, NOT THIRTY-SEVEN.\n\nEnough to prove the system is native to a phone rather than squeezed onto one — arrival, speaking, browsing, reading. One column was chosen partly for this.\n\nOnly the room itself genuinely needs a laptop, because of the screen share. Everything else your users will do on a phone.\n\nIf the direction holds, the rest of the phone set is a mechanical pass rather than a design problem."
+    }
+  ],
+  "launch": { "view": "canvas", "page": "page-1" }
+}

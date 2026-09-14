@@ -1,0 +1,1128 @@
+@import "tailwindcss";
+
+/*
+ * Black and Paper.
+ *
+ * Two grounds, and which one you are looking at tells you who is speaking.
+ * Black while the user talks. Paper when the system does. Nothing else in the
+ * product carries that meaning, so never use a paper surface for a panel that
+ * is merely decorative.
+ *
+ * Seven named roles and no loose numbers. The ramp is the thing that made an
+ * earlier version read as ordinary: fifteen sizes is a template, a named set of
+ * roles is a system. "Four sizes" was the rule until 9 September and it was
+ * simply wrong - the build needed seven and reached them by re-typing numbers
+ * inline. Every rung below has a job written next to it; if a new piece of text
+ * does not fit one of them, that is a question about the text.
+ *
+ * Nothing is smaller than 15px. That one floor is the whole of the "too small"
+ * problem: the old one was 12px and the product said most of what it says there.
+ */
+
+:root {
+  /* black ground */
+  --ink: #0b0b0c;
+  --on-ink: #efebe3;
+  --on-ink-read: #c9c3b6; /* sentences */
+  --on-ink-label: #8a8578; /* state, source, receipts */
+  --on-ink-faint: #5c5850; /* still legible - the floor, not a whisper */
+  --on-ink-drop: #3e3c40; /* words the system discarded */
+  --ink-rule: #1e1e21;
+  --ink-raised: #111012; /* the one allowed surface shift on black */
+
+  /* paper ground */
+  --paper: #efebe3;
+  --on-paper: #14130f;
+  --on-paper-read: #3e3a32;
+  --on-paper-label: #6e675c;
+  --on-paper-faint: #a39b8c;
+  --paper-rule: #d6d0c3;
+
+  --accent: #ff4a1c;
+  /* The accent under a cursor. It is in every artboard (a:hover) and was in
+     nothing we built - see the interaction block below. */
+  --accent-lit: #ff7a52;
+  --on-accent: #0b0b0c;
+  --accent-quiet: #3d1408; /* label on an accent field */
+
+  /* The edge of a control. A rule is how this design draws a boundary between
+     two pieces of content, and at #1e1e21 it is nearly invisible - right for
+     content, wrong for something you are meant to find and press. */
+  --ink-edge: #37363c;
+  --paper-edge: #b3ab9c;
+
+  /* ---- the scale ----------------------------------------------------------
+   * Two tiers, a phone and everything wider, and nothing in between. Every
+   * role below reads one of these, so a size is decided here once and a
+   * screen can never re-type a number that drifts from the rest.
+   *
+   * WHY TWO TIERS AND NOT A CLAMP PER ROLE. The clamps were the drift: a role
+   * spanning 26 to 44px computes a different size at every window width, so
+   * no two screens ever quite agreed and "sometimes way too big, sometimes way
+   * too small" was literally true of one class. A phone size and a laptop
+   * size is what every product he pointed at does. */
+  --fs-display: 32px;
+  --fs-head: 26px;
+  --fs-lede: 20px;
+  --fs-read: 17px;
+  --fs-label: 15px;
+  --fs-act: 17px;
+  --fs-tab: 13px;
+
+  --gutter: 20px;
+  --control-h: 52px;
+
+  /* Set by the shell; zero wherever it is not drawing that piece. */
+  --rail-w: 0px;
+  --bar-h: 0px;
+  --top-h: 0px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --fs-display: 48px;
+    --fs-head: 32px;
+    --fs-lede: 24px;
+    --fs-read: 19px;
+    --gutter: 64px;
+  }
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-accent: var(--accent);
+  --font-display: var(--font-bricolage);
+  --font-mono: var(--font-jetbrains);
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--ink);
+  color: var(--on-ink);
+  font-family: var(--font-bricolage), "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- the roles ---------------------------------------------------------- */
+
+/* One statement per screen. Never two.
+ *
+ * THE CEILING CAME DOWN FROM 74px ON 9 SEPTEMBER. Measured against the rest of
+ * the screen it was absurd: `/experiences` put 48 characters at 74px above 550
+ * characters at 12px, a 6:1 range with nothing in between, and that is exactly
+ * what "sometimes way too big, sometimes way too small" describes. A display
+ * line is the loudest thing in the product; it does not also have to be six
+ * times the size of the text doing the actual work. */
+.t-display {
+  font-size: var(--fs-display);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+
+/* A heading at weight. Since 10 September it IS the head rung - its old clamp
+   (26 to 44px) is the thing the note below describes, and it is gone. */
+.t-statement {
+  font-size: var(--fs-head);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+
+/* Sentences a human is expected to read. 19 on a laptop, 17 on a phone - the
+   body size of every product he named, where 21 had been one size too loud
+   for text that is the bulk of every screen. */
+.t-read {
+  font-size: var(--fs-read);
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: var(--on-ink-read);
+}
+
+/* ---- the three rungs the build had and the system never named -----------
+ *
+ * "Four sizes, nothing between them" was the rule and the build used twelve.
+ * That looks like drift and mostly is not: counted on 9 September, 34px appears
+ * 20 times, 28px 19 times and 26px 18 times - 57 of the 86 inline sizes in the
+ * product are three numbers, each doing one job every time. They are roles, and
+ * they had no names, so every screen re-typed the number.
+ *
+ * THE CAUSE IS `t-statement`'s CLAMP, WHICH IS TOO WIDE TO USE. It spans
+ * 26px to 44px - nearly two rungs - and computes 43px at 1440. So a screen that
+ * wants a section heading writes `t-statement` and then pins it back down to 34,
+ * and one that wants a sentence at weight pins it to 26. The overrides are not
+ * carelessness; they are the only way to reach a rung that was never defined.
+ *
+ * THESE SET SIZE AND NOTHING ELSE, DELIBERATELY. The call sites do not agree on
+ * leading or tracking - some 34s carry 1.1, some 1.12, some inherit
+ * t-statement's 1.06 - so a class that also set those would silently change a
+ * dozen screens that were measured against a 1440x900 artboard one at a time.
+ * Naming the size is provably identical by construction; unifying the leading is
+ * the next pass, and it is now one edit here instead of twenty out there.
+ */
+
+/* A section's own heading. The second-largest thing on a screen.
+ *
+ * THE LEADING IS UNIFIED NOW, which the note above left as "the next pass".
+ * It was left because every fold had been measured by hand against a 1440x900
+ * artboard; the sizes all moved on 10 September anyway, every screen was
+ * measured again, and a role that sets its size but not its leading is only
+ * half a role. Call sites that still set their own leading win, as inline
+ * styles always do. */
+.t-head {
+  font-size: var(--fs-head);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+/* What a button says. 17px, the size of a button in every product he named -
+   it was 28, on bars 78px tall, beside 15px caps links doing the same job. */
+.t-act {
+  font-size: var(--fs-act);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* A sentence carrying weight - somebody's own words, a question put to them. */
+.t-lede {
+  font-size: var(--fs-lede);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+/* State, source, receipts - AND the small-print voice, which is most of what
+ * this product says.
+ *
+ * 15px, up from 12. Counted on 9 September: SEVENTY-TWO elements in this class
+ * hold 55 characters or more, and the longest is 283 - full paragraphs carrying
+ * the argument of a screen, set in 12px tracked mono. That is not a receipt, it
+ * is small print nobody can read, and it is the whole of the "sometimes way too
+ * small" complaint.
+ *
+ * The fix is one edit rather than seventy-two because the conclusion is
+ * systemic: the product says most of what it says at label size, so label size
+ * has to be readable. Mono at this tracking reads about a size smaller than
+ * sans at the same number, which is why 15 and not 13. Short receipts - PAUSED,
+ * HONEST ROOM, 0 WRITE-UPS - are perfectly happy here too. */
+.t-label {
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  line-height: 1.65;
+  color: var(--on-ink-label);
+}
+
+/* Speech, as it is being said. Bigger than reading, because it is being said. */
+.t-speech {
+  font-size: clamp(24px, 3.6vw, 52px);
+  line-height: 1.34;
+  letter-spacing: -0.03em;
+  font-weight: 400;
+}
+
+/* ---- the paper inversion ----------------------------------------------- */
+
+.on-paper {
+  background: var(--paper);
+  color: var(--on-paper);
+}
+.on-paper .t-read {
+  color: var(--on-paper-read);
+}
+.on-paper .t-label {
+  color: var(--on-paper-label);
+}
+
+/* ---- rules, never boxes ------------------------------------------------ */
+
+.rule-top {
+  border-top: 1px solid var(--ink-rule);
+}
+.rule-bottom {
+  border-bottom: 1px solid var(--ink-rule);
+}
+.on-paper .rule-top {
+  border-top-color: var(--paper-rule);
+}
+.on-paper .rule-bottom {
+  border-bottom-color: var(--paper-rule);
+}
+
+/* ---- motion ------------------------------------------------------------
+ * Three animations carry meaning and earn their place: a word settling as it
+ * is heard, the screen turning to paper when the system speaks, and confidence
+ * visibly decaying. Everything else stays still.
+ */
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.settle {
+  animation: settle 460ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 620ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0.15;
+  }
+}
+.caret {
+  animation: caret 1100ms steps(1, end) infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.breathe {
+  animation: breathe 1800ms ease-in-out infinite;
+}
+
+/* A word changing weight as the system decides what it was worth. This is the
+   only "loading" language in the product - there are no spinners. */
+.weigh {
+  transition:
+    color 520ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    opacity 520ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* The same idea, for the seconds the model is actually thinking.
+ *
+ * `/understood` used to say "One moment." at display size for three or four
+ * seconds, which is the product buying time with a word. It renders the
+ * person's own sentence instead, each word arriving into the weight it was
+ * given - so the wait shows the reading happening rather than describing it.
+ *
+ * IT IS A DELAY, NOT A TIMER. The stagger is animation-delay per word, so
+ * there is no interval to tear down, nothing to leak when the read lands
+ * half way through the sentence, and reduced motion is handled below with
+ * everything else rather than in a hook. `both` matters: it holds the `from`
+ * value through the delay, so a word that has not arrived yet is faint rather
+ * than missing, and the shape of what somebody said is on screen immediately.
+ */
+@keyframes settling {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.settling {
+  animation: settling 620ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+/* The same ramp, entered one rung lower on a phone.
+ *
+ * `fit` steps on character count, which is the right axis for a surface
+ * somebody is filling - but a re-reading is the whole sentence at once, and a
+ * paragraph set at the 30px rung on a 390px screen is 1560px of scroll for a
+ * state that lasts three seconds. The audience is largely on phones. Both
+ * values come from the same `fit` ladder and a media query picks one, so
+ * there is no hook, no hydration mismatch and no thirteenth size. */
+.settling-line {
+  font-size: var(--settling-size);
+  letter-spacing: var(--settling-tracking);
+}
+@media (max-width: 767px) {
+  .settling-line {
+    font-size: var(--settling-size-sm);
+    letter-spacing: var(--settling-tracking-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settle,
+  .rise,
+  .caret,
+  .breathe,
+  .settling {
+    animation: none;
+  }
+  .weigh {
+    transition: none;
+  }
+}
+
+/* ---- being touched -----------------------------------------------------
+ * The layer that was missing entirely. Sixty-one buttons in this product and
+ * not one of them acknowledged a cursor, nothing showed a keyboard where it
+ * was, and selecting text gave you the browser's default blue on a vermilion
+ * and near-black page. A screen whose primary action does not respond to being
+ * pointed at reads as a mockup, however carefully the type is set - and every
+ * artboard carries a:hover in #FF7A52, so this was drawn and simply not built.
+ *
+ * IT IS DONE HERE, IN ONE PLACE, AND WITH PROPERTIES INLINE STYLES CANNOT WIN.
+ * The screens set their backgrounds and colours inline - accent on one button,
+ * transparent on the next - so a stylesheet rule for background or colour
+ * would silently lose to every one of them. brightness() and translate apply
+ * over whatever ground a button happens to have, which is what makes this one
+ * rule rather than sixty-one edits, each of which could be forgotten.
+ */
+
+button,
+a,
+[role='button'],
+summary {
+  transition:
+    filter 130ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    background-color 130ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    color 130ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    transform 90ms cubic-bezier(0.2, 0.7, 0.3, 1),
+    opacity 130ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* ---- the two grounds an action sits on ---------------------------------
+ *
+ * The filter above was written as "one rule rather than sixty-one edits", and
+ * for most of the product it still is. But it cannot reach the two cases that
+ * matter most, and on 9 September both turned out to be measurable rather than
+ * arguable.
+ *
+ * THE ACCENT ACTION NEVER REACHED THE DRAWN COLOUR. `brightness(1.14)` on
+ * #ff4a1c lands near rgb(255,84,32); the artboards' hover is #ff7a52, which is
+ * rgb(255,122,82) - lighter and pinker, and not a colour a brightness filter
+ * can arrive at from that start. Sixteen call sites set the accent ground
+ * inline, so a stylesheet could not say otherwise. They carry `.act-accent`
+ * now and the hover is the colour that was drawn.
+ *
+ * THE INK ACTION HAD NO HOVER AT ALL. `brightness(1.14)` on #0b0b0c computes
+ * #0c0d0d. That is not a subtle hover, it is nothing - two buttons have been
+ * inert since the interaction layer was built, and it took arithmetic rather
+ * than looking to see it. The artboards only ever draw ONE hover, 37 times:
+ * `a:hover { color:#FF7A52 }`. So an action on ink takes the drawn behaviour -
+ * its type goes lit - rather than an invented shift of its ground.
+ *
+ * Both opt out of the filter, or brightness would stack on top of the colour.
+ */
+
+.act-accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.act-accent:not(:disabled):not([aria-disabled='true']):hover {
+  background: var(--accent-lit);
+  filter: none;
+}
+
+.act-ink {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.act-ink:not(:disabled):not([aria-disabled='true']):hover {
+  color: var(--accent-lit);
+  filter: none;
+}
+
+/* Lifts an accent field towards --accent-lit and lifts type off a dark ground,
+   without either of them having to say so at the call site. */
+button:not(:disabled):hover,
+a:hover,
+[role='button']:not([aria-disabled='true']):hover,
+summary:hover {
+  filter: brightness(1.14);
+}
+
+/* Pressed. One pixel, because the surfaces here are hard-edged blocks and a
+   block that sinks is the whole vocabulary this design has for a press. */
+button:not(:disabled):active,
+a:active,
+[role='button']:not([aria-disabled='true']):active {
+  transform: translateY(1px);
+  filter: brightness(1.06);
+}
+
+/* A keyboard has to be able to see where it is. Hard edge, no radius, offset so
+   it reads as its own rule rather than a glow - the same vocabulary as every
+   other line in the product. :focus-visible, so it never appears on a mouse
+   click. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.on-paper :focus-visible {
+  outline-color: var(--accent);
+}
+
+/* The textarea sets outline-none for its own reasons - it is a transparent
+   layer over a mirror and an outline would sit in the wrong place - so it gets
+   the accent caret and the mirror's own border instead. Keyboard users still
+   see the caret, which is the thing that matters there.
+
+   THAT PARAGRAPH WAS NOT TRUE UNTIL 9 SEPTEMBER, and the cause is a Tailwind 4
+   rule rather than anything anybody wrote. `outline-none` is a utility, so it
+   sits inside a cascade layer, and an UNLAYERED rule beats a layered one
+   whatever the specificity - so `:focus-visible` above won every time and every
+   speaking surface in the product drew a 2px accent BOX around itself the
+   moment it was focused. This design has one shape for a boundary and it is a
+   rule; boxes are not in the vocabulary. Said out loud here, unlayered, so that
+   what the paragraph above claims is what actually happens. A field taking this
+   is undertaking to show focus some other way - both of the ones that do carry
+   an accent caret and an accent rule of their own. */
+.speech-input:focus-visible,
+.rule-field:focus-visible {
+  outline: none;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  [role='button'],
+  summary {
+    transition: none;
+  }
+  button:not(:disabled):active,
+  a:active,
+  [role='button']:active {
+    transform: none;
+  }
+}
+
+/* Windows high-contrast and forced-colours users get the system's own focus
+   treatment rather than ours, which theirs will always beat anyway. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid CanvasText;
+  }
+  button:hover,
+  a:hover {
+    filter: none;
+  }
+}
+
+/* ---- typing, weighed the same as speaking ------------------------------
+ * A textarea cannot colour one word differently from the next, so the typed
+ * route would lose the one thing that makes this product feel like it is
+ * listening. The field sits transparent on top of a mirror that renders the
+ * same text weighed, and the two share every metric.
+ *
+ * Typing is a route, not a repair. It gets the same screen.
+ */
+.speech-input {
+  color: transparent;
+  caret-color: var(--accent);
+  background: transparent;
+}
+.speech-input::placeholder {
+  color: var(--on-ink-drop);
+}
+.speech-mirror {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  pointer-events: none;
+}
+
+/* ---- controls ----------------------------------------------------------
+ * THREE KINDS OF BUTTON, ONE HEIGHT. Measured on 10 September, the primary
+ * action of a screen was 15px caps on `/speak`, 24px on the microphone bar,
+ * 28px on 78px-tall accent bars, and 34-44px on home-page blocks up to 175px
+ * tall - while the links that moved you between screens had 20px targets. That
+ * is "sometimes way too high, sometimes way too low", measured.
+ *
+ *   .btn-primary    the way on. Accent. One per screen.
+ *   .btn-secondary  another real choice, at the same size - a refusal in this
+ *                   product is never smaller than the thing it refuses.
+ *   .btn-quiet      small caps, for "not now" and "clear it". Still 44px tall,
+ *                   because a phone needs a thumb-sized target whatever the
+ *                   type says.
+ *
+ * Colour is set here and never inline on a .btn, or the hover below loses.
+ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--control-h);
+  padding: 12px 22px;
+  border: 1px solid transparent;
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: var(--fs-act);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.btn-primary:not(:disabled):not([aria-disabled='true']):hover {
+  background: var(--accent-lit);
+  filter: none;
+}
+/* A way on that is not open yet still reads as a button, and says what it is
+   waiting for in its own words - see `shortOf` - rather than going grey. */
+.btn-primary:disabled,
+.btn-primary[aria-disabled='true'] {
+  background: transparent;
+  color: var(--on-ink-faint);
+  border-color: var(--ink-edge);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--on-ink);
+  border-color: var(--ink-edge);
+}
+.btn-secondary:not(:disabled):not([aria-disabled='true']):hover {
+  color: var(--accent-lit);
+  border-color: var(--on-ink-faint);
+  filter: none;
+}
+.btn-secondary:disabled {
+  color: var(--on-ink-drop);
+}
+/* A toggle that is on - muted, sharing - says so in the accent. */
+.btn-secondary[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* One tap from a few answers - the debrief's three questions. Secondary
+   buttons at the one height, wrapping rather than stacking, because four short
+   answers stacked full width on a phone is 232px for a question you answer
+   with your thumb. The chosen one is the aria-pressed rule above. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The one action on paper that is not the accent: the system asking for
+   something, answered on ink. */
+.btn-ink {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.btn-ink:not(:disabled):hover {
+  color: var(--accent-lit);
+  filter: none;
+}
+
+.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  color: var(--on-ink-label);
+  text-align: left;
+  cursor: pointer;
+}
+.btn-quiet:not(:disabled):hover {
+  color: var(--accent-lit);
+  filter: none;
+}
+.btn-quiet:disabled {
+  color: var(--on-ink-drop);
+  cursor: default;
+}
+/* A quiet choice that is on - the chart's series on /stats - says so in the
+   accent, the same way `.btn-secondary[aria-pressed]` does. */
+.btn-quiet[aria-pressed='true'] {
+  color: var(--accent);
+}
+.on-paper .btn-quiet:not([aria-pressed='true']) {
+  color: var(--on-paper-label);
+}
+.on-paper .btn-quiet:not(:disabled):hover {
+  color: var(--accent);
+}
+
+.on-paper .btn-primary:disabled,
+.on-paper .btn-primary[aria-disabled='true'] {
+  color: var(--on-paper-faint);
+  border-color: var(--paper-edge);
+}
+.on-paper .btn-secondary {
+  color: var(--on-paper);
+  border-color: var(--paper-edge);
+}
+.on-paper .btn-secondary:not(:disabled):hover {
+  color: var(--accent);
+  border-color: var(--on-paper-label);
+}
+.on-paper .btn-quiet {
+  color: var(--on-paper-label);
+}
+.on-paper .btn-quiet:not(:disabled):hover {
+  color: var(--accent);
+}
+
+/* ---- the top of a screen ------------------------------------------------
+ * Every screen opened with a header, and there were four different ones: two
+ * paddings, one that stacked on a phone and three that did not, and a right
+ * half that stayed right-aligned under a left half it had wrapped beneath.
+ * One now. Where it says what state you are in; the frame says where. */
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px var(--gutter) 0;
+}
+@media (min-width: 768px) {
+  .page-head {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 32px;
+    padding-top: 40px;
+  }
+}
+@media (max-width: 767px) {
+  .page-head > * {
+    text-align: left;
+  }
+}
+
+/* ---- the foot of a screen -----------------------------------------------
+ * The way on, and whatever sits beside it. On a phone they stack full width
+ * with the way on LAST, under the thumb; from md up they sit in a row with
+ * the way on at the right, where reading ends. A note, if there is one, takes
+ * the left. `.is-pinned` for a screen that grows while it is being used. */
+.action-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ink-rule);
+  background: var(--ink);
+}
+.action-bar > .btn {
+  width: 100%;
+}
+.action-bar.is-pinned {
+  position: sticky;
+  bottom: var(--bar-h);
+  z-index: 20;
+}
+.on-paper .action-bar,
+.action-bar.on-paper {
+  background: var(--paper);
+  border-top-color: var(--paper-rule);
+}
+@media (min-width: 768px) {
+  .action-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px var(--gutter);
+  }
+  .action-bar > .btn {
+    width: auto;
+  }
+  .action-bar > .action-note {
+    margin-right: auto;
+  }
+}
+
+/* ---- the microphone dock ------------------------------------------------ */
+.dock {
+  position: sticky;
+  bottom: var(--bar-h);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom));
+  background: var(--ink);
+}
+.dock-meter {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--ink-rule);
+}
+.dock-meter > span {
+  display: block;
+  height: 1px;
+  background: var(--accent);
+  transition: width 700ms ease-out;
+}
+.dock-left {
+  justify-self: start;
+  min-width: 0;
+}
+.dock-right {
+  justify-self: end;
+  min-width: 0;
+}
+/* A phone gives each side of the microphone about 133px. The arrow is the
+   first thing to go, so "Read it back" stays on one line. */
+@media (max-width: 767px) {
+  .dock {
+    gap: 10px;
+  }
+  .dock .btn {
+    padding-inline: 16px;
+  }
+  .dock .btn svg {
+    display: none;
+  }
+}
+
+/* A group of buttons: stacked full width on a phone, where a thumb is the
+   pointer and two widths side by side read as two different kinds of thing;
+   a row of their own widths from md up. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.actions > .btn {
+  width: 100%;
+}
+@media (min-width: 768px) {
+  .actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .actions > .btn {
+    width: auto;
+  }
+}
+
+.mic {
+  display: flex;
+  width: 64px;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ink-edge);
+  background: var(--ink-raised);
+  color: var(--on-ink);
+  cursor: pointer;
+}
+.mic:not(:disabled):hover {
+  border-color: var(--on-ink-label);
+  filter: none;
+}
+.mic[data-on='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  animation: mic-live 1800ms ease-out infinite;
+}
+.mic[data-on='true']:hover {
+  background: var(--accent-lit);
+}
+.mic:disabled {
+  color: var(--on-ink-drop);
+  cursor: default;
+}
+@media (max-width: 767px) {
+  .mic {
+    width: 60px;
+    height: 60px;
+  }
+}
+@keyframes mic-live {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 74, 28, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(255, 74, 28, 0);
+  }
+}
+
+/* ---- the frame ----------------------------------------------------------
+ * See Shell.tsx. The shell says which pieces it is drawing on data attributes
+ * and the pieces' sizes flow from here into every screen's own layout: a
+ * pinned bar sits on top of the tab bar rather than under it, and a screen is
+ * exactly one viewport tall less whatever the frame is using. */
+.shell {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.shell[data-bar='on'] {
+  --bar-h: calc(64px + env(safe-area-inset-bottom));
+}
+.shell[data-top='on'] {
+  --top-h: 52px;
+}
+@media (min-width: 768px) {
+  .shell[data-bar],
+  .shell[data-top] {
+    --bar-h: 0px;
+    --top-h: 0px;
+  }
+  .shell[data-rail='on'] {
+    --rail-w: 88px;
+  }
+}
+.shell-main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-left: var(--rail-w);
+  padding-bottom: var(--bar-h);
+}
+/* Unlayered, so it beats every screen's own `min-h-screen`: one viewport less
+   the frame, or a screen that fits would still scroll by the tab bar. */
+.shell-main > main {
+  min-height: calc(100dvh - var(--bar-h) - var(--top-h));
+}
+.shell-main .sticky.bottom-0 {
+  bottom: var(--bar-h);
+}
+
+.rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  display: none;
+  width: 88px;
+  flex-direction: column;
+  padding: 20px 0 16px;
+  border-right: 1px solid var(--ink-rule);
+  background: var(--ink);
+}
+@media (min-width: 768px) {
+  .rail {
+    display: flex;
+  }
+}
+/* The product's name, set as a name. It was "HR" at 20px until 10 September,
+   which nobody read as Honest Room - and in a product about interviews, HR is
+   a round. Two stacked words fit the 88px rail at the label floor. */
+.rail-mark {
+  display: flex;
+  min-height: 48px;
+  margin-bottom: 16px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--on-ink);
+}
+/* The same name at the head of Home on a phone, where there is no rail. */
+.wordmark {
+  font-size: var(--fs-read);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--on-ink);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  min-height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--on-ink-label);
+}
+.tab:hover {
+  color: var(--on-ink);
+  filter: none;
+}
+.tab[aria-current='page'] {
+  color: var(--on-ink);
+}
+.rail .tab[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: 10px auto 10px 0;
+  width: 2px;
+  background: var(--accent);
+}
+.tabbar .tab[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: 0 22% auto;
+  height: 2px;
+  background: var(--accent);
+}
+.tab-label {
+  font-size: var(--fs-tab);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.tab-speak {
+  display: flex;
+  width: 40px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tab:hover .tab-speak {
+  background: var(--accent-lit);
+}
+
+/* Your room is up, wherever you are. The one thing the frame says about you,
+   and it is a fact, not a count: a dot on Rooms, breathing, like the lobby's
+   own live dot. */
+.tab-dot {
+  position: absolute;
+  top: 12px;
+  left: calc(50% + 9px);
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+}
+
+/* A door opens over whatever is on screen - see Waiting.tsx. Above the frame,
+   because it is a decision with a clock on it, and scrolling inside itself so
+   its own pinned bar pins to it. */
+.door-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  background: var(--paper);
+}
+.door-layer > main {
+  min-height: 100dvh;
+}
+
+.tabbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: grid;
+  height: calc(64px + env(safe-area-inset-bottom));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--ink-rule);
+  background: var(--ink);
+}
+@media (min-width: 768px) {
+  .tabbar {
+    display: none;
+  }
+}
+
+.flow-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  height: 52px;
+  align-items: center;
+  padding: 0 calc(var(--gutter) - 12px);
+  background: var(--ink);
+}
+@media (min-width: 768px) {
+  .flow-top {
+    display: none;
+  }
+}
+.flow-close {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-ink-label);
+  cursor: pointer;
+}
+.flow-close:hover {
+  color: var(--on-ink);
+  filter: none;
+}
+
+.guest-top {
+  display: flex;
+  height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--ink-rule);
+}
+
+/* The frame follows the ground. On a screen where the system is speaking the
+   whole thing turns to paper, rail and all - "the whole screen turns to paper"
+   is the rule, and a black strip down one side would break it. */
+.shell[data-ground='paper'] .rail,
+.shell[data-ground='paper'] .flow-top {
+  border-color: var(--paper-rule);
+  background: var(--paper);
+}
+.shell[data-ground='paper'] .rail-mark,
+.shell[data-ground='paper'] .tab[aria-current='page'],
+.shell[data-ground='paper'] .tab:hover {
+  color: var(--on-paper);
+}
+.shell[data-ground='paper'] .tab,
+.shell[data-ground='paper'] .flow-close {
+  color: var(--on-paper-label);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic[data-on='true'] {
+    animation: none;
+  }
+  .dock-meter > span {
+    transition: none;
+  }
+}

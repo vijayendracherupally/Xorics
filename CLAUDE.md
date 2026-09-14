@@ -1,0 +1,1529 @@
+# Xorics (formerly The Honest Room)
+
+Anonymous live peer-matching for Indian students preparing for DSA / coding
+interviews. Two people, voice, screen share and chat, straight between browsers.
+
+Live: **https://xorics.com** (www redirects to it; https://honest-room.vercel.app
+still serves the same deployment)
+
+**RENAMED 13 SEPTEMBER 2026.** Every name a user can see says Xorics: the rail
+mark, the signed-out strip, the caps page labels, notification titles, the tab
+title and the link-preview tags (`metadataBase` + `openGraph` in `layout.tsx`).
+**The icon is "two in a room"** - code brackets with two dots inside, cream
+(you) and accent (the other person), on ink. Drawn in `lib/mark.tsx`, rendered to
+PNG by `app/icon.tsx` (32px, rounded) and `app/apple-icon.tsx` (180px, square).
+He chose it on 13 Sep from five directions (two halves, XOR gate, XOR sign, two
+in a room, orbit) after rejecting a plain orange X - do not swap it unasked. **Deliberately NOT renamed, and must stay**:
+the `honest-room.*` localStorage/sessionStorage keys (renaming them wipes every
+person's record, drafts and seen-state), `NEXT_PUBLIC_AUTH_DOMAIN` /
+`honest-room.vercel.app` (every login is `username@` that domain), the Vercel
+project `honest-room`, the npm package name, and the word "honest" in comments
+and prompts, where it is English rather than the brand. The domain is on
+Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
+c310b7739779537f.vercel-dns-017.com.
+**Production has NO reading or speech keys** (`vercel env ls`: only the two
+Supabase values), so the live site reads nobody - `/understood` says it could
+not read them. Adding keys is his, and should wait for sign-in on `/api/*`.
+**The matching engine is live** (engine.sql run by him 14 Sep; client deployed
+14 Sep 00:08 IST, `dpl_FzNoq4MeZ7gSfbwESYkAVZoiJ1vR` - the first upload died
+with "fetch failed" halfway and a plain retry worked). With no reading key
+nothing gets filed, so production pairs on reliability and topic words only
+until a key is added; the safety judgement needs no key and is fully on.
+
+Read this before doing anything. The environment has several traps that cost
+real time to rediscover.
+
+---
+
+## Layout
+
+```
+D:\1New_Attempt\Claude1
+├─ web/                 Next.js 16 app (React 19, TypeScript, Tailwind 4)
+│  ├─ src/lib/          signaling, webrtc, matching, lobby, auth, safety,
+│  │                    speech + listen (hearing), reader + understand
+│  │                    (reading, model-backed), reading/language/caret/
+│  │                    ledger/debrief/assessment/room/writeup/session/sat/
+│  │                    nudge/joining/fitting (pure, testable), doubts (the
+│  │                    lobby's persistence), use-ledger (the
+│  │                    record's storage + hook), across/loudness/crowd/
+│  │                    watching/writeups (browser-side), chrome (claims on
+│  │                    the frame, and the last tab a close returns to),
+│  │                    waiting (when the lobby connection opens, pure),
+│  │                    after/intro (what a room owes, who you are — pure),
+│  │                    sittings/kept/intros (their storage, 12 Sep),
+│  │                    engine/trust/filing (the engine's rules, pure,
+│  │                    13 Sep) + matchmaker (its browser half)
+│  ├─ src/components/   Shell.tsx — the frame: five tabs, rail/bar/close,
+│  │                    in the root layout. Dock.tsx — the one microphone.
+│  │                    Icons.tsx. Waiting.tsx — the lobby itself, owned by
+│  │                    the root layout. Saying.tsx — the one editable surface, shared by
+│  │                    /speak, /debrief and /assessment. Never write a
+│  │                    second copy. AuthForm.tsx — sign up, on paper.
+│  │                    Joining.tsx — consent at the door, and `Knocking`,
+│  │                    the other half of the same moment. Same file on
+│  │                    purpose; see the note in it. DoubtCard.tsx — a
+│  │                    doubt as a list shows one: title + two lines.
+│  │                    People.tsx — the room you owe an answer on and
+│  │                    the people you kept; root layout, wraps Waiting.
+│  ├─ src/app/          routes: / (landing + home), /speak, /understood, /lobby,
+│  │                    /record, /return, /debrief, /assessment, /room/[id],
+│  │                    /experiences, /experiences/[id], /write-up,
+│  │                    /hello, /people/[id],
+│  │                    /api/listen, /api/read, /api/debrief, /api/assess,
+│  │                    /api/writeup, /api/intro
+│  ├─ server/           node scripts: dev signaling server + check-* suites
+│  └─ supabase/         schema.sql + writeups.sql — BOTH RUN 9 Sep;
+│                       ledger.sql — RUN 9 Sep; round trip unproven
+│                       doubts.sql + standing.sql — RUN 9 Sep;
+│                       people.sql — RUN 12 Sep, probed; round trip
+│                       unproven (needs two accounts). ALL SIX RUN.
+│                       engine.sql — RUN 14 Sep, probed: every function
+│                       refuses anon (401 42501, a made-up one 404), all
+│                       9 hidden tables refuse. Executed here FIRST on
+│                       PGlite by check-engine-sql.ts (sql-harness.ts)
+├─ design/              *.dc.html design artboards + canvas.json
+└─ .vercel-config/      Vercel CLI config + auth token (gitignored)
+```
+
+## Commands
+
+```bash
+npm --prefix web run dev            # Next dev + local signaling server together
+npm --prefix web run build          # production build
+npx tsc --noEmit                    # from web/ — typecheck
+npx eslint src server               # from web/ — lint
+```
+
+Tests (all currently pass; run from `web/`):
+
+```bash
+node server/check-reading.ts                           # weighing + noticing, pure
+node server/check-language.ts                          # abuse screening, pure
+node server/check-caret.ts                             # the caret rule, pure
+node server/check-ledger.ts                            # the record, pure
+node server/check-debrief.ts                           # what a room changes, pure
+node server/check-assessment.ts                        # the ten minutes, pure
+node server/check-room.ts                              # what a room knows, pure
+node server/check-writeup.ts                           # write-ups, pure
+node server/check-matching.ts                          # matching rules, pure
+node server/check-joining.ts                           # consent at the door, pure
+node server/check-waiting.ts                           # the lobby follows you between tabs, pure
+node server/check-asks.ts                              # a doubt's title lines, pure
+node server/check-after.ts                             # the taps, and the thread's rules (vs people.sql)
+node server/check-intro.ts                             # who somebody is, read at sign-up, pure
+node server/check-copy.ts                              # the humility rule, on OUR copy
+node server/check-engine.ts                            # the engine's rules: numbers, pairing, care
+node server/check-trust.ts                             # reports and blocks, judged by us
+node server/check-engine-sql.ts                        # engine.sql EXECUTED on PGlite + parity with the TS
+node server/check-signaling.js                         # local ws server (needs dev running)
+node --env-file=.env.local server/check-supabase.js    # Supabase transport
+node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
+node --env-file=.env.local server/check-door.ts        # the consent protocol, real network
+node server/check-standing.ts                          # turning up, and what it costs not to
+node --env-file=.env.local server/check-watching.ts    # reading the lobby without being in it
+```
+
+**`check-door.ts` is the only way the lobby gets tested, and it is worth
+understanding before touching `lobby.ts`.** Two browser tabs share one Supabase
+session, so they are one presence key and one person — the lobby cannot be
+driven from a browser here at all. Instead it runs the **shipping `Lobby`
+class** from node with one `createClient` per fake person, on a random topic, so
+a test can never put a phantom in front of somebody actually waiting. It takes
+about 50 seconds and it has already caught two bugs that strand a real user in
+an empty room, neither of which typecheck, lint, the pure suites or clicking
+could see. Every scenario gets its **own topic**: presence takes 2–3s to release
+somebody who left, so the next scenario would otherwise auto-match with the
+ghost of the last one.
+
+Deploy:
+
+```bash
+cd web && npx vercel deploy --prod --yes --global-config "D:/1New_Attempt/Claude1/.vercel-config"
+```
+
+**BACKUP: this folder is a git repository since 14 September**, pushed to a
+PRIVATE GitHub repository at his request ("push everything, including
+memory"). `claude-memory/` is a COPY of Claude's memory folder, refreshed by
+`backup.ps1` (copies, commits, pushes) - run it at the end of a working
+session, or the copy goes stale. **Never in git**: `web/.env.local`,
+`.vercel-config/`, and Claude's transcripts - checked 14 Sep, the transcripts
+hold the real Deepgram, Groq and Vercel keys; the code and memory hold none.
+Moving to a new machine: `MOVING.md`.
+
+---
+
+## The design system
+
+Approved 7 September 2026 and named **Black and Paper**. Every token, with the
+reasoning, lives in `web/src/app/globals.css` — read that file before writing
+any UI. The short version:
+
+**Black ground while the user speaks. The whole screen turns to paper when the
+system speaks.** That is the entire visual rhythm. A paper surface always means
+"the system is saying something"; never use one for decoration.
+
+**THE FRAME, 10 SEPTEMBER, AND WHY IT EXISTS.** There was no navigation. Each
+screen carried one 15px wordmark with a 20px tap target, everything went through
+`/` (whose way in started 812px down a 900px screen), and moving between two
+already-compiled screens took 1.0–1.7s. His words: *"you need not go to home
+page again, it gotta be one click away for everything"*, with Reddit, Instagram,
+WhatsApp, Apple and Uber as the standard. **He chose the tabs**: Home, Rooms,
+SPEAK (dead centre), Write-ups, You — along the bottom on a phone, down an 88px
+rail on a laptop. `src/components/Shell.tsx` lives in the root layout and is
+never remounted.
+**Every route is one of three kinds, and a new screen must be put in one.** A
+TAB (`/`, `/lobby`, `/experiences*`, `/record`) gets the bar. A FLOW (`/speak`,
+`/understood`, `/write-up`, `/debrief`, `/assessment`, `/return`, `/hello`,
+`/people/*`) hides the bar on
+a phone and shows a close top-left that returns to the last tab — a pinned
+action bar and a tab bar stacked on 844px leave nothing to talk into — while the
+rail stays on a laptop. `/room/*` is BARE: a call is the whole screen. Signed
+out, `/` is the pitch with no frame and anything else gets a slim name + SIGN IN
+strip. **A screen that is a state rather than a route claims the frame** with
+`useChrome({ paper, focus })` (`lib/chrome.ts`); the door screens do, so the rail
+turns paper with them and the bar steps aside mid-decision. On a paper route the
+whole frame is paper — a black strip down one side would break the rule above.
+**Home is "your status" now**, not a menu: your room if it is up, the one
+reminder, who is here. **You is the record plus the account** (username, SIGN
+OUT), moved off Home because Home is no longer the only reachable place.
+**`useUser` is a store** (`getSession` from storage, one auth listener, every
+screen reads the same answer). It used to call `getUser()` — a round trip to the
+auth server — on every mount while screens rendered nothing, which was most of
+the 1–1.7s. Measured after: 88–198ms between tabs on the dev server, **30–78ms
+in a production build**, with one cold outlier (the first press of Speak, 1.46s,
+its speech-engine code loading for the first time; 33ms every time after).
+
+**THE SCALE IS TWO TIERS, A PHONE AND EVERYTHING WIDER** (`--fs-*` in
+`globals.css`): display 32/48, head 26/32, lede 20/24, read 17/19, label 15,
+button 17 — and tab labels at 13, the one thing under the 15px floor, on purpose:
+a caption under an icon, the size every tab bar uses, and 15px mono does not fit
+five across 390px. The per-role clamps are gone. A role spanning 26–44px computes
+a different size at every window width, which was literally "sometimes way too
+big, sometimes way too small". `t-statement` IS the head rung now. `fit()`
+returns a clamp with a phone size, because the opening sentence on a 390px phone
+was 52px. Every inline `fontSize: N` is a var except four at 15/17 in the room's
+notes and report dialog.
+
+**THREE BUTTONS, ONE HEIGHT.** Measured before: nine button heights (20 to 175px)
+and primary actions from 15px caps to 44px. Now `.btn-primary` (the way on, one
+per screen) and `.btn-secondary` (a real second choice at the same size — a
+refusal is never smaller than what it refuses) at 52px, and `.btn-quiet` (caps,
+44px target) for "not now". `.action-bar` is the foot of a screen: stacked full
+width with the way on LAST, under the thumb, on a phone; a row with it on the
+right from md; `.is-pinned` for a screen that grows while used. `.actions` groups
+buttons the same way inside content. **Never inline a colour on a `.btn`**, or
+the hover loses.
+**TRAP: `.btn`, `.page-head`, `.action-bar` and `.dock` are unlayered**, so the
+generic hover filter cannot beat them — which also means a Tailwind utility
+cannot override their alignment, padding or colour. Add a modifier class. Margin
+and width utilities work because those classes never set them.
+
+**THE MICROPHONE IS ONE DOCK** (`src/components/Dock.tsx`) on all five screens
+where somebody talks: bottom centre, 64px, the quiet action on its left, the way
+on to its right — Voice Memos, WhatsApp's voice note, a camera shutter. There
+were five microphones: a 44px square in the corner of a 1149px bar, caps text
+toggles, and on `/speak` both at once. The dock's top edge is the
+how-much-has-been-said line, still deliberately not a progress bar. On a phone
+each side gets about 133px, so the arrow icon drops before a label wraps.
+
+**Every page head is `.page-head`** — there were four different ones. Measured
+after, on the dev server: every route exactly 900px at 1440x900; 0px sideways
+scroll and no tap target under 40px at 390x844.
+
+**Interaction states live in `globals.css` and nowhere else** (the "being
+touched" block). Until 9 September there were none at all: 61 buttons, not one
+hover, no `:focus-visible` anywhere, and browser-default blue on text selection —
+which is most of why the build felt like a mockup next to the artboards, since
+every artboard carries `a:hover` in `#FF7A52` and the build had never had that
+colour. **It is done with `filter` and `transform`** for most of the product,
+because the screens set background and colour inline and a stylesheet rule for
+either would silently lose to all 61 of them.
+
+**The two cases the filter could not reach are done properly, since 9 September,
+and both were arithmetic rather than opinion.** `brightness(1.14)` on `--accent`
+(#ff4a1c) lands near rgb(255,84,32); the drawn hover is #ff7a52, rgb(255,122,82)
+— lighter and pinker, and not somewhere a brightness filter can arrive at from
+that start. And `brightness(1.14)` on `--ink` (#0b0b0c) computes **#0c0d0d**,
+which is not a subtle hover but none at all: two buttons had been inert since
+the interaction layer was built. So sixteen primary actions carry `.act-accent`
+(hover → `--accent-lit`, the drawn colour, in the build for the first time) and
+the two ink buttons carry `.act-ink`. **`.act-ink` lifts its type, not its
+ground** — the artboards draw exactly one hover, 37 times, and it is
+`a:hover { color:#FF7A52 }`, so an action on ink takes the drawn behaviour
+rather than a shift of black nobody drew. Both opt out of the filter with
+`filter: none`, or brightness stacks on the colour.
+**A conditional ground stays inline and should.** Fifteen call sites set the
+accent only when a button is ready; that is state, not a role, and a static
+class would be a lie about it.
+
+**chess.com is the standard, and the product does not explain itself.** His
+words, 9 September: *"be like other platforms but extra careful"*, *"we have to
+be minimalist of what we are showing on screen"*, *"take chess.com as standard
+example"*. What that replaced was measurable: **72 elements in `t-label` held
+55+ characters, the longest 283** — an essay beside the half-hour limit on why
+there is a limit, a paragraph beside the quiet state on how we know it is quiet.
+Cut to 42 blocks, longest 62. **A caps lead-in is usually the whole message; the
+sentences after it are us talking about our own mechanism.**
+**The trap: "the font is too small" does NOT mean enlarge the small print.** It
+meant there was too much of it. Making 72 paragraphs bigger makes them louder,
+not better — the fix was deletion, and `/experiences` went 908px → 900px purely
+from cutting. And when a cut leaves a lead-in dangling on a colon or a dash that
+is a bug: scan for it afterwards, it happened once.
+**The honesty rule survives where it is load-bearing** — never state a guess
+about a person as a fact — but narrating our own design is gone.
+
+**There is no waveform.** The words are the meter — the transcript renders with
+each word weighed (`drop` / `soft` / `kept` / `key`) so somebody watches their
+own sentence get distilled while they talk. `src/lib/reading.ts` does the
+weighing, purely, and the typed route gets the identical treatment through a
+transparent textarea over a mirror (see `.speech-input` / `.speech-mirror`).
+Typing is a route, not a repair.
+
+**Seven named roles, nothing between them**, and nothing below 12px anywhere.
+A previous version drifted to fifteen sizes and had no reading size at all,
+which is what made it feel ordinary and unreadable at once — so the rule became
+"four sizes". **That rule was wrong, and it was settled on 9 September** when
+Vijayendra delegated the call. It said four; the build used twelve; the
+artboards use **thirty-eight**. Counting the build showed the twelve were not
+drift: 34px appeared 20 times, 28px 19 and 26px 18 — **57 of 86 inline sizes
+were three numbers, each doing one job every time.** They were roles with no
+names, so every screen re-typed the number.
+**The cause was `t-statement`'s clamp**, `clamp(26px, 3vw, 44px)`. It spans
+nearly two rungs and computes 43px at 1440, so a screen wanting a section head
+wrote `t-statement` and pinned it back to 34, and one wanting a sentence at
+weight pinned it to 26. The overrides were the only way to reach a rung that had
+never been defined. The roles are named now — `t-display`, `t-head` (34),
+`t-statement`, `t-act` (28), `t-lede` (26), `t-speech`, `t-read`, `t-label` —
+and 51 call sites use them.
+**The three new ones set size and nothing else, deliberately.** Their call sites
+do not agree on leading or tracking, so a class that also set those would
+silently change a dozen screens measured one at a time against a 1440×900
+artboard. Naming the size is identical by construction — proved by `/speak`
+landing on exactly 900px and `/experiences` on exactly the 904 recorded here
+before the change. Unifying the leading is the next pass and is now one edit in
+`globals.css` rather than twenty out in the screens.
+**Then the RANGE was fixed, which is what he actually meant.** Naming the middle
+rungs did not touch the extremes, and he said again that the font is "sometimes
+way too big sometimes way too small". Measured: `/experiences` put 48 characters
+at **74px** above **550 characters at 12px** — a 6:1 spread with nothing between
+12 and 21. So `t-display` came down to `clamp(34px, 4vw, 56px)` and **`t-label`
+went 12px → 15px**, which is one edit rather than seventy-two because the
+conclusion is systemic: the product says most of what it says at label size, so
+label size has to be readable. Mono at this tracking reads about a size smaller
+than sans, which is why 15 and not 13. **Range is now 15–56 (3.7:1), was 12–74
+(6.2:1).** A `t-aside` rung was added and then removed as redundant once the
+label floor moved — do not reintroduce it.
+**Growing the label broke one layout and will break others**: `/experiences`'s
+search `<label>` was inline, so it had never actually cleared its input and only
+fitted by luck at 12px. Check inline labels and any two-line header after
+touching this.
+
+**35 inline sizes remain and are NOT drift to be swept blindly**: 13 are the
+reading rung at a non-reading colour (`t-read` would impose its own), 6 sit in
+style objects declared outside JSX, and 16 are the genuine tail (44, 30, 24, 20,
+19, 18, 17, 15). Collapsing the tail changes heights on screens whose fold was
+measured by hand, so it is a deliberate per-site job, not a codemod.
+
+**There are no spinners, and waiting is the words changing weight.** `/understood`
+sat on "One moment." at display size for four to nine seconds — the product
+buying time with a word, in the largest type on the screen, on the screen whose
+whole argument is that our claims must never be set bigger than the evidence.
+It renders the person's own sentence instead, weighed by the same `weigh()` they
+watched run while they were talking, each word arriving into its weight
+(`.settling` in `globals.css`). It is also the more honest answer: what somebody
+is anxious about in those seconds is whether we heard them, and their own words
+on paper say we did. **The stagger is `animation-delay`, never a timer** — there
+is nothing to tear down when the read lands mid-sentence, and reduced motion is
+handled with the rest of the motion rather than in a hook.
+**`fit()` lives in `src/lib/fitting.ts`**, not in `Saying.tsx`, so a screen with
+no microphone can set somebody's words without pulling in the speech engine;
+`Saying` re-exports it, so the four screens that already used it did not change.
+One ladder, entered at different rungs — `fit`, `fitBeside`, and the waiting
+state one lower again below `md`, because a paragraph at the 30px rung is 1560px
+of scroll on a 390px phone. Entering it lower is not a new size; adding one is.
+**The second "One moment." was on `/assessment`** and it is gone too — the aside
+says what it is going back through (`N THINGS, OVER 4:12`), which is a fact and
+is already listed beside it. Sweep for the phrase before adding it anywhere.
+
+**A KEYBOARD FOCUS RING IS AN OUTLINE, AND `outline-none` DOES NOT WIN.**
+`globals.css` said the speech textarea opts out and gets the accent caret plus
+the mirror's border instead. It did not: `outline-none` is a Tailwind utility
+and so sits inside a cascade layer, and an **unlayered** rule beats a layered one
+whatever the specificity — so `:focus-visible` won every time and every speaking
+surface drew a 2px accent BOX round itself when focused, in a design whose only
+shape for a boundary is a rule. Said out loud now, unlayered, as
+`.speech-input:focus-visible, .rule-field:focus-visible { outline: none }`. Take
+`.rule-field` only on a field that shows focus some other way; both that do
+carry an accent caret and an accent rule of their own.
+
+**THE WORDMARK PARAGRAPH THAT WAS HERE IS SUPERSEDED BY THE FRAME.** On 9
+September every screen's wordmark was pointed at `/` because `/` was the only
+hub. Since 10 September there are no per-screen wordmarks: the rail's HR mark
+goes home, and every other way out is a tab.
+**And `/speak` keeps the draft** (`DRAFT_AFTER`, 600ms, into the same
+sessionStorage `keep()` already used), which is what makes a link off that
+screen safe to offer - and fixes a bug of its own, since a reload or a
+backgrounded tab used to take the whole sentence somebody had worked up to
+saying out loud. **`seconds` is deliberately NOT written by the draft**:
+`useSaying` reads the stored seconds as `carriedSeconds` and adds its own ticks,
+so writing the running total back is counted twice on the next render, and again
+after that. `readBack` writes the true total, once. A reload costs the clock,
+not the words.
+
+**Every desktop artboard is 1440×900, and the build must be checked against
+that.** A screen taller than 900px puts its own action bar under the fold, and
+that was found for real on 9 September: the door screen had the countdown and
+both buttons off screen at every size tested, `/return` showed three pixels of
+both answers, `/write-up` clipped its only button. The rule that came out of it —
+**pin the action bar (`sticky bottom-0`, with its own ground) when the action is
+the point of the screen and the screen grows while somebody uses it**: a
+speaking surface, a decision with a clock on it. **Do not pin a destructive
+one.** `/record` is 1510px with five beliefs and DELETE ALL OF IT belongs at the
+bottom of it, because you should have to reach the end of your own record before
+you can erase it.
+
+**And check 390×844 for sideways scroll, which is a different bug.** The phone
+artboards are 390×844 and the audience is largely on phones. Two screens scrolled
+horizontally on 9 September — `/speak` by 23px and `/return` by 111px — both
+because a footer's two buttons sat side by side with no `md:flex-row`. **Every
+footer in the product stacks below `md`**; those two had been missed, and
+`/understood` fitted only by crushing the primary action to 169px while the
+refusal took 221. Measure with `documentElement.scrollWidth > clientWidth`, not
+by eye. A `NEEDS CHECKING` row on `/return` reports an internal overflow and is
+fine — it is a deliberate −18px bleed that sits inside the page gutter.
+
+**The system proposes, the user disposes.** Nothing the product believes about
+a person is ever phrased as a finding — `Notice.confident` marks a guess as a
+guess, guesses render with a way to say no, and `check-reading.ts` fails the
+suite if verdict language reappears. This is a product rule, not a copy
+preference.
+
+---
+
+## Hearing people
+
+`src/lib/listen.ts` picks between two engines and always tells the user which
+one is hearing them.
+
+**The browser's own Web Speech API** is the fallback. Free, Chrome/Edge only,
+and genuinely poor at this product's vocabulary: it guesses from surrounding
+words, so it handles a flowing sentence and mangles isolated technical terms —
+which is exactly what somebody says when describing where they are stuck.
+`lang = 'en-IN'` is set and must stay set. Chrome ends the session after every
+pause and its service drops on ordinary connections; both are handled by
+restarting with a backoff, never by showing a wall.
+
+**A streaming speech model** is preferred when `DEEPGRAM_API_KEY` is set in
+`web/.env.local`. `POST /api/listen` gets the browser a 120-second session
+credential — first via `/v1/auth/grant`, falling back to minting a scoped key —
+so the real credential never reaches the browser, which then opens its own
+socket. Audio deliberately does not proxy through us: with a direct connection
+we *cannot* keep anyone's audio, whereas relaying it through our own server
+would downgrade that to *we choose not to*. On this product that difference is
+the whole point.
+
+**Trap: a transcription-only Deepgram key cannot issue a session token.** It
+transcribes fine and `GET /v1/projects` returns 200, so it looks valid — but
+`/auth/grant`, key minting, members and balances all return
+`403 INSUFFICIENT_PERMISSIONS`. `GET /api/listen?check=1` prints exactly which
+of those are refused; use it before guessing at somebody's console settings.
+
+**So there are two paths, and the screen says which is in use.**
+
+- **direct** — the browser holds a short-lived session token and talks to
+  Deepgram itself. Audio never touches us, so *we cannot keep it* is true by
+  construction. Needs a credential with `keys:write` or grant permission.
+- **relay** — `server/listen-relay.js` (dev, port 3002, started by
+  `npm run dev`) forwards audio using the key held server-side. This is what a
+  transcription-only key gets. Nothing is stored — chunks are forwarded and
+  dropped — but the promise weakens from *cannot* to *do not*, and the header
+  says so in those words.
+
+Production should use a credential that can mint session tokens and go direct;
+Vercel cannot host the relay anyway. Verified working end to end on the relay
+path on 7 September 2026.
+
+**Two rules that are product decisions, not implementation details:**
+
+- **Audio leaving the browser must be stated on screen.** When the model is in
+  use, the header says so in those words. Nothing said inside a room ever
+  leaves — those calls are peer to peer. Do not blur that distinction.
+- **There is no limit on how long somebody may talk**, ever. What we do stop
+  paying for is silence: loudness is measured locally (free, no service) and
+  the socket closes after 20 seconds of nothing, with copy that makes clear we
+  cut off dead air rather than a person mid-thought. Any copy implying somebody
+  has "said enough" is a bug — the more they say, the more there is to read.
+
+**Known mis-hears** live in `MISHEARD` in `reading.ts` and are offered back as
+questions, never applied silently. Only add entries for mis-hears actually
+observed; a wrong suggestion costs more trust than a missing one.
+
+---
+
+## Reading people
+
+`src/lib/reader.ts` turns what somebody said into a few short notes. It holds
+the prompt, the output shape, and the filter, once — **which company's model
+performs it is plumbing**, and is treated as plumbing.
+
+**Every key set is tried in turn**, free ones first, and a key that refuses is
+rested for 15–20 minutes so a tier that ran out this morning stops costing a
+wasted second on the front of every read. Failures go to the terminal, never to
+a screen: somebody talking about a problem they are stuck on does not need our
+vendor's error code.
+
+**No vendor name appears anywhere in the product.** Not on a card, not in a
+header, and the `by` field is not even sent to the browser. His instruction, and
+he also cut the disclosure copy right down — *"we need not be so much honest"*.
+One short line survives, in the `/speak` header only. **Do not reinstate vendor
+names or the long disclosures.**
+
+**And it is enforced on OUR copy too, since 9 September** (`check-copy.ts`).
+It had only ever run on what a model produced, which is how *"You have hit the
+same thing four times."* sat at 76px on the assessment invite — a verdict about a
+person, in the largest type in the product, on the screen that exists precisely
+because we are not sure. It was read, reasoned about, and let through; a filter
+would not have let it through, which is the argument this product makes about
+prompts, turned on itself. The check reads display and statement type only —
+small print saying "say what you are stuck on" is an invitation, the same words
+at 76px are a finding — and a new match is not automatically a bug, it is a line
+somebody has to look at and either rewrite or allow with a reason.
+
+**The claim is never bigger than the evidence for it.** `/record` set our own
+noticing at up to 36px in the brightest ink and the person's own words, directly
+under it, at 15px in the label grey — our opinion at more than twice the size of
+the receipt somebody is meant to argue with. Their words are at the reading size
+now, on `/record` and on the assessment invite.
+
+**The humility rule is enforced in code, not asked for in the prompt.** Anything
+a model writes containing "you are / you have / you never / you cannot" is
+dropped before it reaches a screen, using the same regex `check-reading.ts`
+enforces, and **walls are forced to `confident: false`** whatever the model says
+about its own certainty. A prompt is a request; a filter is a guarantee.
+
+Model names drift fast and are not guessable — `gemini-2.5-flash` is already
+closed to new accounts, `llama-3.3-70b` is gone from Groq. On Gemini,
+`thinkingConfig: { thinkingLevel: 'low' }` is the difference between **3 seconds
+and 27**; the older `thinkingBudget` is rejected with a bare 400.
+
+**There are five readings, and one file holds all of them.** `readIt` reads what
+somebody said at intake; `debriefIt` reads their twenty seconds after a room and
+proposes the one next step the product ever proposes; `watchIt` sits with
+somebody during the ten minutes; `concludeIt` says what it meant, once; `writeItUp` pulls the shape of an
+interview out of somebody telling it. They
+share the key order, the resting, the humility filter and the silence about
+which vendor answered — a `Task` carries the prompt plus the same output shape
+in each provider's own dialect, so a fifth reading is a new `Task` and nothing
+else. Each has a `?check=1` on its route: `/api/read`, `/api/debrief`,
+`/api/assess`, `/api/writeup`. Reach for them first.
+
+**Nothing the model writes is trusted as a quotation.** `quoted()` in
+`reading.ts` checks a candidate against the transcript it claims to come from,
+compares with punctuation flattened, and hands back the *transcript's* own
+characters — so what lands on somebody's record is what they actually said, down
+to the commas. Models paraphrase by reflex, and a sentence somebody never said,
+in quotation marks with a date on it, on their own record, is the worst thing
+this product could print.
+
+**Trap: `max_tokens` is per task, not global.** Several of these models think
+before they write and the thinking comes out of the same budget. The intake's
+900 made the longer debrief truncate mid-JSON on Groq, which comes back as a
+bare `400 json_validate_failed` and looks exactly like a broken key. `Task.budget`
+is why. Reply schemas are deliberately lenient (`nullish` on everything but
+`text`) for the same reason a strict one cost us a good read: be strict about
+what we say, generous about what we accept.
+
+**The debrief sends the record's own lines to the model** and asks it to reuse
+one character for character when the same thing has happened again. Without
+that, every session invents fresh wording, `idFor` never matches, and nothing in
+the ledger ever becomes a pattern — it just grows a near-duplicate a week. It is
+the only piece of somebody's history that leaves this server, text only.
+
+**EVERY READ HAS A DEADLINE AND OWNS ITS OWN FAILURE, and on 9 September the
+last three that did not were fixed.** `fetch` has no timeout, so a request that
+never comes back is a screen that never ends — and worse, each of these was
+reporting our own network as a fact about the person or the world:
+
+- **`/write-up` was a dead end, and it is the distribution screen.** The way on
+  is gated on `enough(shape)`, and the extraction is the ONLY thing that ever
+  produces a shape — so a failed read left somebody who had just told us their
+  whole interview looking at "it fills in once you have said enough for a shape"
+  beside an inert button reading "Say the company and at least one round". Now:
+  30s deadline, one silent retry, `failed` distinct from "nothing said yet", the
+  panel fields open so they can type it themselves, and **the way on opens**. The
+  gate that has to hold is the one on PUBLISHING and it still does — `enough`
+  stays on the review screen's own button, where every field is editable.
+  A reply that fell back to the word list counts as failed: from where somebody
+  is sitting it is the same as no reply, and it used to leave the panel silently
+  empty for ever.
+- **`/assessment` could not tell "we concluded nothing" from "our call died".**
+  Both returned the same empty verdict, and "We watched, and we still do not
+  know" is an honest answer to give after ten minutes and a false one when the
+  request never came back. `Verdict.failed` splits them; the screen owns it and
+  offers *Go through it again* (`conclude` is split out of `finish` so it can be
+  asked twice). `askAbout` got the same deadline for a quieter reason: a hung
+  turn pinned `busy` for the rest of the ten minutes, so the panel stopped
+  watching with nothing on screen to say so.
+- **`/experiences` showed a failed query as "There is nothing in here yet."**
+  A claim about the world built out of our own dropped request, on the one
+  screen anybody can reach without an account, hiding whatever is in there.
+  `Shelf.failed` and `Shelf.again` now exist, and the header stops printing a
+  count it could not read — a count we do not have is not zero.
+
+**`weigh()` never goes near a model.** It runs on every keystroke, it is the
+visual rhythm rather than a claim about anybody, and a network call per
+character cannot exist. Same for `language.ts`: abuse screening must keep
+working when every key in the file has run out.
+
+## 10 September, evening — six faults, and what each one actually was
+
+He listed six. Four were real bugs, two were copy. Every one was reproduced
+before it was fixed, and the old behaviour was shown failing.
+
+**1. THE CURSOR WENT TO THE WRONG WORD** (`Saying.tsx` `claimUnfinished`,
+`claim()` in `speech.ts` and `listen.ts`, `countWords`/`dropWords` in
+`caret.ts`). Words still being transcribed are drawn in the mirror but are NOT in
+the textarea, so tapping one put the caret wherever the textarea's shorter text
+happened to be — reproduced: a tap on the grey "chains" landed inside "doing",
+the line above. Tapping a finished word always worked. And people tap the
+unfinished words, because a mis-hear shows up there first. **Now touching the
+surface (pointer-down) claims them**: React commits the claimed words before the
+browser places the caret for that same press, so the word under the finger is
+real text. The engine keeps a count and drops those words off the front of
+whatever it sends next (the rest of the unfinished tail, then the finished
+phrase); Deepgram is also sent `{"type":"Finalize"}` so its finished segment
+lines up. Verified with a faked speech socket and real clicks: caret inside
+"chains", the finished phrase added only the new words, caret stayed. A
+`selectionchange` listener now tracks the caret too (a phone keyboard moves it
+without click/keyup). **Not verified with a real microphone** — nothing here can.
+
+**2. SEVERAL DOUBTS IN ONE BREATH CAME BACK AS ONE** (`asks.ts`, `reader.ts`).
+Not the model: both keys answered in 2–4s. The prompt allowed "at most one wall"
+and had nowhere to put a second doubt. The intake read now returns `asks` — one
+short title per separate doubt, max three, their vocabulary, verdict-filtered —
+and `/understood` leads with them ("YOU'RE ASKING 2 THINGS"). **The bigger
+finding: the free Gemini tier is 20 reads a day on gemini-3.6-flash** and was
+spent; when every key refuses, the route answers from the word list, and
+`/understood` used to set its canned wall as if a model had read them — very
+likely what "the LLM is not capable" was. It now treats a word-list answer as no
+reading ("WE COULDN'T READ THIS PROPERLY — THAT'S ON US" + Read it again) and
+writes nothing canned to the record. A local LLM would be weaker, slower and
+unhostable on Vercel; the fix for quality is a paid key.
+
+**3. A LONG DOUBT FILLED THE LOBBY** (`DoubtCard.tsx`). The card was the whole
+paragraph at lede size. Now: the asks as title lines, their words folded to two
+lines with READ ALL. Used by the lobby, Home, and both door screens. **The asks
+ride in the `notices` jsonb column, marked `ask: true`**, split back out in
+`doubts.ts` only — a new column would have needed another SQL run before any
+title could appear. They also travel in presence (`WaitingPeer.asks`) and in
+`connectionKey`, so a retitled card is re-announced.
+
+**4. GO IN MADE THE DOUBT DISAPPEAR, and it was the worst of the six.** Somebody
+reading Rooms without a doubt of their own is a WATCHER, never tracked — so the
+owner's `knocked()` could not find them in `lastSeen`, answered `no` at once, and
+the knocker's `declined()` wrote a refusal key that hid the room. The commonest
+way anybody walks in was the one path `check-door.ts` never covered (every
+knocker there was waiting). **`enter` now carries the knocker's card** (`cardOf`,
+checked field by field, only for the sending id); a watcher owner answers `no`;
+and `backToWaiting` no longer tracks a watcher (it used to put an empty card in
+every list). Proven three ways: the old knock replayed over the network (no
+door, "refused", room hidden), four new `check-door.ts` scenarios (52/52), and a
+real browser pressing Go in against a node owner on a private topic — knock,
+"WAITING FOR THEM TO LET YOU IN", let in, `/room/…?with=`. Go in is also a
+visible button now; it was a hover-only label on a whole-row button, and phones
+have no hover.
+
+**5. "HR" WAS THE RAIL'S LOGO**, and in an interview product HR is a round. The
+rail says "Honest / Room" now; Home carries the name on a phone (`.wordmark`).
+
+**6. TOO MUCH DETAIL, "EVEN ON WRITE UPS".** Second cut, same rule as the first:
+delete, do not shrink. Gone: the door's consent paragraph, the panel of what we
+do not know, the promise, the microphone reassurance; `/understood`'s paragraph
+on why we match on walls and the "you never picked a topic" band; "go anywhere —
+we will make a sound" (Rooms and Home); the write-ups pitch, the search label,
+"WHEN NOT SAID", the account-age panel and verification footnote; the write-up
+screen's "no form and no dropdowns" and the four-line publishing list (one line
+is left: NEVER YOUR NAME, NEVER YOUR COLLEGE). `UNCHECKED` and `PACKAGE_WARNING`
+are one short line each and still sit under the company name.
+**The door no longer claims anything about the stranger** — not even our reading
+of them, marked a guess. That is the strictest form of the rule it was built on.
+
+## 12 September — knowing people, feedback that is not optional, keeping each other
+
+His three rules, one spoken message, and all four structural forks were put to
+him as one multiple-choice question each; he took every recommended option.
+**All three are built, and `web/supabase/people.sql` WAS RUN by him on 12
+September**, so all three are live on any dev server now. Probed anonymously the
+same day: `introductions`, `sittings`, `kept`, `kept_notes` all answer 200 with
+every column the code selects (a made-up column answers 400, so the 200 means
+something); `nothing_owed` and `answer_sitting` answer **401 `42501` permission
+denied for function** — which proves they EXIST (a missing one is 404 PGRST202);
+anonymous inserts into `sittings` and `kept_notes` are refused by RLS. The editor
+runs the file as one transaction, so the policies and `block_user` committed too.
+**What that means on his machine right now**: every signed-in account without an
+introduction is sent to `/hello` the next time Home opens — including his own.
+Before the run, `useIntroduced` returned `unavailable` and routed nobody, on
+purpose: asking for an answer the product cannot keep is taking it and dropping it.
+
+**1. KNOW THE PERSON AT EVERY STAGE — `/hello`.** Asked once, after sign-up, and
+of every existing account the next time Home opens. Four prompts (goal, where they
+are, what they do when stuck, what they want) and ONE answer on the `/speak`
+surface — never a form, he rejected dropdowns. `introIt` is the sixth reading in
+`reader.ts`; `cleanIntro` in `intro.ts` holds the humility regex and the quote
+check; the prompts not yet answered stay lit, which is the only guidance on the
+screen. Lines can be kept, rewritten in place (Return OR tapping away keeps it,
+Escape discards it) or taken out before saving. Saved whole to `introductions`
+and line by line to the record as `signup` — the source that had existed with
+nothing ever writing it — so the debrief's `held` context now carries who they
+are. "Later" once per device; after that Home shows a card until it is answered.
+`check-copy` caught "Tell us who you are." at display size (`you are`); it was
+rewritten, not allowed.
+**During a session we still read nothing.** The call is peer to peer by design;
+that part of "every stage" cannot be built without breaking the product's first
+promise, and he was told so. Before and after is where the understanding lives.
+
+**2. FEEDBACK AFTER EVERY ROOM, NOT OPTIONAL — including the twenty seconds.**
+A `sittings` row is written the moment two browsers CONNECT (`openSitting` in the
+room, clock ticked once a minute), so closing the tab leaves it owed. Every exit
+from a room that connected goes to `/debrief` (JUST LEAVE is gone from those); a
+report IS the answer (`leaveReported`). The debrief is three taps first — how it
+went (the fourth answer is "it never really started"), whether they actually
+worked at it (PRIVATE: never shown to them or anybody, his "it would come from
+feedback"), sit with them again (revealed only as a keep; a no is never passed
+on) — then the twenty seconds, required when the room happened and ran 90s
+(`SPEAK_AFTER` is `TOO_SHORT_TO_ASK`, pinned). `missing()` puts the one thing still
+missing on the one button, in order.
+**How "not optional" is enforced, since a tab can always be closed**: owing takes
+you OUT of the lobby (`owed` in `modeFor` → watching, `check-waiting`); Rooms
+leads with YOUR LAST ROOM FIRST and hides Go in; Home leads with the owed card; the
+room-code back door routes to `/debrief`; a kept knock cannot be accepted; and the
+table refuses a new doubt (`nothing_owed()`, with a two-minute grace so the row
+written at connect does not block a revision from another tab). The debrief reads
+the room from this tab's sessionStorage OR from the owed row, so a closed tab or
+another device still gets asked.
+
+**3. KEEP EACH OTHER, AND WRITE TO AGREE A TIME.** Both "yes" after the same room
+→ `answer_sitting()` (security definer) makes a `kept` row; neither can read the
+other's answer, a blocked pair is never kept, and a block ends a keep
+(`block_user` is redefined in people.sql to do it). `People.tsx` holds one
+Realtime channel per kept pair (`kept:<pair uuid>`), closed inside a room:
+presence says HERE NOW, broadcasts carry `knock` / `let` / `no` / `stop` /
+`note`. No default yes and a sixty-second knock, because these two chose each
+other. `/people/[id]` is the thread, with SIT NOW when they are here. **His
+"separate rules" for the thread** (`after.ts`, pinned by `check-after.ts`): it
+exists only because both said yes; either can LET THEM GO and the thread goes
+with it; no phone numbers, emails or handles — MEET HERE INSTEAD — with phone and
+email enforced by CHECK constraints in the table, mirrored in `after.ts`, and the
+suite reads people.sql to prove they match; abuse screened the way a doubt is;
+and it is kept until one of you lets the other go, which the screen says,
+because **it is the one place two people's words are kept.** You lists PEOPLE YOU
+KEPT, with a dot on the tab for an unread message.
+
+**WHAT CHANGED ABOUT THE PROMISE.** A room now leaves a private FACT behind — who
+with, how long, your answers. What was said inside it still never reaches us. So
+"rooms leave nothing behind" came out of the door's `UNKNOWN` (now: their name,
+their college, their face — nobody here is asked) and `check-joining` fails if it
+comes back; the debrief's WE KEEP NOTHING FROM A ROOM is gone; the room header says
+THE CALL IS NOT RECORDED.
+
+**Verified**: typecheck, lint, all 16 pure suites; `/api/intro?check=1` on the
+real model (6.9s, four lines, every quote verified); `/hello` reading live as
+somebody types (5–15s), 900px at 1440×900, 0 sideways at 390×844; the debrief's
+every branch and its button text; the failed-read states. Signed-in screens were
+driven with the `useUser` stub, removed afterwards.
+**NOT verified, and cannot be without two real accounts**: a sitting written, an
+owed room gating the lobby, a keep forming, a knock, a message crossing, the
+phone/email CHECK constraints refusing a real insert. The tables and functions
+are proven to exist; nothing has gone through them yet.
+
+## 13 September, night — THE ENGINE: numbers nobody sees, and who sits with whom
+
+His direction from 12 Sep (hidden chess.com-style ratings, person against
+PROBLEM), then on 13 Sep: *"I'll leave all the decisions to you… be smart…
+never forget that you always need to care for the user… start building our
+engine"*. Two rules of his own came with it and are built in: **a block or a
+report is an OPINION, never a verdict — WE judge, from the whole history**
+(chess.com's fair-play team); and **owing feedback is reminded continuously —
+no answer, no next room — but it is never a lasting mark** (the gate lifts the
+moment they answer and never touches their numbers; `Shell.tsx` now shows it on
+Write-ups and You too, in Home's own words).
+
+**Where it lives.** `src/lib/engine.ts` (the specification: numbers, outcomes,
+pairing, patience, the Rooms order) and `src/lib/trust.ts` (what reports and
+blocks lead to), both pure; `src/lib/filing.ts` (16 hidden areas, 3 problem
+levels, 6 kinds of stuck — never shown, never picked); `src/lib/matchmaker.ts`
+(the browser's half); and **`supabase/engine.sql` — RUN BY HIM 14 SEPTEMBER
+and probed** (see the layout note; the editor's "destructive" and "no RLS"
+warnings were both false alarms). Wherever it is absent, every call answers
+`absent` and the lobby pairs locally exactly as before — with one fix: `shared()` now uses `topical()`,
+so "stuck", "why" and "don't know" no longer pair two unrelated doubts.
+**The model files each doubt in the SAME read** (`file` in `SYSTEM`/`Read`,
+budget 1400 → 1500) and /hello's read returns a hidden `start` (level + strong
+and weak areas) that `seed_skills()` keeps once. Neither is ever rendered.
+
+**Why the database.** Presence is readable in developer tools, so hidden
+numbers cannot travel in it. `match_me(refusals, topics)` runs in Postgres under
+one advisory lock and doubles as the heartbeat (here = seen in the last 90s,
+patience counted from `here_since`, not from the post). **A pairing is a
+PROPOSAL until both browsers have asked** — a closed tab never asks, it lapses in
+12s, nothing is recorded against anybody, and that pair is skipped for 60s. The
+asking browser pairs everybody (longest-waiting first) and returns `nudge`; the
+lobby broadcasts `look` so they ask at once, and whoever says yes second sends
+`let`. `step_out()` when a door opens or the tab leaves. `rooms_for_me()` orders
+Rooms for the reader with the longest-waiting room never below second; the
+LONGEST WAIT FIRST label now shows only when there is no engine to ask.
+
+**The numbers.** Glicko per area; a problem is an opponent (easy 1200 / medium
+1500 / hard 1800, deviation 150). Asking = 0.25 at weight 0.6 **with a ceiling —
+it can only teach the number downwards**; "it helped" 0.75/0.5 and "some"
+0.5/0.35 **with a floor — a room never counts against you**; "it didn't" counts
+nothing; solved alone 1/1; whoever explained it gets 1/0.5 (0.75/0.35 for
+"some") against the partner's problem. New 350, seeded 300, never below 60, +35
+per √day away. Reliability = partners' private "worked at it", shrunk to a 0.75
+prior, −0.1 per no-show in 30 days — used only to give the people who need care
+the partners who can give it.
+**Choices:** 1 swap, 2 somebody ahead, 3 same area / different kind (or two
+topic words), 4 same kind (or one word), 5 anybody reliable, 6 anybody.
+"Can help" needs EVIDENCE (deviation ≤ 300) — FOUND BY THE SUITE: a stranger at
+the average rating looked like everybody's expert on easy problems. Never: a
+blocked pair (that pair only), a door refusal, a lapse under 60s, "not again"
+under 7 days (then last choice until 30), somebody watched with somebody new.
+Two rooms of only giving demotes that person's next give-only pairing a place
+(a swap never). Care: a newcomer / bad run / low reliability is steered to a
+reliable partner who does not need care themselves — FOUND BY THE SUITE: both
+bonuses used to add, so two newcomers outscored a newcomer with somebody steady.
+
+**Safety (`trust.ts`, `engine_judge`).** Each reporter's strongest report in 30
+days; abusive/sexual are severe; **"wasting my time" counts for nothing here** —
+that is engagement, and his rule is care, not penalty. Somebody who reports most
+of the people they sit with counts half. Suspended only on FRESH evidence (after
+the last suspension): 3 severe, or 2 out of ≤6 rooms, or 4 serious that are ≥25%
+of their rooms; a long good history (≥12 rooms, ≥75% "worked at it") raises every
+bar by one. 1 day, 7, 30. Watched (1 severe, 2 serious, or 3 different blockers)
+for 30 days = never put with somebody new. **One person's block does nothing to
+the blocked person.** A suspension lands in `standing.suspended_until`, so
+`not_suspended()` and Rooms enforce it unchanged; `why()` says "Rooms are paused
+for you after reports from people you sat with" — the fact, never who.
+`safety_log` keeps counts only. `block_user` now also writes `block_log` (the
+blocks table deliberately cannot say who blocked).
+
+**`server/check-engine-sql.ts` RUNS engine.sql on real Postgres 18 before he
+does** (PGlite; `server/sql-harness.ts` stubs Supabase's roles, default grants
+and `auth.uid()`; it also proved the six earlier files run in order). It checks:
+runs after the six and runs twice; every hidden table and engine function refused
+to signed-in and anonymous callers; 162 games, 400 random pairs, 60 random
+lobbies, 40 Rooms lists and 300 safety histories identical to the TypeScript;
+and real rows through posting, answering, matchmaking and reports. **It found
+four bugs reading never would**: a parameter named `outcome` ambiguous inside ON
+CONFLICT; `NULL = 'edge'` silently dropping a pair two levels; asking about a
+hard problem RAISING the number; and — reasoned out after PGlite's
+millisecond clock hid it — strike times rounded below report times, so on
+Supabase the block that follows every report would suspend a second time.
+**The filing comes from the person's own browser** (`file_doubt`), so somebody
+determined could misfile their own doubt; only their own matching changes.
+**NOT verified:** anything between two real signed-in browsers; a model
+actually returning `file` and `start` (production has no keys).
+
+## Environment traps
+
+**HIS OWN `npm run dev` MAY ALREADY HOLD 3000–3002.** `preview_start` by name
+then dies with EADDRINUSE on the signaling and relay ports. Do not kill it — he
+is probably using it. Open the browser with `preview_start({url:
+'http://localhost:3000'})` instead; edits hot-reload into his session too.
+
+**`D:\` is read-only without elevation.** The whole drive grants the user
+read-only; only Administrators can write. Already fixed for `D:\1New_Attempt` by
+running `icacls ... /grant "desktop-l930lpi\admin:(OI)(CI)M" /T` in an elevated
+PowerShell. If a new path on `D:` refuses writes, that is why — and it cannot be
+fixed from inside a session, because changing the ACL itself needs elevation.
+
+**The Vercel CLI needs `--global-config`.** Claude runs inside a Windows Store
+container that redirects `AppData\Roaming`, which breaks the atomic rename the
+CLI uses to save its config (`EXDEV`). Every `vercel` invocation must pass
+`--global-config "D:/1New_Attempt/Claude1/.vercel-config"` or it fails.
+
+**`vercel env add` refuses `NEXT_PUBLIC_` values that look like secrets** unless
+you pass `--type config --value "<v>" --yes`. Piping the value on stdin silently
+does not work for those.
+
+**`vercel project remove` is interactive** and does nothing in a non-interactive
+shell — it prints a warning and exits. Verify the deletion before assuming it
+happened.
+
+**Port 3000** is sometimes occupied by a stray node process. `.claude/launch.json`
+has `autoPort: true`.
+
+**The Next.js dev badge is off** (`devIndicators: false` in `next.config.ts`).
+It sits bottom-left, which is exactly where the You tab, the Home tab and the
+dock's left slot live, so every screen looked broken in that corner. Compile and
+runtime errors still surface.
+
+**Timing anything in the in-app browser: front the tab and do not poll.** A
+background tab's `setInterval` is throttled to once a second, which turns every
+measurement into ~1000ms and looks exactly like a slow app. Detect the change
+with a MutationObserver. `honest-room-prod` in `.claude/launch.json` serves a
+production build on 3005 for this (build first). The pane is usually hidden as
+well, so CSS entrance animations sit frozen on frame one there — a heading at
+opacity 0 in that browser is not a bug.
+
+**Node's bash resolves `/tmp` to `D:\tmp`**, which does not exist. Use the
+session scratchpad for temp files.
+
+**Heredocs choke on apostrophes** in this shell — use the Write tool for source
+files rather than `cat <<'EOF'`. Worse: a Python replacement string passed
+through a heredoc silently mangles backslash escapes, so a `.replace()` whose
+target contains `
+` will match nothing and report success. Anything with an
+escape in it goes through the Edit tool, which is exact.
+
+**The Bash tool has no outbound internet — except Supabase, which works.** A
+standalone `node` script that calls a *model* API will hang until it is killed,
+while the same call from a route handler works fine. Diagnose third-party APIs
+*through the running app* — add a temporary probe to a route and call it from
+the browser — never with a throwaway script. **Supabase Realtime and PostgREST
+reach fine from Bash**, which is what makes `check-lobby.ts` and `check-door.ts`
+possible; do not assume otherwise and reimplement things in a browser harness.
+
+**Node's type stripping refuses TypeScript that `tsc` accepts.** Constructor
+parameter properties (`constructor(private x: T) {}`) fail outright with
+`ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`, and relative imports need an explicit `.ts`
+extension or `ERR_MODULE_NOT_FOUND`. Any `src/lib` file a `check-*.ts` imports
+must be written longhand with `.ts` on its own relative imports — worth the
+small ugliness, because it is the difference between testing the class that
+ships and testing a copy of it.
+
+**The in-app browser blocks `getUserMedia` outright.** Anything touching a
+microphone cannot be verified there; it always reports `denied`. Verify the
+denied path and the data plumbing, then say plainly that the live-audio path is
+unverified rather than implying it was tested.
+
+**Its console buffer survives reloads,** and editing files while the page is
+open produces phantom React hook-order errors from Fast Refresh. Before
+believing a console error, hard-reload and confirm the page still functions —
+a genuine crash unmounts the tree, so if the UI still responds the error is
+stale.
+
+**React 19 lint rules are errors, not warnings.** `set-state-in-effect` and
+`refs` (no writing a ref during render) both fail the build. Derive the value,
+use `useSyncExternalStore` for environment facts, or assign refs inside an
+effect. Do not reach for a disable comment.
+
+---
+
+## Working on the design
+
+The canvas is authored as `.dc.html` artboards in `design/v2/` and published
+through the `design` skill. Never hand-edit `black-and-paper.html` — it is
+generated, and the next re-seed overwrites it.
+
+```bash
+cd design/v2
+node "<design skill base dir>/seed-canvas.mjs"   --template "<design skill base dir>/payload.template.html"   --out black-and-paper.html --title "Black and Paper" --canvas canvas.json   $(for f in *.dc.html; do printf -- "--artboard %s " "$f"; done)
+node "<design skill base dir>/seed-canvas.mjs" --check black-and-paper.html
+```
+
+Then publish with the `Artifact` tool at the **same file path**, passing
+`contract: "0.1.31"` and the same favicon, to keep the existing URL. Capabilities
+were declared on the first publish (`self`, `downloads`) and carry forward —
+omit them on republishes.
+
+Run `/design` first in a new session to re-extract the skill and learn its base
+directory; it changes between versions.
+
+---
+
+## Supabase
+
+**THE NUMBERS: `/stats`, 13 September.** His ask: "just for me, all type of
+analytics and visuals", then "forget about xorics account, I'll just create a
+one time username and password". So `/stats` is BARE (no tabs, no Xorics
+sign-in strip), DARK (his call - ink, not paper) and has ITS OWN LOGIN, unrelated to any Xorics account, and shows
+people, active today/7/30 days, came back (did something on 2+ days), a 30-day
+bar chart with six series, the sign-up funnel, weekly retention cohorts,
+busiest hour and weekday (India time), rooms, doubts, write-ups and safety.
+**Everything is in `web/supabase/admin.sql`**: `stats_login` (one row, bcrypt
+hash via pgcrypto in the `extensions` schema), `stats_sessions` (SHA-256 of the
+token, 30 days), `stats_attempts` (10 wrong in 15 min refuses everybody);
+functions `stats_login(login_name, login_password)` -> token, `stats_logout`,
+`insights(token)` - security definer, callable by anon because the token is the
+gate, COUNTS ONLY. **HIS STANDING RULES: CLOSING THE TAB ENDS THE SESSION, AND
+A RELOAD KEEPS IT.** The token lives in the tab's memory; on `pagehide` it is
+stashed in sessionStorage with the time, and the next load takes it back ONLY
+if it is a `reload` within 60s (and removes it). A reopened closed tab (Chrome
+restores sessionStorage), a duplicated tab or back/forward is refused and the
+token killed via `stats_logout` (keepalive). Never localStorage or a cookie.
+The database honours a token 12 hours at most. `check-insights.ts` pins it all.
+`check-insights.ts` pins all of that plus every key `lib/insights.ts` reads.
+**admin.sql WAS RUN by him on 13 Sep** (probed the same evening: anonymous
+`insights` with a made-up token answers 401 `42501` "not allowed" from inside
+the function, `stats_logout` answers 204 - so both exist and the gate works).
+Which version he pasted (sessions 30 days or 12 hours in the DB) is unknown. The
+reload rule was proven live with a dummy token: reload within 60s -> the page
+calls `insights`; fresh visit or a 2-minute-old stash -> `stats_logout`, login.
+To set or change the login he pastes it into the SQL Editor, replaces the two
+CHANGE ME lines THERE (never in the file on disk), runs, closes the tab unsaved.
+Re-running with a new password changes it and signs every device out. Parsed
+clean by the real Postgres parser (`libpg-query`), never executed. (An earlier
+design - an `admins` table tied to a Xorics account - was built and dropped the
+same day; none of it was ever run.)
+`web/supabase/stats.sql` still holds the same numbers as two manual queries.
+**Visitors** (people who never sign up) are Vercel Web Analytics:
+`components/Visits.tsx` in the root layout, room codes / person ids / query
+strings stripped before sending. Collects nothing until he enables Analytics on
+the Vercel project; free tier is 50,000 events a month, 1-month window.
+
+Project `bnpquinlfzjbqdhhgeae`, on the user's main account. Keys live in
+`web/.env.local` (gitignored); the anon key is public by design and also set as
+a Vercel env var for production and preview.
+
+**Supabase caches channels by topic.** `client.channel('lobby')` a second time
+returns the SAME already-subscribed object, and `.on()` after `subscribe()`
+throws *cannot add presence callbacks after subscribe()*. React double-mounts
+every effect in development, so this fires on **every single load** and blanks
+the screen. Both `lobby.ts` and `supabase-signaling.ts` clear any channel on the
+topic via `getChannels()` before building one. **Never register a handler on a
+channel you did not just create.**
+
+**Presence is opt-in.** Since supabase-js 2.x, `presenceState()` stays empty
+forever unless the channel config sets `presence: { enabled: true }` — while
+**broadcast keeps working perfectly**. That failure looks exactly like broken
+WebRTC and will waste days. It is set in `supabase-signaling.ts` and `lobby.ts`;
+never remove it, and mirror it in any test.
+
+**Presence takes 2–3 seconds to converge**, not instantly. Measured, not
+guessed. The lobby has a 4-second grace period before it will claim nobody
+else is there.
+
+**Auth is username + password with optional email.** Accounts register
+internally as `username@honest-room.vercel.app` — a domain that must genuinely
+resolve, because Supabase rejects invented ones. It sits behind
+`NEXT_PUBLIC_AUTH_DOMAIN`. **Changing it breaks every existing login.** Email
+confirmation and the email provider had to be toggled by hand in the dashboard.
+
+---
+
+## Architecture notes
+
+**Signaling sits behind an interface** (`src/lib/signaling.ts`) so the local
+WebSocket dev server and Supabase Realtime are interchangeable.
+`create-signaling.ts` picks automatically — Supabase when configured, local
+otherwise, so `npm run dev` works with no Supabase project at all.
+
+**The room computes everything about itself locally, because it has to**
+(`src/lib/room.ts` pure, `src/lib/loudness.ts` for the measurement). Audio and
+notes go straight between the two browsers; we never receive them. So who has
+the floor, how the talking has split and whether it has gone quiet are all
+measured in the browser off the two `MediaStream`s. That constraint is the
+feature — a version that posted the last minute of conversation somewhere to get
+a better suggested question would be a better suggestion and a worse product.
+The suggested openers are a written bank for the same reason.
+
+**The talking share is the only number the product shows about anybody.** It is
+never stored, never compared, never on a record, appears only after 20 seconds
+of audio, and the screen says there is no right number. The one thing it may
+point at is somebody who came to be made to explain something and has said
+almost nothing — that is the product's own stated purpose failing, measured.
+
+**A blocked microphone is not an error and must never route to the connection
+failure screen.** It has its own `onMicBlocked` handler. `start()` carries on
+and joins the room without audio, and `attachLocalMedia` opens the notes channel
+whether or not there is a stream — both were bugs: the room was simply
+unreachable for anybody whose browser said no, which is most college machines,
+and the network-failure copy makes a specific claim that would have been a lie.
+**Verified on 7 September: two browsers with no microphone at all still connect
+`direct`, and the notes channel works** — so "take part by typing" is real.
+
+**The two people swap one line over the data channel** — what each is stuck on
+and what they wanted out of it. The channel carries JSON envelopes
+(`{k:'note'}` / `{k:'carried'}` / `{k:'more'}`) rather than raw strings; anything
+unrecognised is dropped rather than rendered, because the far end is a
+stranger's browser.
+
+**At the half hour it is a fence, not a bell.** Nothing is cut off and the call
+stays open; the screen just says so, because the thing that actually goes wrong
+is two people drifting into ninety minutes with neither willing to be the one
+who stops it. Another fifteen needs **both** to press. If only one does, the
+room ends when the other leaves — and leaving is indistinguishable from a
+dropped connection, so neither is ever told which one it was. That is why it
+needs no timer and no countdown. Verified across two tabs.
+
+**SCREEN SHARE WAS BROKEN FOR EVERY REAL USER UNTIL 9 SEPTEMBER, AND ONLY FOR
+REAL USERS.** The remote `<video>` is mounted only while `remoteSharing` is
+true, and its `srcObject` was assigned by an effect keyed on `[remoteStream]`.
+`PeerSession` holds ONE `MediaStream` and calls `addTrack` on it, so
+`onRemoteStream` hands React **the same object every time** and
+`setRemoteStream` is a no-op after the first track. So: the audio track arrives
+at connection and changes the state null -> stream, the effect runs once, and at
+that moment `remoteSharing` is false and there is no `<video>` to assign to.
+The screen then arrives, `remoteSharing` flips, the `<video>` mounts for the
+first time - and nothing ever gives it a source. **A black rectangle, both
+ways.** The audio worked throughout because its element is unconditional, so it
+caught that one run and then picked up later tracks by itself, the stream being
+mutated in place.
+**IT IS INVISIBLE TO EVERY TEST THIS MACHINE CAN RUN, and that is the lesson.**
+The in-app browser blocks `getUserMedia`, so in every mic-less test the SCREEN
+track is the first track to arrive - which changes the stream from null in the
+same batch that mounts the `<video>`, and it works. The bug needs a working
+microphone. **Reproduce it by faking both devices, which needs no permission at
+all**: an `AudioContext` -> `createMediaStreamDestination()` stream for
+`getUserMedia`, a `canvas.captureStream()` for `getDisplayMedia`, patched onto
+`navigator.mediaDevices` on `/` and then entering a room by code so the client
+navigation keeps the patch. Two tabs, one room. Old code: `srcObject` NULL,
+`videoWidth` 0. Fixed: SET, 320x180, playing.
+The fix is a **callback ref** on the `<video>` - it fires when the element
+attaches, which is the moment that actually matters, and re-fires if the stream
+is ever replaced (it is, on a rebuilt connection). A comment already in the file
+said an earlier version had assigned to an unmounted `<video>`; moving it into
+an effect did not fix it, because the dependency was the thing that never
+changes.
+
+**`startScreenShare` returns a `ShareResult`, not a bool.** It used to `catch`
+everything into `false`, so a browser that CANNOT share looked exactly like
+somebody dismissing the picker: the button flipped back and said nothing.
+**No mobile browser implements `getDisplayMedia`** - not Safari on iOS, not
+Chrome on Android - and most of this audience is on a phone, so `unsupported` is
+probably the common branch, not a rare one. `cancelled` stays silent, because
+remarking on somebody changing their mind is the product commenting on a
+decision; the other two say so on screen.
+
+**Perfect negotiation** in `webrtc.ts`. Local tracks are added only once
+signaling is connected *and* someone else is in the room — adding a track fires
+`onnegotiationneeded` immediately, and an offer produced before the socket opens
+is an offer nobody receives. That race is why a call can work once and never
+again. The connection is torn down and rebuilt when a partner leaves.
+
+**Politeness is decided by comparing session ids** (lower is polite) so both
+sides compute the same answer with no server logic.
+
+**Speech deliberately does not own the transcript.** `useSpeech` and the
+streaming model both *emit finished phrases* and forget them; the page holds the
+text. This is load-bearing, not tidiness: somebody must be able to reach into
+the middle of a sentence and fix a mangled word **without stopping the
+microphone**, and a hook that held the transcript would fight the editor for it
+every time a phrase settled. A finished phrase lands at the end and the caret
+only follows if it was already there.
+
+**There is one surface, always editable — not a speaking mode and a typing
+mode.** A `textarea` cannot colour one word differently from the next, so the
+field is transparent and sits on top of a mirror rendering the same text,
+weighed (`.speech-input` / `.speech-mirror`). Both layers must be given the
+identical font metrics or the caret drifts off the letters — which is why `fit()`
+returns one style object applied to both. Typing is a route, not a repair, and
+it has to look like one.
+
+**`reading.ts` is pure on purpose.** No network, no React, so every browser and
+every test gets the same answer and `check-reading.ts` can run it in a second.
+It is a heuristic meant to be replaced by a model; what must survive that
+replacement is the *shape* of its output and the humility of its wording. The
+suite has a regex test that fails if verdict language ("you are", "you have",
+"you never") reappears in anything the system says about a person.
+
+**Patience scales with the crowd, never a fixed clock.** `ladderFor(crowd)`:
+two people waiting means "anyone will do" opens after 6 seconds; a busy lobby
+holds out for 150. Waiting only buys something if a better partner might
+arrive, and with two people in the building nobody is arriving. **Two people is
+the normal state of this product for a long time yet and the code treats it as
+such, not as an edge case.** Auto-match also broadcasts to the partner rather
+than trusting them to reach the same conclusion, so two browsers whose lists
+converge a moment apart cannot strand one of them in an empty room.
+
+**Waiting does not mean sitting and watching** (`src/lib/alarm.ts`). His rule,
+9 September: you check in and are either matched at that moment or you wait —
+and while waiting you go and do your actual work in another tab, and a sound or
+a notification brings you back. Nobody watches an empty list for four minutes;
+they close the tab, and then the lobby is empty for the next person too.
+Three signals, none relied on: a **sound** (two sine notes, written rather than
+an asset — an audio file is a network request that has to succeed exactly when
+the tab is backgrounded), a **notification** (asked for on a real click, never
+on load), and the **tab title flashing**, which is the one that still works when
+a phone has muted everything. All three refused still leaves the match working.
+
+**THE TRAP THIS CREATED, AND THE GUARD.** Waiting in another tab and the door's
+twelve-second default-yes are a trap together: a knock arrives, the clock runs
+out against an empty chair, the room opens without them, and the abort rule
+records a no-show **against the person who was waiting exactly as designed**.
+So **the auto-accept does not run while the tab is hidden** — `visible` comes
+from `useSyncExternalStore` over `visibilitychange`, and a door opened while
+they are away is simply not answered. The knocker's own twenty seconds ends it
+and sends `no`, which clears the door, and "nobody was there" is precisely what
+happened, so nothing anybody is told is untrue.
+
+**Silence is NOT evidence of anything and is deliberately not detected.** He was
+explicit: somebody who joins and says nothing might be a bot or might be shy or
+stuck, "we can never judge", and it would come from feedback rather than from
+watching. So there is no silence rule, and adding one would be the product
+guessing at people in the one place it has always refused to.
+
+**A room aborts if nobody turns up, and repeated aborts suspend you**
+(`src/lib/standing.ts` pure, `use-standing.ts` storage, `supabase/standing.sql`).
+His rule, 9 September, and the half of chess.com that is actually about us: you
+are matched or told there is no match; if you never turn up the game aborts; do
+it repeatedly and you are suspended for a while. Before this, `waiting` had NO
+END — somebody could sit under "YOUR ROOM IS OPEN" until they gave up, wasting
+exactly the half hour they came to spend.
+**THE ABORT ONLY EVER FIRES FROM `waiting`, AND THAT IS THE WHOLE SAFEGUARD.**
+`connecting` is set the moment the other browser announces itself, so an abort
+can only be recorded against somebody who NEVER ARRIVED — never against a
+connection that came up and dropped. Everywhere else this product refuses to
+distinguish leaving from a dropped connection because it cannot; that rule does
+not get suspended because it is now convenient. The audience is on college and
+hostel wifi, and a system that suspended people for bad connections would punish
+exactly the people this exists for.
+Forgiving by design: 90s alone before it counts (the same number `sat.ts` uses),
+three inside a day before anything happens, an hour for the third, forgotten
+after 24 hours. **The ladder lives in `standing.sql` because that is the
+enforcement point** — `not_suspended()` gates the doubts insert policy, since a
+suspension the suspended person's browser enforces is theatre — and `standing.ts`
+mirrors it for what the screens say. Change one, change both; `check-standing.ts`
+pins the numbers. **The aborting person's doubt goes back up** in the same place
+in the queue: losing your place because somebody else did not turn up would be
+the product charging you for their absence.
+
+**A doubt stays up until the person closes it, not until they close a tab**
+(`src/lib/doubts.ts`, `supabase/doubts.sql`). The lobby was presence and nothing
+else, so a room existed only while that browser sat on the page — and with two
+users who are rarely online in the same minute, that is a permanently empty
+lobby, which is the whole product failing. **Vijayendra's rule, 9 September: it
+comes down when they mark it solved, or when they sat with somebody.**
+`solved`, `sat` and `withdrew` are recorded apart, because rolling "I gave up"
+into "I solved it" would be the product flattering itself with its own data.
+**The table and presence answer different questions and the lobby needs both.**
+The table says what is OPEN; presence says who is HERE NOW, and only a live room
+can be walked into — a knock at an empty house is a dead click followed by
+twenty seconds of countdown for nothing. Rows say `NOT HERE NOW` and are
+disabled. Presence wins where they overlap, because it is fresher and because it
+is the only one carrying the refusal list.
+**One open doubt per person**, enforced by a partial unique index rather than by
+the screens. Revising your sentence upserts and deliberately does NOT reset the
+wait — the lobby is ordered longest-wait-first, and editing must not be a way to
+jump the queue.
+**This is why `/speak` no longer says "NOTHING IS KEPT."** The sentence you post
+is now kept until you close it. The claim had to go rather than quietly become
+untrue; what is left is the part that is still true and matters most — nothing
+said inside a room ever reaches us.
+
+**THE LOBBY IS OWNED BY THE ROOT LAYOUT, NOT BY `/lobby`** (since 10 September;
+`components/Waiting.tsx`, the rule in `lib/waiting.ts`, pinned by
+`check-waiting.ts`). It lived in the page's own effect, so a person waiting who
+tapped Write-ups vanished from everybody's list — NOT HERE NOW, no matching,
+nowhere for a knock to land — and the tab bar had made that one press away.
+Now: **waiting** (tracked) on every screen but a room whenever there is an open
+doubt in the table; **watching** on Home and Rooms without one; **off**
+otherwise. The path is deliberately not in the connection key, so moving
+between tabs never touches the channel. The sentence comes from the table, not
+this tab's storage — which also fixed a returning user sitting on their own open
+room as an invisible watcher. Presence carries the doubt's `openedAt`
+(`QueueRequest.joinedAt`), so rejoining never costs anybody their place.
+**Posting is an act, not a side effect of opening Rooms**: `/understood`'s "put
+it in the lobby" and the room's "put my room back up" call `post()`. Opening
+Rooms used to re-post whatever the tab held, which with a tab bar would put back
+a doubt somebody had just sat with. **Signed-in Home reads its count from here**,
+not from `crowd.ts` — one channel per topic, and two owners tear each other
+down; `crowd.ts` now serves the signed-out landing only. A dot on the Rooms tab
+says your room is up, from anywhere.
+**Verified over the real network on a PRIVATE topic**, never `lobby`: a node
+observer saw the waiting person stay present through five tab moves with no
+leave or rejoin, leave on entering a room, and be back after it; a node
+"knocker" knocked while the browser sat on Write-ups, the door opened over it
+with Write-ups still mounted underneath, and "Not this one" reached the knocker
+as `no` with the room back up three seconds later. **`check-door.ts` can flake on
+presence timing** — once on 10 September a knock never landed and three checks
+failed; the rerun passed all 34. Rerun before believing a failure.
+
+**A room closes two ways and only one of them needs consent** (`/lobby`'s door
+states, `src/lib/joining.ts` pure, `Joining.tsx`). The matcher pairs two people
+who both ran the same rules over the same list — nobody chose anybody, so it
+goes straight to the room. But a posted room is readable, and somebody can read
+yours and walk in: **they chose you and you did not choose them**, so that path
+stops at the door. The owner gets twelve seconds and a screen; the default is
+yes and the countdown says so out loud, because a press to proceed would turn
+every hesitation into a refusal by accident. Three addressed broadcasts carry
+it — `enter`, `let`, `no` — and both halves untrack the instant a door opens,
+which is what makes "your room is already off the lobby" true before the
+sentence renders. Both screens are **an overlay from `Waiting.tsx`, not routes**:
+the provider holds the presence channel, a knock can land on any screen, and
+the screen underneath stays mounted.
+
+**A refusal is true, not tactful.** It writes the pair key into the refuser's
+published `avoid` — the field blocks already travel on — so the matcher excludes
+them and that room genuinely disappears from the other person's lobby, checked
+from both sides because the two lists converge a moment apart. Walking off
+writes nothing: nobody decided anything, and hiding the room would be the
+product deciding for them. Landing back in the lobby names both possibilities
+and refuses to say which, because `lobby.ts` knows perfectly well and "we were
+not told" would be a lie.
+
+**What the door screen may claim is the strictest rule in the product**, because
+somebody is deciding whether to be alone with a stranger. The artboard's "41
+sessions here — nobody has ever reported them" was **not built**: we keep no
+session count on purpose and `schema.sql` is not run, so it would be a zero
+dressed as a clean record. `UNKNOWN` prints what we do not know instead. And our
+reading of a person reaches a third person only ever marked a guess, whatever
+`Notice.confident` says — `confident` is about how sure we are, not permission
+to tell a stranger. `check-joining.ts` fails if either stops being true.
+
+**The debrief is the return path** (`/debrief`, `src/lib/debrief.ts`). A room
+leaves nothing behind — that is the promise that makes people willing to be bad
+at something out loud — and the cost is that half an hour evaporates unless
+somebody says one sentence about it. So the room hands `sat.ts` a few facts
+(how long, who with, who left first) and `/debrief` asks for twenty seconds.
+`changes()` decides what that does to the record, purely, **before** anything is
+written, so every line can be taken out first. `unchanged` rows are shown and
+never written: a session that proved nothing about a belief must not refresh its
+date, or nothing would ever fade. **Since 12 September it is not optional**: every
+room that connected asks (three taps; plus the twenty seconds once it ran 90s and
+actually happened), and a report IS the answer — see the 12 September section.
+
+**The partner's read is the only thing one person's words ever put on another
+person's record** (`src/lib/across.ts`, `source: 'partner'`). It rides the same
+Realtime broadcast the call's handshake used, on `after:<room>` — a separate
+topic, because rejoining `room:<id>` looks to anybody still sitting there like a
+peer arriving and starts a negotiation for a call that has ended. **It is
+deliberately fragile**: it reaches them only if they are still on their own
+debrief, nothing is queued and nothing is retried, because the alternative is a
+table of what strangers think about each other waiting to be delivered. The
+sender sees exactly what would go and can drop any line before it does. It is
+never firm, never a wall, and never displaces something the person said about
+themselves. Verified across two tabs on 7 September.
+
+**Write-ups are the only public thing in the product, and the distribution
+answer** (`/experiences`, `src/lib/writeup.ts` pure, `writeups.ts` for storage).
+Everything else here is private by construction; these are the opposite on
+purpose, because a live room is invisible to anybody who has not already heard
+of us and a write-up is searchable and linkable. Three rules, all enforced in
+`check-writeup.ts`: **we have not checked a word of it and every one says so**
+under the company name, not in a footer, and there is no verified badge because
+we cannot verify any of this; **nothing ranks an offer above a rejection** —
+newest first and only newest first, never by package, because the rejections are
+what almost nobody posts and what somebody walking into that round in November
+needs; and **never the username, never the college**. The package stays *text*
+("six and a half LPA"), because the moment it is a number somebody sorts by it.
+
+**THE PRODUCT ADAPTS TO HOW PEOPLE WRITE, NOT THE OTHER WAY ROUND.** His
+standing rule, 9 September: *"infuse AI at any stage required, don't think about
+cost, we need to make it intelligent enough to understand user, and same to all
+features"*. The example was the package field - somebody types `12` and means
+twelve lakh, and expecting them to know to write `12 LPA` is the product making
+the person adapt to it. `readPackage` in `writeup.ts` reads bare numbers, `12l` /
+`12 lakhs` / `12lpa`, whole rupee figures and explicit monthly.
+**Proposed, never applied** (`DID YOU MEAN 12 LPA?`) - this is the
+most-exaggerated number in Indian placements and one we quietly rewrote would be
+the worst thing on a public page. **It stays TEXT**, so rule two holds and
+nothing can sort by it. **It only speaks when sure** - `45000` is a monthly
+stipend as often as an annual figure and gets no guess, the same reason
+`MISHEARD` only carries mis-hears actually observed.
+**Pure rather than a model call, deliberately**: it runs on a keystroke, works
+when every key has run out, and is more certain at the cases worth doing. His
+rule is about the OUTCOME; which mechanism reaches it is an engineering call,
+and the call gets stated rather than hidden.
+
+**EVERY PART OF A ROUND IS EDITABLE, AND `shortOf` SAYS WHAT IS MISSING.** Two
+more of his, same instinct. A round's kind and length used to be a caps label
+built from whatever the extraction heard, with only the description editable -
+so a round heard wrong could not be corrected and a missed one could not be
+added, on the screen whose whole purpose is reading it back. And the publish
+button sat `disabled` at half opacity still saying "Put it up", which reads as
+*you must fill in all of it*. It is never all of it: `shortOf` names the one
+thing and there are only ever two. It agrees with `enough` by construction and
+`check-writeup.ts` pins that.
+
+**Posting one is spoken and the structure forms beside it.** An interview has
+real structure and the lazy answer is a form of dropdowns, which collects only
+the tidy half of what somebody knows and throws away the part anybody is reading
+for. The extraction's one rule is take, do not invent: every field may be empty,
+and a fabricated package figure would be the most consequential lie on the
+screen.
+
+**The assessment is the only place the product watches rather than reads**
+(`/assessment`, `src/lib/assessment.ts`). Four rules keep it from being a test,
+and all four are visible on the screen: it is **never offered without evidence**
+(three separate occasions AND their own sentences for at least two, shown before
+anything is asked); **nothing is scored** — the clock exists so the evidence can
+carry timestamps; **what was seen and what it might mean are kept apart**, which
+is why watching and concluding are two separate calls rather than one; and
+**saying no deletes the theory** outright. Every button says what it does.
+
+**The questions written for each problem are a floor, not a fallback.** Told
+that silence is the default, the model keeps quiet almost always — correctly —
+and the observed consequence was that the one question the whole exercise turns
+on never got asked. So after `ASK_EVERY` turns with nothing put to them, the
+next written question is asked. That is also what makes the screen work with no
+model at all, and what makes STILL TO ASK a promise rather than a maybe.
+
+**Beliefs carry the person's own words** (`Belief.said`, up to three, newest
+kept). "We noticed it three times and you let it stand" is a receipt somebody
+has to take on trust; three dates and three of their own sentences is one they
+can argue with. `/record` renders them under each line, and the assessment
+invite is not allowed to exist without them.
+
+**The ledger's pure half and its storage are separate files.** `ledger.ts` has
+no React in it so a route handler can reason about a record; `use-ledger.ts`
+holds localStorage and the hook. Importing the wrong one is a build error, not a
+lint warning — `useSyncExternalStore` in a server bundle fails the build.
+
+**The ledger is the only durable thing** (`src/lib/ledger.ts`). Three rules:
+nothing is in it without its source; it fades on its own (confidence is
+computed from age and repetition, never stored); wrong means gone, deleted
+rather than down-weighted. `/record` renders that decay literally — weight sets
+type size and colour. Nothing from a room ever enters it, because rooms are not
+recorded.
+
+**And since 9 September a line can be CORRECTED, not only deleted.** His rule:
+whatever the person says should just stand, and anything WE assumed should be
+correctable. So `correctable()` is true for `agreed` and `partner` and false for
+`said` and `signup` — a product that edits somebody's own statement is doing the
+one thing this record exists to prevent — and `/record` turns the sentence
+itself into the field, at the same size in the same place, rather than opening a
+dialog. **`correct()` delegates to `forget` then `note`**, which is what makes
+every rule fall out rather than be restated: ours goes with its fingerprint (so
+the laptop still holding it cannot push it back), theirs lands as `said`,
+`times: 1`, dated today. `times` deliberately does NOT carry over — the number of
+occasions we noticed OUR sentence is not evidence for THEIRS, and inflating it
+would make the product more confident because somebody disagreed with it. **The
+quotes do not carry over either**: they were gathered as the working for our
+wording, and three-week-old sentences under a line whose receipt says "you said
+so once" is two contradictory claims on one row. One fingerprint is lifted on
+the way through — a line somebody has just written is not a line they deleted —
+or `merge` would take the correction away again at the next sign-in.
+
+**The caret rule is a pure function** (`src/lib/caret.ts`) because the
+microphone cannot be driven from this machine. It exists because a phrase
+landing must never drag somebody typing mid-sentence backwards — that is the
+whole promise of the one editable surface.
+
+**Matching is pure functions** over the waiting list plus the clock, so every
+browser computes the same pairing independently. Blocks travel *with* the
+waiting list for the same reason — an exclusion known to one side only makes the
+two disagree and sends somebody to a room nobody joins.
+
+---
+
+## Open
+
+- **`web/supabase/people.sql` WAS RUN (12 Sep)** and probed - see the 12
+  September section. ALL SIX SQL FILES ARE NOW RUN. What is left is a row
+  through every one of its tables, which needs two real accounts.
+- **Probing a function anonymously DOES tell you whether it exists** (found 12
+  Sep): a function revoked from anon answers 401 `42501` "permission denied for
+  function"; a missing one answers 404 `PGRST202` "could not find the function".
+  A third answer: 400 `P0001` with the function's own message means it exists
+  AND anon can execute it. The older notes that said an anonymous probe "404s
+  whether they exist or not" were wrong about this PostgREST; that is how
+  `block_user` and `report_user` were finally confirmed.
+- **The reading needs a paid key.** Gemini's free tier is 20 reads a day on
+  `gemini-3.6-flash`; after that every read goes to Groq's free tier, and when
+  that refuses too, `/understood` now says it could not read them rather than
+  showing the word list. A billing-enabled `GEMINI_API_KEY` or an
+  `ANTHROPIC_API_KEY` in `web/.env.local` (and in Vercel) is his to add.
+- **A real write-up exists** (Jetta Global, posted 10 September, by him) — so
+  the write-ups table round trip is proven by a real account.
+
+- **The design canvas does not have the frame** (the tabs, the dock, the door
+  as an overlay); `design/v2` has not been re-seeded.
+- **Waiting across tabs is proven on a private topic with a stub person, not
+  between two real accounts.** It rides on the same two-accounts gap as
+  everything else below.
+- **`schema.sql` and `writeups.sql` were both run on 9 September.** `reports`,
+  `blocks`, `writeups` and `writeups_public` all answer. What has NOT happened
+  is a single row going through any of them: the write-up round trip and
+  report/block both need somebody signed in, and RLS wants a real token, so the
+  `useUser` stub cannot reach them.
+  **`block_user` and `report_user` are CONFIRMED to exist (12 Sep probe)**: a
+  signed-out call returns 400 `P0001` "must be signed in", raised from inside
+  the function. That also shows signed-out callers can EXECUTE them - `revoke
+  from public` does not remove Supabase's explicit grant to `anon`. Harmless,
+  both refuse before writing; people.sql now ends with a `revoke ... from anon`
+  for both, which applies the next time he re-runs it.
+- **`web/supabase/ledger.sql` was run on 9 September.** `ledger` answers 200
+  where it 404'd, so `which()` in `use-ledger.ts` now resolves `supabase` and
+  the mirror branch runs for the first time. Signed out is unaffected and was
+  re-checked: `useUser` returns null, so nothing pulls and nothing pushes.
+  **What is still unproven is the round trip** — pull, push and `merge()` under
+  RLS all need a signed-in account, and an anonymous probe cannot reach them.
+- **`web/supabase/doubts.sql` was run on 9 September** and `doubts` answers 200.
+  A posted doubt now persists between sessions for real. What has NOT happened is
+  two different accounts seeing each other's rooms through it.
+- **`web/supabase/standing.sql` was run on 9 September.** `standing` answers 200,
+  `no_shows` answers 401 (write-only to everybody, as intended), and
+  `not_suspended()` resolves — and since that is the LAST statement in the file,
+  everything before it committed too. `record_abort` 404s to an anonymous probe
+  because it is revoked, exactly like `block_user`; that is expected, not
+  missing. **ALL FIVE SQL FILES ARE NOW RUN.**
+  A later edit added `revoke all on function not_suspended from public, anon` —
+  Postgres grants EXECUTE to PUBLIC by default and the first run did not take it
+  away. Harmless (with no auth it returns true and gates nothing) but the file
+  is safe to re-run if you want it tidy.
+  **What is still unproven is the whole rule end to end**: an abort needs one
+  person to turn up and one not, which needs two accounts.
+- **The Phase 0 network question is unanswered.** Only same-machine tests have
+  run, so candidates were `host`. Whether two people on different Indian
+  networks connect `direct` or need a paid TURN relay is still unknown; the
+  room's diagnostics strip reports it the first time two real people connect.
+- **The reading needs a key, and any of four will do.** `src/lib/reader.ts`
+  tries every key that is set, free ones first: `GEMINI_API_KEY` →
+  `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `ANTHROPIC_API_KEY`, all commented
+  into `web/.env.local`. A key that refuses is rested 15–20 min, so a free tier
+  running out mid-session is invisible on screen. `GET /api/read?check=1` calls
+  every configured key and dumps each raw reply — reach for it first.
+  **A free tier usually means the provider may train on the transcript.** Fine
+  for one person testing; unresolved for real users, and flagged at the top of
+  `reader.ts`.
+- **The ledger mirrors to Supabase, and localStorage stays the copy the screens
+  read.** Built 9 September; `ledger.sql` was run the same day. Local is
+  not a fallback here, it is the design: the record has to render instantly
+  (`/record` sets type size from weight, `/return` leads with how long you have
+  been gone) and has to work signed out and offline. Supabase is reconciled once
+  per sign-in. `merge()` in `ledger.ts` decides what happens when two devices
+  disagree, purely, and every rule in it is one of the record's three rules —
+  a deletion on either side wins, `times` takes the larger and never the sum,
+  a guess anywhere stays a guess.
+  **Two things exist only because the record is now in two places**: `forgotten`
+  carries fingerprints of deleted beliefs, so a phone still holding a copy
+  cannot push one back — fingerprints and never ids, because ids are slugs of
+  the sentence. And `wipedAt` makes DELETE ALL OF IT travel, which is why a wipe
+  writes an empty stamped record rather than removing the row.
+- **Two accounts would close the last verification gap.** Everything behind auth
+  was driven for real by stubbing `useUser` for the length of one check and
+  reverting it immediately — that proved the assessment end to end, including a
+  belief landing in a stored record with a verified quote. **One real account
+  (`bcgghvg`) now exists in the project**, created 8 September; `/record` and the
+  front door were checked against it, and a belief written before quotes existed
+  renders correctly with none. What is still unproven is two *different* people:
+  the debrief's `STRONGER` / `UNCHANGED` rows against a record built over real
+  days, and the partner exchange between two accounts rather than two tabs.
+- **More than one Claude session has worked in this folder on the same day.**
+  On 8 September another session was using the running app (it created that
+  account) while this one was editing. Nothing collided — but before assuming a
+  file is as you left it, check: `find src server -name "*.ts*" -newermt "-2 hours"`.
+- **Write-ups are built and go nowhere.** `/experiences`, `/experiences/[id]`
+  and `/write-up` all work end to end and were driven for real; the extraction
+  pulled a company, four rounds, a package and a rejection out of one spoken
+  paragraph. `supabase/writeups.sql` was run on 9 September, so the table is
+  there — but **no write-up has been posted through it yet**, because posting
+  needs a signed-in account and RLS will not take the `useUser` stub. Until one
+  is, it is unproven whether `writeups.ts` detects the table and whether
+  `NOT_PUBLISHED` actually disappears from all three screens.
+- **The door screens were rendered on 9 September and two real bugs came out of
+  it.** The decision was below the fold at every desktop size — the artboard is
+  one 1440×900 screen and the build is 1315px, so the countdown and both buttons
+  were off screen while the room opened by itself. The cause was the honest
+  substitution: three one-line claims became three paragraphs of what we do not
+  know. The words stayed and the bar is `sticky bottom-0` now, trimmed on mobile
+  where it was 57% of the screen. And "NOTHING STARTS UNTIL YOU PRESS SOMETHING"
+  was false next to the clock that opens the room — now "YOUR MICROPHONE IS OFF
+  UNTIL THE ROOM OPENS."
+  **`design/v2/Joining.dc.html` is out of date on both counts** and has not been
+  re-seeded.
+  Still not done: watching one person knock and another answer, in two browser
+  profiles. The protocol is proven by `check-door.ts`, the pixels by hand.
+  `src/app/door-preview/page.tsx`, the temporary route that rendered both
+  screens with fixed props, was deleted on 13 September before the Xorics deploy.
+- **Two decisions on the door screen are Vijayendra's to overrule**, and both
+  are departures from an approved artboard: the session-count / report-count
+  receipt was not built (it cannot be written honestly), and "you have not been
+  in a room with them before" was not built (rooms leave nothing behind). The
+  reasoning is in the header of `src/lib/joining.ts`.
+- Design canvas, 37 screens, approved:
+  https://claude.ai/code/artifact/85422aa7-34ce-4e51-a8f9-32de73e2f9da
+  with working files in `design/v2/`.

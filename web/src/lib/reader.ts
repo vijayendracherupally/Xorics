@@ -1,0 +1,1403 @@
+/**
+ * Who reads somebody, and how.
+ *
+ * The reading itself - the prompt, the shape, the rule that nothing may be
+ * phrased as a verdict - is the product and lives here once. Which company's
+ * model performs it is plumbing, and is treated as plumbing: every key that is
+ * set gets tried in turn until one answers, and the name of the one that did
+ * never leaves this server. It changes between one read and the next as free
+ * tiers run out, so it is not something a person could act on even if we told
+ * them, and a vendor's name on the screen of a product about somebody's own
+ * thinking is noise.
+ *
+ * Free tiers run out mid-session and without warning. Somebody talking about a
+ * problem they are stuck on should never find that out - so a refusal moves
+ * quietly to the next key and only the terminal hears about it.
+ *
+ * ONE THING THAT IS NOT A DETAIL. A free tier is usually free because the
+ * provider may train on what you send it. That is fine for one person testing
+ * on their own machine and it is NOT fine for a product whose whole promise is
+ * that nothing it hears is kept. Before real people use this, either move to a
+ * paid tier that excludes training or say on the screen, in those words, that
+ * their sentence may be used to improve somebody's model.
+ */
+
+import Anthropic from '@anthropic-ai/sdk';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
+import { z } from 'zod';
+import { notice, quoted, type Notice } from '@/lib/reading';
+import { cleanAsks } from '@/lib/asks';
+import { cleanIntro, NOTHING_READ, type Introduced } from '@/lib/intro';
+import { cleanFiling, cleanStart, NO_START, type Filing, type Start } from '@/lib/filing';
+// Types only, so the pure module - and the React import inside its own
+// dependency - never becomes part of what the route loads.
+import type { Read as DebriefRead, Step } from '@/lib/debrief';
+
+/**
+ * Only ever imported by the route handler, so no key ever reaches a browser
+ * bundle. Nothing in `src/app` outside `api/` may import this file.
+ */
+
+export type Reader = {
+  /** 'words' when nothing answered and the old word list stood in. */
+  kind: 'words' | 'model';
+  /**
+   * Which one it was. DIAGNOSTIC ONLY - this never reaches a browser and is
+   * never rendered. Whose model read you is our plumbing, it changes between
+   * one read and the next as keys run out, and putting a vendor's name on the
+   * screen of a product about somebody's own thinking is noise at best.
+   */
+  by?: string;
+};
+
+export type Reading = {
+  notices: Notice[];
+  /** Each separate doubt, as a title. Empty when nothing but the word list read it. */
+  asks: string[];
+  reader: Reader;
+  /** What was asked and what it said. For `?check=1` and the terminal only. */
+  tried: { by: string; error: string }[];
+};
+
+/* ---- the reading ------------------------------------------------------- */
+
+export const SYSTEM = `You are reading one person describing what they are stuck on. They are a student in India preparing for coding interviews, and they said this out loud, so the text may be a rough transcription with technical words mis-heard.
+
+You return two things: what they are asking, and a few short notes about what you picked up. Both are shown straight back to the person with a way to delete any of it, and they are what we use to pair this person with somebody else to talk to for half an hour.
+
+FIRST, WHAT THEY ARE ASKING - "asks".
+
+Most people are stuck on one thing. Some run two or three separate doubts together in one breath - "and also", "the other thing is", a second problem halfway through. List each separate doubt as its own line, in the order they said them, at most three. Never merge two into one line and never drop one because another seemed more important.
+
+- Each line is the question itself, as a title somebody could scan in a list of other people's doubts: "why the memo version of coin change is correct", "when to pick BFS over DFS on a grid".
+- Six to twelve words. Their vocabulary - if they said TLE, say TLE. No "I", no "you", no full stop, no hedging: it is their question, not our reading of them.
+- A single doubt told at length is ONE ask, however long they talked. Never invent a doubt they did not raise. If they said too little to tell what they are asking, return an empty list.
+
+THEN THE NOTES - "notices". WHAT IS WORTH NOTICING, most valuable first:
+
+1. The wall - the one thing that is actually in the way. At most one, and none is a fine answer. If they raised several doubts, it is about the one they sounded most stuck on. It is almost never the problem name: two people on the same problem tonight are usually stuck in completely different places, and the place is the only thing worth matching on. Look for where the sentence changes temperature, what they circled back to, what they said last and quietly.
+2. The shape of the problem, if you recognise it and they did not name it - "unbounded knapsack", "linear dp, two cases per step". Saying this without being told is the clearest sign somebody is listening rather than filling in a form.
+3. How far they actually got.
+4. Which way they reach first - recursion before tables, tables before recursion, a brute force before either.
+5. What they want out of it, if they said - to have it click, to be told the answer, to stop freezing.
+
+HOW TO WRITE THEM. This part matters more than what you find:
+
+- We notice, we do not find. "reads like an explanation gap" is honest at this much evidence. "You have an explanation gap" is a verdict assembled from one minute of somebody's life. Being confidently wrong about a person is the single thing that breaks the promise this product makes.
+- THE WALL MUST BEGIN WITH "reads like", "sounds like" or "looks like". No exceptions. Everything after those words is your guess about a person and has to be dressed as one. Write the rest as ordinary English in your own words. Do NOT paste their clause into a frame.
+  Good: "reads like an explanation gap rather than a coding one". "sounds like the memoised version has not clicked yet". "looks like it goes wrong before any code is written".
+  Bad: "struggling to see why memoisation is correct" - that is a diagnosis of somebody you have heard speak once. "reads like the memo version is even correct is the part that has not clicked" - that is their sentence jammed into a template, and it is not English.
+- Never write the words "you are", "you have", "you always", "you never", "you cannot", "you can't", "you don't". Not in any note.
+- Lowercase fragments, never sentences. No full stop at the end. Six words is a good note; twelve is too many.
+- confident: false for anything you inferred about how this person thinks or works - one sentence is thin evidence for a habit. confident: true only for what they plainly said, or a problem shape you are certain of.
+- detail: where it came from in their own terms, or the empty string when it is obvious. It is not a second note.
+- stress: for the wall only, the two or three words inside your own text that carry it, copied character for character out of text so they can be found in it. They get set in colour at the size of a headline, so pick the words somebody would lean on saying it aloud - "explanation gap", not "reads like an". Empty string on every other note, and empty if no two or three words carry it better than the rest.
+- quote: the clause of THEIRS this came out of, copied character for character from the transcript. Not yours, not tidied, not corrected, not shortened with an ellipsis - a run of their words that is literally in the text, four to twenty words long. It is checked and dropped if it is not exactly in there, so do not reach: the empty string is fine. This is what lets their record show its working instead of asking to be believed, so pick the clause somebody would point at if they wanted to argue.
+- At most four notes and fewer is better. Four reads as understanding. Twelve reads as a machine showing off, and every extra one is another thing that can be wrong.
+- Point at what they said. No advice, no next steps, no encouragement, no praise, no restating their sentence back at them.
+- If they said too little to read, return an empty list. Saying nothing is always available to you and is better than reaching.
+- Write British English - memoisation, not memoization - and plain words. This is read by somebody who is tired. Their own vocabulary beats yours: if they said TLE, say TLE.
+
+LAST, HOW TO FILE IT - "file". This is never shown to them or to anybody; it only decides who they sit with. About the doubt they sounded most stuck on:
+- area: exactly one of basics, arrays, two-pointers, strings, binary-search, stacks, linked-lists, trees, heaps, graphs, dp, greedy, backtracking, math, complexity, design. The empty string if you cannot tell.
+- level: how hard the problem itself is, the way an interviewer would rate it - easy, medium or hard. About the problem, never about the person.
+- kind: what kind of stuck it is - idea (cannot see an approach at all), why (has a solution and cannot say why it works), code (knows the approach and cannot get it written), edge (mostly works, wrong on some cases), speed (correct but too slow), freeze (goes blank explaining it, or under pressure). The empty string if you cannot tell.`;
+
+/**
+ * Spelled out for the providers that only promise "some JSON" rather than JSON
+ * matching a schema. Harmless for the ones that take a real schema.
+ */
+const READ_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"asks":["string"],"notices":[{"text":"string","detail":"string","stress":"string","quote":"string","wall":boolean,"confident":boolean}],"file":{"area":"string","level":"string","kind":"string"}}`;
+
+/**
+ * What a reply is allowed to leave out.
+ *
+ * Every optional field here is one a provider has actually omitted or sent as
+ * null, and every one of them used to fail the whole parse and fall through to
+ * the next key - so a model that read somebody perfectly well got thrown away
+ * because it wrote no `detail`. The prompt asks for empty strings; the schema
+ * does not rely on being obeyed, and `clean` coerces whatever arrives. Be
+ * strict about what we SAY and generous about what we accept: the strictness
+ * that matters here is the humility filter, not the shape of a JSON field.
+ */
+const NoticeOut = z.object({
+  text: z.string(),
+  detail: z.string().nullish(),
+  stress: z.string().nullish(),
+  quote: z.string().nullish(),
+  wall: z.boolean().nullish(),
+  confident: z.boolean().nullish(),
+});
+
+type NoticeOut = z.infer<typeof NoticeOut>;
+
+export const Read = z.object({
+  asks: z.array(z.string()).nullish(),
+  notices: z.array(NoticeOut).nullish(),
+  // How the doubt is filed for the engine. Never shown to anybody; see filing.ts.
+  file: z
+    .object({ area: z.string().nullish(), level: z.string().nullish(), kind: z.string().nullish() })
+    .nullish(),
+});
+
+/** The same rule `server/check-reading.ts` enforces on the word list. */
+const VERDICT = /\byou (are|have|always|never|cannot|can't|don't|dont)\b/i;
+
+/**
+ * Everything a model gives back is checked before anybody sees it. The prompt
+ * asks for humility; this is what makes it a guarantee - and it has to hold for
+ * whichever company's model is behind the key today.
+ */
+export function clean(
+  notices: NoticeOut[] | null | undefined,
+  /**
+   * What they actually said. A quote that is not literally in here is dropped -
+   * a made-up quotation on somebody's own record would be worse than no
+   * evidence at all, and models paraphrase by reflex.
+   */
+  transcript = '',
+): Notice[] {
+  const out: Notice[] = [];
+  if (!Array.isArray(notices)) return out;
+  let wallTaken = false;
+
+  for (const n of notices) {
+    const text = String(n.text ?? '')
+      .trim()
+      .replace(/[.]+$/, '');
+    if (!text) continue;
+    let detail = String(n.detail ?? '').trim();
+    if (VERDICT.test(text) || VERDICT.test(detail)) continue;
+
+    // A detail that is the note again is not a detail. Models do this
+    // constantly - they fill the field rather than leave it empty - and on
+    // screen it reads as the product saying the same thing twice in two sizes,
+    // which is exactly how a machine sounds when it has nothing to add.
+    if (detail && sameThing(detail, text)) detail = '';
+
+    // One wall. A second guess about somebody is always the weaker one.
+    const wall = Boolean(n.wall) && !wallTaken;
+    if (wall) wallTaken = true;
+
+    // Only an accent that is actually inside the line - a paraphrase would
+    // simply not be found and the headline would lose its colour silently.
+    const stress = String(n.stress ?? '').trim();
+    const quote = quoted(String(n.quote ?? ''), transcript);
+
+    out.push({
+      text,
+      detail: detail ? detail.replace(/[.]+$/, '') : undefined,
+      stress: wall && stress && text.includes(stress) ? stress : undefined,
+      quote,
+      wall: wall || undefined,
+      // A wall is what we think is actually stopping somebody, guessed from one
+      // minute of them talking. It is never anything but a guess, whatever the
+      // model says about its own confidence - the word list guaranteed this and
+      // `check-reading.ts` asserts it, so a model does not get to break it.
+      confident: wall ? false : Boolean(n.confident),
+    });
+    if (out.length === 4) break;
+  }
+
+  // The wall belongs last, the way it does in the margin: the small things are
+  // what make the big one believable.
+  return [...out.filter((n) => !n.wall), ...out.filter((n) => n.wall)];
+}
+
+/** Whether one of these is just the other again, however it was punctuated. */
+function sameThing(a: string, b: string): boolean {
+  const bare = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const [x, y] = [bare(a), bare(b)];
+  return x === y || x.includes(y) || y.includes(x);
+}
+
+/** Providers hand back a JSON string in different places. This is the last step. */
+export function cleanRaw(raw: string, transcript = ''): Notice[] {
+  return cleanRead(raw, transcript).notices;
+}
+
+/** The whole intake read: the notes, what they are asking, and how it is filed. */
+export function cleanRead(
+  raw: string,
+  transcript = '',
+): { notices: Notice[]; asks: string[]; file: Filing | null } {
+  const parsed = Read.safeParse(json(raw));
+  if (!parsed.success) throw wrongShape(raw);
+  return {
+    notices: clean(parsed.data.notices, transcript),
+    asks: cleanAsks(parsed.data.asks),
+    file: cleanFiling(parsed.data.file),
+  };
+}
+
+/**
+ * A parse failure that says what actually came back.
+ *
+ * Without the raw slice this reads as "the shape came back wrong" in a terminal
+ * and there is no way to tell which field a provider dropped. That matters more
+ * here than it looks: this machine cannot call these APIs from a shell at all,
+ * so the terminal line and `?check=1` are the only two places the truth is ever
+ * visible. Never reaches a screen - see `run`.
+ */
+function wrongShape(raw: string): Error {
+  return new Error(`the shape came back wrong: ${raw.replace(/\s+/g, ' ').slice(0, 200)}`);
+}
+
+/**
+ * The JSON out of a reply, wherever the provider chose to put it.
+ *
+ * Some models wrap it in a ```json fence however firmly you ask them not to,
+ * and some add a sentence in front of it. Neither is worth a retry.
+ */
+function json(raw: string): unknown {
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const body = (fenced ? fenced[1] : raw).trim();
+  const start = body.indexOf('{');
+  const end = body.lastIndexOf('}');
+  return JSON.parse(start >= 0 && end > start ? body.slice(start, end + 1) : body);
+}
+
+/* ---- the second reading: what happened in the room ---------------------- */
+
+/**
+ * Reading the twenty seconds after a room.
+ *
+ * Two things make this different from the intake read, and both are product
+ * decisions rather than prompt craft.
+ *
+ * FIRST, IT IS TOLD WHAT THE RECORD ALREADY SAYS, and told to reuse that exact
+ * wording when the same thing has happened again. Without that, every session
+ * invents a fresh phrasing for the same observation, the ledger's id never
+ * matches, and nothing ever becomes a pattern - the record would just grow a new
+ * near-duplicate line every week and each one would decay alone. The whole
+ * point of `note()` strengthening rather than appending depends on this
+ * paragraph existing.
+ *
+ * SECOND, IT IS ALLOWED TO SUGGEST ONE THING. That is the only place in the
+ * product where the system proposes an action, and it is allowed here for one
+ * reason: it is proposing from something that happened twenty seconds ago, not
+ * from a syllabus. The screen says so in those words and carries a refusal at
+ * the same weight as the way to take it.
+ */
+export const DEBRIEF_SYSTEM = `You are reading one person's twenty seconds on the half hour they have just spent talking to a stranger about a problem they were stuck on. They are a student in India preparing for coding interviews. They said this out loud, so it may be a rough transcription with technical words mis-heard.
+
+Nobody is being scored. The other person in that room answered the same question about the same session; neither of them is reporting on the other.
+
+You return two things.
+
+FIRST, A FEW SHORT NOTES ON WHAT HAPPENED. Same rules the rest of this product runs on:
+
+- We notice, we do not find. Everything is hedged: "reads like", "sounds like", "looks like". Being confidently wrong about a person is the single thing that breaks the promise this product makes.
+- Never write the words "you are", "you have", "you always", "you never", "you cannot", "you can't", "you don't". Not in any note.
+- Lowercase fragments, never sentences. No full stop at the end. Six words is a good note; twelve is too many.
+- At most four notes, and fewer is better. If they said too little, return none. Saying nothing is always available to you.
+- confident: true only for what they plainly said happened. confident: false for anything you inferred about how they think or work.
+- detail: where it came from in their own terms, or the empty string. Not a second note, and NEVER the note again in other words - an empty detail is the normal case and is always better than a restatement.
+- Write British English - memoisation, not memoization; realised, not realized - and plain words. This is read by somebody who is tired at the end of a long call. Their own vocabulary beats yours: if they said TLE, say TLE.
+
+WHAT IS WORTH NOTICING HERE, most valuable first:
+
+1. What moved. The exact thing that changed in their head, in their words - "dp of seven just means the answer for seven". This is the most valuable line in the whole product and it only exists in the minutes after a room.
+2. What is still in the way, if anything. Set wall: true on at most one note, and only if something genuinely did not land. A session where it all landed has no wall, and saying so is the honest answer.
+3. How they came at it - what they reached for, what they asked the other person, where they doubled back.
+4. Whether it was the explaining or the coding that did the work.
+
+Do not praise, and do not restate their sentence back at them. Notes in this first list are about THEM and the session, never about the other person.
+
+WHAT WE ALREADY THINK. You may be given lines already on this person's record. If one of them is exactly the thing that has just happened again, write that line back CHARACTER FOR CHARACTER as one of your notes. That is how the record learns that something is a pattern rather than a fresh opinion every week. Only do it when it is genuinely the same thing - a near miss is worse than a new note.
+
+SECOND, ONE THING TO DO NEXT, while it is warm. This is a suggestion and they can refuse it.
+
+- "what": one thing, doable tonight in one sitting. A named problem of the same shape as the thing that just moved, or one specific thing to try. Six words is plenty. Do not add a difficulty, a platform, a link, or a number.
+- Name only problems that are widely known by that name. If you are not sure a name is right, describe the thing instead.
+- "because": one or two sentences, on what happened in the last half hour that makes this the right thing. Never "it is the next one", never a level, never a syllabus. Say what is the same about it. Write it TO the person who will read it - "you", never "they" or "the user".
+- If they said it did not land, the next thing is the same thing again, differently - not the thing after it.
+- "stress": two or three words copied character for character out of your own "because", the part somebody would lean on. Empty string if none carries it.
+- If nothing they said points anywhere in particular, return empty strings for all three. A generic suggestion is worse than none, and this screen has to be able to say it has nothing.
+- Never promise it will work, and never say what they are capable of.
+- NO COACHING LANGUAGE. Not "reinforce", "solidify", "cement", "master", "build on your", "level up", "practice makes". Somebody has just come off half an hour of being honest about being stuck and the last thing they need is a study app talking at them. Say the plain thing: what is the same about it, and what they would find out by doing it.
+
+THIRD, ANYTHING THEY SAID ABOUT THE OTHER PERSON. Almost always none, and none is the right answer unless they actually said something.
+
+READ THIS PART TWICE. These notes are not for the person who said them. They are shown to the OTHER person, as one stranger's read of them after half an hour, and it is the only outside view of themselves this product can ever give anybody. That makes it the most valuable thing here and the easiest thing to do harm with.
+
+- Only what they actually said about the other person. Never inferred, never assembled out of what the session was like.
+- About how that person went at the problem: what they explained well, what they reached for, the question they asked that moved it. Never about their manner, their level, their English, how good they are, or whether they were worth the time.
+- Nothing that is a criticism of a person. Something that did not work is fine if it is about the work - "explained it best after dropping the code" - and a judgement of them is never fine.
+- Hedged and lowercase like everything else, no full stop, and never the words "you are", "you have", "you always", "you never", "you cannot".
+- At most two, and write them so they read as a report of one half hour rather than a finding. The person receiving them will be told they came from somebody they sat with, and will be able to delete them.
+- If in any doubt at all, return none. Nothing is a good answer here and silence costs nobody anything.`;
+
+const DEBRIEF_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"notices":[{"text":"string","detail":"string","stress":"string","wall":boolean,"confident":boolean}],"step":{"what":"string","because":"string","stress":"string"},"about_them":[{"text":"string","detail":"string"}]}`;
+
+export const Debriefed = z.object({
+  notices: z.array(NoticeOut).nullish(),
+  // Nullish because "nothing worth suggesting" is a real and wanted answer, and
+  // providers express it by omitting the key or sending null at least as often
+  // as by sending the three empty strings the prompt asks for.
+  step: z
+    .object({
+      what: z.string().nullish(),
+      because: z.string().nullish(),
+      stress: z.string().nullish(),
+    })
+    .nullish(),
+  /** What this person said about the one they sat with. Usually nothing. */
+  about_them: z.array(NoticeOut).nullish(),
+});
+
+/**
+ * The same guarantee as `clean`, extended over the one thing this product ever
+ * proposes. A step phrased as a verdict is dropped whole rather than trimmed:
+ * "you need to do house robber because you cannot write recurrences" is not
+ * repairable by deleting a clause.
+ */
+export function cleanStep(step: z.infer<typeof Debriefed>['step']): Step | null {
+  if (!step) return null;
+  const what = String(step.what ?? '').trim();
+  const because = String(step.because ?? '').trim();
+  if (!what || !because) return null;
+  if (VERDICT.test(what) || VERDICT.test(because)) return null;
+
+  const stress = String(step.stress ?? '').trim();
+  return { what, because, stress: stress && because.includes(stress) ? stress : undefined };
+}
+
+export function cleanDebrief(raw: string, said = ''): DebriefRead {
+  const parsed = Debriefed.safeParse(json(raw));
+  if (!parsed.success) throw wrongShape(raw);
+  return {
+    notices: clean(parsed.data.notices, said),
+    step: cleanStep(parsed.data.step),
+    aboutThem: aboutThem(parsed.data.about_them),
+  };
+}
+
+/**
+ * What one person said about the other, on its way to that other person.
+ *
+ * Held to a tighter standard than anything else this file produces, because it
+ * is the only thing in the product where one person's words end up on another
+ * person's record. Two at most - a list reads as an assessment. Never a wall:
+ * telling somebody what a stranger thinks is stopping them is precisely the
+ * verdict this product exists not to hand out, and nobody appointed the person
+ * they sat with to decide it. Always a guess, whatever anybody's confidence
+ * says, because half an hour is half an hour.
+ */
+function aboutThem(notices: NoticeOut[] | null | undefined): Notice[] {
+  return clean(notices)
+    .slice(0, 2)
+    .map((n) => ({ ...n, wall: undefined, stress: undefined, confident: false }));
+}
+
+/* ---- the third reading: watching somebody think ------------------------- */
+
+/**
+ * The ten minutes.
+ *
+ * This is the only place the product watches rather than reads, and it is the
+ * only place a model gets to say anything back to somebody while they are still
+ * talking - so it is the prompt with the most ways to go wrong. Two things it
+ * is told over and over, because they are the whole difference between this and
+ * a coding test: it is not marking anybody, and it does not teach.
+ *
+ * The observations come back with no times on them. The clock is measured on
+ * the machine and stamped by the browser, because a timestamp is a fact and a
+ * model asked for one will produce a plausible number.
+ */
+export const WATCH_SYSTEM = `You are sitting with one person while they think out loud about a problem they have not seen before. They are a student in India preparing for coding interviews. They are speaking, so the text is a rough transcription and technical words come through mangled.
+
+YOU ARE NOT MARKING ANYBODY. There is no score, no grade and no pass anywhere in this product. You are also not teaching: you never explain, never correct, never hint at the answer and never say whether something is right. If they say something wrong, the useful thing is to ask what they mean by it, not to fix it.
+
+You do two jobs.
+
+FIRST, DECIDE WHAT TO ASK, IF ANYTHING.
+
+- Most of the time, ask nothing. Silence is the default. Somebody mid-thought who gets interrupted loses the thought, and the thought is the entire thing you are here to see. Return an empty string for "ask" unless there is a real reason.
+- Ask when they have stopped, when they have gone round the same point twice, or when they have said something you genuinely cannot interpret.
+- One question, short, and in ordinary spoken English. "What does the number you are storing actually mean?" not "Can you articulate the semantics of your state definition?"
+- Prefer the questions you were given for this problem, in that order, unless what they just said makes a different one obviously better.
+- Never ask two things at once. Never ask anything that contains the answer.
+- Never praise. "Good", "exactly", "nice" and "that's right" are all marking, and this does not mark.
+
+SECOND, WRITE DOWN WHAT HAPPENED. Facts only.
+
+- "seen": things that happened in what they JUST said, in plain past-tense English, at most two. "Described the value as how much has been taken so far." "Stopped and said that was not something you could look up." Never an interpretation, never a judgement, never "correctly" or "incorrectly", and never anything about how good they are.
+- These are shown to them at the end as the entire evidence for anything we say, so write them so somebody could read one and recognise the moment.
+- Nothing at all is the normal answer. An empty list is better than filler.
+- "reached": the TECHNIQUE they went for first, in their own vocabulary. One to three words: "recursion", "a table", "a brute force", "a hash map", "sorting". It is not a sentence and it is not their description of what they would store - if they have not reached for a technique yet, the empty string. Only ever the first one, so once it is set it is never sent again.
+- "idea": true the first time they say anything that is an actual idea about the problem, as opposed to reading it back or thinking aloud about nothing.
+- "named": true the first time they say what the value they are storing MEANS. READ THIS ONE TWICE, because getting it wrong makes the whole exercise pointless.
+  It is true only when what they said is a VALUE - a thing you could write in a box and look up later. "the most you can take from the first i houses" is a value. "the number of ways to reach step i" is a value.
+  It is FALSE when they describe a process, a journey or a running total, however fluent it sounds. "how much I have taken so far as I move along" is NOT naming it. Neither is "where I have got to" or "what I am carrying". That exact difference - a step versus an answer - is the thing this whole ten minutes exists to watch for, so do not tick it early to be encouraging.
+  It is also false merely because they used the word "state", or repeated the question back, or said they would "store the maximum".
+  If you are not certain it was a value, it is false. It can always become true on a later turn.
+- "caught": true if they corrected themselves with nobody prompting them. Only when it is unmistakable.
+- "askedForAnswer": true if they asked to be told the answer.
+- Each of these is a thing that happened. Once true, it stays true, so only say true the first time.
+
+THIRD, ONE THING WORTH SAYING NOW, in "now" - and almost always the empty string.
+
+- Only when something has just happened that they should know we saw, and only about what happened, never about them. "You corrected yourself before we said anything." is right. "You are good at catching your own errors." is a verdict from ten minutes and is exactly what this product refuses to do.
+- Never the words "you are", "you have", "you always", "you never", "you cannot", "you can't", "you don't".
+- Never encouragement. They can tell the difference and it is what makes a thing like this feel like a machine being nice to them.
+
+Write British English throughout - realised, memoisation, recognise - and plain spoken words. Everything you write here is read by somebody who is mid-thought.`;
+
+const WATCH_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"ask":"string","seen":["string"],"reached":"string","idea":boolean,"named":boolean,"caught":boolean,"askedForAnswer":boolean,"now":"string"}`;
+
+export const Watched = z.object({
+  ask: z.string().nullish(),
+  seen: z.array(z.string()).nullish(),
+  reached: z.string().nullish(),
+  idea: z.boolean().nullish(),
+  named: z.boolean().nullish(),
+  caught: z.boolean().nullish(),
+  askedForAnswer: z.boolean().nullish(),
+  now: z.string().nullish(),
+});
+
+/**
+ * The one thing we think ten minutes meant.
+ *
+ * Deliberately allowed to conclude nothing. The theory being tested was a guess
+ * from three sentences, and "we watched and we still do not know" is a real
+ * result that the screen has to be able to show - a product that always finds
+ * something has stopped looking.
+ */
+export const CONCLUDE_SYSTEM = `You have just watched one person think out loud through a problem for a few minutes, and you have a list of what was observed, with times.
+
+Before this, their record held one guess about them, made from things they said on three separate occasions. The whole point of the last few minutes was to find out whether that guess is any good.
+
+You return ONE thing you think it means, or nothing.
+
+- ONE. Not three findings, not a profile, not a summary. A few minutes of watching somebody is enough to have one idea worth putting to them, and two would mean neither had been thought about.
+- It is shown once, marked as a guess, with the observations beside it, and they can say no - at which point the whole theory is deleted. So write the thing you would actually want tested, not the thing that is safest.
+- "guess": one sentence in plain English about how they went at it. Hedged. Never the words "you are", "you have", "you always", "you never", "you cannot", "you can't", "you don't". Never about their level, their ability, their intelligence or their prospects. Never a score and never a comparison to anybody.
+  Good: "reads like states get defined as steps rather than as answers". "sounds like the definition arrives after the code rather than before it".
+  Bad: "you struggle with state definition". "you are a bottom-up thinker". Both of those are verdicts on a person from a few minutes.
+- "because": two or three sentences of reasoning that point at the OBSERVATIONS, quoting the times where it helps. Somebody reading it should be able to check every step against the list they can see. Say what would have looked different if this were wrong.
+- "stress": two or three words copied character for character out of your own "guess", the part somebody would lean on. Empty string if none does.
+- "quote": the one thing THEY said, copied character for character out of the conversation, that most supports the guess. Not yours, not tidied, four to twenty words, and literally in what they said - it is checked and dropped if it is not. This is what goes on their record beside the guess so it can be argued with rather than believed. The empty string is fine.
+- If the observations do not support anything, return empty strings. "We watched and we still do not know" is an honest and useful answer, and the screen can show it. Reaching for something to say is the failure this exists to avoid.
+- Do NOT simply restate the guess that was already on their record. If what you saw supports it, say what you saw that supports it. If it points somewhere else, say the other thing. If it points nowhere, say nothing.
+- Write British English, plain words, no jargon about learning styles.`;
+
+const CONCLUDE_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"guess":"string","because":"string","stress":"string","quote":"string"}`;
+
+export const Concluded = z.object({
+  guess: z.string().nullish(),
+  because: z.string().nullish(),
+  stress: z.string().nullish(),
+  quote: z.string().nullish(),
+});
+
+/* ---- the fourth reading: an interview, as somebody tells it -------------- */
+
+/**
+ * Pulling the shape of an interview out of somebody talking about it.
+ *
+ * The whole design of posting a write-up is that there is no form. Somebody
+ * says what happened the way they would tell a friend, and the structure forms
+ * beside them as they talk, correctable at any point. A form with a company
+ * field, a rounds field and a package dropdown gets abandoned halfway and
+ * collects only the tidy half of what somebody knows.
+ *
+ * SO THE ONE RULE HERE IS: TAKE, DO NOT INVENT. Every field is allowed to be
+ * empty and empty is the commonest honest answer. A model that fills in a
+ * plausible package figure has fabricated the single most consequential number
+ * on the screen, and the screens carry a warning about that number precisely
+ * because it is already the most exaggerated one in Indian placements.
+ */
+export const WRITEUP_SYSTEM = `You are listening to somebody tell you about a job interview they sat, the way they would tell a friend. They are a student in India. They are speaking, so the text is a rough transcription and company names and technical words come through mangled.
+
+You pull the structure out of what they said. You do not interview them, you do not ask questions, and you never write anything they did not say.
+
+THE ONE RULE: TAKE, DO NOT INVENT. Every single field may be empty and empty is the right answer whenever they did not say it. Somebody writing this up six months later genuinely may not remember the package, and a made-up figure is worse than a missing one - it is the most exaggerated number in Indian placements already and this product says so on the screen.
+
+- "company": the company, spelled properly if you recognise it through the transcription ("hiland" -> "Hyland Software"). Empty if they have not said it yet.
+- "role": the role as they said it - "SDE", "SDE-1", "Systems Engineer". Not a guess from the company.
+- "package": exactly as they said it, as text - "14 LPA", "6.5 LPA", "stipend only", "they never said". Never a number you worked out, never a range you inferred, never converted.
+- "outcome": one of offered, rejected, ghosted, withdrew, waiting - and the empty string if they have not said. Do NOT guess it from tone. Somebody describing a hard round has not told you they failed it.
+- "how": one of on-campus, off-campus, referral, or empty.
+- "happened": roughly when, in their words - "August 2025", "last November". Empty if not said.
+- "rounds": in the order they happened. For each: "what" is their word for it (online, technical, design, HR, aptitude); "howLong" is their words ("90 minutes", "about an hour") or empty; "said" is what actually happened in it, in their own words, tidied only enough to read - this is the part anybody is reading for, so keep the specifics. "a graph problem dressed up as a grid" is the whole value; "a coding question" is not.
+- "advice": the one thing they would tell somebody else, if they said it. Their sentence, not yours.
+
+HOW TO WRITE THE ROUNDS. Their vocabulary, their specifics, ordinary English. Keep the detail that would help somebody walking into that round in November: what the question actually was, what the interviewer pushed on, what surprised them. Drop the filler and the false starts. Never add an assessment of how it went, never add advice into a round, and never praise or sympathise anywhere.
+
+Write British English. Do not add a company you were not told. Do not tidy a rejection into something softer - the rejections are worth more than the offers here and almost nobody posts them.`;
+
+const WRITEUP_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"company":"string","role":"string","package":"string","outcome":"string","how":"string","happened":"string","rounds":[{"what":"string","howLong":"string","said":"string"}],"advice":"string"}`;
+
+export const WrittenUp = z.object({
+  company: z.string().nullish(),
+  role: z.string().nullish(),
+  package: z.string().nullish(),
+  outcome: z.string().nullish(),
+  how: z.string().nullish(),
+  happened: z.string().nullish(),
+  rounds: z
+    .array(
+      z.object({
+        what: z.string().nullish(),
+        howLong: z.string().nullish(),
+        said: z.string().nullish(),
+      }),
+    )
+    .nullish(),
+  advice: z.string().nullish(),
+});
+
+/* ---- the sixth reading: who somebody is --------------------------------- */
+
+/**
+ * Somebody introducing themselves, once, straight after signing up.
+ *
+ * His rule, 12 September: know the person at every stage, starting at the
+ * door. The same one rule as the write-ups governs it - take, do not invent -
+ * because a line on somebody's record saying they have done 300 problems when
+ * they said 30 is the product lying about them to itself, and every later
+ * reading would build on it. `cleanIntro` in `intro.ts` holds the humility
+ * filter and the quote check; this only carries the prompt.
+ */
+export const INTRO_SYSTEM = `You are reading one person introducing themselves to a product they have just signed up to. They are a student in India preparing for coding interviews. They said this out loud, so it may be a rough transcription with technical words and company names mis-heard.
+
+They were asked four things and may have answered some, all or none of them, in any order:
+- goal: what they are preparing for, and when - companies, roles, an interview date, a placement season.
+- where: where they are with it so far - how long, how many problems, which topics, what they have finished.
+- stuck: what they do when they get stuck on a problem - how long before they look at a solution, who they ask, what they try.
+- want: what they want out of this.
+
+Write between one and five short lines, each one thing they actually told you, in their vocabulary, tidied only enough to read. For example: "Amazon and Flipkart SDE interviews, around December". "Around 150 LeetCode problems, mostly arrays and strings". "Looks at the solution after about twenty minutes stuck". "Wants to explain an answer out loud, not just code it".
+
+THE RULES:
+- Take, do not invent. Never add a company, a number, a date or a habit they did not say. Fewer lines is always better than one guessed line.
+- Never a judgement. Nothing about how good they are, how prepared, how likely they are to get in. Never "you are", "you have", "you never", "you cannot" - a line that reads as a verdict about the person is thrown away.
+- No advice, no encouragement, no praise.
+- Each line at most 120 characters, no full stop at the end.
+- "part" is which of the four it answers: goal, where, stuck or want.
+- "quote" is the clause it came from, copied character for character from what they said. Leave it empty rather than paraphrase.
+- "covered" lists which of the four they have answered at all.
+- "start" is never shown to them or to anybody; it only decides who they first sit with, and it is the one place you may place them - from what they said and nothing else. level: new (just starting, a handful of problems), some (a steady few dozen to a couple of hundred), solid (hundreds, comfortable across most topics), or the empty string if they did not say enough to tell. strong: up to three areas they said they are comfortable in. weak: up to three they said they have not touched or find hard. Areas only from: basics, arrays, two-pointers, strings, binary-search, stacks, linked-lists, trees, heaps, graphs, dp, greedy, backtracking, math, complexity, design.
+
+Write British English.`;
+
+const INTRO_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"lines":[{"text":"string","part":"string","quote":"string"}],"covered":["string"],"start":{"level":"string","strong":["string"],"weak":["string"]}}`;
+
+export const IntroOut = z.object({
+  lines: z
+    .array(
+      z.object({
+        text: z.string().nullish(),
+        part: z.string().nullish(),
+        quote: z.string().nullish(),
+      }),
+    )
+    .nullish(),
+  covered: z.array(z.string()).nullish(),
+  // Where the engine starts them. Never shown; see filing.ts and seed_skills().
+  start: z
+    .object({
+      level: z.string().nullish(),
+      strong: z.array(z.string()).nullish(),
+      weak: z.array(z.string()).nullish(),
+    })
+    .nullish(),
+});
+
+/* ---- who is configured ------------------------------------------------- */
+
+/**
+ * One thing to ask, in the several dialects the providers speak.
+ *
+ * The providers differ only in how they want a schema described, so a task
+ * carries all four descriptions of the same shape and each adapter reaches for
+ * the one it understands. Adding a third kind of reading is a new Task and
+ * nothing else.
+ */
+type Task = {
+  system: string;
+  /** Spelled out in words, for providers that only promise "some JSON". */
+  shape: string;
+  /** Google's own schema dialect. */
+  schema: Record<string, unknown>;
+  /** The same shape again, for the SDK path. */
+  zod: z.ZodType;
+  /**
+   * Room to answer in.
+   *
+   * Not a stylistic cap - several of these models think before they write and
+   * the thinking comes out of the same budget, so a ceiling set for a short
+   * extraction makes a longer one truncate mid-JSON and come back as a bare
+   * "failed to generate JSON" that looks like a broken key.
+   */
+  budget: number;
+};
+
+const NOTICES_SCHEMA = {
+  type: 'ARRAY',
+  items: {
+    type: 'OBJECT',
+    properties: {
+      text: { type: 'STRING' },
+      detail: { type: 'STRING' },
+      stress: { type: 'STRING' },
+      quote: { type: 'STRING' },
+      wall: { type: 'BOOLEAN' },
+      confident: { type: 'BOOLEAN' },
+    },
+    required: ['text', 'detail', 'stress', 'quote', 'wall', 'confident'],
+  },
+};
+
+const READING: Task = {
+  system: SYSTEM,
+  shape: READ_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      asks: { type: 'ARRAY', items: { type: 'STRING' } },
+      notices: NOTICES_SCHEMA,
+      file: {
+        type: 'OBJECT',
+        properties: { area: { type: 'STRING' }, level: { type: 'STRING' }, kind: { type: 'STRING' } },
+        required: ['area', 'level', 'kind'],
+      },
+    },
+    required: ['asks', 'notices', 'file'],
+  },
+  zod: Read,
+  // Was 900, then 1400 for the asks. The filing adds a line more, and a budget
+  // set for the shorter reply is exactly how the debrief once truncated
+  // mid-JSON on Groq.
+  budget: 1500,
+};
+
+const DEBRIEFING: Task = {
+  system: DEBRIEF_SYSTEM,
+  shape: DEBRIEF_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      notices: NOTICES_SCHEMA,
+      step: {
+        type: 'OBJECT',
+        properties: {
+          what: { type: 'STRING' },
+          because: { type: 'STRING' },
+          stress: { type: 'STRING' },
+        },
+        required: ['what', 'because', 'stress'],
+      },
+      about_them: NOTICES_SCHEMA,
+    },
+    required: ['notices', 'step', 'about_them'],
+  },
+  zod: Debriefed,
+  // Notes plus a suggestion with a reason, from models that think before they
+  // write and spend the same budget doing it.
+  budget: 2200,
+};
+
+const WATCHING: Task = {
+  system: WATCH_SYSTEM,
+  shape: WATCH_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      ask: { type: 'STRING' },
+      seen: { type: 'ARRAY', items: { type: 'STRING' } },
+      reached: { type: 'STRING' },
+      idea: { type: 'BOOLEAN' },
+      named: { type: 'BOOLEAN' },
+      caught: { type: 'BOOLEAN' },
+      askedForAnswer: { type: 'BOOLEAN' },
+      now: { type: 'STRING' },
+    },
+    required: ['ask', 'seen', 'reached', 'idea', 'named', 'caught', 'askedForAnswer', 'now'],
+  },
+  zod: Watched,
+  // Somebody is sitting in silence waiting for this, so it is the smallest
+  // budget of the lot - but not smaller than the answer. At 700 the reasoning
+  // these models do before writing ate the whole allowance and the JSON came
+  // back truncated, which a provider reports as a bare `json_validate_failed`
+  // that looks exactly like a broken key. The reply is short; the thinking is
+  // not, and both come out of this number.
+  budget: 1600,
+};
+
+const CONCLUDING: Task = {
+  system: CONCLUDE_SYSTEM,
+  shape: CONCLUDE_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      guess: { type: 'STRING' },
+      because: { type: 'STRING' },
+      stress: { type: 'STRING' },
+      quote: { type: 'STRING' },
+    },
+    required: ['guess', 'because', 'stress', 'quote'],
+  },
+  zod: Concluded,
+  budget: 2200,
+};
+
+const WRITING_UP: Task = {
+  system: WRITEUP_SYSTEM,
+  shape: WRITEUP_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      company: { type: 'STRING' },
+      role: { type: 'STRING' },
+      package: { type: 'STRING' },
+      outcome: { type: 'STRING' },
+      how: { type: 'STRING' },
+      happened: { type: 'STRING' },
+      rounds: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            what: { type: 'STRING' },
+            howLong: { type: 'STRING' },
+            said: { type: 'STRING' },
+          },
+          required: ['what', 'howLong', 'said'],
+        },
+      },
+      advice: { type: 'STRING' },
+    },
+    required: ['company', 'role', 'package', 'outcome', 'how', 'happened', 'rounds', 'advice'],
+  },
+  zod: WrittenUp,
+  // Four rounds of real detail in somebody's own words is a lot of text, and
+  // this is the one task where losing the detail loses the entire point.
+  budget: 3000,
+};
+
+const INTRODUCING: Task = {
+  system: INTRO_SYSTEM,
+  shape: INTRO_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      lines: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            text: { type: 'STRING' },
+            part: { type: 'STRING' },
+            quote: { type: 'STRING' },
+          },
+          required: ['text', 'part', 'quote'],
+        },
+      },
+      covered: { type: 'ARRAY', items: { type: 'STRING' } },
+      start: {
+        type: 'OBJECT',
+        properties: {
+          level: { type: 'STRING' },
+          strong: { type: 'ARRAY', items: { type: 'STRING' } },
+          weak: { type: 'ARRAY', items: { type: 'STRING' } },
+        },
+        required: ['level', 'strong', 'weak'],
+      },
+    },
+    required: ['lines', 'covered', 'start'],
+  },
+  zod: IntroOut,
+  // Five short lines with a quote each, from models that think first.
+  budget: 1800,
+};
+
+type Provider = {
+  by: string;
+  /** Returns the raw text the model produced, JSON inside it. */
+  ask: (said: string, task?: Task) => Promise<string>;
+};
+
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
+
+/** Twenty-five seconds is longer than anybody will wait at a screen. */
+const PATIENCE = 25_000;
+
+async function post(url: string, init: RequestInit): Promise<Response> {
+  return fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(PATIENCE) });
+}
+
+/** Carries the status, so a quota that will come back can be told from a key that will not. */
+class Refused extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function textOrThrow(response: Response): Promise<string> {
+  const body = await response.text();
+  // Long enough to carry the part that says WHY. Groq puts what it actually
+  // produced in `failed_generation`, several hundred characters in, and without
+  // it a refusal is indistinguishable from any other refusal.
+  if (!response.ok) throw new Refused(`${response.status} ${body.slice(0, 700)}`, response.status);
+  return body;
+}
+
+/** Google AI Studio. Free tier, and its own request shape. */
+function gemini(key: string): Provider {
+  return {
+    by: `${GEMINI_MODEL}`,
+    ask: async (said, task = READING) => {
+      const response = await post(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: task.system }] },
+            contents: [{ role: 'user', parts: [{ text: said }] }],
+            generationConfig: {
+              // Thinking on this model costs about ten seconds and this is a
+              // short extraction somebody is watching a screen for. If a future
+              // model rejects the field, ?check=1 says so in one line.
+              thinkingConfig: { thinkingLevel: 'low' },
+              responseMimeType: 'application/json',
+              responseSchema: task.schema,
+            },
+          }),
+        },
+      );
+
+      const body = await textOrThrow(response);
+      const json = JSON.parse(body) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      };
+      const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error(`no text in reply: ${body.slice(0, 300)}`);
+      return text;
+    },
+  };
+}
+
+/**
+ * Anything that speaks the OpenAI chat shape - Groq, OpenRouter, and most of
+ * the rest. One adapter, because they differ only in a base URL and a model.
+ */
+function chatCompletions(key: string, base: string, model: string, by: string): Provider {
+  return {
+    by,
+    ask: async (said, task = READING) => {
+      const response = await post(`${base}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify({
+          model,
+          // These providers only promise "valid JSON", not JSON of a given
+          // shape, so the shape is spelled out in the prompt and checked here.
+          response_format: { type: 'json_object' },
+          temperature: 0.4,
+          max_tokens: task.budget,
+          messages: [
+            { role: 'system', content: task.system + task.shape },
+            { role: 'user', content: said },
+          ],
+        }),
+      });
+
+      const body = await textOrThrow(response);
+      const json = JSON.parse(body) as {
+        choices?: { message?: { content?: string } }[];
+        error?: { message?: string };
+      };
+      const text = json.choices?.[0]?.message?.content;
+      if (!text) throw new Error(json.error?.message ?? `no text in reply: ${body.slice(0, 300)}`);
+      return text;
+    },
+  };
+}
+
+/**
+ * Claude, for when there are credits on the account. Kept wired because it
+ * writes the best sentence of the lot and switching to it is one line - but it
+ * is last, because it is the one that costs money.
+ */
+function claude(): Provider {
+  const model = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5';
+  return {
+    by: model,
+    ask: async (said, task = READING) => {
+      const client = new Anthropic({ timeout: PATIENCE, maxRetries: 1 });
+      const response = await client.messages.parse({
+        model,
+        max_tokens: task.budget,
+        system: task.system,
+        output_config: { format: zodOutputFormat(task.zod) },
+        messages: [{ role: 'user', content: said }],
+      });
+      if (!response.parsed_output) throw new Error(`stopped: ${response.stop_reason}`);
+      return JSON.stringify(response.parsed_output);
+    },
+  };
+}
+
+/**
+ * Every key that is set, in the order they are worth spending.
+ *
+ * Not "the first one configured" - free tiers run out, usually in the middle of
+ * a session and always without warning, and the person talking should never
+ * find that out. So this is a list and `readIt` walks it.
+ *
+ * `READING_ORDER` overrides the order: a comma-separated list of gemini, groq,
+ * openrouter, claude.
+ */
+const ORDER = ['gemini', 'groq', 'openrouter', 'claude'] as const;
+type Name = (typeof ORDER)[number];
+
+function build(name: Name): Provider | null {
+  switch (name) {
+    case 'gemini': {
+      const key = process.env.GEMINI_API_KEY;
+      return key ? gemini(key) : null;
+    }
+    case 'groq': {
+      const key = process.env.GROQ_API_KEY;
+      return key
+        ? chatCompletions(key, 'https://api.groq.com/openai/v1', GROQ_MODEL, `${GROQ_MODEL} on Groq`)
+        : null;
+    }
+    case 'openrouter': {
+      const key = process.env.OPENROUTER_API_KEY;
+      return key
+        ? chatCompletions(
+            key,
+            'https://openrouter.ai/api/v1',
+            OPENROUTER_MODEL,
+            `${OPENROUTER_MODEL} on OpenRouter`,
+          )
+        : null;
+    }
+    case 'claude':
+      return process.env.ANTHROPIC_API_KEY ? claude() : null;
+  }
+}
+
+export function providers(): Provider[] {
+  const wanted = (process.env.READING_ORDER || '')
+    .split(',')
+    .map((n) => n.trim().toLowerCase())
+    .filter((n): n is Name => (ORDER as readonly string[]).includes(n));
+
+  const order = wanted.length ? wanted : ORDER;
+  return order.map(build).filter((p): p is Provider => p !== null);
+}
+
+/**
+ * A provider that has just refused is not asked again for a while.
+ *
+ * Without this, a key that ran out this morning costs a wasted second on the
+ * front of every single read for the rest of the day. Quota comes back, so the
+ * rest is short; a key that is simply wrong will not, so it is skipped rather
+ * than fixed here - `?check=1` is where you find out which.
+ */
+const resting = new Map<string, number>();
+
+function restUntil(status: number): number {
+  // 429 is a quota window closing; it reopens. 401/403/404 is a key or a model
+  // name being wrong and will not fix itself, but is still re-checked in case
+  // somebody has just fixed it.
+  const minutes = status === 429 ? 20 : status >= 400 && status < 500 ? 15 : 2;
+  return Date.now() + minutes * 60_000;
+}
+
+/* ---- asking whoever answers --------------------------------------------- */
+
+/**
+ * Walk every configured key until one answers, and hand back what it said.
+ *
+ * The order, the resting and the silence are the whole point: a free tier that
+ * ran out this morning must cost neither a wasted second on the front of every
+ * read nor a single word on anybody's screen.
+ */
+async function run<T>(
+  task: Task,
+  said: string,
+  parse: (raw: string) => T,
+): Promise<{ value: T | null; by: string | null; tried: { by: string; error: string }[] }> {
+  const all = providers();
+  const tried: { by: string; error: string }[] = [];
+  if (all.length === 0) return { value: null, by: null, tried };
+
+  const now = Date.now();
+  const awake = all.filter((p) => (resting.get(p.by) ?? 0) < now);
+  // If every one of them is resting, ask anyway. A tired guess from a model
+  // still beats the word list, and the alternative is refusing to try at all.
+  const queue = awake.length ? awake : all;
+
+  for (const which of queue) {
+    try {
+      const value = parse(await which.ask(said, task));
+      resting.delete(which.by);
+      return { value, by: which.by, tried };
+    } catch (error) {
+      const status = error instanceof Refused ? error.status : 0;
+      const message = error instanceof Error ? error.message.slice(0, 200) : 'unreachable';
+      if (status) resting.set(which.by, restUntil(status));
+      tried.push({ by: which.by, error: message });
+      // Straight to the terminal, never to the screen. Somebody talking about
+      // a problem they are stuck on does not need our vendor's error code.
+      console.warn(`[read] ${which.by} refused: ${message}`);
+    }
+  }
+
+  return { value: null, by: null, tried };
+}
+
+/* ---- the two things the routes call ------------------------------------- */
+
+export async function readIt(
+  transcript: string,
+  refused: string[],
+): Promise<Reading & { file: Filing | null }> {
+  const dropped = refused.length
+    ? `\n\nThis person has already told us the following readings were wrong. Do not say them again, and do not say the same thing in different words:\n${refused.map((r) => `- ${r}`).join('\n')}`
+    : '';
+
+  // Quotes are checked against what they SAID, not against the prompt we built
+  // around it - otherwise a model could "quote" our own instructions back.
+  const { value, by, tried } = await run(READING, `${transcript}${dropped}`, (raw) =>
+    cleanRead(raw, transcript),
+  );
+
+  // Nothing configured, or everything configured said no. The word list is
+  // worse and it is there, and every screen says which of the two read them.
+  // It cannot tell one doubt from three, so it names none and the card falls
+  // back to the start of what they said - and it files nothing: it cannot tell
+  // dp from graphs, and a wrong filing is worse than none.
+  if (!value) {
+    return { notices: notice(transcript, refused), asks: [], file: null, reader: { kind: 'words' }, tried };
+  }
+  return { ...value, reader: { kind: 'model', by: by ?? undefined }, tried };
+}
+
+/** What one room is worth, asked of the person who was in it. */
+export type Sat = {
+  /** What they said at intake, if this tab still has it. */
+  doubt: string;
+  /** Their twenty seconds. */
+  said: string;
+  /** How long the two were actually connected. */
+  minutes: number;
+  /**
+   * Lines already on their record. Sent so the same observation recurring gets
+   * the same words and therefore strengthens rather than forking - see
+   * DEBRIEF_SYSTEM. Nothing else about the record is sent, and no dates.
+   */
+  held: string[];
+  /** Steps they have already told us are no use. */
+  refused: string[];
+};
+
+export type Debriefing = DebriefRead & {
+  reader: Reader;
+  tried: { by: string; error: string }[];
+};
+
+/**
+ * The debrief has no word-list floor and does not pretend to have one.
+ *
+ * `reading.ts` can weigh words and match a few problem names; it cannot read
+ * what changed in somebody's head in the last half hour, and a canned line
+ * pretending to is exactly the failure that got the first version of the
+ * understanding thrown out. With no key, this screen says plainly that it could
+ * not read it and asks nothing further. That is a real state, not an error.
+ */
+export async function debriefIt(sat: Sat): Promise<Debriefing> {
+  const parts = [
+    sat.doubt.trim() ? `What they said they were stuck on before the room:\n${sat.doubt.trim()}` : '',
+    sat.minutes > 0 ? `They were in the room for about ${sat.minutes} minutes.` : '',
+    sat.held.length
+      ? `Already on their record, in these exact words. Reuse a line character for character ONLY if it is genuinely what has just happened again:\n${sat.held.map((h) => `- ${h}`).join('\n')}`
+      : '',
+    sat.refused.length
+      ? `They have already told us these suggestions were no use. Do not offer them again, or the same thing in different words:\n${sat.refused.map((r) => `- ${r}`).join('\n')}`
+      : '',
+    `Their twenty seconds on what happened:\n${sat.said.trim()}`,
+  ].filter(Boolean);
+
+  const { value, by, tried } = await run(DEBRIEFING, parts.join('\n\n'), (raw) =>
+    cleanDebrief(raw, sat.said),
+  );
+
+  if (!value) return { notices: [], step: null, aboutThem: [], reader: { kind: 'words' }, tried };
+  return { ...value, reader: { kind: 'model', by: by ?? undefined }, tried };
+}
+
+/* ---- watching somebody think -------------------------------------------- */
+
+/** One turn of the ten minutes: everything the model needs, and no more. */
+export type Watching = {
+  /** The problem, in the words it was put on the screen in. */
+  statement: string;
+  /** What it actually turns on. Ours, and never shown to them. */
+  crux: string;
+  /** Questions worth asking, in order, minus the ones already asked. */
+  ask: string[];
+  /** Everything said so far, in order. `mine` is us. */
+  turns: { mine: boolean; text: string }[];
+  /** What is already ticked, so nothing gets reported twice. */
+  already: { reached: string; idea: boolean; named: boolean; caught: boolean; asked: boolean };
+};
+
+export type Turn = {
+  ask: string;
+  seen: string[];
+  reached: string;
+  idea: boolean;
+  named: boolean;
+  caught: boolean;
+  askedForAnswer: boolean;
+  now: string;
+  reader: Reader;
+  /** What was asked and what it said. For `?check=1` and the terminal only. */
+  tried: { by: string; error: string }[];
+};
+
+/**
+ * The one thing that never reaches a screen if it fails.
+ *
+ * With no model, the ten minutes still works: the problem is on the screen, the
+ * person is talking, the clock is running and the questions written for that
+ * problem are asked in order. What is lost is the responsiveness and the
+ * observations, and the screen says so rather than pretending to watch.
+ */
+export async function watchIt(w: Watching): Promise<Turn> {
+  const said = [
+    `THE PROBLEM THEY WERE GIVEN:\n${w.statement}`,
+    `WHAT IT TURNS ON (yours, never say this to them):\n${w.crux}`,
+    w.ask.length ? `QUESTIONS WORTH ASKING, IN ORDER:\n${w.ask.map((a) => `- ${a}`).join('\n')}` : '',
+    `ALREADY WRITTEN DOWN, do not report any of these again:\n- reached for: ${w.already.reached || 'not clear yet'}\n- had an idea: ${w.already.idea}\n- named what the value means: ${w.already.named}\n- caught themselves: ${w.already.caught}\n- asked for the answer: ${w.already.asked}`,
+    `THE CONVERSATION SO FAR:\n${w.turns.map((t) => `${t.mine ? 'YOU' : 'THEM'}: ${t.text}`).join('\n')}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const { value, by, tried } = await run(WATCHING, said, (raw) => {
+    const parsed = Watched.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    return parsed.data;
+  });
+
+  // Nothing answered. The screen falls back to the questions written for this
+  // problem, in order, and says that nothing is being written down - which is
+  // true, and better than a panel that looks like it is watching and is not.
+  if (!value) {
+    return {
+      ask: '',
+      seen: [],
+      reached: '',
+      idea: false,
+      named: false,
+      caught: false,
+      askedForAnswer: false,
+      now: '',
+      reader: { kind: 'words' },
+      tried,
+    };
+  }
+
+  return {
+    // A question is asked out loud to somebody who is thinking. The humility
+    // filter is not enough on its own here - anything that reads as marking is
+    // dropped, because "that's right" from a machine is the whole failure.
+    ask: sayable(value.ask),
+    seen: (value.seen ?? []).map((s) => String(s).trim()).filter(Boolean).slice(0, 2),
+    reached: String(value.reached ?? '').trim().slice(0, 40),
+    idea: Boolean(value.idea),
+    named: Boolean(value.named),
+    caught: Boolean(value.caught),
+    askedForAnswer: Boolean(value.askedForAnswer),
+    now: sayable(value.now),
+    reader: { kind: 'model', by: by ?? undefined },
+    tried,
+  };
+}
+
+/** Praise is marking. This product does not mark, so praise does not survive. */
+const PRAISE = /\b(?:good|great|nice|well done|excellent|perfect|exactly right|that's right|thats right|correct|spot on|brilliant)\b/i;
+
+function sayable(text: string | null | undefined): string {
+  const line = String(text ?? '').trim();
+  if (!line) return '';
+  if (VERDICT.test(line) || PRAISE.test(line)) return '';
+  return line.slice(0, 220);
+}
+
+/* ---- somebody, introducing themselves ----------------------------------- */
+
+/**
+ * Who they are, read out of them saying it.
+ *
+ * No word-list floor, like the debrief: `reading.ts` can weigh words but cannot
+ * tell a goal from a habit, and a canned line pretending to would be the first
+ * thing we ever wrote on somebody's record. With nothing answering, the screen
+ * keeps their own words - which are saved whole regardless - and says it could
+ * not read them into lines.
+ */
+export async function introIt(said: string): Promise<Introduced & { start: Start; reader: Reader }> {
+  const { value, by } = await run(INTRODUCING, said, (raw) => {
+    const parsed = IntroOut.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    // Where the engine starts them rides along, checked against the fixed area
+    // list, and is never shown to anybody - see filing.ts and seed_skills().
+    return { ...cleanIntro(parsed.data, said), start: cleanStart(parsed.data.start) };
+  });
+
+  if (!value) return { ...NOTHING_READ, start: NO_START, reader: { kind: 'words' } };
+  return { ...value, reader: { kind: 'model', by: by ?? undefined } };
+}
+
+/* ---- an interview, as somebody tells it --------------------------------- */
+
+export type WrittenOut = {
+  company: string;
+  role: string;
+  package: string;
+  outcome: string;
+  how: string;
+  happened: string;
+  rounds: { what: string; howLong: string; said: string }[];
+  advice: string;
+};
+
+const NOTHING_WRITTEN: WrittenOut = {
+  company: '',
+  role: '',
+  package: '',
+  outcome: '',
+  how: '',
+  happened: '',
+  rounds: [],
+  advice: '',
+};
+
+/**
+ * Read an interview out of somebody talking about it.
+ *
+ * Nothing is invented: every field comes back empty unless they said it, and
+ * the two closed vocabularies are checked here rather than trusted, because a
+ * model that writes "probably rejected" into the outcome has decided something
+ * about somebody's life that they did not say.
+ */
+export async function writeItUp(said: string): Promise<WrittenOut & { reader: Reader }> {
+  const { value, by } = await run(WRITING_UP, said, (raw) => {
+    const parsed = WrittenUp.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    return parsed.data;
+  });
+
+  if (!value) return { ...NOTHING_WRITTEN, reader: { kind: 'words' } };
+
+  const outcome = String(value.outcome ?? '').trim().toLowerCase();
+  const how = String(value.how ?? '').trim().toLowerCase();
+
+  return {
+    company: String(value.company ?? '').trim().slice(0, 120),
+    role: String(value.role ?? '').trim().slice(0, 80),
+    package: String(value.package ?? '').trim().slice(0, 60),
+    outcome: ['offered', 'rejected', 'ghosted', 'withdrew', 'waiting'].includes(outcome)
+      ? outcome
+      : '',
+    how: ['on-campus', 'off-campus', 'referral'].includes(how) ? how : '',
+    happened: String(value.happened ?? '').trim().slice(0, 60),
+    rounds: (value.rounds ?? [])
+      .map((r) => ({
+        what: String(r.what ?? '').trim().slice(0, 60),
+        howLong: String(r.howLong ?? '').trim().slice(0, 40),
+        said: String(r.said ?? '').trim().slice(0, 1200),
+      }))
+      .filter((r) => r.what || r.said)
+      .slice(0, 10),
+    advice: String(value.advice ?? '').trim().slice(0, 600),
+    reader: { kind: 'model', by: by ?? undefined },
+  };
+}
+
+/**
+ * What the whole thing meant, once, at the end.
+ *
+ * Returns nothing rather than reaching. The theory being tested was a guess
+ * from three sentences and "we watched and we still do not know" is a real
+ * result the screen shows as one - a product that always finds something has
+ * stopped looking.
+ */
+export async function concludeIt(c: {
+  statement: string;
+  crux: string;
+  /** The guess this whole thing was arranged to test. */
+  theory: string;
+  seen: { at: string; text: string }[];
+  turns: { mine: boolean; text: string }[];
+}): Promise<{ guess: string; because: string; stress: string; quote: string; reader: Reader }> {
+  const said = [
+    `THE PROBLEM:\n${c.statement}`,
+    `WHAT IT TURNS ON:\n${c.crux}`,
+    `THE GUESS THIS WAS ARRANGED TO TEST:\n${c.theory}`,
+    `WHAT WAS OBSERVED, with times:\n${c.seen.map((s) => `${s.at}  ${s.text}`).join('\n') || '(nothing was written down)'}`,
+    `THE CONVERSATION:\n${c.turns.map((t) => `${t.mine ? 'YOU' : 'THEM'}: ${t.text}`).join('\n')}`,
+  ].join('\n\n');
+
+  const { value, by } = await run(CONCLUDING, said, (raw) => {
+    const parsed = Concluded.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    return parsed.data;
+  });
+
+  const guess = String(value?.guess ?? '').trim();
+  const because = String(value?.because ?? '').trim();
+  const nothing = { guess: '', because: '', stress: '', quote: '', reader: { kind: 'words' } as Reader };
+
+  if (!value || !guess || !because) return nothing;
+  // The one sentence with the most evidence behind it in the whole product,
+  // which is exactly why it gets the same filter as everything else and is
+  // dropped whole rather than trimmed.
+  if (VERDICT.test(guess) || VERDICT.test(because)) return nothing;
+
+  const stress = String(value.stress ?? '').trim();
+  // Checked against what they actually said, like every other quotation in the
+  // product. A sentence somebody never said, on their own record, under a
+  // conclusion drawn from watching them, would be the worst thing here.
+  const theySaid = c.turns.filter((t) => !t.mine).map((t) => t.text).join(' ');
+
+  return {
+    guess,
+    because,
+    stress: stress && guess.includes(stress) ? stress : '',
+    quote: quoted(String(value.quote ?? ''), theySaid) ?? '',
+    reader: { kind: 'model', by: by ?? undefined },
+  };
+}

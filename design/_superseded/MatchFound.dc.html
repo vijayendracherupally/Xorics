@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin:0; background:#0A0D0F; color:#E8EDEB;
+           font-family:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#F79A6A; text-decoration:none; } a:hover { color:#FFB088; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; }
+    @keyframes ring { 0% { transform:scale(0.86); opacity:0.8 } 100% { transform:scale(1.5); opacity:0 } }
+    .r { animation:ring 2.6s ease-out infinite }
+    @media (prefers-reduced-motion: reduce) { .r { animation:none; opacity:0.25 } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0A0D0F;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative">
+
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse 900px 520px at 50% 46%,rgba(247,154,106,0.10),transparent 72%);pointer-events:none"></div>
+
+  <div style="position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;width:660px">
+
+    <!-- the pulse -->
+    <div style="position:relative;width:96px;height:96px;display:flex;align-items:center;justify-content:center">
+      <span class="r" style="position:absolute;width:96px;height:96px;border-radius:50%;border:1px solid #F79A6A"></span>
+      <span class="r" style="position:absolute;width:96px;height:96px;border-radius:50%;border:1px solid #F79A6A;animation-delay:0.9s"></span>
+      <span style="position:absolute;width:96px;height:96px;border-radius:50%;background:rgba(247,154,106,0.07)"></span>
+      <svg width="34" height="34" viewBox="0 0 20 20" fill="none" stroke="#F79A6A" stroke-width="1.5" stroke-linecap="round" style="position:relative">
+        <path d="M3 10v0M6.5 6v8M10 3v14M13.5 6.5v7M17 9v2"/>
+      </svg>
+    </div>
+
+    <div class="m" style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#F79A6A;margin-top:30px">Found someone</div>
+
+    <h1 style="margin:16px 0 0;font-size:52px;line-height:1.04;font-weight:600;letter-spacing:-0.035em;text-wrap:balance">
+      They're stuck on the same thing.
+    </h1>
+
+    <!-- what they said -->
+    <div style="width:100%;margin-top:34px;border:1px solid #253034;border-radius:11px;background:#0E1315;overflow:hidden;text-align:left">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div style="padding:20px 24px;border-right:1px solid #1A2126">
+          <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">You said</div>
+          <div style="font-size:15px;line-height:1.5;color:#94A3A0;margin-top:9px">
+            &ldquo;coin change &mdash; why memoising it actually helps&rdquo;
+          </div>
+        </div>
+        <div style="padding:20px 24px">
+          <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#F79A6A">They said</div>
+          <div style="font-size:15px;line-height:1.5;color:#E8EDEB;margin-top:9px">
+            &ldquo;same problem &mdash; mine passes but times out on the big cases&rdquo;
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:18px;padding:13px 24px;background:#0B1012;border-top:1px solid #1A2126">
+        <span class="m" style="font-size:11px;color:#5E6C70">matched on the exact problem</span>
+        <span class="m" style="font-size:11px;color:#2B363B">&middot;</span>
+        <span class="m" style="font-size:11px;color:#5E6C70">roughly your level</span>
+        <span class="m" style="font-size:11px;color:#2B363B">&middot;</span>
+        <span class="m" style="font-size:11px;color:#5E6C70">waited 38s</span>
+      </div>
+    </div>
+
+    <!-- join -->
+    <div style="display:flex;align-items:center;gap:16px;margin-top:34px">
+      <div style="display:flex;align-items:center;gap:12px;background:#F79A6A;color:#0A0D0F;padding:0 30px;height:54px;border-radius:6px;font-size:16px;font-weight:600">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#0A0D0F" stroke-width="1.6" stroke-linecap="round">
+          <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+        </svg>
+        Join the room
+      </div>
+      <span class="m" style="font-size:13px;color:#5E6C70">joining automatically in <span style="color:#E8EDEB">3</span></span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:22px;margin-top:26px">
+      <span class="m" style="font-size:11px;color:#3A464B">not right now</span>
+      <span class="m" style="font-size:11px;color:#2B363B">&middot;</span>
+      <span class="m" style="font-size:11px;color:#3A464B">your mic starts muted &mdash; unmute when you're ready</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

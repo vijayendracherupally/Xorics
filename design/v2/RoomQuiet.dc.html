@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#3E3A32 }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div style="position:absolute;top:0;left:0;right:0;height:62px;border-bottom:1px solid #1E1E21;display:flex;align-items:center">
+    <div class="m" style="padding-left:64px;color:#8A8578;flex:1">
+      <span style="color:#5C5850">&#9679;</span>&nbsp;&nbsp;LIVE, BUT QUIET &nbsp;&nbsp;/&nbsp;&nbsp; 02:41 OF 30:00
+    </div>
+    <div class="m" style="padding-right:64px;color:#5C5850">
+      DIRECT, 34MS &nbsp;&nbsp;/&nbsp;&nbsp; NOTHING IS BEING RECORDED &nbsp;&nbsp;/&nbsp;&nbsp; <span style="color:#8A8578">REPORT</span>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:62px;left:0;right:0;bottom:96px;background:#EFEBE3;color:#14130F;padding:44px 64px 0">
+
+    <div class="m" style="color:#FF4A1C">SIXTY-FOUR SECONDS OF NOTHING</div>
+
+    <div style="font-size:72px;line-height:1.0;letter-spacing:-0.048em;font-weight:700;margin-top:18px;max-width:22ch">
+      Neither of you has said anything for a minute.
+    </div>
+
+    <div class="read" style="margin-top:20px;max-width:62ch">
+      This is completely normal with a stranger and it is not a sign the session is going badly.
+      Both of you are seeing this, so nobody has to be the one who admits it.
+    </div>
+
+    <div style="margin-top:44px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 48px">
+      <div style="border-top:1px solid #14130F;padding-top:18px">
+        <div class="m" style="color:#6E675C">SAY THIS ONE IF YOU CAME TO UNDERSTAND</div>
+        <div style="font-size:26px;line-height:1.28;letter-spacing:-0.024em;margin-top:12px">
+          &ldquo;Can you say the whole thing again, slower, from the start?&rdquo;
+        </div>
+      </div>
+      <div style="border-top:1px solid #14130F;padding-top:18px">
+        <div class="m" style="color:#6E675C">SAY THIS ONE IF YOU CAME TO EXPLAIN</div>
+        <div style="font-size:26px;line-height:1.28;letter-spacing:-0.024em;margin-top:12px">
+          &ldquo;Tell me the bit that stopped making sense, exactly where it stopped.&rdquo;
+        </div>
+      </div>
+      <div style="border-top:1px solid #14130F;padding-top:18px">
+        <div class="m" style="color:#6E675C">OR THE ONE NOBODY EVER SAYS</div>
+        <div style="font-size:26px;line-height:1.28;letter-spacing:-0.024em;margin-top:12px">
+          &ldquo;I&rsquo;ve gone blank. Give me twenty seconds.&rdquo;
+        </div>
+      </div>
+    </div>
+
+    <div style="position:absolute;left:64px;right:64px;bottom:36px;display:flex;justify-content:space-between;align-items:flex-end;gap:48px">
+      <div class="m" style="color:#6E675C;max-width:72ch">
+        HOW WE KNOW IT IS QUIET, since we keep saying we cannot hear you: your own browser
+        measures whether audio is being sent, on your machine, and tells nobody but you.
+        We are not listening &mdash; we only know that nothing is going down the wire.
+      </div>
+      <div class="m" style="color:#6E675C;text-align:right;flex-shrink:0">
+        THIS GOES AWAY THE SECOND EITHER OF YOU SPEAKS<br>
+        <span style="color:#A39B8C">or press escape and it will not come back this session</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:96px;border-top:1px solid #1E1E21;display:flex;align-items:stretch">
+    <div style="flex:1;display:flex;align-items:center;padding-left:64px">
+      <span class="m" style="color:#5C5850">
+        <span style="color:#8A8578">M</span> MUTE &nbsp;&nbsp;&nbsp; <span style="color:#8A8578">S</span> SHARE SCREEN &nbsp;&nbsp;&nbsp; <span style="color:#8A8578">/</span> NOTES &nbsp;&nbsp;&nbsp; <span style="color:#8A8578">ESC</span> DISMISS
+      </span>
+    </div>
+    <div style="display:flex;align-items:stretch">
+      <div style="display:flex;align-items:center;gap:12px;padding:0 30px;border-left:1px solid #1E1E21">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#EFEBE3" stroke-width="1.6" stroke-linecap="round">
+          <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+        </svg>
+        <span class="m" style="color:#EFEBE3">MIC ON</span>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center;padding:0 34px;background:#131215;border-left:1px solid #1E1E21">
+        <span class="m" style="color:#EFEBE3">LEAVE</span>
+        <span class="m" style="color:#5C5850">no explanation needed</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

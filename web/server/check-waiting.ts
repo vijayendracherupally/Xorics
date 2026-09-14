@@ -1,0 +1,106 @@
+/**
+ * Waiting survives moving around the product.
+ *
+ * His report on 10 September: "traveling to another route or another feature
+ * breaks". One way it broke for real: the lobby lived inside `/lobby`, so a
+ * person waiting who tapped Write-ups vanished from everybody's list. The
+ * lobby is owned by the root layout now, and this pins the rule that decides
+ * when its connection opens, stays and closes.
+ *
+ *   node server/check-waiting.ts
+ */
+
+import { connectionKey, modeFor, type WaitFacts } from '../src/lib/waiting.ts';
+
+let failed = 0;
+function ok(name: string, pass: boolean) {
+  console.log(`  ${pass ? 'ok  ' : 'FAIL'}  ${name}`);
+  if (!pass) failed += 1;
+}
+function section(name: string) {
+  console.log(`\n${name}`);
+}
+
+const ME = 'user-1';
+const SAID = 'I get the recursion but not why the memo table is two dimensional';
+const NOTES = ['reads like it goes wrong before any code is written'];
+
+const facts = (path: string, roomUp: boolean, over: Partial<WaitFacts> = {}): WaitFacts => ({
+  signedIn: true,
+  configured: true,
+  path,
+  roomUp,
+  ...over,
+});
+
+const keyAt = (path: string, roomUp: boolean, said = SAID, notes = NOTES) => {
+  const mode = modeFor(facts(path, roomUp));
+  return connectionKey(mode, ME, said, notes);
+};
+
+// Every screen somebody can be on while their room is up, bar the room itself.
+const EVERYWHERE = [
+  '/',
+  '/lobby',
+  '/speak',
+  '/understood',
+  '/experiences',
+  '/experiences/abc123',
+  '/write-up',
+  '/record',
+  '/assessment',
+  '/return',
+  '/debrief',
+];
+
+section('with a room up, the lobby follows you everywhere');
+ok(
+  'every screen is WAITING',
+  EVERYWHERE.every((p) => modeFor(facts(p, true)) === 'waiting'),
+);
+const home = keyAt('/', true);
+ok('and the connection is the SAME one on every screen', EVERYWHERE.every((p) => keyAt(p, true) === home));
+ok('which is a real connection, not the empty key', home !== '');
+
+section('a room is the one place you are not in the lobby');
+ok('inside a room it is OFF even with a room up', modeFor(facts('/room/ABC', true)) === 'off');
+ok('and there is no connection to keep', keyAt('/room/ABC', true) === '');
+
+section('without a room up you watch, and only where there is something to watch');
+ok('Home watches', modeFor(facts('/', false)) === 'watching');
+ok('Rooms watches', modeFor(facts('/lobby', false)) === 'watching');
+ok('Home and Rooms share one connection', keyAt('/', false) === keyAt('/lobby', false));
+ok(
+  'everywhere else is OFF - nobody is counted for reading a write-up',
+  ['/speak', '/experiences', '/record', '/write-up'].every((p) => modeFor(facts(p, false)) === 'off'),
+);
+ok('a watcher carries no sentence', !keyAt('/lobby', false).includes(SAID));
+
+section('what changes the connection, and what must not');
+ok('putting a room up changes it (watching becomes waiting)', keyAt('/lobby', false) !== keyAt('/lobby', true));
+ok('revising the sentence changes it', keyAt('/', true, `${SAID} and the base case`) !== home);
+ok('trailing space from a save does not', keyAt('/', true, `${SAID}  `) === home);
+ok('the same notices after a save do not', keyAt('/', true, SAID, [...NOTES]) === home);
+ok('different notices do', keyAt('/', true, SAID, ['sounds like it happens under pressure']) !== home);
+
+section('owing an answer about the last room takes you out of the lobby, not off the screen');
+// His rule, 12 September: feedback after every room is not optional, and the
+// enforcement is that nobody walks into the next room without giving it.
+ok(
+  'with a room up and an answer owed, nobody can match or knock on you anywhere',
+  EVERYWHERE.every((p) => modeFor(facts(p, true, { owed: true })) !== 'waiting'),
+);
+ok('you can still read who is here on Rooms', modeFor(facts('/lobby', true, { owed: true })) === 'watching');
+ok('and on Home', modeFor(facts('/', true, { owed: true })) === 'watching');
+ok('answering puts you straight back to waiting', modeFor(facts('/lobby', true, { owed: false })) === 'waiting');
+ok('not knowing yet is not owing - a slow read never takes a room down', modeFor(facts('/lobby', true)) === 'waiting');
+
+section('nobody is in the lobby who should not be');
+ok('signed out is OFF everywhere', EVERYWHERE.every((p) => modeFor(facts(p, true, { signedIn: false })) === 'off'));
+ok('no Supabase project is OFF everywhere', EVERYWHERE.every((p) => modeFor(facts(p, true, { configured: false })) === 'off'));
+ok('no user means no key, whatever the mode', connectionKey('waiting', null, SAID, NOTES) === '');
+
+console.log(failed ? `\n${failed} failed` : '\nall good');
+// exitCode, not exit(): on Windows an immediate exit while stdout is a pipe
+// trips a libuv assertion and the results never print.
+process.exitCode = failed ? 1 : 0;

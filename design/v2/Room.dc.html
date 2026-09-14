@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+    @keyframes pulse { 0%,100% { opacity:0.4 } 50% { opacity:1 } }
+    .p { animation:pulse 1400ms ease-in-out infinite }
+    @media (prefers-reduced-motion:reduce) { .p { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div style="position:absolute;top:0;left:0;right:0;height:62px;border-bottom:1px solid #1E1E21;display:flex;align-items:center">
+    <div class="m" style="padding-left:64px;color:#8A8578;flex:1">
+      <span class="p" style="color:#FF4A1C">&#9679;</span>&nbsp;&nbsp;LIVE &nbsp;&nbsp;/&nbsp;&nbsp; 08:12 OF 30:00
+    </div>
+    <div class="m" style="padding-right:64px;color:#5C5850">
+      DIRECT, 34MS &nbsp;&nbsp;/&nbsp;&nbsp; NOTHING IS BEING RECORDED &nbsp;&nbsp;/&nbsp;&nbsp; <span style="color:#8A8578">REPORT</span>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:62px;left:0;right:0;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #1E1E21">
+    <div style="padding:18px 64px;border-right:1px solid #1E1E21">
+      <div class="m" style="color:#8A8578">YOU ARE BLOCKED ON</div>
+      <div style="font-size:22px;line-height:1.25;letter-spacing:-0.018em;margin-top:7px">Why memoising fixes the timeout</div>
+    </div>
+    <div style="padding:18px 64px">
+      <div class="m" style="color:#FF4A1C">THEY GOT PAST IT BY</div>
+      <div style="font-size:22px;line-height:1.25;letter-spacing:-0.018em;margin-top:7px;color:#FF4A1C">Drawing the table first</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:190px;left:64px;right:424px">
+    <div style="font-size:64px;line-height:1.0;letter-spacing:-0.045em;font-weight:700">
+      <span style="color:#FF4A1C">They&rsquo;re talking.</span>
+    </div>
+
+    <div style="margin-top:44px">
+      <div class="m" style="color:#8A8578">WHO HAS BEEN TALKING, ACROSS THE WHOLE SESSION</div>
+      <div style="display:flex;height:8px;margin-top:14px">
+        <div style="width:71%;background:#FF4A1C"></div>
+        <div style="width:29%;background:#2A2A2C"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px">
+        <span class="m" style="color:#8A8578">THEM &mdash; 71%</span>
+        <span class="m" style="color:#8A8578">YOU &mdash; 29%</span>
+      </div>
+      <div class="m" style="color:#5C5850;margin-top:14px;max-width:62ch">
+        Shown because most people have no idea. Nobody is scored on it, and there is no right
+        number &mdash; but if you came here to be made to explain something, 29% is worth knowing.
+      </div>
+    </div>
+
+    <div style="border-top:1px solid #1E1E21;margin-top:40px;padding-top:22px">
+      <div class="m" style="color:#8A8578">IF YOU DO NOT KNOW WHAT TO ASK NEXT</div>
+      <div style="font-size:32px;line-height:1.24;letter-spacing:-0.028em;margin-top:12px;max-width:26ch">
+        &ldquo;How did you picture it when it finally clicked?&rdquo;
+      </div>
+      <div class="m" style="color:#5C5850;margin-top:12px">
+        DISAPPEARS THE MOMENT EITHER OF YOU SPEAKS &nbsp;&nbsp;/&nbsp;&nbsp; GIVE ME ANOTHER
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:190px;right:0;width:360px;bottom:96px;border-left:1px solid #1E1E21;display:flex;flex-direction:column">
+    <div style="padding:0 34px 16px;display:flex;justify-content:space-between;align-items:baseline">
+      <span class="m" style="color:#8A8578">NOTES TO EACH OTHER</span>
+      <span class="m" style="color:#5C5850">GONE WHEN YOU LEAVE</span>
+    </div>
+    <div style="flex:1;padding:0 34px;display:flex;flex-direction:column;gap:20px;border-top:1px solid #1E1E21;padding-top:22px;overflow:hidden">
+      <div>
+        <div class="m" style="color:#FF4A1C">THEM</div>
+        <div style="font-size:16px;line-height:1.6;color:#C9C3B6;margin-top:6px">dp[7] just means &ldquo;fewest coins to make exactly 7&rdquo;</div>
+      </div>
+      <div>
+        <div class="m" style="color:#FF4A1C">THEM</div>
+        <div style="font-size:16px;line-height:1.6;color:#C9C3B6;margin-top:6px">once you know dp[7] you never work it out again</div>
+      </div>
+      <div style="padding-left:16px;border-left:1px solid #2A2A2C">
+        <div class="m" style="color:#8A8578">YOU</div>
+        <div style="font-size:16px;line-height:1.6;color:#EFEBE3;margin-top:6px">so the recursion recomputes dp[7] hundreds of times</div>
+      </div>
+      <div>
+        <div class="m" style="color:#FF4A1C">THEM</div>
+        <div style="font-size:16px;line-height:1.6;color:#C9C3B6;margin-top:6px">yes. that is the whole thing.</div>
+      </div>
+    </div>
+    <div style="border-top:1px solid #1E1E21;padding:18px 34px">
+      <span class="m" style="color:#5C5850">WRITE SOMETHING &mdash; ENTER TO SEND</span>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:96px;border-top:1px solid #1E1E21;display:flex;align-items:stretch">
+    <div style="flex:1;display:flex;align-items:center;padding-left:64px">
+      <span class="m" style="color:#5C5850">
+        <span style="color:#8A8578">M</span> MUTE &nbsp;&nbsp;&nbsp; <span style="color:#8A8578">S</span> SHARE SCREEN &nbsp;&nbsp;&nbsp; <span style="color:#8A8578">/</span> NOTES
+      </span>
+    </div>
+    <div style="display:flex;align-items:stretch">
+      <div style="display:flex;align-items:center;gap:12px;padding:0 30px;border-left:1px solid #1E1E21">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#EFEBE3" stroke-width="1.6" stroke-linecap="round">
+          <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+        </svg>
+        <span class="m" style="color:#EFEBE3">MIC ON</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:0 30px;border-left:1px solid #1E1E21">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#EFEBE3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1.6" y="2.6" width="12.8" height="9" rx="0.6"/><path d="M5.4 14h5.2"/>
+        </svg>
+        <span class="m" style="color:#EFEBE3">SHARE SCREEN</span>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center;padding:0 34px;background:#131215;border-left:1px solid #1E1E21">
+        <span class="m" style="color:#EFEBE3">LEAVE</span>
+        <span class="m" style="color:#5C5850">no explanation needed</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

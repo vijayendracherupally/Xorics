@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.08em; line-height:1.7 }
+    @keyframes pulse { 0%,100% { opacity:0.35 } 50% { opacity:1 } }
+    .p { animation:pulse 1800ms ease-in-out infinite }
+    @media (prefers-reduced-motion:reduce) { .p { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:390px;height:844px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:70px;left:26px;color:#EFEBE3">HONEST ROOM</div>
+  <div class="m" style="position:absolute;top:70px;right:26px;color:#8A8578">ARJUN_R</div>
+
+  <div style="position:absolute;top:128px;left:26px;right:26px">
+    <div style="font-size:40px;line-height:1.06;letter-spacing:-0.038em;font-weight:700">
+      <span class="p" style="color:#FF4A1C">&#9679;</span>&nbsp;Six people are in the rooms right now.
+    </div>
+    <div class="m" style="color:#8A8578;margin-top:14px">
+      SOME HOURS IT IS NOBODY, AND WE SAY SO RATHER THAN SPIN A WHEEL AT YOU.
+    </div>
+  </div>
+
+  <div style="position:absolute;top:346px;left:26px;right:26px">
+    <div style="border-top:1px solid #1E1E21;padding:22px 0;min-height:44px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px">
+        <span style="font-size:27px;line-height:1.1;letter-spacing:-0.026em;font-weight:500">Say what you&rsquo;re stuck on</span>
+        <span class="m" style="color:#FF4A1C;flex-shrink:0">&rarr;</span>
+      </div>
+      <div class="m" style="color:#8A8578;margin-top:8px">TALK FOR AS LONG AS YOU NEED</div>
+    </div>
+    <div style="border-top:1px solid #1E1E21;padding:22px 0;min-height:44px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px">
+        <span style="font-size:27px;line-height:1.1;letter-spacing:-0.026em;font-weight:500">Go into someone&rsquo;s room</span>
+        <span class="m" style="color:#C9C3B6;flex-shrink:0">6 &nbsp;&rarr;</span>
+      </div>
+      <div class="m" style="color:#8A8578;margin-top:8px">ONE PERSON IN EACH</div>
+    </div>
+    <div style="border-top:1px solid #1E1E21;border-bottom:1px solid #1E1E21;padding:22px 0;min-height:44px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px">
+        <span style="font-size:27px;line-height:1.1;letter-spacing:-0.026em;font-weight:500">What companies asked</span>
+        <span class="m" style="color:#C9C3B6;flex-shrink:0">412 &nbsp;&rarr;</span>
+      </div>
+      <div class="m" style="color:#8A8578;margin-top:8px">289 COMPANIES, MOSTLY SMALL ONES</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:26px;right:26px;bottom:200px">
+    <div style="font-size:22px;line-height:1.3;letter-spacing:-0.02em;color:#8A8578">
+      You either take something out of here or leave something in it.
+      <span style="color:#EFEBE3">There is nothing to scroll.</span>
+    </div>
+  </div>
+
+  <div class="m" style="position:absolute;bottom:132px;left:26px;right:26px;color:#5C5850">
+    LAST HERE 22 AUGUST &mdash; ELEVEN DAYS AGO.<br>WE WILL ASK WHAT CHANGED.
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:96px;background:#FF4A1C;color:#0B0B0C;display:flex;align-items:center;padding:0 26px;gap:14px">
+    <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round">
+      <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+    </svg>
+    <div>
+      <div style="font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:1.1">Start talking</div>
+      <div class="m" style="color:#3D1408;margin-top:2px">YOU ARE NOT IN A CALL YET</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

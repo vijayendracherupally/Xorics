@@ -1,0 +1,93 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#EFEBE3; color:#14130F;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#3E3A32 }
+    @keyframes rise { from { opacity:0; transform:translateY(12px) } to { opacity:1; transform:none } }
+    .a { animation:rise 620ms cubic-bezier(.2,.7,.3,1) both }
+    .b { animation:rise 620ms cubic-bezier(.2,.7,.3,1) 260ms both }
+    @media (prefers-reduced-motion:reduce) { .a,.b { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#EFEBE3;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#14130F">
+    MATCHED AUTOMATICALLY &mdash; 26 SECONDS &nbsp;&nbsp;/&nbsp;&nbsp; NEITHER OF YOU WENT LOOKING
+  </div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#6E675C">
+    BOTH ROOMS ARE OFF THE LOBBY
+  </div>
+
+  <div class="a" style="position:absolute;top:180px;left:64px;width:1180px;
+              font-size:94px;line-height:1.0;letter-spacing:-0.05em;font-weight:700">
+    You went at it with recursion.
+  </div>
+
+  <div class="b" style="position:absolute;top:296px;left:64px;width:1312px;
+              font-size:94px;line-height:1.0;letter-spacing:-0.05em;font-weight:700;
+              text-align:right;color:#FF4A1C">
+    They went at it with a table.
+  </div>
+
+  <div class="read" style="position:absolute;top:456px;left:64px;width:700px">
+    Same wall, four days apart. You are not being paired because you are similar &mdash; you are
+    being paired because you are not.
+  </div>
+
+  <div style="position:absolute;left:64px;right:64px;bottom:216px;height:1px;background:#D6D0C3"></div>
+
+  <div style="position:absolute;bottom:128px;left:64px;right:64px;display:flex;gap:56px">
+    <div style="flex:1">
+      <div class="m" style="color:#14130F">WHAT WE ARE PROMISING</div>
+      <div class="m" style="color:#6E675C;margin-top:8px">
+        Half an hour of hearing how somebody else got at the same thing.
+      </div>
+    </div>
+    <div style="flex:1">
+      <div class="m" style="color:#14130F">WHAT WE ARE NOT</div>
+      <div class="m" style="color:#6E675C;margin-top:8px">
+        That you leave with it solved. Neither of you is teaching the other, and nobody here
+        is checking your answer.
+      </div>
+    </div>
+    <div style="flex:1">
+      <div class="m" style="color:#14130F">WHY THIS PERSON</div>
+      <div class="m" style="color:#6E675C;margin-top:8px">
+        They hit this four days ago and came out the opposite side of it. You have reached
+        for recursion in 9 of your last 11.
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:104px;background:#0B0B0C;display:flex;align-items:center">
+    <div style="flex:1;padding-left:64px;display:flex;align-items:center;gap:18px">
+      <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="#FF4A1C" stroke-width="1.6" stroke-linecap="round">
+        <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+      </svg>
+      <div>
+        <div style="font-size:28px;font-weight:500;letter-spacing:-0.022em;color:#EFEBE3">Go in</div>
+        <div class="m" style="color:#8A8578;margin-top:2px">YOUR MICROPHONE STARTS MUTED</div>
+      </div>
+    </div>
+    <div class="m" style="padding-right:64px;color:#8A8578">
+      NOT THIS ONE &mdash; BACK TO THE LOBBY
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

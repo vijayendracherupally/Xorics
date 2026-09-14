@@ -1,0 +1,59 @@
+/**
+ * Reading somebody introducing themselves, once, after they sign up.
+ *
+ * A route of its own for the same reason the debrief has one: a different
+ * question, a different shape, and a different list of things it may say.
+ * Everything shared - the key order, the resting, the humility filter, the
+ * silence about which vendor answered - lives once in `src/lib/reader.ts`.
+ *
+ * WHAT IS SENT: what they said about themselves, and nothing else. Not their
+ * username, not their record, not anything they said anywhere else.
+ */
+
+import { introIt, providers } from '@/lib/reader';
+import { INTRO_AT_LEAST } from '@/lib/intro';
+import { wordCount } from '@/lib/reading';
+
+/** A couple of minutes of talking. Past this it is not an introduction. */
+const TOO_LONG = 12_000;
+
+/**
+ * `?check=1` runs one real introduction through every configured key and
+ * dumps what came back. This machine's shell cannot reach the model APIs; the
+ * running app can, so this is where you find out what a provider is doing.
+ */
+export async function GET(request: Request) {
+  const all = providers();
+  if (!new URL(request.url).searchParams.has('check')) {
+    return Response.json({ available: all.length > 0, keys: all.length });
+  }
+
+  const began = Date.now();
+  const result = await introIt(
+    "so I'm in third year, placements start in December and I'm mostly aiming for Amazon and maybe Zoho, I've done around 150 problems on leetcode mostly arrays and strings, graphs I haven't really touched, and honestly when I get stuck I look at the solution after like 20 minutes, I want to get to where I can explain my approach out loud",
+  );
+  return Response.json({ keys: all.length, ms: Date.now() - began, ...result });
+}
+
+export async function POST(request: Request) {
+  let said = '';
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    said = typeof body.said === 'string' ? body.said.slice(0, TOO_LONG) : '';
+  } catch {
+    return Response.json({ lines: [], covered: [], source: 'none' }, { status: 400 });
+  }
+
+  if (wordCount(said) < INTRO_AT_LEAST) {
+    return Response.json({ lines: [], covered: [], source: 'none' });
+  }
+
+  const result = await introIt(said);
+  return Response.json({
+    lines: result.lines,
+    covered: result.covered,
+    // Where the engine starts them. Never shown; see filing.ts and seed_skills().
+    start: result.start,
+    source: result.reader.kind === 'model' ? 'model' : 'none',
+  });
+}

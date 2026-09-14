@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.08em; line-height:1.7 }
+    .drop { color:#3E3C40 } .kept { color:#EFEBE3 } .soft { color:#8A8578 } .key { color:#FF4A1C }
+    @keyframes blink { 0%,45% { opacity:1 } 55%,100% { opacity:0.15 } }
+    .cur { animation:blink 1100ms steps(1,end) infinite }
+    @media (prefers-reduced-motion:reduce) { .cur { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:390px;height:844px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:70px;left:26px;color:#8A8578">
+    <span class="key">&#9679;</span>&nbsp;&nbsp;LISTENING
+  </div>
+  <div class="m" style="position:absolute;top:70px;right:26px;color:#5C5850">00:41</div>
+
+  <div style="position:absolute;top:126px;left:26px;right:26px;
+              font-size:29px;line-height:1.38;letter-spacing:-0.024em">
+    <span class="drop">so I&rsquo;m on </span><span class="kept">coin change</span><span class="drop">, and I already did the </span><span class="kept">recursive version</span><span class="drop"> and it </span><span class="kept">works</span><span class="drop">, but it </span><span class="soft">times out</span><span class="drop"> on the big inputs and I think I&rsquo;m supposed to </span><span class="soft">memoise it</span><span class="drop">, I just </span><span class="key">don&rsquo;t actually get why</span><span class="drop"> that fixes anything</span><span class="cur" style="display:inline-block;width:3px;height:25px;background:#FF4A1C;margin-left:4px;vertical-align:-4px"></span>
+  </div>
+
+  <div style="position:absolute;left:26px;right:26px;bottom:214px">
+    <div class="m" style="color:#5C5850">WHAT WE ARE TAKING FROM IT</div>
+    <div class="m" style="color:#8A8578;margin-top:10px;line-height:2.0">
+      unbounded knapsack &mdash; you didn&rsquo;t say that<br>
+      solved, too slow<br>
+      recursion before tables &mdash; 9 of your last 11
+    </div>
+    <div class="m key" style="margin-top:12px">
+      an explanation gap, not a coding one
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:170px;height:1px;background:#1E1E21">
+    <div style="width:38%;height:1px;background:#FF4A1C"></div>
+  </div>
+
+  <div style="position:absolute;left:26px;right:26px;bottom:110px;height:48px;display:flex;align-items:center;justify-content:space-between">
+    <span class="m" style="color:#8A8578">KEEP GOING</span>
+    <span class="m" style="color:#8A8578">TYPE INSTEAD</span>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:96px;border-top:1px solid #1E1E21;display:flex;align-items:center;padding:0 26px;gap:14px">
+    <div style="width:40px;height:40px;background:#FF4A1C;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+      <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#0B0B0C" stroke-width="1.7" stroke-linecap="round">
+        <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+      </svg>
+    </div>
+    <span style="font-size:20px;letter-spacing:-0.018em;font-weight:500;color:#EFEBE3">That&rsquo;s everything &mdash; show me</span>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

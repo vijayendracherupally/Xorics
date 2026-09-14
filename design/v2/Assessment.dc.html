@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+    .drop { color:#3E3C40 } .kept { color:#EFEBE3 } .key { color:#FF4A1C }
+    @keyframes blink { 0%,45% { opacity:1 } 55%,100% { opacity:0.15 } }
+    .cur { animation:blink 1100ms steps(1,end) infinite }
+    @media (prefers-reduced-motion:reduce) { .cur { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#8A8578">
+    <span class="key">&#9679;</span>&nbsp;&nbsp;TALKING IT THROUGH &nbsp;&nbsp;/&nbsp;&nbsp; 4:12
+  </div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#5C5850">
+    NO SCORE &nbsp;&nbsp;/&nbsp;&nbsp; STOP WHENEVER YOU LIKE &nbsp;&nbsp;/&nbsp;&nbsp; NOTHING IS RECORDED
+  </div>
+
+  <div style="position:absolute;top:114px;left:64px;right:524px;border-bottom:1px solid #1E1E21;padding-bottom:20px">
+    <div class="m" style="color:#8A8578">THE PROBLEM</div>
+    <div class="read" style="margin-top:9px;max-width:66ch">
+      A row of houses with money in each. You cannot rob two next to each other. What is the
+      most you can take?
+    </div>
+  </div>
+
+  <div style="position:absolute;top:230px;left:64px;right:524px">
+    <div class="m" style="color:#FF4A1C">WE JUST ASKED</div>
+    <div style="font-size:40px;line-height:1.18;letter-spacing:-0.034em;margin-top:14px;max-width:24ch">
+      Before you write anything &mdash; what does the number you are storing actually mean?
+    </div>
+  </div>
+
+  <div style="position:absolute;top:492px;left:64px;right:524px;
+              font-size:30px;line-height:1.42;letter-spacing:-0.024em">
+    <span class="drop">um so I&rsquo;d store like how much I&rsquo;ve taken so far as I move along the</span>
+    <span class="kept"> &mdash; no wait, that&rsquo;s </span><span class="key">not a thing I can look up later</span><span class="kept">, is it</span><span class="cur" style="display:inline-block;width:4px;height:26px;background:#FF4A1C;margin-left:5px;vertical-align:-4px"></span>
+  </div>
+
+  <div style="position:absolute;left:0;right:524px;bottom:150px;height:1px;background:#1E1E21">
+    <div style="width:42%;height:1px;background:#FF4A1C"></div>
+  </div>
+
+  <div class="m" style="position:absolute;bottom:104px;left:64px;color:#8A8578;max-width:66ch">
+    THINKING OUT LOUD COUNTS, ESPECIALLY THE FALSE STARTS. The sentence you just abandoned is
+    worth more to us than the tidy one you were about to replace it with.
+  </div>
+
+  <div style="position:absolute;top:114px;right:0;width:460px;bottom:0;border-left:1px solid #1E1E21;display:flex;flex-direction:column">
+    <div style="padding:0 40px">
+      <div class="m" style="color:#8A8578">WHAT WE ARE WRITING DOWN</div>
+      <div class="m" style="color:#5C5850;margin-top:8px">
+        FACTS ONLY. NONE OF THIS IS A JUDGEMENT YET &mdash; THAT COMES AT THE END, ONCE, AND YOU
+        GET TO ARGUE WITH IT.
+      </div>
+    </div>
+
+    <div style="margin-top:22px">
+      <div style="padding:13px 40px;border-top:1px solid #1E1E21;display:flex;justify-content:space-between;gap:16px;align-items:baseline">
+        <span style="font-size:19px;letter-spacing:-0.014em">Time before the first idea</span>
+        <span class="m" style="color:#C9C3B6;flex-shrink:0">22s</span>
+      </div>
+      <div style="padding:13px 40px;border-top:1px solid #1E1E21;display:flex;justify-content:space-between;gap:16px;align-items:baseline">
+        <span style="font-size:19px;letter-spacing:-0.014em">Reached for</span>
+        <span class="m" style="color:#C9C3B6;flex-shrink:0">RECURSION</span>
+      </div>
+      <div style="padding:13px 40px;border-top:1px solid #1E1E21;display:flex;justify-content:space-between;gap:16px;align-items:baseline">
+        <span style="font-size:19px;letter-spacing:-0.014em">Named what it stores</span>
+        <span class="m" style="color:#FF4A1C;flex-shrink:0">NOT YET</span>
+      </div>
+      <div style="padding:13px 40px;border-top:1px solid #1E1E21;display:flex;justify-content:space-between;gap:16px;align-items:baseline">
+        <span style="font-size:19px;letter-spacing:-0.014em">Caught their own error</span>
+        <span class="m" style="color:#C9C3B6;flex-shrink:0">YES, 4:09</span>
+      </div>
+      <div style="padding:13px 40px;border-top:1px solid #1E1E21;border-bottom:1px solid #1E1E21;display:flex;justify-content:space-between;gap:16px;align-items:baseline">
+        <span style="font-size:19px;letter-spacing:-0.014em">Asked to be told the answer</span>
+        <span class="m" style="color:#C9C3B6;flex-shrink:0">NO</span>
+      </div>
+    </div>
+
+    <div style="padding:22px 40px 0">
+      <div class="m" style="color:#8A8578">STILL TO ASK</div>
+      <div class="m" style="color:#5C5850;margin-top:10px;line-height:2.2">
+        what happens at the last house<br>
+        why the two cases do not overlap<br>
+        could you write it as a loop instead
+      </div>
+    </div>
+
+    <div style="margin-top:auto;background:#EFEBE3;color:#14130F;padding:22px 40px 24px">
+      <div class="m" style="color:#FF4A1C">ONE THING WORTH SAYING NOW</div>
+      <div style="font-size:24px;line-height:1.25;letter-spacing:-0.022em;font-weight:500;margin-top:10px;max-width:24ch">
+        You corrected yourself before we said anything.
+      </div>
+      <div class="m" style="color:#6E675C;margin-top:9px">THAT IS THE PART THAT MATTERS.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

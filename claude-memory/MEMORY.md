@@ -1,0 +1,21 @@
+- [Build state](honest-room-build-state.md) — START HERE. 13 Sep late night: THE ENGINE BUILT (hidden ratings, swap-first, safety judged by us); engine.sql RUN 14 Sep + probed; DEPLOYED 14 Sep 00:08 (no key in prod = nothing filed yet); SQL executed locally on PGlite first. Still: /api sign-in, one read per doubt, no keys, no TURN
+- [Know the user](know-the-user.md) — his 12 Sep rules: understand people at every stage, feedback not optional (incl. 20s), keep pairs mutually with no personal details
+- [Big-tech navigation standard](big-tech-navigation.md) — every feature one press away; he picked Home/Rooms/SPEAK/Write-ups/You; tab vs flow vs bare
+- [Vijayendra — the founder](vijayendra-founder.md) — who he is, how he works, and how to read a one-line bug report from him
+- [How to work on it](honest-room-how-to-work.md) — what this machine can and cannot do, faking a mic and a screen, the verify loop, the design-canvas commands
+- [Honest Room — the project](honest-room-project.md) — anonymous peer-matching for Indian DSA students; the thesis and the brand constraints
+- [The model, reworked](honest-room-model.md) — the live lobby, the interview write-ups, and the one rule
+- [Cost model](cost-model.md) — 12-13 Sep: per-use not per-user; per-action ₹ on Flash vs Groq; CURRENT BUILD reads ~20x per doubt (not lean); lobby fan-out + landing connection traps; /api has NO sign-in check
+- [Stats page rules](stats-page.md) — /stats: his private analytics, own one-time login (admin.sql RUN 13 Sep), dark, closing the tab MUST end the session, reload keeps it
+- [Platform name](platform-name.md) — 13 Sep: NOW XORICS — xorics.com bought (Hostinger), DNS -> Vercel, renamed in code and deployed; no Indian trademark; storage keys + auth domain keep honest-room on purpose
+- [Matching: hidden ratings](matching-hidden-rating.md) — 12 Sep direction: hidden Glicko, person vs problem, gates+levels+score, low engagement gets MORE care; still discussing, nothing built
+- [Matching is not tags](matching-is-not-tags.md) — he rejected topic/level dropdowns; match on thinking and failure mode, extracted from speech
+- [Humility: the system proposes](humility-system-proposes.md) — never state a belief about a person as a finding; leave a way to say no, and to rewrite it
+- [Adapt to the user](adapt-to-the-user.md) — infuse AI where it makes the product understand people; cost is never the reason not to
+- [Empty and failed states](honest-room-empty-state-rule.md) — pending is never a finding; a gate is never a wall (his 9 Sep list, and where it recurred)
+- [Minimalism: chess.com is the standard](honest-room-minimalism.md) — stop explaining ourselves on screen; cut the small print, do not enlarge it
+- [Content before container](content-before-container.md) — he rejected a perfect screen backed by 8 canned sentences; build the understanding first
+- [Craft debt](honest-room-craft-debt.md) — why it kept feeling unprofessional to him; what was measured and fixed, and what is left
+- [Design: Black and Paper](design-direction-black-and-paper.md) — the approved direction; black while you speak, paper when the system does
+- [Design: generic dark was rejected](design-direction-rejected-generic-dark.md) — superseded, kept for the reasoning about why safe design fails here
+- [Artifacts](honest-room-artifacts.md) — the approved 37-screen canvas and the superseded ones

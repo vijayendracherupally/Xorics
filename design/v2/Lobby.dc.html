@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .u { display:grid; grid-template-columns:210px 1fr 132px; gap:0 40px; align-items:baseline }
+    .drop { color:#3E3C40 } .kept { color:#EFEBE3 } .soft { color:#8A8578 } .key { color:#FF4A1C }
+    @keyframes pulse { 0%,100% { opacity:0.35 } 50% { opacity:1 } }
+    .p { animation:pulse 1800ms ease-in-out infinite }
+    @media (prefers-reduced-motion:reduce) { .p { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#8A8578">
+    &larr;&nbsp;&nbsp;HONEST ROOM &nbsp;&nbsp;/&nbsp;&nbsp; <span class="key p">&#9679;</span>&nbsp;&nbsp;SIX ROOMS OPEN, ONE PERSON IN EACH
+  </div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#5C5850">
+    GOING IN CLOSES THE ROOM &mdash; NOBODY ELSE CAN FOLLOW YOU
+  </div>
+
+  <div style="position:absolute;top:104px;left:64px;right:64px">
+    <div class="u" style="padding-bottom:16px">
+      <div class="m" style="color:#FF4A1C;text-align:right">LONGEST WAIT FIRST</div>
+      <div class="m" style="color:#8A8578">
+        NOT WHAT WE THINK YOU WOULD ENJOY. THE PERSON WHO HAS BEEN HERE LONGEST IS AT THE TOP,
+        EVERY TIME.
+      </div>
+      <div></div>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:172px;left:64px;right:64px">
+
+    <div class="u" style="padding:19px 0;border-top:1px solid #1E1E21">
+      <div class="m" style="text-align:right;color:#EFEBE3">18 MINUTES<br><span style="color:#8A8578">nobody has gone in</span></div>
+      <div style="font-size:26px;line-height:1.35;letter-spacing:-0.02em">
+        <span class="drop">stuck on </span><span class="kept">two sum</span><span class="drop">, I know that&rsquo;s basic, I only started last week</span>
+      </div>
+      <div class="m" style="text-align:right;color:#5C5850">&rarr;</div>
+    </div>
+
+    <div class="u" style="padding:19px 0;border-top:1px solid #1E1E21">
+      <div class="m" style="text-align:right;color:#C9C3B6">12 MINUTES<br><span style="color:#8A8578">has something to give</span></div>
+      <div style="font-size:26px;line-height:1.35;letter-spacing:-0.02em">
+        <span class="drop">I finally </span><span class="kept">got sliding window</span><span class="drop"> and I want to </span><span class="kept">explain it to somebody</span><span class="drop"> to check that I actually have</span>
+      </div>
+      <div class="m" style="text-align:right;color:#5C5850">&rarr;</div>
+    </div>
+
+    <div class="u" style="padding:19px 0;border-top:1px solid #1E1E21">
+      <div class="m" style="text-align:right;color:#C9C3B6">9 MINUTES<br><span style="color:#8A8578">interview in two days</span></div>
+      <div style="font-size:26px;line-height:1.35;letter-spacing:-0.02em">
+        <span class="drop">I want somebody to </span><span class="kept">make me say a solution out loud</span><span class="drop">, I freeze when a person is watching</span>
+      </div>
+      <div class="m" style="text-align:right;color:#5C5850">&rarr;</div>
+    </div>
+
+    <div class="u" style="padding:19px 0;border-top:1px solid #1E1E21;background:#111012;margin:0 -22px;padding-left:22px;padding-right:22px">
+      <div class="m" style="text-align:right;color:#EFEBE3">7 MINUTES<br><span style="color:#8A8578">wants to be argued with</span></div>
+      <div style="font-size:26px;line-height:1.35;letter-spacing:-0.02em">
+        <span class="drop">my solution </span><span class="kept">passes every test</span><span class="drop"> and I still think it is </span><span class="kept">wrong somehow</span>
+      </div>
+      <div class="m" style="text-align:right;color:#FF4A1C">GO IN &nbsp;&rarr;</div>
+    </div>
+
+    <div class="u" style="padding:19px 0;border-top:1px solid #1E1E21;opacity:0.42">
+      <div class="m" style="text-align:right;color:#5C5850">4 MINUTES<br><span style="color:#3E3C40">just closed</span></div>
+      <div style="font-size:26px;line-height:1.35;letter-spacing:-0.02em;color:#3E3C40">
+        I can write the memoised version but I can&rsquo;t say why it is faster
+      </div>
+      <div class="m" style="text-align:right;color:#5C5850">SOMEBODY<br>WENT IN</div>
+    </div>
+
+    <div class="u" style="padding:19px 0;border-top:1px solid #1E1E21;border-bottom:1px solid #1E1E21">
+      <div class="m" style="text-align:right;color:#C9C3B6">2 MINUTES<br><span style="color:#8A8578">hasn&rsquo;t started yet</span></div>
+      <div style="font-size:26px;line-height:1.35;letter-spacing:-0.02em">
+        <span class="drop">honestly I don&rsquo;t even </span><span class="kept">know where to begin</span><span class="drop"> with </span><span class="kept">graphs</span><span class="drop">, I skip them every time</span>
+      </div>
+      <div class="m" style="text-align:right;color:#5C5850">&rarr;</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:64px;right:64px;bottom:196px;height:1px;background:#1E1E21"></div>
+
+  <div class="u" style="position:absolute;left:64px;right:64px;bottom:112px">
+    <div class="m" style="text-align:right;color:#FF4A1C">YOURS &mdash; 1 MINUTE<br><span style="color:#8A8578">and being matched<br>automatically at the same time</span></div>
+    <div style="font-size:26px;line-height:1.35;letter-spacing:-0.02em;border-left:2px solid #FF4A1C;padding-left:22px;margin-left:-24px">
+      <span class="drop">I&rsquo;m on </span><span class="kept">coin change</span><span class="drop">, it works but it </span><span class="soft">times out</span><span class="drop">, and I </span><span class="key">don&rsquo;t actually get why</span><span class="drop"> memoising fixes it</span>
+    </div>
+    <div class="m" style="text-align:right;color:#8A8578">TAKE IT DOWN</div>
+  </div>
+
+  <div class="m" style="position:absolute;bottom:52px;left:314px;color:#8A8578;max-width:86ch">
+    SIX PEOPLE. That is the real number and some hours it is zero. There are no topic labels
+    on any of this on purpose &mdash; you read what somebody actually said, and you do not get to
+    judge how basic it is before you read it.
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

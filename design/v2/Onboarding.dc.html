@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+    .drop { color:#3E3C40 } .kept { color:#EFEBE3 } .key { color:#FF4A1C }
+    @keyframes blink { 0%,45% { opacity:1 } 55%,100% { opacity:0.15 } }
+    .cur { animation:blink 1100ms steps(1,end) infinite }
+    @media (prefers-reduced-motion:reduce) { .cur { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#8A8578">FIRST TIME &nbsp;/&nbsp; QUESTION 3 OF 4</div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#5C5850">ABOUT FOUR MINUTES &nbsp;&nbsp;/&nbsp;&nbsp; SKIP ANY OF THEM</div>
+
+  <div style="position:absolute;top:96px;left:64px;right:64px;display:flex;gap:6px">
+    <div style="flex:1;height:3px;background:#FF4A1C"></div>
+    <div style="flex:1;height:3px;background:#FF4A1C"></div>
+    <div style="flex:1;height:3px;background:#5C5850"></div>
+    <div style="flex:1;height:3px;background:#232326"></div>
+  </div>
+
+  <div style="position:absolute;top:142px;left:64px;width:640px">
+    <div style="border-bottom:1px solid #1E1E21;padding-bottom:15px">
+      <div class="m" style="color:#5C5850">01 &nbsp;&nbsp;WHAT ARE YOU ACTUALLY PREPARING FOR?</div>
+      <div style="font-size:19px;letter-spacing:-0.012em;color:#8A8578;margin-top:7px">Product roles. Six months out.</div>
+    </div>
+    <div style="border-bottom:1px solid #1E1E21;padding:15px 0">
+      <div class="m" style="color:#5C5850">02 &nbsp;&nbsp;WHAT HAVE YOU BEEN DOING ABOUT IT?</div>
+      <div style="font-size:19px;letter-spacing:-0.012em;color:#8A8578;margin-top:7px">Striver&rsquo;s sheet, alone, four months.</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:388px;left:64px;width:820px">
+    <div class="m" style="color:#FF4A1C">QUESTION THREE</div>
+    <div style="font-size:54px;line-height:1.05;letter-spacing:-0.04em;font-weight:700;margin-top:16px;max-width:19ch">
+      When it goes wrong, what does that usually look like?
+    </div>
+    <div class="read" style="margin-top:16px;max-width:52ch;color:#8A8578">
+      Not the topic &mdash; the moment. The bit where you stop and open a new tab.
+    </div>
+  </div>
+
+  <div style="position:absolute;top:388px;right:64px;width:472px">
+    <div class="m" style="color:#8A8578">WHAT WE ARE KEEPING</div>
+    <div style="margin-top:18px">
+      <div style="border-top:1px solid #1E1E21;padding:14px 0">
+        <div class="m" style="color:#5C5850">AIMING AT</div>
+        <div style="font-size:22px;letter-spacing:-0.018em;margin-top:6px">Product roles, six months</div>
+      </div>
+      <div style="border-top:1px solid #1E1E21;padding:14px 0">
+        <div class="m" style="color:#5C5850">HOW LONG, ALONE</div>
+        <div style="font-size:22px;letter-spacing:-0.018em;margin-top:6px">Four months, nobody to talk to</div>
+      </div>
+      <div style="border-top:1px solid #1E1E21;border-bottom:1px solid #1E1E21;padding:14px 0;background:#111012;padding-left:16px;margin-left:-16px;padding-right:16px;margin-right:-16px">
+        <div class="m" style="color:#FF4A1C">WHERE IT BREAKS &mdash; FORMING</div>
+        <div style="font-size:22px;line-height:1.25;letter-spacing:-0.018em;margin-top:6px">Writing down what you are storing</div>
+        <div class="m" style="color:#8A8578;margin-top:9px">One sentence is not proof. We will watch whether it keeps happening.</div>
+      </div>
+    </div>
+    <div style="background:#EFEBE3;color:#14130F;padding:20px 24px;margin-top:26px">
+      <div class="m" style="color:#FF4A1C">WHAT THIS DOES NOT DO</div>
+      <div style="font-size:23px;line-height:1.25;letter-spacing:-0.02em;font-weight:500;margin-top:9px">
+        None of it becomes a claim about you.
+      </div>
+      <div class="m" style="color:#6E675C;margin-top:9px">
+        You have told us things. You have not shown us anything yet, and we can tell the difference.
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:64px;right:560px;bottom:174px;
+              font-size:30px;line-height:1.42;letter-spacing:-0.022em">
+    <span class="drop">I can usually see what the answer looks like,</span>
+    <span class="kept"> but the second I have to write down </span><span class="key">what I&rsquo;m storing</span><span class="kept"> I go blank and then I just open the editorial</span><span class="cur" style="display:inline-block;width:3px;height:26px;background:#FF4A1C;margin-left:5px;vertical-align:-4px"></span>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:104px;height:1px;background:#1E1E21">
+    <div style="width:44%;height:1px;background:#FF4A1C"></div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:104px;display:flex;align-items:center">
+    <div style="flex:1;padding-left:64px;display:flex;align-items:center;gap:18px">
+      <div style="width:44px;height:44px;background:#FF4A1C;display:flex;align-items:center;justify-content:center">
+        <svg width="19" height="19" viewBox="0 0 16 16" fill="none" stroke="#0B0B0C" stroke-width="1.7" stroke-linecap="round">
+          <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+        </svg>
+      </div>
+      <span class="m" style="color:#8A8578">TAKE YOUR TIME &mdash; NOBODY IS TIMING THIS</span>
+    </div>
+    <div class="m" style="padding-right:64px;color:#8A8578">TYPE INSTEAD &nbsp;&nbsp;/&nbsp;&nbsp; SKIP THIS ONE</div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

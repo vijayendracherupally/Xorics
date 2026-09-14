@@ -1,0 +1,202 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin:0; background:#0A0D0F; color:#E8EDEB;
+           font-family:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#F79A6A; text-decoration:none; } a:hover { color:#FFB088; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0A0D0F;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:64px;border-bottom:1px solid #1A2126;flex-shrink:0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#F79A6A" stroke-width="1.6" stroke-linecap="round">
+        <path d="M3 10v0M6.5 6v8M10 3v14M13.5 6.5v7M17 9v2"/>
+      </svg>
+      <span style="font-size:15px;font-weight:600;letter-spacing:-0.01em">honest room</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:28px">
+      <span class="m" style="font-size:12px;color:#5E6C70">log</span>
+      <span class="m" style="font-size:12px;color:#E8EDEB">stats</span>
+      <span class="m" style="font-size:12px;color:#5E6C70">settings</span>
+      <div style="display:flex;align-items:center;gap:8px;padding-left:20px;border-left:1px solid #232C31">
+        <div style="width:22px;height:22px;border-radius:50%;background:#1A2126;border:1px solid #2B363B"></div>
+        <span class="m" style="font-size:12px;color:#94A3A0">arjun_k</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex:1;display:flex;min-height:0;padding:38px 48px 0">
+    <div style="flex:1;min-width:0;padding-right:48px">
+
+      <div style="display:flex;align-items:baseline;gap:14px">
+        <span class="m" style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#5E6C70">This week &middot; people at your level</span>
+        <span style="flex:1;height:1px;background:#151B1E"></span>
+      </div>
+
+      <h1 style="margin:22px 0 0;font-size:38px;line-height:1.1;font-weight:600;letter-spacing:-0.03em;max-width:26ch;text-wrap:balance">
+        You did <span style="color:#F79A6A">4 problems</span>. The middle of your level did <span style="color:#4FD1BC">11</span>.
+      </h1>
+      <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#94A3A0;max-width:56ch">
+        Not a ranking, and not a judgement about you &mdash; just where this week
+        actually sat. Nobody here is named, and nobody can see where you are.
+      </p>
+
+      <!-- distribution -->
+      <div style="margin-top:34px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between">
+          <span class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#94A3A0">Problems solved this week</span>
+          <span class="m" style="font-size:11px;color:#3A464B">312 people at your level</span>
+        </div>
+
+        <div style="display:flex;align-items:flex-end;gap:10px;height:190px;margin-top:22px;padding-bottom:0;border-bottom:1px solid #232C31">
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:7px">
+            <div style="height:26%;background:#2A5F58;border-radius:4px 4px 0 0"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:7px;position:relative">
+            <div class="m" style="position:absolute;top:-2px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#F79A6A;font-weight:600">you &mdash; 4</div>
+            <div style="height:45%;background:#F79A6A;border-radius:4px 4px 0 0;box-shadow:0 0 0 2px #0A0D0F"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+            <div style="height:71%;background:#2A5F58;border-radius:4px 4px 0 0"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative">
+            <div class="m" style="position:absolute;top:-2px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#4FD1BC">median &mdash; 11</div>
+            <div style="height:100%;background:#4FD1BC;border-radius:4px 4px 0 0"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+            <div style="height:84%;background:#2A5F58;border-radius:4px 4px 0 0"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+            <div style="height:55%;background:#2A5F58;border-radius:4px 4px 0 0"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+            <div style="height:29%;background:#2A5F58;border-radius:4px 4px 0 0"></div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+            <div style="height:16%;background:#2A5F58;border-radius:4px 4px 0 0"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:9px">
+          <span class="m" style="flex:1;font-size:11px;color:#5E6C70;text-align:center">0&ndash;2</span>
+          <span class="m" style="flex:1;font-size:11px;color:#F79A6A;text-align:center">3&ndash;5</span>
+          <span class="m" style="flex:1;font-size:11px;color:#5E6C70;text-align:center">6&ndash;8</span>
+          <span class="m" style="flex:1;font-size:11px;color:#5E6C70;text-align:center">9&ndash;11</span>
+          <span class="m" style="flex:1;font-size:11px;color:#5E6C70;text-align:center">12&ndash;14</span>
+          <span class="m" style="flex:1;font-size:11px;color:#5E6C70;text-align:center">15&ndash;17</span>
+          <span class="m" style="flex:1;font-size:11px;color:#5E6C70;text-align:center">18&ndash;20</span>
+          <span class="m" style="flex:1;font-size:11px;color:#5E6C70;text-align:center">21+</span>
+        </div>
+      </div>
+
+      <!-- coverage -->
+      <div style="margin-top:36px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #151B1E">
+          <span class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#94A3A0">Topics &mdash; how far your level has got</span>
+          <span class="m" style="font-size:11px;color:#3A464B">you &middot; them</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:13px;margin-top:16px">
+          <div style="display:grid;grid-template-columns:170px 1fr 62px;gap:16px;align-items:center">
+            <span style="font-size:13px;color:#C3D0CD">arrays &amp; hashing</span>
+            <div style="height:6px;background:#151B1E;border-radius:3px;position:relative">
+              <div style="width:88%;height:100%;background:#2A5F58;border-radius:3px"></div>
+              <span style="position:absolute;left:92%;top:-4px;width:2px;height:14px;background:#F79A6A;border-radius:1px"></span>
+            </div>
+            <span class="m" style="font-size:11px;color:#4FD1BC;text-align:right">ahead</span>
+          </div>
+          <div style="display:grid;grid-template-columns:170px 1fr 62px;gap:16px;align-items:center">
+            <span style="font-size:13px;color:#C3D0CD">trees</span>
+            <div style="height:6px;background:#151B1E;border-radius:3px;position:relative">
+              <div style="width:74%;height:100%;background:#2A5F58;border-radius:3px"></div>
+              <span style="position:absolute;left:70%;top:-4px;width:2px;height:14px;background:#F79A6A;border-radius:1px"></span>
+            </div>
+            <span class="m" style="font-size:11px;color:#5E6C70;text-align:right">level</span>
+          </div>
+          <div style="display:grid;grid-template-columns:170px 1fr 62px;gap:16px;align-items:center">
+            <span style="font-size:13px;color:#C3D0CD">dynamic programming</span>
+            <div style="height:6px;background:#151B1E;border-radius:3px;position:relative">
+              <div style="width:61%;height:100%;background:#2A5F58;border-radius:3px"></div>
+              <span style="position:absolute;left:34%;top:-4px;width:2px;height:14px;background:#F79A6A;border-radius:1px"></span>
+            </div>
+            <span class="m" style="font-size:11px;color:#E2724A;text-align:right">behind</span>
+          </div>
+          <div style="display:grid;grid-template-columns:170px 1fr 62px;gap:16px;align-items:center">
+            <span style="font-size:13px;color:#C3D0CD">graphs</span>
+            <div style="height:6px;background:#151B1E;border-radius:3px;position:relative">
+              <div style="width:62%;height:100%;background:#2A5F58;border-radius:3px"></div>
+              <span style="position:absolute;left:4%;top:-4px;width:2px;height:14px;background:#F79A6A;border-radius:1px"></span>
+            </div>
+            <span class="m" style="font-size:11px;color:#E2724A;text-align:right">behind</span>
+          </div>
+        </div>
+
+        <div style="margin-top:18px;padding:14px 16px;border:1px solid #3A2018;border-radius:7px;background:#150E0B">
+          <div style="font-size:14px;line-height:1.55;color:#E8EDEB">
+            <span style="color:#E2724A">62%</span> of people at your level have started graphs. You haven't.
+            It's the most common topic in the interviews you're preparing for.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- right rail -->
+    <div style="width:300px;flex-shrink:0;border-left:1px solid #1A2126;padding-left:36px;display:flex;flex-direction:column">
+
+      <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">Talking</div>
+      <div style="margin-top:16px;display:flex;flex-direction:column;gap:16px">
+        <div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between">
+            <span class="m" style="font-size:22px;color:#E8EDEB;font-variant-numeric:tabular-nums">4</span>
+            <span class="m" style="font-size:12px;color:#5E6C70">median 3</span>
+          </div>
+          <div class="m" style="font-size:11px;color:#5E6C70;margin-top:2px">sessions this week</div>
+        </div>
+        <div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between">
+            <span class="m" style="font-size:22px;color:#E8EDEB;font-variant-numeric:tabular-nums">2h 18m</span>
+            <span class="m" style="font-size:12px;color:#5E6C70">median 1h 40m</span>
+          </div>
+          <div class="m" style="font-size:11px;color:#5E6C70;margin-top:2px">time talking</div>
+        </div>
+        <div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between">
+            <span class="m" style="font-size:22px;color:#4FD1BC;font-variant-numeric:tabular-nums">9</span>
+            <span class="m" style="font-size:12px;color:#5E6C70">median 4</span>
+          </div>
+          <div class="m" style="font-size:11px;color:#5E6C70;margin-top:2px">times you explained something</div>
+        </div>
+      </div>
+
+      <div style="margin-top:26px;padding-top:22px;border-top:1px solid #1A2126">
+        <div style="font-size:14px;line-height:1.6;color:#C3D0CD">
+          You talk more than most people at your level and solve less. That is not a
+          bad trade &mdash; but the solving has to happen too.
+        </div>
+      </div>
+
+      <div style="margin-top:auto;margin-bottom:34px;padding:14px;background:#0F1417;border:1px solid #1A2126;border-radius:7px">
+        <div class="m" style="font-size:11px;color:#5E6C70;line-height:1.7">
+          Everything here is an anonymous aggregate.<br>
+          No names. No rank. No leaderboard.<br>
+          <span style="color:#3A464B">Shown only once a group is big enough to mean anything.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

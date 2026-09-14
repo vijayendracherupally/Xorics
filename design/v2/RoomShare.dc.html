@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .code { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+            font-size:15px; line-height:1.9; letter-spacing:0 }
+    @keyframes pulse { 0%,100% { opacity:0.4 } 50% { opacity:1 } }
+    .p { animation:pulse 1400ms ease-in-out infinite }
+    @media (prefers-reduced-motion:reduce) { .p { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div style="position:absolute;top:0;left:0;right:0;height:62px;border-bottom:1px solid #1E1E21;display:flex;align-items:center">
+    <div class="m" style="padding-left:64px;color:#8A8578;flex:1">
+      <span class="p" style="color:#FF4A1C">&#9679;</span>&nbsp;&nbsp;LIVE &nbsp;&nbsp;/&nbsp;&nbsp; 14:38 OF 30:00
+    </div>
+    <div class="m" style="padding-right:64px;color:#5C5850">
+      DIRECT, 34MS &nbsp;&nbsp;/&nbsp;&nbsp; NOTHING IS BEING RECORDED &nbsp;&nbsp;/&nbsp;&nbsp; <span style="color:#8A8578">REPORT</span>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:62px;left:0;right:0;height:56px;background:#FF4A1C;color:#0B0B0C;display:flex;align-items:center">
+    <div class="m" style="padding-left:64px;flex:1;font-weight:700">
+      YOU ARE SHOWING YOUR ENTIRE SCREEN &mdash; EVERY WINDOW, EVERY NOTIFICATION
+    </div>
+    <div class="m" style="padding-right:64px;color:#3D1408">
+      CLOSE ANYTHING PRIVATE FIRST. WE CANNOT BLUR IT &mdash; THE STREAM DOES NOT PASS THROUGH US.
+    </div>
+  </div>
+
+  <div style="position:absolute;top:118px;left:0;right:360px;bottom:96px;background:#111012;border-right:1px solid #1E1E21;padding:26px 64px;display:flex;flex-direction:column">
+    <div class="m" style="color:#8A8578">THEIR SCREEN &mdash; coin_change.py</div>
+    <div class="code" style="margin-top:18px;color:#8A8578;flex:1;min-height:0;overflow:hidden">
+      <span style="color:#3E3C40">1&nbsp;&nbsp;</span><span style="color:#8A8578">def</span> <span style="color:#C9C3B6">coinChange</span>(coins, amount):<br>
+      <span style="color:#3E3C40">2&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#5C5850"># dp[x] = fewest coins to make exactly x</span><br>
+      <span style="color:#3E3C40">3&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;dp = [<span style="color:#FF4A1C">float</span>(<span style="color:#C9C3B6">'inf'</span>)] * (amount + <span style="color:#FF4A1C">1</span>)<br>
+      <span style="color:#3E3C40">4&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;dp[<span style="color:#FF4A1C">0</span>] = <span style="color:#FF4A1C">0</span><br>
+      <span style="color:#3E3C40">5&nbsp;&nbsp;</span><br>
+      <span style="color:#3E3C40">6&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#8A8578">for</span> x <span style="color:#8A8578">in</span> <span style="color:#FF4A1C">range</span>(<span style="color:#FF4A1C">1</span>, amount + <span style="color:#FF4A1C">1</span>):<br>
+      <span style="color:#3E3C40">7&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#8A8578">for</span> c <span style="color:#8A8578">in</span> coins:<br>
+      <span style="color:#3E3C40">8&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#8A8578">if</span> c &lt;= x:<br>
+      <span style="color:#3E3C40">9&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#EFEBE3">dp[x] = <span style="color:#FF4A1C">min</span>(dp[x], dp[x - c] + <span style="color:#FF4A1C">1</span>)</span>
+      <span style="display:inline-block;width:9px;height:17px;background:#FF4A1C;vertical-align:-3px;margin-left:3px"></span>
+    </div>
+    <div style="border-top:1px solid #1E1E21;padding-top:16px">
+      <div class="m" style="color:#FF4A1C">THEY ARE POINTING AT LINE 9</div>
+      <div style="font-size:21px;line-height:1.45;letter-spacing:-0.012em;color:#C9C3B6;margin-top:8px;max-width:64ch">
+        &ldquo;This line never asks how. It just reads an answer we already have.&rdquo;
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:118px;right:0;width:360px;bottom:96px;display:flex;flex-direction:column">
+    <div style="padding:22px 34px 16px;display:flex;justify-content:space-between;align-items:baseline">
+      <span class="m" style="color:#8A8578">NOTES TO EACH OTHER</span>
+      <span class="m" style="color:#5C5850">GONE WHEN YOU LEAVE</span>
+    </div>
+    <div style="flex:1;padding:22px 34px 0;display:flex;flex-direction:column;gap:20px;border-top:1px solid #1E1E21;overflow:hidden">
+      <div>
+        <div class="m" style="color:#FF4A1C">THEM</div>
+        <div style="font-size:16px;line-height:1.6;color:#C9C3B6;margin-top:6px">dp[x - c] is already the finished answer for x-c</div>
+      </div>
+      <div style="padding-left:16px;border-left:1px solid #2A2A2C">
+        <div class="m" style="color:#8A8578">YOU</div>
+        <div style="font-size:16px;line-height:1.6;color:#EFEBE3;margin-top:6px">ok so the loop is only ever reading, never recomputing</div>
+      </div>
+      <div>
+        <div class="m" style="color:#FF4A1C">THEM</div>
+        <div style="font-size:16px;line-height:1.6;color:#C9C3B6;margin-top:6px">right. memoising is the same trick written the other way up</div>
+      </div>
+    </div>
+    <div style="border-top:1px solid #1E1E21;padding:18px 34px">
+      <span class="m" style="color:#5C5850">WRITE SOMETHING &mdash; ENTER TO SEND</span>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:96px;border-top:1px solid #1E1E21;display:flex;align-items:stretch">
+    <div style="flex:1;display:flex;align-items:center;padding-left:64px">
+      <span class="m" style="color:#5C5850">
+        <span style="color:#8A8578">M</span> MUTE &nbsp;&nbsp;&nbsp; <span style="color:#8A8578">S</span> STOP SHARING &nbsp;&nbsp;&nbsp; <span style="color:#8A8578">/</span> NOTES
+      </span>
+    </div>
+    <div style="display:flex;align-items:stretch">
+      <div style="display:flex;align-items:center;gap:12px;padding:0 30px;border-left:1px solid #1E1E21">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#EFEBE3" stroke-width="1.6" stroke-linecap="round">
+          <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+        </svg>
+        <span class="m" style="color:#EFEBE3">MIC ON</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:0 30px;border-left:1px solid #1E1E21;background:#1A0B06">
+        <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#FF4A1C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1.6" y="2.6" width="12.8" height="9" rx="0.6"/><path d="M5.4 14h5.2"/>
+        </svg>
+        <span class="m" style="color:#FF4A1C">STOP SHARING</span>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center;padding:0 34px;background:#131215;border-left:1px solid #1E1E21">
+        <span class="m" style="color:#EFEBE3">LEAVE</span>
+        <span class="m" style="color:#5C5850">no explanation needed</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="display:flex;align-items:baseline;justify-content:space-between;padding:26px 48px 18px;border-bottom:1px solid #1C1C1E">
+    <div class="m" style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#FF4A1C">Found someone &middot; 26s</div>
+    <div class="m" style="font-size:11px;letter-spacing:0.14em;color:#3A3A3C">joining in 4</div>
+  </div>
+
+  <!-- the reason, as the hero -->
+  <div style="padding:46px 48px 0">
+    <h1 style="margin:0;font-size:60px;line-height:1.0;letter-spacing:-0.04em;font-weight:700;max-width:24ch">
+      They were stuck exactly here. Four days ago.
+    </h1>
+    <p style="margin:20px 0 0;font-size:19px;line-height:1.55;color:#8A8578;max-width:60ch">
+      Not just the same problem &mdash; the same wall. And they got over it by
+      building the table first, which is the opposite of how you've approached
+      every session so far.
+    </p>
+  </div>
+
+  <!-- the two of you -->
+  <div style="flex:1;display:grid;grid-template-columns:1fr 168px 1fr;margin-top:44px;border-top:1px solid #1C1C1E;min-height:0">
+
+    <div style="padding:30px 48px;border-right:1px solid #1C1C1E">
+      <div class="m" style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#4A4A4C">You</div>
+
+      <div style="margin-top:22px">
+        <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#4A4A4C">Blocked on</div>
+        <div style="font-size:21px;line-height:1.3;letter-spacing:-0.015em;margin-top:7px;color:#EFEBE3">Why memoising fixes it</div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#4A4A4C">You reach for</div>
+        <div style="font-size:21px;letter-spacing:-0.015em;margin-top:7px;color:#EFEBE3">Recursion</div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#4A4A4C">Progress on this problem</div>
+        <div style="display:flex;gap:3px;margin-top:11px">
+          <span style="flex:1;height:4px;background:#FF4A1C"></span>
+          <span style="flex:1;height:4px;background:#FF4A1C"></span>
+          <span style="flex:1;height:4px;background:#FF4A1C"></span>
+          <span style="flex:1;height:4px;background:#2A2A2C"></span>
+          <span style="flex:1;height:4px;background:#2A2A2C"></span>
+        </div>
+        <div class="m" style="font-size:11px;color:#4A4A4C;margin-top:8px">solved it, can't explain it</div>
+      </div>
+    </div>
+
+    <!-- the connective tissue -->
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border-right:1px solid #1C1C1E;background:#111011">
+      <span class="m" style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#4A4A4C">same wall</span>
+      <div style="width:1px;height:26px;background:#2A2A2C;margin:12px 0"></div>
+      <div style="width:56px;height:56px;border:1px solid #FF4A1C;display:flex;align-items:center;justify-content:center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF4A1C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12h16M14 6l6 6-6 6"/>
+        </svg>
+      </div>
+      <div style="width:1px;height:26px;background:#2A2A2C;margin:12px 0"></div>
+      <span class="m" style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#FF4A1C;text-align:center;line-height:1.6">opposite<br>approach</span>
+    </div>
+
+    <div style="padding:30px 48px">
+      <div class="m" style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:#FF4A1C">Them</div>
+
+      <div style="margin-top:22px">
+        <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#4A4A4C">Was blocked on</div>
+        <div style="font-size:21px;line-height:1.3;letter-spacing:-0.015em;margin-top:7px;color:#EFEBE3">The same thing &mdash; last Tuesday</div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#4A4A4C">They reach for</div>
+        <div style="font-size:21px;letter-spacing:-0.015em;margin-top:7px;color:#FF4A1C">Tables</div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#4A4A4C">Progress on this problem</div>
+        <div style="display:flex;gap:3px;margin-top:11px">
+          <span style="flex:1;height:4px;background:#FF4A1C"></span>
+          <span style="flex:1;height:4px;background:#FF4A1C"></span>
+          <span style="flex:1;height:4px;background:#FF4A1C"></span>
+          <span style="flex:1;height:4px;background:#FF4A1C"></span>
+          <span style="flex:1;height:4px;background:#FF4A1C"></span>
+        </div>
+        <div class="m" style="font-size:11px;color:#4A4A4C;margin-top:8px">explained it to two people since</div>
+      </div>
+
+      <div style="margin-top:22px;padding-top:16px;border-top:1px solid #1C1C1E">
+        <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#4A4A4C">They came here today wanting</div>
+        <div style="font-size:17px;line-height:1.4;margin-top:7px;color:#8A8578">to explain something out loud &mdash; that's their gap</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- close -->
+  <div style="display:flex;align-items:stretch;border-top:1px solid #1C1C1E;flex-shrink:0">
+    <div style="flex:1;padding:20px 48px;display:flex;align-items:center">
+      <span class="m" style="font-size:12px;line-height:1.7;color:#4A4A4C;max-width:72ch">
+        You need it explained. They need to explain it. That's the match &mdash;
+        not the problem name.
+      </span>
+    </div>
+    <div style="width:250px;background:#14130F;color:#8A8578;display:flex;align-items:center;justify-content:center">
+      <span class="m" style="font-size:12px">someone else</span>
+    </div>
+    <div style="width:320px;background:#FF4A1C;color:#0B0B0C;display:flex;align-items:center;justify-content:center;gap:11px;height:76px">
+      <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#0B0B0C" stroke-width="1.8" stroke-linecap="round">
+        <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+      </svg>
+      <span style="font-size:17px;font-weight:700;letter-spacing:-0.01em">Go</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

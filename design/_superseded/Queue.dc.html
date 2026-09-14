@@ -1,0 +1,159 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin:0; background:#0A0D0F; color:#E8EDEB;
+           font-family:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#F79A6A; text-decoration:none; } a:hover { color:#FFB088; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0A0D0F;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:64px;border-bottom:1px solid #1A2126;flex-shrink:0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#F79A6A" stroke-width="1.6" stroke-linecap="round">
+        <path d="M3 10v0M6.5 6v8M10 3v14M13.5 6.5v7M17 9v2"/>
+      </svg>
+      <span style="font-size:15px;font-weight:600;letter-spacing:-0.01em">honest room</span>
+    </div>
+    <span class="m" style="font-size:12px;color:#5E6C70">cancel</span>
+  </div>
+
+  <div style="flex:1;display:flex;min-height:0">
+
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 0 0 120px;min-width:0">
+      <div style="max-width:620px">
+        <div class="m" style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#5E6C70">Step 1 of 1</div>
+        <h1 style="margin:16px 0 0;font-size:44px;line-height:1.05;font-weight:600;letter-spacing:-0.03em;text-wrap:balance">
+          What are you stuck on?
+        </h1>
+        <p style="margin:14px 0 0;font-size:15px;line-height:1.6;color:#94A3A0;max-width:50ch">
+          Say it the way you'd say it to a friend. We look for someone on the exact
+          same thing first, then widen out.
+        </p>
+
+        <!-- the input -->
+        <div style="margin-top:32px;border:1px solid #F79A6A;border-radius:9px;background:#0F1417;padding:20px 22px;box-shadow:0 0 0 4px rgba(247,154,106,0.08)">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span style="font-size:22px;color:#E8EDEB">coin change &mdash; why memoising it actually helps</span>
+            <span style="width:2px;height:26px;background:#F79A6A"></span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+          <span class="m" style="font-size:11px;color:#3A464B">a problem name, or paste a link</span>
+          <span class="m" style="font-size:11px;color:#4FD1BC">2 people are on this exact problem</span>
+        </div>
+
+        <!-- topic -->
+        <div style="margin-top:34px">
+          <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">Topic</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:13px">
+            <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:18px;background:#F79A6A;color:#0A0D0F">
+              <span style="font-size:13px;font-weight:500">dynamic programming</span>
+              <span class="m" style="font-size:11px;opacity:0.7">12</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:18px;border:1px solid #232C31;background:#0F1417">
+              <span style="font-size:13px;color:#C3D0CD">graphs</span>
+              <span class="m" style="font-size:11px;color:#5E6C70">9</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:18px;border:1px solid #232C31;background:#0F1417">
+              <span style="font-size:13px;color:#C3D0CD">trees</span>
+              <span class="m" style="font-size:11px;color:#5E6C70">6</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:18px;border:1px solid #232C31;background:#0F1417">
+              <span style="font-size:13px;color:#C3D0CD">binary search</span>
+              <span class="m" style="font-size:11px;color:#5E6C70">5</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:18px;border:1px solid #232C31;background:#0F1417">
+              <span style="font-size:13px;color:#C3D0CD">hashing</span>
+              <span class="m" style="font-size:11px;color:#5E6C70">4</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:18px;border:1px solid #232C31;background:#0F1417">
+              <span style="font-size:13px;color:#C3D0CD">backtracking</span>
+              <span class="m" style="font-size:11px;color:#5E6C70">3</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 15px;border-radius:18px;border:1px solid #232C31;background:#0F1417">
+              <span style="font-size:13px;color:#5E6C70">6 more</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- level -->
+        <div style="margin-top:30px">
+          <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">Roughly where you are</div>
+          <div style="display:flex;gap:8px;margin-top:13px">
+            <div style="flex:1;padding:14px 16px;border:1px solid #232C31;border-radius:8px;background:#0F1417">
+              <div style="font-size:14px;color:#C3D0CD">Starting out</div>
+              <div style="font-size:12px;color:#5E6C70;margin-top:4px;line-height:1.45">first pass through the basics</div>
+            </div>
+            <div style="flex:1;padding:14px 16px;border:1px solid #F79A6A;border-radius:8px;background:#181310">
+              <div style="font-size:14px;color:#E8EDEB">Mid</div>
+              <div style="font-size:12px;color:#94A3A0;margin-top:4px;line-height:1.45">can solve most mediums, slowly</div>
+            </div>
+            <div style="flex:1;padding:14px 16px;border:1px solid #232C31;border-radius:8px;background:#0F1417">
+              <div style="font-size:14px;color:#C3D0CD">Advanced</div>
+              <div style="font-size:12px;color:#5E6C70;margin-top:4px;line-height:1.45">hards, contests, tight deadlines</div>
+            </div>
+          </div>
+          <div class="m" style="font-size:11px;color:#3A464B;margin-top:10px">
+            Rough is fine. It corrects itself after a few sessions, and nobody else ever sees it.
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:18px;margin-top:36px">
+          <div style="display:flex;align-items:center;gap:10px;background:#F79A6A;color:#0A0D0F;padding:0 28px;height:52px;border-radius:6px;font-size:15px;font-weight:600">
+            Find someone
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#0A0D0F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 8h10M9 4l4 4-4 4"/>
+            </svg>
+          </div>
+          <span class="m" style="font-size:12px;color:#5E6C70">median wait tonight &mdash; <span style="color:#4FD1BC">41s</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- side note -->
+    <div style="width:340px;flex-shrink:0;border-left:1px solid #1A2126;padding:0 36px;display:flex;flex-direction:column;justify-content:center;gap:26px">
+      <div>
+        <div style="display:flex;align-items:center;gap:9px">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#4FD1BC" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 1.4l4.6 2v3.9c0 2.8-1.9 4.6-4.6 5.3-2.7-.7-4.6-2.5-4.6-5.3V3.4z"/>
+          </svg>
+          <span class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#94A3A0">What they'll see</span>
+        </div>
+        <div style="margin-top:14px;border:1px solid #1D2529;border-radius:8px;background:#0D1214;padding:16px">
+          <div class="m" style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#5E6C70">The other person sees</div>
+          <div style="font-size:14px;line-height:1.5;color:#E8EDEB;margin-top:9px">
+            &ldquo;coin change &mdash; why memoising it actually helps&rdquo;
+          </div>
+          <div style="height:1px;background:#1A2126;margin:14px 0"></div>
+          <div class="m" style="font-size:12px;color:#5E6C70;line-height:1.7">
+            and nothing else.<br>
+            no username &middot; no college<br>
+            no photo &middot; no history
+          </div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid #1A2126;padding-top:24px">
+        <div class="m" style="font-size:11px;color:#5E6C70;line-height:1.7">
+          Your microphone turns on when the room opens, not now. You can mute the
+          moment you land.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

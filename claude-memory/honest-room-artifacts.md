@@ -1,0 +1,44 @@
+---
+name: honest-room-artifacts
+description: "Links to the Honest Room design canvases and spec published on claude.ai, newest first"
+metadata: 
+  node_type: memory
+  type: reference
+  originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
+  modified: 2026-09-07T08:39:19.565Z
+---
+
+Published artifacts, newest first. The first one is the only live reference.
+
+- **Black and Paper** — 37 screens, **approved 7 September 2026**
+  https://claude.ai/code/artifact/85422aa7-34ce-4e51-a8f9-32de73e2f9da
+  The whole product across six pages: getting in, posting and the lobby, the
+  room, after and the record, write-ups and account, and four phone screens.
+  Includes the edge cases nobody designs — a blocked microphone, a mis-hearing,
+  an empty lobby, a minute of silence in a room, a partner vanishing, and a
+  WebRTC call that never opens.
+  Working files: `D:\1New_Attempt\Claude1\design\v2\*.dc.html` + `canvas.json`.
+  To change it: edit those, re-seed with the `design` skill's helper, republish
+  the same path. Never hand-edit `black-and-paper.html`.
+
+- **Speak First** (5 screens) —
+  https://claude.ai/code/artifact/031179a8-436d-4455-96b1-4fac71a62e30
+  The direction check that led to the above. Superseded.
+
+- **Honest Room Screens** (15 screens) —
+  https://claude.ai/code/artifact/970cb751-be4c-487a-baeb-84cd29cf8b3a
+  **Rejected** — see [[design-direction-rejected-generic-dark]]. The first
+  full set, in the safe dev-tool aesthetic he threw out.
+
+- **Honest Room flow** (21 screens) —
+  https://claude.ai/code/artifact/24f460ea-b138-4b06-83e8-79fb6b135d42
+  The second full set. Also superseded: he said it read as a template, talked
+  too much, and had no signature. Its working files live in
+  `D:\1New_Attempt\Claude1\design\*.dc.html` (note: the parent folder, not
+  `v2/`), with the first rejected set moved to `design/_superseded/`.
+
+- **The Honest Room** (product spec v0.1) —
+  https://claude.ai/code/artifact/68eeccaf-58d3-4165-bdab-82d5ba50cc22
+  Decisions with their costs, the bucket maths, the stack, the risk list. Its
+  matching section is superseded by [[matching-is-not-tags]] and its whole
+  model by [[honest-room-model]].

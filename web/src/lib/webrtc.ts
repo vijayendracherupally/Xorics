@@ -1,0 +1,589 @@
+/**
+ * The peer connection: live audio and screen share between two browsers.
+ *
+ * This is the riskiest part of the whole product, which is why it is built
+ * first and kept completely separate from any UI. If this file works reliably
+ * on real Indian networks, everything else is ordinary web development.
+ *
+ * Three things to understand before changing anything here:
+ *
+ * 1. Local tracks are added only once signaling is connected AND someone else
+ *    is in the room. Adding a track immediately fires onnegotiationneeded, and
+ *    an offer produced before the socket is open is an offer nobody receives.
+ *    That race is why a call can work once and then never again.
+ *
+ * 2. It implements the WebRTC "perfect negotiation" pattern, so either person
+ *    can start sharing their screen at any moment without the two browsers
+ *    talking over each other and deadlocking.
+ *
+ * 3. When a partner leaves, the connection is torn down and rebuilt from
+ *    scratch. A used RTCPeerConnection cannot be handed to the next partner:
+ *    its transceivers and ICE state belong to the person who left.
+ */
+
+import type { Signaling } from './signaling';
+
+/**
+ * What happened when somebody pressed SHARE SCREEN.
+ *
+ * `cancelled` is the one that says nothing on screen: dismissing the picker is
+ * a decision, not a fault, and remarking on it would be the product commenting
+ * on somebody changing their mind.
+ */
+export type ShareResult = 'sharing' | 'cancelled' | 'unsupported' | 'failed';
+
+/** Everything the UI needs in order to show what is actually happening. */
+export interface ConnectionDiagnostics {
+  connectionState: RTCPeerConnectionState;
+  iceState: RTCIceConnectionState;
+  /** 'relay' means traffic is going through a TURN server, which costs money. */
+  path: 'unknown' | 'direct' | 'relay';
+  localCandidate: string;
+  remoteCandidate: string;
+  roundTripMs: number | null;
+}
+
+export interface PeerHandlers {
+  /** The stream carrying the other person's audio, and their screen if shared. */
+  onRemoteStream: (stream: MediaStream) => void;
+  /** Whether the other person is currently sharing their screen. */
+  onRemoteVideo: (sharing: boolean) => void;
+  /** A chat message typed by the other person. */
+  onChatMessage: (text: string) => void;
+  /**
+   * The one line the other person came in with - what they are stuck on, and
+   * what they wanted out of it. Sent once when the channel opens.
+   *
+   * It travels on the same peer-to-peer channel as the notes, which means it
+   * never reaches a server either. That matters: it is the only thing either of
+   * them learns about the other, and a version that fetched it from us would be
+   * us telling one person about another.
+   */
+  onCarried: (carried: { wall: string; want: string }) => void;
+  /** Whether chat can currently be sent. */
+  onChatReady: (ready: boolean) => void;
+  onDiagnostics: (d: ConnectionDiagnostics) => void;
+  onPeerJoined: () => void;
+  onPeerLeft: () => void;
+  /**
+   * The browser refused the microphone. NOT an error: the room carries on
+   * without it and the person types instead. Kept apart from `onError` because
+   * the two screens that explain them make completely different claims, and
+   * showing "your two networks cannot reach each other" to somebody whose
+   * college machine blocked a microphone is simply a lie.
+   */
+  onMicBlocked: () => void;
+  /**
+   * They pressed for another fifteen minutes at the half hour.
+   *
+   * It only extends the room when BOTH have pressed. If one does and the other
+   * does not, the room ends by the other person simply leaving - and leaving
+   * looks identical to a connection dropping, so nobody is ever told which one
+   * it was. That is the design, and it needs no timer to enforce.
+   */
+  onMoreTime: () => void;
+  onError: (message: string) => void;
+}
+
+/** Long enough for a code snippet, short enough not to be a weapon. */
+export const MAX_CHAT_LENGTH = 2000;
+
+/**
+ * Everything that goes down the data channel, in an envelope.
+ *
+ * Two kinds travel on it now - the notes the two of them pass, and the one line
+ * each carries in - so the raw string it used to send is no longer enough to
+ * tell them apart. Anything unrecognised is dropped rather than shown: the
+ * other end of this channel is a stranger's browser, and a message that fails
+ * to parse is not something to render into a room.
+ */
+type Message =
+  | { k: 'note'; text: string }
+  | { k: 'carried'; wall: string; want: string }
+  | { k: 'more' };
+
+function envelope(raw: string): Message | null {
+  try {
+    const value = JSON.parse(raw.slice(0, MAX_CHAT_LENGTH * 2)) as Partial<Message>;
+    if (value.k === 'note') {
+      const text = String((value as { text?: unknown }).text ?? '').slice(0, MAX_CHAT_LENGTH);
+      return text ? { k: 'note', text } : null;
+    }
+    if (value.k === 'more') return { k: 'more' };
+    if (value.k === 'carried') {
+      const v = value as { wall?: unknown; want?: unknown };
+      return {
+        k: 'carried',
+        wall: String(v.wall ?? '').slice(0, 200),
+        want: String(v.want ?? 'either').slice(0, 20),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The public STUN servers are free and only help each side discover its own
+ * public address. They never see call content. A TURN server, which does relay
+ * content and is the one thing we will have to pay for, gets added to this list
+ * at deploy time.
+ */
+const ICE_SERVERS: RTCIceServer[] = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+];
+
+const STATS_INTERVAL_MS = 1000;
+
+type SignalPayload = {
+  description?: RTCSessionDescriptionInit;
+  candidate?: RTCIceCandidateInit;
+};
+
+export class PeerSession {
+  private pc: RTCPeerConnection;
+
+  // Perfect-negotiation bookkeeping. These four flags are what prevent a glare
+  // deadlock when both sides try to negotiate at the same moment.
+  private polite = true;
+  private makingOffer = false;
+  private ignoreOffer = false;
+  private settingRemoteAnswerPending = false;
+
+  private statsTimer: ReturnType<typeof setInterval> | null = null;
+  private remoteStream = new MediaStream();
+  private closed = false;
+
+  localStream: MediaStream | null = null;
+  private mediaAttached = false;
+  private screenSender: RTCRtpSender | null = null;
+  private screenTrack: MediaStreamTrack | null = null;
+  private chatChannel: RTCDataChannel | null = null;
+  /** Held until there is a channel to send it down. See `carry`. */
+  private carrying: { wall: string; want: string } | null = null;
+
+  constructor(
+    private signaling: Signaling,
+    private handlers: PeerHandlers,
+  ) {
+    this.pc = this.createPeerConnection();
+    this.attachSignalingEvents();
+  }
+
+  // ---------------------------------------------------------------- lifecycle
+
+  /**
+   * Ask for the microphone and join the room. Call this once.
+   *
+   * A REFUSED MICROPHONE IS NOT A FAILURE TO JOIN. Shared and college machines
+   * say no to microphones constantly, and the product's answer to that is that
+   * you take part by typing: you can still be matched, still sit in the room,
+   * still read their screen, still hear them, and still write in the notes.
+   * An earlier version returned here, which meant none of that was true - the
+   * room was simply unreachable for anybody whose browser said no.
+   */
+  async start(roomId: string) {
+    try {
+      this.localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+        video: false,
+      });
+    } catch {
+      this.localStream = null;
+      // Its own signal, not onError. A blocked microphone and two networks
+      // that cannot reach each other are completely different problems and the
+      // screens that explain them say completely different things.
+      this.handlers.onMicBlocked();
+    }
+
+    // If the component unmounted while we were waiting on the microphone,
+    // release it again rather than leaving the light on.
+    if (this.closed) {
+      this.localStream?.getTracks().forEach((t) => t.stop());
+      return;
+    }
+
+    // Note the order: connect signaling first, add tracks later. Tracks are
+    // added by the join / peer-joined handlers, once there is somebody to
+    // negotiate with and a socket able to carry the offer.
+    await this.signaling.join(roomId);
+    this.startStatsPolling();
+  }
+
+  /** Hang up and release the microphone and screen. */
+  close() {
+    this.closed = true;
+    if (this.statsTimer) clearInterval(this.statsTimer);
+    this.statsTimer = null;
+    this.localStream?.getTracks().forEach((t) => t.stop());
+    this.screenTrack?.stop();
+    this.screenTrack = null;
+    this.pc.close();
+    this.signaling.close();
+  }
+
+  // ----------------------------------------------------------------- controls
+
+  /** Returns the new muted state. */
+  toggleMute(): boolean {
+    const track = this.localStream?.getAudioTracks()[0];
+    if (!track) return false;
+    track.enabled = !track.enabled;
+    return !track.enabled;
+  }
+
+  /**
+   * Start sharing this screen. Adding a track mid-call triggers renegotiation,
+   * which the perfect-negotiation logic below handles on its own.
+   *
+   * IT USED TO RETURN A BARE `false` FOR EVERYTHING, and that is why a screen
+   * share that could never work looked exactly like one somebody changed their
+   * mind about: the button flipped back and said nothing at all. The three
+   * cases are not the same thing and the screen has to be able to tell them
+   * apart - most of this audience is on a phone, and no mobile browser
+   * implements `getDisplayMedia`, so `unsupported` is not a rare branch here.
+   * It is probably the common one.
+   */
+  async startScreenShare(onEnded: () => void): Promise<ShareResult> {
+    if (!navigator.mediaDevices?.getDisplayMedia) return 'unsupported';
+
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: false,
+      });
+      const track = stream.getVideoTracks()[0];
+      this.screenTrack = track;
+      this.screenSender = this.pc.addTrack(track, stream);
+
+      // Fires when the user stops sharing from the browser bar rather than ours.
+      track.onended = () => {
+        this.stopScreenShare();
+        onEnded();
+      };
+      return 'sharing';
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : '';
+      // Dismissing the picker is the overwhelmingly common NotAllowedError and
+      // it is not a failure - saying anything about it would be the product
+      // commenting on somebody changing their mind. A policy block raises the
+      // same name and is told the same way; there is no way to separate them
+      // from here, and guessing wrong in the other direction is worse.
+      if (name === 'NotAllowedError' || name === 'AbortError') return 'cancelled';
+      if (name === 'NotSupportedError' || name === 'TypeError') return 'unsupported';
+      return 'failed';
+    }
+  }
+
+  stopScreenShare() {
+    if (this.screenSender) {
+      try {
+        this.pc.removeTrack(this.screenSender);
+      } catch {
+        // The connection may already be gone; nothing to undo.
+      }
+      this.screenSender = null;
+    }
+    this.screenTrack?.stop();
+    this.screenTrack = null;
+  }
+
+  // ---------------------------------------------------------------- internals
+
+  private createPeerConnection(): RTCPeerConnection {
+    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+
+    pc.onnegotiationneeded = async () => {
+      try {
+        this.makingOffer = true;
+        await pc.setLocalDescription();
+        this.signaling.signal({ description: pc.localDescription });
+      } catch {
+        this.handlers.onError('Could not start the connection handshake.');
+      } finally {
+        this.makingOffer = false;
+      }
+    };
+
+    pc.onicecandidate = ({ candidate }) => {
+      if (candidate) this.signaling.signal({ candidate });
+    };
+
+    pc.ontrack = ({ track }) => {
+      this.remoteStream.addTrack(track);
+      this.handlers.onRemoteStream(this.remoteStream);
+      this.reportRemoteVideo();
+
+      // A remote screen share ends as either 'ended' or 'muted' depending on
+      // the browser, so watch both or the last frame stays frozen on screen.
+      const drop = () => {
+        this.remoteStream.removeTrack(track);
+        this.handlers.onRemoteStream(this.remoteStream);
+        this.reportRemoteVideo();
+      };
+      track.onended = drop;
+      track.onmute = drop;
+    };
+
+    pc.onconnectionstatechange = () => void this.reportDiagnostics();
+    pc.oniceconnectionstatechange = () => void this.reportDiagnostics();
+
+    return pc;
+  }
+
+  /**
+   * Attach the microphone, any screen already being shared, and the chat
+   * channel. Safe to call more than once; it only does the work the first time.
+   *
+   * All of it happens together on purpose, so one round of negotiation covers
+   * everything instead of three.
+   */
+  private attachLocalMedia() {
+    if (this.mediaAttached || this.closed) return;
+    this.mediaAttached = true;
+
+    // The notes channel opens whether or not there is a microphone. It used to
+    // sit behind the same guard as the audio, so somebody whose browser refused
+    // the microphone got a room with no way to say anything in it at all.
+    this.openChatChannel();
+
+    const local = this.localStream;
+    if (local) for (const track of local.getTracks()) this.pc.addTrack(track, local);
+    if (this.screenTrack && this.screenTrack.readyState === 'live') {
+      this.screenSender = this.pc.addTrack(
+        this.screenTrack,
+        new MediaStream([this.screenTrack]),
+      );
+    }
+  }
+
+  /**
+   * Chat rides the same peer-to-peer connection as the audio, so messages go
+   * straight between the two browsers and never reach a server. Nothing is
+   * stored anywhere, including by us.
+   *
+   * The channel is "negotiated" with a fixed id, meaning both sides open the
+   * same channel independently. That avoids one side having to announce it to
+   * the other, which would go wrong whenever the roles get reassigned.
+   */
+  private openChatChannel() {
+    const channel = this.pc.createDataChannel('chat', { negotiated: true, id: 0 });
+    this.chatChannel = channel;
+
+    channel.onopen = () => {
+      this.handlers.onChatReady(true);
+      // Whatever this side was told to carry goes over the moment there is
+      // somewhere to send it. Held until then, because the channel opening is
+      // the first moment there is another person at all.
+      if (this.carrying) this.send({ k: 'carried', ...this.carrying });
+    };
+    channel.onclose = () => this.handlers.onChatReady(false);
+    channel.onmessage = (event) => {
+      const message = envelope(String(event.data));
+      if (!message) return;
+      if (message.k === 'note') this.handlers.onChatMessage(message.text);
+      else if (message.k === 'more') this.handlers.onMoreTime();
+      else this.handlers.onCarried({ wall: message.wall, want: message.want });
+    };
+  }
+
+  /**
+   * What this side carries into the room.
+   *
+   * Set before or after the channel opens; either way it goes exactly once.
+   * The room is joined before the other person arrives more often than not, so
+   * a version that only sent on connect would silently send nothing half the
+   * time.
+   */
+  carry(carried: { wall: string; want: string }) {
+    this.carrying = carried;
+    if (this.chatChannel?.readyState === 'open') this.send({ k: 'carried', ...carried });
+  }
+
+  /** Say you would stay another fifteen. Only counts if they say it too. */
+  askForMore(): boolean {
+    return this.send({ k: 'more' });
+  }
+
+  /** Returns false if the message could not be sent. */
+  sendChat(text: string): boolean {
+    const trimmed = text.trim().slice(0, MAX_CHAT_LENGTH);
+    if (!trimmed) return false;
+    return this.send({ k: 'note', text: trimmed });
+  }
+
+  private send(message: Message): boolean {
+    if (this.chatChannel?.readyState !== 'open') return false;
+    this.chatChannel.send(JSON.stringify(message));
+    return true;
+  }
+
+  /**
+   * Throw away the connection and build a fresh one for the next partner.
+   * Tracks are deliberately not re-added here: they go back on when somebody
+   * new actually arrives, so we never negotiate with an empty room.
+   */
+  private resetPeerConnection() {
+    this.pc.close();
+    this.makingOffer = false;
+    this.ignoreOffer = false;
+    this.settingRemoteAnswerPending = false;
+    this.mediaAttached = false;
+    this.screenSender = null;
+    this.chatChannel = null;
+
+    this.remoteStream = new MediaStream();
+    this.pc = this.createPeerConnection();
+
+    this.handlers.onRemoteStream(this.remoteStream);
+    this.handlers.onRemoteVideo(false);
+    this.handlers.onChatReady(false);
+  }
+
+  private attachSignalingEvents() {
+    this.signaling.onMessage(async (msg) => {
+      switch (msg.type) {
+        case 'joined':
+          this.polite = msg.polite;
+          // Only negotiate if somebody is actually here to negotiate with.
+          if (msg.peerPresent) this.attachLocalMedia();
+          return;
+
+        case 'peer-joined':
+          this.polite = msg.polite;
+          this.handlers.onPeerJoined();
+          this.attachLocalMedia();
+          return;
+
+        case 'peer-left':
+          this.handlers.onPeerLeft();
+          this.resetPeerConnection();
+          return;
+
+        case 'room-full':
+          this.handlers.onError('That room already has two people in it.');
+          return;
+
+        case 'signal':
+          await this.handleSignal(msg.data as SignalPayload);
+          return;
+      }
+    });
+  }
+
+  /**
+   * The perfect-negotiation message handler. The polite peer rolls back its own
+   * offer when both sides offer at once; the impolite peer ignores the
+   * collision and carries on. Without this, adding a screen-share track at the
+   * wrong moment can wedge the connection permanently.
+   */
+  private async handleSignal(payload: SignalPayload) {
+    if (this.closed || this.pc.signalingState === 'closed') return;
+
+    try {
+      if (payload.description) {
+        const description = payload.description;
+        const readyForOffer =
+          !this.makingOffer &&
+          (this.pc.signalingState === 'stable' || this.settingRemoteAnswerPending);
+        const offerCollision = description.type === 'offer' && !readyForOffer;
+
+        this.ignoreOffer = !this.polite && offerCollision;
+        if (this.ignoreOffer) return;
+
+        this.settingRemoteAnswerPending = description.type === 'answer';
+        await this.pc.setRemoteDescription(description);
+        this.settingRemoteAnswerPending = false;
+
+        if (description.type === 'offer') {
+          await this.pc.setLocalDescription();
+          this.signaling.signal({ description: this.pc.localDescription });
+        }
+      } else if (payload.candidate) {
+        try {
+          await this.pc.addIceCandidate(payload.candidate);
+        } catch {
+          // Candidates arriving for a connection we already replaced, or during
+          // an ignored offer, are expected noise rather than a failure.
+        }
+      }
+    } catch {
+      this.handlers.onError('The connection handshake failed. Try rejoining.');
+    }
+  }
+
+  // -------------------------------------------------------------- diagnostics
+
+  private reportRemoteVideo() {
+    const live = this.remoteStream
+      .getVideoTracks()
+      .some((t) => t.readyState === 'live');
+    this.handlers.onRemoteVideo(live);
+  }
+
+  private startStatsPolling() {
+    this.statsTimer = setInterval(
+      () => void this.reportDiagnostics(),
+      STATS_INTERVAL_MS,
+    );
+  }
+
+  /**
+   * Reads the active candidate pair to work out whether this call is direct or
+   * relayed. A candidate type of 'relay' on either end means a TURN server is
+   * carrying the media, which is the cost line in the spec.
+   */
+  private async reportDiagnostics() {
+    if (this.closed) return;
+
+    const result: ConnectionDiagnostics = {
+      connectionState: this.pc.connectionState,
+      iceState: this.pc.iceConnectionState,
+      path: 'unknown',
+      localCandidate: '-',
+      remoteCandidate: '-',
+      roundTripMs: null,
+    };
+
+    try {
+      const stats = await this.pc.getStats();
+      const byId = new Map<string, RTCStats>();
+      let selectedPair: Record<string, unknown> | null = null;
+
+      stats.forEach((report) => {
+        byId.set(report.id, report);
+        const r = report as unknown as Record<string, unknown>;
+        if (r.type === 'candidate-pair' && r.state === 'succeeded') {
+          // Not every browser sets 'nominated', so fall back to the first
+          // succeeded pair we come across.
+          if (r.nominated === true || !selectedPair) selectedPair = r;
+        }
+      });
+
+      if (selectedPair) {
+        const pair = selectedPair as Record<string, unknown>;
+        const local = byId.get(pair.localCandidateId as string) as
+          | (RTCStats & { candidateType?: string })
+          | undefined;
+        const remote = byId.get(pair.remoteCandidateId as string) as
+          | (RTCStats & { candidateType?: string })
+          | undefined;
+
+        result.localCandidate = local?.candidateType ?? '-';
+        result.remoteCandidate = remote?.candidateType ?? '-';
+        result.path =
+          local?.candidateType === 'relay' || remote?.candidateType === 'relay'
+            ? 'relay'
+            : 'direct';
+
+        const rtt = pair.currentRoundTripTime;
+        if (typeof rtt === 'number') result.roundTripMs = Math.round(rtt * 1000);
+      }
+    } catch {
+      // Stats are diagnostics only. Never let them break a working call.
+    }
+
+    this.handlers.onDiagnostics(result);
+  }
+}

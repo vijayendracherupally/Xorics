@@ -1,0 +1,100 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#EFEBE3; color:#14130F;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#3E3A32 }
+    @keyframes rise { from { opacity:0; transform:translateY(10px) } to { opacity:1; transform:none } }
+    .in { animation:rise 560ms cubic-bezier(.2,.7,.3,1) both }
+    @media (prefers-reduced-motion:reduce) { .in { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#EFEBE3;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#14130F">
+    SOMEBODY WALKED INTO YOUR ROOM
+  </div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#6E675C">
+    YOUR ROOM IS ALREADY OFF THE LOBBY &mdash; NOBODY ELSE CAN COME IN
+  </div>
+
+  <div class="in" style="position:absolute;top:150px;left:64px;width:1120px">
+    <div style="font-size:76px;line-height:1.0;letter-spacing:-0.048em;font-weight:700">
+      They chose you. You didn&rsquo;t choose them.
+    </div>
+    <div class="read" style="margin-top:20px;max-width:60ch">
+      So this bit is yours. Read what they came here with, and if you would rather not,
+      say so &mdash; they are told the room closed, and nothing else.
+    </div>
+  </div>
+
+  <div style="position:absolute;top:392px;left:64px;width:760px;border-top:1px solid #14130F;padding-top:20px">
+    <div class="m" style="color:#6E675C">WHAT THEY SAID, IN THEIR OWN WORDS &mdash; NINE MINUTES AGO</div>
+    <div style="font-size:30px;line-height:1.32;letter-spacing:-0.026em;margin-top:14px;max-width:26ch">
+      I want somebody to make me say a solution out loud. I freeze when a person is watching.
+    </div>
+    <div class="m" style="color:#6E675C;margin-top:18px;line-height:2.0">
+      interview in two days<br>
+      41 sessions here &mdash; nobody has ever reported them<br>
+      you have not been in a room with them before
+    </div>
+  </div>
+
+  <div style="position:absolute;top:392px;right:64px;width:520px;background:#0B0B0C;color:#EFEBE3;padding:26px 34px 30px">
+    <div class="m" style="color:#FF4A1C">WHY THEY CAME TO YOURS</div>
+    <div style="font-size:26px;line-height:1.25;letter-spacing:-0.024em;margin-top:12px">
+      You have something they don&rsquo;t: you can already write it.
+    </div>
+    <div class="m" style="color:#8A8578;margin-top:14px">
+      They want to be made to explain. You want to understand why yours works. Those are not
+      the same need, and that is the point &mdash; you are not here to teach each other.
+    </div>
+    <div style="border-top:1px solid #1E1E21;margin-top:20px;padding-top:16px">
+      <div class="m" style="color:#8A8578">WHAT WE ARE PROMISING</div>
+      <div class="m" style="color:#5C5850;margin-top:8px">
+        Half an hour of hearing how somebody else gets at a problem. Not that either of you
+        leaves with it solved.
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:64px;right:64px;bottom:174px;display:flex;justify-content:space-between;align-items:flex-end;gap:48px">
+    <div class="m" style="color:#6E675C;max-width:70ch">
+      NOTHING STARTS UNTIL YOU PRESS SOMETHING. Your microphone is off, they cannot hear you,
+      and they are looking at a screen that says you are deciding.
+    </div>
+    <div style="text-align:right;flex-shrink:0">
+      <div style="font-size:56px;line-height:1;letter-spacing:-0.04em;font-weight:700">0:12</div>
+      <div class="m" style="color:#6E675C;margin-top:6px">THEN IT OPENS BY ITSELF</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:104px;display:flex">
+    <div style="flex:1;background:#FF4A1C;color:#0B0B0C;display:flex;align-items:center;padding-left:64px;gap:18px">
+      <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round">
+        <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+      </svg>
+      <div style="font-size:28px;font-weight:700;letter-spacing:-0.02em">Let them in</div>
+    </div>
+    <div style="width:420px;background:#0B0B0C;display:flex;align-items:center;justify-content:space-between;padding:0 64px 0 40px">
+      <span class="m" style="color:#8A8578">NOT THIS ONE</span>
+      <span class="m" style="color:#5C5850">BACK IN THE LOBBY, NO REASON GIVEN</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

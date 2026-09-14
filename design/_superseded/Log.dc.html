@@ -1,0 +1,192 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin:0; background:#0A0D0F; color:#E8EDEB;
+           font-family:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#F79A6A; text-decoration:none; } a:hover { color:#FFB088; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0A0D0F;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:64px;border-bottom:1px solid #1A2126;flex-shrink:0">
+    <div style="display:flex;align-items:center;gap:10px">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#F79A6A" stroke-width="1.6" stroke-linecap="round">
+        <path d="M3 10v0M6.5 6v8M10 3v14M13.5 6.5v7M17 9v2"/>
+      </svg>
+      <span style="font-size:15px;font-weight:600;letter-spacing:-0.01em">honest room</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:28px">
+      <span class="m" style="font-size:12px;color:#E8EDEB">log</span>
+      <span class="m" style="font-size:12px;color:#5E6C70">stats</span>
+      <span class="m" style="font-size:12px;color:#5E6C70">settings</span>
+      <div style="display:flex;align-items:center;gap:8px;padding-left:20px;border-left:1px solid #232C31">
+        <div style="width:22px;height:22px;border-radius:50%;background:#1A2126;border:1px solid #2B363B"></div>
+        <span class="m" style="font-size:12px;color:#94A3A0">arjun_k</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex:1;display:flex;min-height:0;padding:38px 48px 0">
+
+    <div style="flex:1;min-width:0;padding-right:44px;display:flex;flex-direction:column">
+      <div style="display:flex;align-items:baseline;justify-content:space-between">
+        <h1 style="margin:0;font-size:30px;font-weight:600;letter-spacing:-0.025em">Your log</h1>
+        <div style="display:flex;gap:8px">
+          <span class="m" style="font-size:12px;color:#E8EDEB;padding:6px 12px;border:1px solid #2B363B;border-radius:15px">all</span>
+          <span class="m" style="font-size:12px;color:#5E6C70;padding:6px 12px">this month</span>
+          <span class="m" style="font-size:12px;color:#5E6C70;padding:6px 12px">this week</span>
+        </div>
+      </div>
+      <p style="margin:10px 0 0;font-size:14px;line-height:1.6;color:#5E6C70">
+        Every session you've had, and what you wrote down afterwards. No streak, no
+        score &mdash; a missed week is just a missed week.
+      </p>
+
+      <div style="flex:1;overflow:hidden;margin-top:26px">
+        <div style="display:flex;flex-direction:column;gap:0">
+
+          <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#3A464B;padding-bottom:10px;border-bottom:1px solid #151B1E">Yesterday</div>
+
+          <div style="display:grid;grid-template-columns:74px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid #131A1D">
+            <div>
+              <div class="m" style="font-size:12px;color:#94A3A0">11:52pm</div>
+              <div class="m" style="font-size:11px;color:#3A464B;margin-top:3px">24m</div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:baseline;gap:12px">
+                <span style="font-size:15px;color:#E8EDEB">coin change</span>
+                <span class="m" style="font-size:11px;color:#5E6C70">dynamic programming</span>
+              </div>
+              <div style="display:flex;gap:11px;margin-top:9px;padding:11px 13px;background:#0E1315;border-left:2px solid #253034;border-radius:0 6px 6px 0">
+                <span style="font-size:13px;line-height:1.55;color:#94A3A0">I was rebuilding the dp array inside the loop &mdash; check that first next time</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:74px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid #131A1D">
+            <div>
+              <div class="m" style="font-size:12px;color:#94A3A0">9:14pm</div>
+              <div class="m" style="font-size:11px;color:#3A464B;margin-top:3px">31m</div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:baseline;gap:12px">
+                <span style="font-size:15px;color:#E8EDEB">number of islands</span>
+                <span class="m" style="font-size:11px;color:#5E6C70">graphs</span>
+                <span class="m" style="font-size:11px;color:#4FD1BC">you explained it</span>
+              </div>
+              <div style="display:flex;gap:11px;margin-top:9px;padding:11px 13px;background:#0E1315;border-left:2px solid #253034;border-radius:0 6px 6px 0">
+                <span style="font-size:13px;line-height:1.55;color:#94A3A0">Said it out loud start to finish without stopping. First time that's happened.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#3A464B;padding:22px 0 10px;border-bottom:1px solid #151B1E">Sunday</div>
+
+          <div style="display:grid;grid-template-columns:74px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid #131A1D">
+            <div>
+              <div class="m" style="font-size:12px;color:#94A3A0">10:40pm</div>
+              <div class="m" style="font-size:11px;color:#3A464B;margin-top:3px">18m</div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:baseline;gap:12px">
+                <span style="font-size:15px;color:#E8EDEB">lru cache</span>
+                <span class="m" style="font-size:11px;color:#5E6C70">hashing</span>
+              </div>
+              <div style="display:flex;gap:11px;margin-top:9px;padding:11px 13px;background:#0E1315;border-left:2px solid #253034;border-radius:0 6px 6px 0">
+                <span style="font-size:13px;line-height:1.55;color:#94A3A0">Still fuzzy on eviction order. Come back to this.</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:74px 1fr;gap:20px;padding:18px 0;opacity:0.5">
+            <div>
+              <div class="m" style="font-size:12px;color:#94A3A0">8:02pm</div>
+              <div class="m" style="font-size:11px;color:#3A464B;margin-top:3px">6m</div>
+            </div>
+            <div>
+              <div style="display:flex;align-items:baseline;gap:12px">
+                <span style="font-size:15px;color:#E8EDEB">two sum</span>
+                <span class="m" style="font-size:11px;color:#5E6C70">arrays</span>
+                <span class="m" style="font-size:11px;color:#3A464B">left early</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- right rail -->
+    <div style="width:300px;flex-shrink:0;border-left:1px solid #1A2126;padding-left:36px;display:flex;flex-direction:column">
+      <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">All time</div>
+
+      <div style="display:flex;flex-direction:column;gap:18px;margin-top:18px">
+        <div>
+          <div class="m" style="font-size:28px;color:#E8EDEB;font-variant-numeric:tabular-nums;letter-spacing:-0.02em">34</div>
+          <div class="m" style="font-size:11px;color:#5E6C70;margin-top:2px">sessions</div>
+        </div>
+        <div>
+          <div class="m" style="font-size:28px;color:#E8EDEB;font-variant-numeric:tabular-nums;letter-spacing:-0.02em">17h 22m</div>
+          <div class="m" style="font-size:11px;color:#5E6C70;margin-top:2px">spent talking</div>
+        </div>
+        <div>
+          <div class="m" style="font-size:28px;color:#4FD1BC;font-variant-numeric:tabular-nums;letter-spacing:-0.02em">61</div>
+          <div class="m" style="font-size:11px;color:#5E6C70;margin-top:2px">different people</div>
+        </div>
+      </div>
+
+      <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70;margin-top:34px;padding-bottom:12px;border-bottom:1px solid #1A2126">Where your time went</div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <span style="font-size:13px;color:#C3D0CD">dynamic programming</span>
+            <span class="m" style="font-size:11px;color:#5E6C70">6h 10m</span>
+          </div>
+          <div style="height:4px;background:#151B1E;border-radius:2px;margin-top:6px"><div style="width:100%;height:100%;background:#2A5F58;border-radius:2px"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <span style="font-size:13px;color:#C3D0CD">trees</span>
+            <span class="m" style="font-size:11px;color:#5E6C70">4h 02m</span>
+          </div>
+          <div style="height:4px;background:#151B1E;border-radius:2px;margin-top:6px"><div style="width:65%;height:100%;background:#2A5F58;border-radius:2px"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <span style="font-size:13px;color:#C3D0CD">arrays &amp; hashing</span>
+            <span class="m" style="font-size:11px;color:#5E6C70">3h 44m</span>
+          </div>
+          <div style="height:4px;background:#151B1E;border-radius:2px;margin-top:6px"><div style="width:60%;height:100%;background:#2A5F58;border-radius:2px"></div></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <span style="font-size:13px;color:#6E7B7F">graphs</span>
+            <span class="m" style="font-size:11px;color:#5E6C70">26m</span>
+          </div>
+          <div style="height:4px;background:#151B1E;border-radius:2px;margin-top:6px"><div style="width:7%;height:100%;background:#4A3226;border-radius:2px"></div></div>
+        </div>
+      </div>
+
+      <div style="margin-top:auto;margin-bottom:34px;padding:14px;background:#0F1417;border:1px solid #1A2126;border-radius:7px">
+        <div class="m" style="font-size:11px;color:#5E6C70;line-height:1.7">
+          This page is yours alone.<br>
+          Nobody else can see it, and there is nothing here to share.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

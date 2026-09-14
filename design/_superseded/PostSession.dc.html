@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin:0; background:#0A0D0F; color:#E8EDEB;
+           font-family:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#F79A6A; text-decoration:none; } a:hover { color:#FFB088; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0A0D0F;display:flex;align-items:center;justify-content:center;overflow:hidden">
+
+  <div style="width:640px">
+
+    <div class="m" style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#5E6C70">Session ended</div>
+
+    <h1 style="margin:16px 0 0;font-size:40px;line-height:1.06;font-weight:600;letter-spacing:-0.03em;text-wrap:balance">
+      31 minutes on coin change.
+    </h1>
+    <p style="margin:12px 0 0;font-size:15px;line-height:1.6;color:#94A3A0;max-width:52ch">
+      Two quick taps. They shape who you get matched with next time &mdash; nothing
+      else, and the other person never sees either answer.
+    </p>
+
+    <!-- q1 -->
+    <div style="margin-top:36px">
+      <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">Was that worth your time?</div>
+      <div style="display:flex;gap:8px;margin-top:13px">
+        <div style="flex:1;display:flex;align-items:center;gap:10px;padding:14px 18px;border:1px solid #F79A6A;border-radius:8px;background:#181310">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="#F79A6A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 8.2v6.2M5 8.2l2.8-6a1.6 1.6 0 012.2 1.5V7h3.4a1.5 1.5 0 011.4 1.9l-1.2 4.5a1.5 1.5 0 01-1.4 1.1H5"/>
+          </svg>
+          <span style="font-size:15px;color:#E8EDEB">Yes</span>
+        </div>
+        <div style="flex:1;display:flex;align-items:center;gap:10px;padding:14px 18px;border:1px solid #232C31;border-radius:8px;background:#0F1417">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="#5E6C70" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 9.8V3.6M13 9.8l-2.8 6a1.6 1.6 0 01-2.2-1.5V11H4.6a1.5 1.5 0 01-1.4-1.9l1.2-4.5A1.5 1.5 0 015.8 3.5H13"/>
+          </svg>
+          <span style="font-size:15px;color:#94A3A0">Not really</span>
+        </div>
+      </div>
+      <div class="m" style="font-size:11px;color:#3A464B;margin-top:9px">
+        If you both tap yes, you're more likely to get each other again. Neither of
+        you is told.
+      </div>
+    </div>
+
+    <!-- q2 -->
+    <div style="margin-top:30px">
+      <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">Where were they, compared to you?</div>
+      <div style="display:flex;gap:8px;margin-top:13px">
+        <div style="flex:1;padding:13px 16px;border:1px solid #232C31;border-radius:8px;background:#0F1417;text-align:center">
+          <span style="font-size:14px;color:#94A3A0">Behind me</span>
+        </div>
+        <div style="flex:1;padding:13px 16px;border:1px solid #F79A6A;border-radius:8px;background:#181310;text-align:center">
+          <span style="font-size:14px;color:#E8EDEB">About the same</span>
+        </div>
+        <div style="flex:1;padding:13px 16px;border:1px solid #232C31;border-radius:8px;background:#0F1417;text-align:center">
+          <span style="font-size:14px;color:#94A3A0">Ahead of me</span>
+        </div>
+      </div>
+      <div class="m" style="font-size:11px;color:#3A464B;margin-top:9px">
+        This is the only thing that corrects your level over time. It is never shown
+        to anyone, including you.
+      </div>
+    </div>
+
+    <!-- takeaway -->
+    <div style="margin-top:30px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between">
+        <div class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">One line for yourself</div>
+        <span class="m" style="font-size:11px;color:#3A464B">optional &middot; only you see it</span>
+      </div>
+      <div style="margin-top:13px;border:1px solid #232C31;border-radius:8px;background:#0F1417;padding:14px 16px">
+        <span style="font-size:14px;color:#94A3A0">I was rebuilding the dp array inside the loop &mdash; check that first next time</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:18px;margin-top:32px">
+      <div style="display:flex;align-items:center;gap:10px;background:#F79A6A;color:#0A0D0F;padding:0 26px;height:50px;border-radius:6px;font-size:15px;font-weight:600">
+        Done
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;border:1px solid #232C31;padding:0 24px;height:50px;border-radius:6px;font-size:15px;color:#C3D0CD">
+        Find someone else
+      </div>
+      <span class="m" style="font-size:12px;color:#3A464B;margin-left:auto">skip</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+    @keyframes pulse { 0%,100% { opacity:0.35 } 50% { opacity:1 } }
+    .p { animation:pulse 1800ms ease-in-out infinite }
+    @media (prefers-reduced-motion:reduce) { .p { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#EFEBE3">HONEST ROOM</div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#8A8578">SIGN IN</div>
+
+  <div style="position:absolute;top:132px;left:64px;width:1020px">
+    <div style="font-size:80px;line-height:0.98;letter-spacing:-0.048em;font-weight:700">
+      Everything else in your prep is
+      <span style="color:#FF4A1C">flattering you.</span>
+    </div>
+    <div class="read" style="margin-top:26px;max-width:58ch">
+      Green squares, streaks, tutorials you nod along to &mdash; all of it is built so the
+      hour feels like it counted. Half an hour explaining yourself out loud to one
+      stranger who is exactly as stuck as you does not do that.
+    </div>
+  </div>
+
+  <div style="position:absolute;top:452px;left:64px;right:64px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 48px">
+    <div style="border-top:1px solid #1E1E21;padding-top:18px">
+      <div class="m" style="color:#FF4A1C">01</div>
+      <div style="font-size:26px;line-height:1.2;letter-spacing:-0.025em;margin-top:10px">You say what you&rsquo;re stuck on</div>
+      <div class="m" style="color:#8A8578;margin-top:10px">Out loud, for as long as it takes. No topic to pick, no level, no profile.</div>
+    </div>
+    <div style="border-top:1px solid #1E1E21;padding-top:18px">
+      <div class="m" style="color:#FF4A1C">02</div>
+      <div style="font-size:26px;line-height:1.2;letter-spacing:-0.025em;margin-top:10px">One person, live</div>
+      <div class="m" style="color:#8A8578;margin-top:10px">Either somebody hits the same wall and you are paired, or somebody reads yours and comes in.</div>
+    </div>
+    <div style="border-top:1px solid #1E1E21;padding-top:18px">
+      <div class="m" style="color:#FF4A1C">03</div>
+      <div style="font-size:26px;line-height:1.2;letter-spacing:-0.025em;margin-top:10px">Voice, screen, half an hour</div>
+      <div class="m" style="color:#8A8578;margin-top:10px">Browser to browser. It never passes through a server of ours, so there is nothing to record.</div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:104px;background:#EFEBE3;color:#14130F;padding:30px 64px 32px">
+    <div style="display:flex;gap:56px;align-items:flex-start">
+      <div style="width:340px;flex-shrink:0">
+        <div style="font-size:38px;line-height:1.06;letter-spacing:-0.035em;font-weight:700">
+          And here is what we can&rsquo;t do.
+        </div>
+        <div class="m" style="color:#6E675C;margin-top:12px">
+          SAID ON THE FRONT PAGE, NOT BURIED IN A POLICY
+        </div>
+      </div>
+      <div style="flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 40px">
+        <div style="border-top:1px solid #14130F;padding-top:14px">
+          <div style="font-size:19px;line-height:1.4;letter-spacing:-0.01em;color:#14130F">
+            We can&rsquo;t see what you do on LeetCode, or anywhere else.
+          </div>
+          <div class="m" style="color:#6E675C;margin-top:9px">so we ask, instead of assuming you haven&rsquo;t moved</div>
+        </div>
+        <div style="border-top:1px solid #14130F;padding-top:14px">
+          <div style="font-size:19px;line-height:1.4;letter-spacing:-0.01em;color:#14130F">
+            We can&rsquo;t hear your call, so we can&rsquo;t police it.
+          </div>
+          <div class="m" style="color:#6E675C;margin-top:9px">block and report work; promising moderation would be a lie</div>
+        </div>
+        <div style="border-top:1px solid #14130F;padding-top:14px">
+          <div style="font-size:19px;line-height:1.4;letter-spacing:-0.01em;color:#14130F">
+            We can&rsquo;t promise your problem gets solved.
+          </div>
+          <div class="m" style="color:#6E675C;margin-top:9px">only that you hear how someone else went at it</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:104px;background:#FF4A1C;color:#0B0B0C;display:flex;align-items:center">
+    <div style="flex:1;padding-left:64px;display:flex;align-items:center;gap:18px">
+      <svg width="24" height="24" viewBox="0 0 16 16" fill="none" stroke="#0B0B0C" stroke-width="1.6" stroke-linecap="round">
+        <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+      </svg>
+      <div>
+        <div style="font-size:28px;font-weight:700;letter-spacing:-0.02em;line-height:1.1">Say what you&rsquo;re stuck on</div>
+        <div class="m" style="color:#3D1408;margin-top:3px">YOU WILL NOT BE PUT IN A CALL YET &mdash; YOU TALK FIRST, THEN YOU DECIDE</div>
+      </div>
+    </div>
+    <div style="padding-right:64px;text-align:right">
+      <div class="m" style="color:#3D1408"><span class="p">&#9679;</span>&nbsp;&nbsp;SIX PEOPLE IN THE ROOMS RIGHT NOW</div>
+      <div class="m" style="color:#3D1408">SOME HOURS IT IS NOBODY, AND WE SAY SO</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

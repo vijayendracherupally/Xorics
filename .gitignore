@@ -1,0 +1,17 @@
+# Vercel CLI credentials. The auth token lives in here - never commit it.
+# It sits on D: rather than in AppData because the Claude desktop app runs in a
+# Windows Store container that redirects AppData and breaks atomic file renames.
+.vercel-config/
+.vercel/
+
+# Local environment files (the app's own .gitignore covers web/.env*)
+.env
+.env.local
+
+# Claude's transcripts contain real keys; only the memory folder is backed up
+*.jsonl
+
+# Rebuilt on every machine
+node_modules/
+.next/
+*.tsbuildinfo

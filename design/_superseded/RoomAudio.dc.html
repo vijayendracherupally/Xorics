@@ -1,0 +1,202 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <style>
+    body { margin:0; background:#0A0D0F; color:#E8EDEB;
+           font-family:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#F79A6A; text-decoration:none; }
+    a:hover { color:#FFB088; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace; }
+    @keyframes talk { 0%,100% { transform:scaleY(0.28) } 50% { transform:scaleY(1) } }
+    .bar { width:4px;border-radius:2px;transform-origin:center;
+           animation:talk 900ms ease-in-out infinite }
+    @keyframes halo { 0%,100% { opacity:0.5 } 50% { opacity:0.9 } }
+    .halo { animation:halo 2.4s ease-in-out infinite }
+    @media (prefers-reduced-motion: reduce) {
+      .bar, .halo { animation:none }
+    }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0A0D0F;display:flex;flex-direction:column;overflow:hidden">
+
+  <!-- top bar -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:56px;border-bottom:1px solid #1A2126;flex-shrink:0">
+    <div style="display:flex;align-items:center;gap:18px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="width:6px;height:6px;border-radius:50%;background:#F79A6A;box-shadow:0 0 0 3px rgba(247,154,106,0.18)"></span>
+        <span class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#94A3A0">Live</span>
+      </div>
+      <span class="m" style="font-size:13px;color:#E8EDEB;font-variant-numeric:tabular-nums">24:18</span>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:20px">
+      <div style="display:flex;align-items:center;gap:7px">
+        <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="#4FD1BC" stroke-width="1.5" stroke-linecap="round">
+          <path d="M2 9.5h2v3H2zM6 6h2v6.5H6zM10 2.5h2v10h-2z"/>
+        </svg>
+        <span class="m" style="font-size:11px;color:#4FD1BC">direct</span>
+        <span class="m" style="font-size:11px;color:#3A464B">·</span>
+        <span class="m" style="font-size:11px;color:#5E6C70;font-variant-numeric:tabular-nums">34ms</span>
+      </div>
+      <span class="m" style="font-size:11px;color:#5E6C70">report</span>
+    </div>
+  </div>
+
+  <div style="display:flex;flex:1;min-height:0">
+
+    <!-- stage -->
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 56px;min-width:0">
+
+      <!-- the two voices -->
+      <div style="display:flex;gap:24px;width:100%;max-width:760px">
+
+        <!-- them, speaking -->
+        <div style="flex:1;background:#101619;border:1px solid #253034;border-radius:10px;padding:28px 24px 24px;display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden">
+          <div class="halo" style="position:absolute;inset:-40% 20% auto;height:180px;background:radial-gradient(ellipse at center,rgba(247,154,106,0.16),transparent 70%);pointer-events:none"></div>
+          <div style="display:flex;align-items:center;gap:8px;position:relative">
+            <span style="width:5px;height:5px;border-radius:50%;background:#F79A6A"></span>
+            <span class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#F79A6A">Speaking</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:5px;height:76px;margin-top:22px;position:relative">
+            <div class="bar" style="height:100%;background:#F79A6A;animation-delay:0ms;opacity:0.55"></div>
+            <div class="bar" style="height:100%;background:#F79A6A;animation-delay:110ms;opacity:0.8"></div>
+            <div class="bar" style="height:100%;background:#F79A6A;animation-delay:60ms"></div>
+            <div class="bar" style="height:100%;background:#F79A6A;animation-delay:220ms"></div>
+            <div class="bar" style="height:100%;background:#F79A6A;animation-delay:150ms"></div>
+            <div class="bar" style="height:100%;background:#F79A6A;animation-delay:300ms"></div>
+            <div class="bar" style="height:100%;background:#F79A6A;animation-delay:90ms;opacity:0.8"></div>
+            <div class="bar" style="height:100%;background:#F79A6A;animation-delay:260ms;opacity:0.55"></div>
+          </div>
+          <div class="m" style="font-size:12px;color:#94A3A0;margin-top:20px;position:relative">them</div>
+        </div>
+
+        <!-- you, quiet -->
+        <div style="flex:1;background:#0E1315;border:1px solid #1D2529;border-radius:10px;padding:28px 24px 24px;display:flex;flex-direction:column;align-items:center">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="width:5px;height:5px;border-radius:50%;background:#3A464B"></span>
+            <span class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#5E6C70">Listening</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:5px;height:76px;margin-top:22px">
+            <div style="width:4px;height:9px;border-radius:2px;background:#232C31"></div>
+            <div style="width:4px;height:14px;border-radius:2px;background:#232C31"></div>
+            <div style="width:4px;height:11px;border-radius:2px;background:#232C31"></div>
+            <div style="width:4px;height:18px;border-radius:2px;background:#2B363B"></div>
+            <div style="width:4px;height:12px;border-radius:2px;background:#232C31"></div>
+            <div style="width:4px;height:15px;border-radius:2px;background:#232C31"></div>
+            <div style="width:4px;height:10px;border-radius:2px;background:#232C31"></div>
+            <div style="width:4px;height:8px;border-radius:2px;background:#232C31"></div>
+          </div>
+          <div class="m" style="font-size:12px;color:#5E6C70;margin-top:20px">you</div>
+        </div>
+      </div>
+
+      <!-- the cold open: what each of you said -->
+      <div style="width:100%;max-width:760px;margin-top:22px;border:1px solid #1A2126;border-radius:10px;overflow:hidden">
+        <div style="display:flex;align-items:center;gap:8px;padding:11px 18px;background:#0E1315;border-bottom:1px solid #1A2126">
+          <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#5E6C70" stroke-width="1.4" stroke-linecap="round">
+            <circle cx="7" cy="7" r="5.2"/><path d="M7 4.4v3.2M7 9.6v0"/>
+          </svg>
+          <span class="m" style="font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:#5E6C70">You both said you were stuck on</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div style="padding:16px 18px;border-right:1px solid #1A2126">
+            <div class="m" style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#5E6C70">You</div>
+            <div style="font-size:14px;line-height:1.5;color:#E8EDEB;margin-top:7px">
+              &ldquo;coin change — I get the recursion but not why memoising it actually helps&rdquo;
+            </div>
+          </div>
+          <div style="padding:16px 18px">
+            <div class="m" style="font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:#F79A6A">Them</div>
+            <div style="font-size:14px;line-height:1.5;color:#E8EDEB;margin-top:7px">
+              &ldquo;same problem — mine passes but times out on the big cases&rdquo;
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="m" style="font-size:11px;color:#3A464B;margin-top:20px">
+        No timer. Leave whenever you want.
+      </div>
+    </div>
+
+    <!-- chat -->
+    <div style="width:320px;flex-shrink:0;border-left:1px solid #1A2126;display:flex;flex-direction:column;background:#0C1113">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:0 18px;height:48px;border-bottom:1px solid #1A2126;flex-shrink:0">
+        <span class="m" style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#94A3A0">Chat</span>
+        <span class="m" style="font-size:10px;color:#3A464B">not saved anywhere</span>
+      </div>
+
+      <div style="flex:1;display:flex;flex-direction:column;gap:10px;padding:18px;overflow:hidden">
+        <div style="align-self:flex-start;max-width:236px;background:#171E22;border-radius:9px 9px 9px 3px;padding:9px 12px">
+          <span class="m" style="font-size:12px;line-height:1.55;color:#E8EDEB;white-space:pre-wrap">leetcode.com/problems/coin-change</span>
+        </div>
+        <div style="align-self:flex-start;max-width:236px;background:#171E22;border-radius:9px;padding:9px 12px">
+          <span class="m" style="font-size:12px;line-height:1.55;color:#E8EDEB;white-space:pre-wrap">amount = 11, coins = [1,2,5]</span>
+        </div>
+        <div style="align-self:flex-end;max-width:236px;background:#E8EDEB;border-radius:9px 9px 3px 9px;padding:9px 12px">
+          <span class="m" style="font-size:12px;line-height:1.55;color:#0A0D0F;white-space:pre-wrap">dp[i] = min(dp[i], dp[i-c]+1)</span>
+        </div>
+        <div style="align-self:flex-start;max-width:236px;background:#171E22;border-radius:9px;padding:9px 12px">
+          <span class="m" style="font-size:12px;line-height:1.55;color:#E8EDEB;white-space:pre-wrap">yes ok — so it's the repeated subproblems</span>
+        </div>
+        <div style="align-self:flex-end;max-width:236px;background:#E8EDEB;border-radius:9px;padding:9px 12px">
+          <span class="m" style="font-size:12px;line-height:1.55;color:#0A0D0F;white-space:pre-wrap">share your screen, easier to show</span>
+        </div>
+      </div>
+
+      <div style="padding:14px;border-top:1px solid #1A2126;flex-shrink:0">
+        <div style="border:1px solid #232C31;border-radius:7px;padding:10px 12px;background:#0E1315">
+          <span class="m" style="font-size:12px;color:#3A464B">Message. Enter to send.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- controls -->
+  <div style="height:76px;border-top:1px solid #1A2126;display:flex;align-items:center;justify-content:space-between;padding:0 28px;flex-shrink:0;background:#0C1113">
+    <div class="m" style="font-size:11px;color:#3A464B;width:180px">
+      <span style="color:#5E6C70">M</span> mute &nbsp; <span style="color:#5E6C70">S</span> share &nbsp; <span style="color:#5E6C70">/</span> chat
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="display:flex;align-items:center;gap:9px;height:44px;padding:0 18px;border:1px solid #2B363B;border-radius:7px;background:#141A1D">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#E8EDEB" stroke-width="1.5" stroke-linecap="round">
+          <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+        </svg>
+        <span style="font-size:13px;color:#E8EDEB">Mic on</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:9px;height:44px;padding:0 18px;border:1px solid #2B363B;border-radius:7px;background:#141A1D">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#E8EDEB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1.6" y="2.6" width="12.8" height="9" rx="1.4"/><path d="M5.4 14h5.2"/>
+        </svg>
+        <span style="font-size:13px;color:#E8EDEB">Share screen</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid #2B363B;border-radius:7px;background:#141A1D">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#E8EDEB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 9.2a1.8 1.8 0 01-1.8 1.8H5l-3 2.4V3.4A1.8 1.8 0 013.8 1.6h8.4A1.8 1.8 0 0114 3.4z"/>
+        </svg>
+      </div>
+    </div>
+
+    <div style="width:180px;display:flex;justify-content:flex-end">
+      <div style="display:flex;align-items:center;gap:9px;height:44px;padding:0 20px;border-radius:7px;background:#2A1512;border:1px solid #4A241C">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#E2724A" stroke-width="1.5" stroke-linecap="round">
+          <path d="M10.4 5.6L5.6 10.4M5.6 5.6l4.8 4.8"/>
+        </svg>
+        <span style="font-size:13px;color:#E2724A">Leave</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;
+         font-size:12px; letter-spacing:0.09em; line-height:1.75 }
+    .read { font-size:21px; line-height:1.5; letter-spacing:-0.01em; color:#C9C3B6 }
+    @keyframes blink { 0%,45% { opacity:1 } 55%,100% { opacity:0.15 } }
+    .cur { animation:blink 1100ms steps(1,end) infinite }
+    @media (prefers-reduced-motion:reduce) { .cur { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;position:relative;overflow:hidden">
+
+  <div class="m" style="position:absolute;top:44px;left:64px;color:#8A8578">&larr;&nbsp;&nbsp;HONEST ROOM</div>
+  <div class="m" style="position:absolute;top:44px;right:64px;color:#8A8578">ALREADY HAVE ONE? SIGN IN</div>
+
+  <div style="position:absolute;top:132px;left:64px;width:700px">
+    <div style="font-size:64px;line-height:1.0;letter-spacing:-0.045em;font-weight:700">
+      Two fields. That is the whole account.
+    </div>
+  </div>
+
+  <div style="position:absolute;top:340px;left:64px;width:700px">
+
+    <div style="border-top:1px solid #1E1E21;padding:22px 0 20px">
+      <div class="m" style="color:#8A8578">USERNAME</div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-top:12px;border-bottom:1px solid #3A3A3C;padding-bottom:13px">
+        <span style="font-size:36px;letter-spacing:-0.025em;color:#EFEBE3">arjun_r<span class="cur" style="display:inline-block;width:3px;height:30px;background:#FF4A1C;margin-left:4px;vertical-align:-4px"></span></span>
+        <span class="m" style="color:#5C5850;flex-shrink:0">AVAILABLE</span>
+      </div>
+      <div class="m" style="color:#8A8578;margin-top:11px">Nobody you are matched with ever sees this.</div>
+    </div>
+
+    <div style="border-top:1px solid #1E1E21;padding:22px 0 20px">
+      <div class="m" style="color:#8A8578">PASSWORD</div>
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-top:12px;border-bottom:1px solid #2A2A2C;padding-bottom:13px">
+        <span style="font-size:36px;letter-spacing:0.18em;color:#5C5850">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>
+        <span class="m" style="color:#5C5850;flex-shrink:0">SHOW</span>
+      </div>
+      <div class="m" style="color:#8A8578;margin-top:11px">Eight characters or more. That is our only rule about it.</div>
+    </div>
+
+    <div style="border-top:1px solid #1E1E21;border-bottom:1px solid #1E1E21;padding:22px 0 20px">
+      <div class="m" style="color:#8A8578">EMAIL &mdash; <span style="color:#5C5850">OPTIONAL, AND IT STAYS OPTIONAL</span></div>
+      <div style="margin-top:12px;border-bottom:1px solid #232326;padding-bottom:13px">
+        <span style="font-size:36px;letter-spacing:-0.025em;color:#3E3C40">skip it</span>
+      </div>
+      <div class="m" style="color:#8A8578;margin-top:11px">
+        The only thing it ever does is let you back in if you forget the password.
+        Without it, a forgotten password is a lost account &mdash; we have no other way to reach you.
+      </div>
+    </div>
+  </div>
+
+  <div style="position:absolute;top:132px;right:64px;width:540px;background:#EFEBE3;color:#14130F;padding:34px 40px 36px">
+    <div class="m" style="color:#FF4A1C">WHAT WE ARE NOT ASKING YOU FOR</div>
+    <div style="margin-top:22px">
+      <div style="border-top:1px solid #14130F;padding:13px 0;font-size:26px;letter-spacing:-0.025em;font-weight:500">Your college</div>
+      <div style="border-top:1px solid #D6D0C3;padding:13px 0;font-size:26px;letter-spacing:-0.025em;font-weight:500">Your year, branch or CGPA</div>
+      <div style="border-top:1px solid #D6D0C3;padding:13px 0;font-size:26px;letter-spacing:-0.025em;font-weight:500">A resume</div>
+      <div style="border-top:1px solid #D6D0C3;padding:13px 0;font-size:26px;letter-spacing:-0.025em;font-weight:500">A photo or a real name</div>
+      <div style="border-top:1px solid #D6D0C3;border-bottom:1px solid #14130F;padding:13px 0;font-size:26px;letter-spacing:-0.025em;font-weight:500">Your LeetCode handle</div>
+    </div>
+    <div class="read" style="color:#3E3A32;margin-top:22px;max-width:38ch">
+      None of it would make the matching better. A tier-one badge does not tell us where
+      you go blank at two in the morning.
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:104px;background:#FF4A1C;color:#0B0B0C;display:flex;align-items:center">
+    <div style="flex:1;padding-left:64px">
+      <div style="font-size:28px;font-weight:700;letter-spacing:-0.02em">Create it</div>
+    </div>
+    <div class="m" style="padding-right:64px;color:#3D1408">
+      NO EMAIL TO CONFIRM &nbsp;&nbsp;/&nbsp;&nbsp; YOU ARE IN STRAIGHT AWAY
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

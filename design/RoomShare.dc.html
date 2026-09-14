@@ -1,0 +1,149 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <style>
+    body { margin:0; background:#0B0B0C; color:#EFEBE3;
+           font-family:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+           -webkit-font-smoothing:antialiased; }
+    a { color:#FF4A1C; text-decoration:none; } a:hover { color:#FF7A52; }
+    .m { font-family:"JetBrains Mono",ui-monospace,Consolas,monospace }
+    @keyframes wv { 0%,100% { transform:scaleY(0.16) } 50% { transform:scaleY(1) } }
+    .w { width:2px;transform-origin:center;animation:wv 700ms ease-in-out infinite }
+    @media (prefers-reduced-motion:reduce) { .w { animation:none } }
+  </style>
+</helmet>
+
+<div style="width:1440px;height:900px;background:#0B0B0C;display:flex;flex-direction:column;overflow:hidden">
+
+  <div style="display:flex;align-items:baseline;justify-content:space-between;padding:22px 40px 16px;border-bottom:1px solid #1C1C1E;flex-shrink:0">
+    <div class="m" style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#6E6A61">
+      <span style="color:#FF4A1C">&#9679;</span> live &nbsp;&nbsp; 14:38
+    </div>
+    <div class="m" style="font-size:11px;letter-spacing:0.14em;color:#3A3A3C">
+      direct &middot; 34ms &nbsp;&nbsp;&nbsp; nothing is being recorded &nbsp;&nbsp;&nbsp; <span style="color:#6E6A61">report</span>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 40px;background:#FF4A1C;color:#0B0B0C;flex-shrink:0">
+    <div class="m" style="font-size:12px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase">
+      You are showing your entire screen
+    </div>
+    <div class="m" style="font-size:11px;letter-spacing:0.04em">
+      they can see every window, every notification &nbsp;&nbsp;&middot;&nbsp;&nbsp; <span style="font-weight:700">stop sharing</span>
+    </div>
+  </div>
+
+  <div style="flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0">
+
+    <div style="display:flex;flex-direction:column;border-right:1px solid #1C1C1E;min-width:0">
+
+      <div style="flex:1;background:#111011;border-bottom:1px solid #1C1C1E;padding:24px 40px;min-height:0;display:flex;flex-direction:column">
+        <div class="m" style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#4A4A4C;flex-shrink:0">
+          their screen &mdash; coin_change.py
+        </div>
+        <div class="m" style="margin-top:16px;font-size:14px;line-height:1.85;color:#8A8578;flex:1;min-height:0;overflow:hidden">
+          <span style="color:#4A4A4C">1&nbsp;&nbsp;</span><span style="color:#6E6A61">def</span> coinChange(coins, amount):<br>
+          <span style="color:#4A4A4C">2&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#4A4A4C"># dp[x] = fewest coins to make exactly x</span><br>
+          <span style="color:#4A4A4C">3&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;dp = [<span style="color:#FF4A1C">float</span>(<span style="color:#C9C3B6">'inf'</span>)] * (amount + <span style="color:#FF4A1C">1</span>)<br>
+          <span style="color:#4A4A4C">4&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;dp[<span style="color:#FF4A1C">0</span>] = <span style="color:#FF4A1C">0</span><br>
+          <span style="color:#4A4A4C">5&nbsp;&nbsp;</span><br>
+          <span style="color:#4A4A4C">6&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#6E6A61">for</span> x <span style="color:#6E6A61">in</span> <span style="color:#FF4A1C">range</span>(<span style="color:#FF4A1C">1</span>, amount + <span style="color:#FF4A1C">1</span>):<br>
+          <span style="color:#4A4A4C">7&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#6E6A61">for</span> c <span style="color:#6E6A61">in</span> coins:<br>
+          <span style="color:#4A4A4C">8&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#6E6A61">if</span> c &lt;= x:<br>
+          <span style="color:#4A4A4C">9&nbsp;&nbsp;</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;dp[x] = <span style="color:#FF4A1C">min</span>(dp[x], dp[x - c] + <span style="color:#FF4A1C">1</span>)
+          <span style="display:inline-block;width:8px;height:16px;background:#FF4A1C;vertical-align:-3px;margin-left:2px"></span>
+        </div>
+        <div style="border-top:1px solid #1C1C1E;padding-top:14px;flex-shrink:0">
+          <div class="m" style="font-size:11px;line-height:1.7;color:#6E6A61">
+            <span style="color:#FF4A1C">they're pointing at line 9</span> &mdash; &ldquo;this line never asks how.
+            it just reads an answer we already have.&rdquo;
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:18px 40px 20px;flex-shrink:0">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding-bottom:11px">
+          <span class="m" style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#FF4A1C">them &mdash; speaking</span>
+          <span class="m" style="font-size:11px;color:#3A3A3C">talked 58% &middot; you 42%</span>
+        </div>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:44px">
+          <div class="w" style="height:44%;background:#FF4A1C;animation-delay:0ms"></div>
+          <div class="w" style="height:70%;background:#FF4A1C;animation-delay:70ms"></div>
+          <div class="w" style="height:52%;background:#FF4A1C;animation-delay:140ms"></div>
+          <div class="w" style="height:92%;background:#FF4A1C;animation-delay:35ms"></div>
+          <div class="w" style="height:62%;background:#FF4A1C;animation-delay:190ms"></div>
+          <div class="w" style="height:100%;background:#FF4A1C;animation-delay:105ms"></div>
+          <div class="w" style="height:46%;background:#FF4A1C;animation-delay:160ms"></div>
+          <div class="w" style="height:76%;background:#FF4A1C;animation-delay:55ms"></div>
+          <div class="w" style="height:32%;background:#FF4A1C;animation-delay:215ms"></div>
+          <div class="w" style="height:84%;background:#FF4A1C;animation-delay:125ms"></div>
+          <div class="w" style="height:56%;background:#FF4A1C;animation-delay:20ms"></div>
+          <div class="w" style="height:40%;background:#FF4A1C;animation-delay:180ms"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;min-width:0">
+      <div style="padding:16px 26px;border-bottom:1px solid #1C1C1E;display:flex;align-items:baseline;justify-content:space-between;flex-shrink:0">
+        <span class="m" style="font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#6E6A61">Notes to each other</span>
+        <span class="m" style="font-size:10px;color:#3A3A3C">gone when you leave</span>
+      </div>
+
+      <div style="flex:1;padding:22px 26px;display:flex;flex-direction:column;gap:16px;overflow:hidden">
+        <div>
+          <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#FF4A1C">them</div>
+          <div class="m" style="font-size:12px;line-height:1.65;color:#C9C3B6;margin-top:6px">dp[x - c] is already the finished answer for x-c</div>
+        </div>
+        <div style="padding-left:16px;border-left:1px solid #2A2A2C">
+          <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#4A4A4C">you</div>
+          <div class="m" style="font-size:12px;line-height:1.65;color:#EFEBE3;margin-top:6px">ok so the loop is just reading, never recomputing</div>
+        </div>
+        <div>
+          <div class="m" style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#FF4A1C">them</div>
+          <div class="m" style="font-size:12px;line-height:1.65;color:#C9C3B6;margin-top:6px">right. memoising is the same trick, just written the other way up</div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid #1C1C1E;padding:18px 26px;flex-shrink:0">
+        <div class="m" style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#4A4A4C">Before you stop sharing</div>
+        <div class="m" style="font-size:11px;line-height:1.75;color:#6E6A61;margin-top:9px">
+          close anything you don't want seen. we can't blur it for you &mdash; the
+          stream doesn't pass through us.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:stretch;border-top:1px solid #1C1C1E;flex-shrink:0;height:72px">
+    <div style="flex:1;display:flex;align-items:center;padding:0 40px">
+      <span class="m" style="font-size:11px;color:#3A3A3C"><span style="color:#6E6A61">M</span> mute &nbsp;&nbsp; <span style="color:#6E6A61">S</span> stop sharing &nbsp;&nbsp; <span style="color:#6E6A61">/</span> notes</span>
+    </div>
+    <div style="display:flex;align-items:center">
+      <div style="display:flex;align-items:center;gap:10px;padding:0 26px;height:72px;border-left:1px solid #1C1C1E">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#EFEBE3" stroke-width="1.6" stroke-linecap="round">
+          <rect x="5.5" y="1.6" width="5" height="8" rx="2.5"/><path d="M3.2 7.4a4.8 4.8 0 009.6 0M8 12.2v2.2"/>
+        </svg>
+        <span class="m" style="font-size:12px;color:#EFEBE3">mic on</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;padding:0 26px;height:72px;border-left:1px solid #1C1C1E;background:#131211">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#FF4A1C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="1.6" y="2.6" width="12.8" height="9" rx="0.6"/><path d="M5.4 14h5.2"/>
+        </svg>
+        <span class="m" style="font-size:12px;color:#FF4A1C">sharing</span>
+      </div>
+      <div style="display:flex;align-items:center;padding:0 30px;height:72px;background:#FF4A1C">
+        <span class="m" style="font-size:12px;font-weight:700;color:#0B0B0C;letter-spacing:0.04em">LEAVE</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

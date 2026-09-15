@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-15T12:17:29.561Z
+  modified: 2026-09-15T12:39:07.138Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -25,7 +25,13 @@ This file is long and mostly history. The current state is short:
   Community threads 2024-2026). Fix sent to him: Hostinger A @ -> 76.76.21.21,
   CNAME www -> cname.vercel-dns.com. Also asked him to test
   bnpquinlfzjbqdhhgeae.supabase.co on Jio (supabase.co was DNS-blocked on
-  Jio/Airtel from 24 Feb 2026, reported restored). Phase 0 still open.
+  Jio/Airtel from 24 Feb 2026, reported restored). **He changed both records
+  ~18:05; dns.google confirms.** Globalping from Jio/BSNL/Airtel-broadband
+  probes: xorics.com 200, Supabase alive (401), no sinkhole - but Jio fixed-line
+  probes reached the OLD IP too, so the fault is Jio MOBILE; waiting on his
+  phone to confirm the fix. He asked "if this had been the real launch we'd
+  have lost all the users" - offered a daily check from Indian networks.
+  Phase 0 still open.
   He has nobody else to test with (see [[the-chatgpt-question]]).
 - **15 SEP (day) - CHECKS BEFORE MEETING ANYBODY: DEPLOYED 16:17 IST
   `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis` (checked live, backed up);

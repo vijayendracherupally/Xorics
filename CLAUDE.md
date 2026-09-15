@@ -1506,6 +1506,17 @@ production build on 3005 for this (build first). The pane is usually hidden as
 well, so CSS entrance animations sit frozen on frame one there — a heading at
 opacity 0 in that browser is not a bug.
 
+**Testing from Indian networks without a phone (15 Sep): Globalping.** From the
+in-app browser (any https page), `fetch('https://api.globalping.io/v1/measurements',
+{method:'POST', body: {type:'http'|'dns', target, locations:[{magic:'AS55836',
+limit:3}], measurementOptions:{protocol:'HTTPS', request:{method:'HEAD', path}}}})`
+then GET `/v1/measurements/<id>` - CORS is open, no key, 250 tests an hour.
+Probes exist on Jio AS55836, BSNL AS9829, Airtel broadband AS24560; NONE on
+Airtel mobile AS45609 or Vi AS55410/AS45271. **They are fixed-line**: on 15
+Sep they reached Vercel's new edge IPs from Jio while his Jio phone could not,
+so a mobile-network fault still needs a real phone. The Bash tool cannot do
+this (no internet except Supabase).
+
 **Node's bash resolves `/tmp` to `D:\tmp`**, which does not exist. Use the
 session scratchpad for temp files.
 
@@ -2115,8 +2126,16 @@ two disagree and sends somebody to a room nobody joins.
   order), reported restored; if it is sinkholed again every sign-in, lobby and
   room breaks, and the fix is a proxy on our own domain. He was asked to open
   `https://bnpquinlfzjbqdhhgeae.supabase.co/rest/v1/` on Jio (reachable =
-  "No API key found" JSON). The relay (BUILT 14 Sep, off until his Cloudflare
-  key) still matters once the site opens.
+  "No API key found" JSON). **HE CHANGED BOTH RECORDS, 15 Sep ~18:05**, checked
+  at dns.google: `xorics.com` A 76.76.21.21, `www` CNAME cname.vercel-dns.com
+  (-> 76.76.21.22 / 66.33.60.129). **Tested from real Indian networks with
+  Globalping**: xorics.com 200 on 76.76.21.21 from Jio (Chennai, Bengaluru,
+  Barddhaman), BSNL (Guwahati, Jammu), Airtel broadband (Bengaluru, Mumbai);
+  Supabase 401 (= alive) from Jio with the right addresses, no sinkhole. BUT
+  those Jio probes also reached the old 216.198.79.1 - they are fixed-line, so
+  **the failure is Jio MOBILE specifically** (IPv6-first), which no probe
+  covers. Only his phone can confirm the fix there. The relay (BUILT 14 Sep,
+  off until his Cloudflare key) still matters once the site opens.
 - **The reading needs a key, and any of four will do.** `src/lib/reader.ts`
   tries every key that is set, free ones first: `GEMINI_API_KEY` →
   `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `ANTHROPIC_API_KEY`, all commented

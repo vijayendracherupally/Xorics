@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-15T14:07:40.239Z
+  modified: 2026-09-15T14:16:01.681Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -33,7 +33,12 @@ This file is long and mostly history. The current state is short:
   the legacy records.** Vercel has no IPv6; Jio mobile is IPv6-first -> likely
   fix is Cloudflare proxy in front (NS to Cloudflare, proxied, SSL Full
   strict). Asked 3 tests first (http://76.76.21.21, Supabase URL, Private DNS
-  dns.google). He asked "if this had been the real launch we'd
+  dns.google). **~19:50: bare IP AND Supabase both fail on his phone off home
+  wifi, and a second wifi fails too - works on ONE wifi only.** Everything that
+  failed is IPv4-only (supabase host has no AAAA); the site answers from Indian
+  home lines. Suspect HIS PHONE's IPv4 path (APN IPv6-only / VPN-firewall app /
+  hotspot), not the site; Cloudflare would not help (DB is IPv4-only). Asked:
+  github.com vs leetcode.com, the blue icon by the clock, Private DNS, APN. He asked "if this had been the real launch we'd
   have lost all the users" - offered a daily check from Indian networks.
   Phase 0 still open.
   He has nobody else to test with (see [[the-chatgpt-question]]).

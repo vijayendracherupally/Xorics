@@ -2144,8 +2144,21 @@ two disagree and sends somebody to a room nobody joins.
   (strict)** or it loops with ERR_TOO_MANY_REDIRECTS): Cloudflare answers on
   IPv6 and fetches from Vercel itself. Supabase already sits behind Cloudflare.
   Asked him three tests on Jio mobile first: `http://76.76.21.21`, the Supabase
-  URL, and Private DNS = dns.google. The relay (BUILT 14 Sep, off until his
-  Cloudflare key) still matters once the site opens.
+  URL, and Private DNS = dns.google. **~19:50 HIS ANSWER CHANGED THE PICTURE**:
+  the bare IP 76.76.21.21 AND the Supabase URL both fail on Jio mobile, and a
+  SECOND wifi fails too - the site works on ONE wifi only (his home). Checked
+  at dns.google: everything that failed is IPv4-only (xorics.com via Vercel,
+  the bare IP, and `bnpquinlfzjbqdhhgeae.supabase.co`, which has NO AAAA);
+  github.com is IPv4-only too, leetcode.com has IPv6. Meanwhile xorics.com
+  answers 200 from Jio/Airtel/BSNL home lines across India (Globalping). So
+  the suspect is HIS PHONE's IPv4 path off home wifi (APN protocol set to IPv6
+  only, a VPN/firewall/ad-block app - there is a small blue icon by the clock
+  in both screenshots - or the "other wifi" being a hotspot off a Jio phone),
+  NOT the site. Cloudflare in front would not rescue it anyway: the database
+  host is IPv4-only. Asked him: github.com and leetcode.com on the same
+  network, the blue icon, Private DNS, APN protocol, what the other wifi is.
+  The relay (BUILT 14 Sep, off until his Cloudflare key) still matters once
+  the site opens.
 - **The reading needs a key, and any of four will do.** `src/lib/reader.ts`
   tries every key that is set, free ones first: `GEMINI_API_KEY` →
   `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `ANTHROPIC_API_KEY`, all commented

@@ -2134,8 +2134,18 @@ two disagree and sends somebody to a room nobody joins.
   Supabase 401 (= alive) from Jio with the right addresses, no sinkhole. BUT
   those Jio probes also reached the old 216.198.79.1 - they are fixed-line, so
   **the failure is Jio MOBILE specifically** (IPv6-first), which no probe
-  covers. Only his phone can confirm the fix there. The relay (BUILT 14 Sep,
-  off until his Cloudflare key) still matters once the site opens.
+  covers. Only his phone can confirm the fix there. **19:35 - STILL
+  `ERR_ADDRESS_UNREACHABLE` on his Jio phone** (Chrome, incognito) with the
+  legacy records live, so the old/new address was probably not the whole story.
+  Vercel has NO IPv6 (its docs: no AAAA for custom domains), Jio mobile is
+  IPv6-first and reaches IPv4-only sites through its own translation - the
+  likely fault is that path to Vercel. The fix that avoids it is **Cloudflare
+  in front** (nameservers to Cloudflare, both records PROXIED, SSL/TLS **Full
+  (strict)** or it loops with ERR_TOO_MANY_REDIRECTS): Cloudflare answers on
+  IPv6 and fetches from Vercel itself. Supabase already sits behind Cloudflare.
+  Asked him three tests on Jio mobile first: `http://76.76.21.21`, the Supabase
+  URL, and Private DNS = dns.google. The relay (BUILT 14 Sep, off until his
+  Cloudflare key) still matters once the site opens.
 - **The reading needs a key, and any of four will do.** `src/lib/reader.ts`
   tries every key that is set, free ones first: `GEMINI_API_KEY` →
   `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `ANTHROPIC_API_KEY`, all commented

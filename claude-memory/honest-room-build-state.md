@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-15T14:16:01.681Z
+  modified: 2026-09-15T14:22:05.029Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -38,7 +38,12 @@ This file is long and mostly history. The current state is short:
   failed is IPv4-only (supabase host has no AAAA); the site answers from Indian
   home lines. Suspect HIS PHONE's IPv4 path (APN IPv6-only / VPN-firewall app /
   hotspot), not the site; Cloudflare would not help (DB is IPv4-only). Asked:
-  github.com vs leetcode.com, the blue icon by the clock, Private DNS, APN. He asked "if this had been the real launch we'd
+  github.com vs leetcode.com, the blue icon by the clock, Private DNS, APN.
+  **~20:00 SETTLED: github.com fails on his Jio data too; the 2nd wifi was his
+  own phone's hotspot. HIS PHONE has no working IPv4 path on Jio data - not
+  the site, not Vercel.** Fix is on the phone (APN protocol IPv4/IPv6, VPN app
+  off, restart). Lesson: test a known IPv4-only third party (github.com) on the
+  failing network BEFORE theorising about the host. He asked "if this had been the real launch we'd
   have lost all the users" - offered a daily check from Indian networks.
   Phase 0 still open.
   He has nobody else to test with (see [[the-chatgpt-question]]).

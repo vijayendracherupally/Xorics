@@ -2157,8 +2157,17 @@ two disagree and sends somebody to a room nobody joins.
   NOT the site. Cloudflare in front would not rescue it anyway: the database
   host is IPv4-only. Asked him: github.com and leetcode.com on the same
   network, the blue icon, Private DNS, APN protocol, what the other wifi is.
-  The relay (BUILT 14 Sep, off until his Cloudflare key) still matters once
-  the site opens.
+  **~20:00 SETTLED: github.com does NOT open on his phone's Jio data either**,
+  and the "second wifi" was his own phone's hotspot - the same Jio line. So his
+  phone's Jio connection cannot reach IPv4-only sites at all (no working IPv4
+  path: APN protocol set to IPv6 only, a VPN/firewall app, or the phone's
+  464XLAT not starting). **It is NOT the site and NOT Vercel** - the forum
+  reports sent us down the wrong road for an hour; the test that settles it is
+  a well-known IPv4-only third party (github.com) on the same network, and it
+  should have come FIRST. The legacy Hostinger records he set are harmless and
+  stay (legacy addresses are, if anything, reported to reach more networks).
+  Phase 0 (a call across two networks) still needs his phone working on data.
+  The relay (BUILT 14 Sep, off until his Cloudflare key) still matters then.
 - **The reading needs a key, and any of four will do.** `src/lib/reader.ts`
   tries every key that is set, free ones first: `GEMINI_API_KEY` →
   `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `ANTHROPIC_API_KEY`, all commented

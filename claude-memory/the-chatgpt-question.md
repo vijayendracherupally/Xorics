@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: dfe24ba3-139a-4326-bfe8-83e0f75f935a
-  modified: 2026-09-15T08:45:36.278Z
+  modified: 2026-09-15T11:43:04.577Z
 ---
 
 On 15 Sep he relayed criticism he had collected from people and other LLMs: why
@@ -30,6 +30,18 @@ saying it out loud to a real person" - mock rounds, one asks, one answers, swap
 at the half hour - so any two people who are present can pair; fixed nightly
 times instead of on-demand; and before building more, a one-week test with ~15
 classmates in a WhatsApp group on Google Meet. Doubles as his own placement prep.
+
+**15 Sep, later: he has NOBODY to test with** ("i can't do test with cause i
+have none") - no friends or classmates to ask, so the classmates week and the
+friend test are not available. Plan given instead: (1) test alone with his two
+accounts on two networks - phone on mobile data with wifi OFF, laptop on home
+wifi - which is the Phase 0 network test; (2) find first people where Indian DSA
+students already look for practice partners (r/leetcode, r/developersIndia,
+LeetCode Discuss, Discord/Telegram prep groups, his college placement group),
+asking for a mock-interview partner at a fixed time rather than "try my app";
+(3) be the other person in every room for the first weeks. Strangers means the
+checks must be ON first, so the Twilio upgrade becomes the one real cost then.
+Do not keep suggesting "ask a friend/classmates" - he said he has none.
 
 **Why:** the question "would anyone come" is answerable in a week without code,
 and every build so far has been ahead of that answer.

@@ -32,6 +32,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { useWaiting } from '@/components/Waiting';
 import { createSignaling, signalingKind } from '@/lib/create-signaling';
 import { REPORT_REASONS, reportUser } from '@/lib/safety';
@@ -62,6 +63,7 @@ import { record as recordAbort } from '@/lib/use-standing';
 import { post as postDoubt } from '@/lib/doubts';
 import { answer as answerSitting, open as openSitting, tick as tickSitting } from '@/lib/sittings';
 import { useUser } from '@/lib/use-user';
+import { useChecks } from '@/lib/checks';
 
 type Status =
   | 'starting'
@@ -87,9 +89,31 @@ export default function RoomPage() {
   const onlyRelay = searchParams.get('relay') === 'only';
 
   const { spoken } = useSpoken();
-  const { user } = useUser();
+  const { user, loading: userLoading } = useUser();
   const waiting = useWaiting();
   const sessionRef = useRef<PeerSession | null>(null);
+
+  /**
+   * NO CALL BEFORE THE CHECKS. His rule, 15 September: a username and a
+   * password are not enough to be put with a stranger. Asked BEFORE the call
+   * opens - never after, which would already have put somebody in front of
+   * another person. Every way into a room lands here: matched, knocked, kept,
+   * or by code. 'absent' and 'failed' open it: the database is where the rule
+   * lives (checks.sql), and a slow question must not shut a room somebody is
+   * allowed in.
+   */
+  const checks = useChecks(user?.id ?? null, { signedOut: true });
+  const gate: 'wait' | 'sign-in' | 'checks' | null =
+    userLoading || checks === 'unknown'
+      ? 'wait'
+      : typeof checks !== 'object' || !checks.required
+        ? null
+        : !user
+          ? 'sign-in'
+          : checks.complete
+            ? null
+            : 'checks';
+  const callMayOpen = gate === null;
   const audioRef = useRef<HTMLAudioElement>(null);
 
   const [status, setStatus] = useState<Status>('starting');
@@ -110,6 +134,15 @@ export default function RoomPage() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [notesReady, setNotesReady] = useState(false);
   const [reporting, setReporting] = useState(false);
+  /** Their voice off, on this side only. They are not told. */
+  const [silenced, setSilenced] = useState(false);
+  /**
+   * Their shared screen, shown only once pressed. With no camera, a shared
+   * screen is the only picture one person can put in front of another - so a
+   * real share costs one press and an obscene one costs nothing. Back to
+   * hidden every time they stop, so a second share asks again.
+   */
+  const [screenShown, setScreenShown] = useState(false);
   const [theirs, setTheirs] = useState<Carried>(NOTHING_CARRIED);
   const [began, setBegan] = useState(0);
   const [ms, setMs] = useState(0);
@@ -172,6 +205,8 @@ export default function RoomPage() {
   const mine = useMemo(() => carriedFrom(spoken?.notices), [spoken]);
 
   useEffect(() => {
+    // Not a microphone, not a connection, until the checks say so.
+    if (!callMayOpen) return;
     // React runs effects twice in development. Without this guard we would open
     // two microphones and two connections for the same person.
     if (sessionRef.current) return;
@@ -179,7 +214,10 @@ export default function RoomPage() {
     const signaling = createSignaling();
     const session = new PeerSession(signaling, {
       onRemoteStream: setRemoteStream,
-      onRemoteVideo: setRemoteSharing,
+      onRemoteVideo: (on) => {
+        setRemoteSharing(on);
+        if (!on) setScreenShown(false);
+      },
       onChatReady: setNotesReady,
       // The far end is a stranger's browser. What is mostly abuse is not shown;
       // the notes say something was held back rather than pretending nothing came.
@@ -225,6 +263,7 @@ export default function RoomPage() {
         wentFirst.current = true;
         setStatus('peer-left');
         setRemoteSharing(false);
+        setScreenShown(false);
         setRemoteStream(null);
         setError(null);
         // Notes belong to the person who left, not to the room.
@@ -246,7 +285,7 @@ export default function RoomPage() {
       session.close();
       sessionRef.current = null;
     };
-  }, [roomId, bothAgreed, onlyRelay]);
+  }, [roomId, bothAgreed, onlyRelay, callMayOpen]);
 
   // What this side carries goes over as soon as there is anybody to send it to.
   // It never touches a server: the same peer-to-peer channel as the notes.
@@ -288,6 +327,11 @@ export default function RoomPage() {
   useEffect(() => {
     if (audioRef.current) audioRef.current.srcObject = remoteStream;
   }, [remoteStream]);
+
+  // Set on the element itself: the `muted` attribute is only read at mount.
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.muted = silenced;
+  }, [silenced]);
 
   /**
    * The screen is attached when the ELEMENT appears, not when the stream does.
@@ -500,6 +544,11 @@ export default function RoomPage() {
     heard.silentFor * 1000 > QUIET_AFTER_MS;
   const quietFor = Math.round(heard.silentFor ?? 0);
 
+  if (gate === 'wait') return <main className="min-h-dvh" />;
+  if (gate) {
+    const query = searchParams.toString();
+    return <ChecksFirst why={gate} back={`/room/${roomId}${query ? `?${query}` : ''}`} />;
+  }
   if (status === 'aborted') {
     return <Aborted onLeave={onLeave} />;
   }
@@ -568,6 +617,33 @@ export default function RoomPage() {
               </button>
             </>
           )}
+          {status === 'connected' && (
+            <>
+              {'  /  '}
+              <button
+                type="button"
+                onClick={() => setSilenced((s) => !s)}
+                aria-pressed={silenced}
+                className="cursor-pointer underline decoration-1 underline-offset-4"
+                style={{ color: silenced ? 'var(--accent)' : 'var(--on-ink-label)' }}
+              >
+                {silenced ? 'HEAR THEM' : 'SILENCE THEM'}
+              </button>
+            </>
+          )}
+          {status === 'connected' && remoteSharing && screenShown && (
+            <>
+              {'  /  '}
+              <button
+                type="button"
+                onClick={() => setScreenShown(false)}
+                className="cursor-pointer underline decoration-1 underline-offset-4"
+                style={{ color: 'var(--on-ink-label)' }}
+              >
+                HIDE THEIR SCREEN
+              </button>
+            </>
+          )}
         </p>
       </header>
 
@@ -575,6 +651,8 @@ export default function RoomPage() {
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-5 pt-8 md:px-14">
           {status !== 'connected' ? (
             <Alone status={status} roomId={roomId} mine={mine} />
+          ) : remoteSharing && !screenShown ? (
+            <TheirScreen onShow={() => setScreenShown(true)} />
           ) : remoteSharing ? (
             <video
               ref={showRemote}
@@ -650,6 +728,7 @@ export default function RoomPage() {
       <Controls
         noMic={noMic}
         muted={muted}
+        silenced={silenced}
         sharing={sharing}
         onMute={onToggleMute}
         onShare={onToggleShare}
@@ -993,11 +1072,64 @@ function Notes({
   );
 }
 
+/* ---- before a call, and during one --------------------------------------- */
+
+/**
+ * The checks, before any call opens. A bare route, so it carries its own way
+ * out; the room it came from is where the checks send them back to.
+ */
+function ChecksFirst({ why, back }: { why: 'sign-in' | 'checks'; back: string }) {
+  return (
+    <main className="flex min-h-dvh shrink-0 flex-col justify-between">
+      <div className="px-5 pt-11 md:px-14">
+        <p className="t-label" style={{ color: 'var(--accent)' }}>
+          BEFORE YOU MEET ANYBODY
+        </p>
+        <h1 className="t-display mt-4 max-w-[18ch]">
+          {why === 'sign-in' ? 'Sign in first.' : 'Check your number and email first.'}
+        </h1>
+        <p className="t-read mt-6 max-w-[48ch]">
+          {why === 'sign-in'
+            ? 'A room needs an account with a checked number and email.'
+            : 'Nobody you meet ever sees them.'}
+        </p>
+      </div>
+      <div className="action-bar">
+        <Link href="/" className="btn btn-secondary">
+          Not now
+        </Link>
+        <Link
+          href={why === 'sign-in' ? '/#get-in' : `/verify?next=${encodeURIComponent(back)}`}
+          className="btn btn-primary act-accent"
+        >
+          {why === 'sign-in' ? 'Sign in' : 'Do the checks'}
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+/** Their screen, waiting for a press. See `screenShown`. */
+function TheirScreen({ onShow }: { onShow: () => void }) {
+  return (
+    <div className="settle flex flex-col items-start gap-5 pb-6">
+      <p className="t-label" style={{ color: 'var(--accent)' }}>
+        THEY&rsquo;RE SHARING THEIR SCREEN
+      </p>
+      <button type="button" onClick={onShow} className="btn btn-secondary">
+        <Icon name="share" size={20} />
+        Show it
+      </button>
+    </div>
+  );
+}
+
 /* ---- the controls ------------------------------------------------------- */
 
 function Controls({
   noMic,
   muted,
+  silenced,
   sharing,
   onMute,
   onShare,
@@ -1005,6 +1137,7 @@ function Controls({
 }: {
   noMic: boolean;
   muted: boolean;
+  silenced: boolean;
   sharing: boolean;
   onMute: () => void;
   onShare: () => void | Promise<void>;
@@ -1022,9 +1155,13 @@ function Controls({
     >
       <p
         className="t-label mr-auto hidden md:block"
-        style={{ color: noMic ? 'var(--on-ink-faint)' : muted ? 'var(--accent)' : 'var(--on-ink-label)' }}
+        style={{
+          color: silenced || (muted && !noMic) ? 'var(--accent)' : noMic ? 'var(--on-ink-faint)' : 'var(--on-ink-label)',
+        }}
       >
-        {noMic
+        {silenced
+          ? 'YOU HAVE SILENCED THEM — THEY ARE NOT TOLD'
+          : noMic
           ? 'NO MICROPHONE — YOU ARE HERE IN TEXT'
           : muted
             ? 'MICROPHONE OFF — THEY CANNOT HEAR YOU'

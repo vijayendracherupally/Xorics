@@ -44,6 +44,8 @@ export const CHAIN = [
   // 14 Sep: the advisor's fixes for his live project. Changes nothing on a
   // database built from the files above - check-advisor-sql.ts proves it.
   'advisor.sql',
+  // 15 Sep: a checked number, inbox and age before anybody meets anybody.
+  'checks.sql',
 ];
 
 // launch.sql (14 Sep) needs what Supabase has and the earlier files did not:
@@ -62,6 +64,10 @@ const STUBS = `
     id uuid primary key default gen_random_uuid(),
     email text,
     encrypted_password text,
+    -- checks.sql (15 Sep) reads the number Supabase checked by text message.
+    -- Unique, as Supabase keeps it.
+    phone text unique,
+    phone_confirmed_at timestamptz,
     updated_at timestamptz,
     created_at timestamptz not null default now()
   );
@@ -76,6 +82,28 @@ const STUBS = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+
+  -- checks.sql sends email codes through pg_net with a key from Vault. Here a
+  -- request is written down instead of sent, so a check can read the code
+  -- back out of it, and Vault is a table.
+  create schema net;
+  create table net.requests (
+    id bigint generated always as identity primary key,
+    url text,
+    body jsonb,
+    headers jsonb
+  );
+  create function net.http_post(
+    url text,
+    body jsonb default '{}'::jsonb,
+    params jsonb default '{}'::jsonb,
+    headers jsonb default '{}'::jsonb,
+    timeout_milliseconds integer default 5000
+  ) returns bigint language sql as $$
+    insert into net.requests (url, body, headers) values ($1, $2, $4) returning id
+  $$;
+  create schema vault;
+  create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
 
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid() to anon, authenticated;

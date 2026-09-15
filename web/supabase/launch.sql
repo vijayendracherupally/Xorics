@@ -258,6 +258,8 @@ grant execute on function public.reset_with_code(text, text, text) to anon, auth
 -- theirs: record, doubts, rooms, kept threads, write-ups, reports they made.
 -- They type their username to confirm, so a stray call cannot do it.
 --   'ok' | 'wrong-name' | 'signed-out'
+-- checks.sql (15 Sep) redefines this: an account deleted while suspended or
+-- watched leaves one-way fingerprints of its number and inbox until that ends.
 create or replace function public.delete_my_account(confirm_name text)
 returns text
 language plpgsql

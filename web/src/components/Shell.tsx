@@ -73,6 +73,7 @@ const TABS: Tab[] = [
       p === '/record' ||
       p === '/account' ||
       p === '/recovery' ||
+      p === '/verify' ||
       p === '/assessment' ||
       p === '/return' ||
       p === '/hello' ||

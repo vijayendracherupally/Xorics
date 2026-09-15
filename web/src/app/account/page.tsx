@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { signOut } from '@/lib/auth';
 import { deleteMyAccount, useRecoveryKept } from '@/lib/recovery';
 import { useUser } from '@/lib/use-user';
+import { useChecks } from '@/lib/checks';
 import { Icon } from '@/components/Icons';
 
 export default function AccountPage() {
@@ -38,6 +39,7 @@ export default function AccountPage() {
 function Account({ userId, username }: { userId: string; username: string }) {
   const router = useRouter();
   const kept = useRecoveryKept(userId);
+  const checks = useChecks(userId);
   const [leaving, setLeaving] = useState(false);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
@@ -102,6 +104,32 @@ function Account({ userId, username }: { userId: string; username: string }) {
               <Link href="/recovery" className="btn btn-secondary shrink-0">
                 {kept === 'yes' ? 'Make a new one' : 'Make a code'}
               </Link>
+            </div>
+          )}
+
+          {/* Whether or not the switch is on: somebody may do them early. */}
+          {typeof checks === 'object' && (
+            <div className="card flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+              <div className="min-w-0">
+                <p className="t-lede" style={{ fontWeight: 600 }}>
+                  Number and email
+                </p>
+                <p
+                  className="t-label mt-0.5"
+                  style={{ color: checks.complete ? 'var(--on-ink-label)' : 'var(--accent)' }}
+                >
+                  {checks.complete
+                    ? 'CHECKED — NOBODY YOU MEET SEES THEM'
+                    : checks.adult || checks.phoneEnd || checks.email
+                      ? 'PART DONE'
+                      : 'NOT DONE YET'}
+                </p>
+              </div>
+              {!checks.complete && (
+                <Link href="/verify?next=/account" className="btn btn-secondary shrink-0">
+                  Do the checks
+                </Link>
+              )}
             </div>
           )}
 

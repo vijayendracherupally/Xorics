@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-14T18:48:51.614Z
+  modified: 2026-09-15T11:06:48.375Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,6 +16,20 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **15 SEP (day) - CHECKS BEFORE MEETING ANYBODY: DEPLOYED 16:17 IST
+  `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis` (checked live, backed up);
+  `checks.sql` RUN by him 15 Sep ~15:45 and probed (checks_on 200 false, all
+  else 401). Twilio account made (trial), but it asked him to UPGRADE to go
+  on (Verify service) - he paused it: "i'll do that later". Phone provider in
+  Supabase NOT saved. Switch stays OFF. Next from him: upgrade Twilio, Resend
+  email, /verify on himself, then flip the switch.** His rule: username+password to read/write; checked
+  phone + email + 18+ to be put with a person. DB-enforced (doubts insert +
+  read policies, engine_may_wait) behind `meeting_rules.checks_required`,
+  which arrives OFF. Phone = Supabase phone_change; email = DB code via pg_net
+  + Vault key. Deleting while suspended leaves fingerprints. Room: their screen
+  hidden until pressed, SILENCE THEM; 18+ tick at sign-up. check-checks-sql.ts
+  90/90. His steps: deploy (ask), run checks.sql, Twilio Verify in Supabase,
+  Resend key in Vault, /verify himself, flip the switch. CLAUDE.md "15 September".
 - **15 SEP 00:13 IST - DEPLOYED `dpl_BFXFWt6g5P1CJMohGf4BR4pHGooD`** (relay +
   the advisor's site half; backed up 80b6ee1). **advisor.sql RUN by him 15 Sep
   and probed: author / moderation cols / select=* now 401 42501, shelf still

@@ -4,6 +4,9 @@
  * WRITTEN FROM THE CODE, NOT FROM A TEMPLATE, 14 September 2026, the day before
  * going public. Every line is something the build actually does; where it
  * changes, this page changes with it or it becomes the one lie on the site.
+ * 15 September: the checks before meeting anybody - a number, an email, 18 or
+ * older (`supabase/checks.sql`, `lib/checks.ts`) - and the room's own safety
+ * controls.
  * The places to check: `lib/gate.ts` (what counts), `supabase/*.sql` (what is
  * kept), `lib/listen.ts` (where audio goes), `lib/reader.ts` (what is sent to
  * a model), `components/Visits.tsx` (what page visits carry).
@@ -27,7 +30,7 @@ export default function PrivacyPage() {
       <header className="page-head">
         <p className="t-label">PRIVACY</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          14 SEPTEMBER 2026
+          15 SEPTEMBER 2026
         </p>
       </header>
 
@@ -37,10 +40,19 @@ export default function PrivacyPage() {
 
       <div className="mt-12 flex max-w-[76ch] flex-col gap-3 px-5 pb-16 md:px-16">
         <Part title="An account is a username and a password">
-          No real name, no college, no phone number, no photo. The password is checked and stored
-          by our database host, hashed &mdash; we never see it. Accounts made before 14 September
-          2026 could add an email for recovery; it stays with the account and is never used to
-          write to you. We don&rsquo;t ask for one any more.
+          That is all it takes to read, post write-ups and look round. No real name, no college, no
+          photo. The password is checked and stored by our database host, hashed &mdash; we never
+          see it. Accounts made before 14 September 2026 could add an email for recovery; it stays
+          with the account and is never used to write to you.
+        </Part>
+
+        <Part title="Before you meet anybody: 18 or older, a number and an email">
+          Xorics is for people 18 and over. To be put in a room with another person, you check a
+          mobile number and an email address once, each with a code sent to it. That keeps one
+          person to one account, so a suspension can&rsquo;t be dodged with a new one. Nobody you
+          meet ever sees either, and neither is ever sent to an AI model. The codes go out through a
+          text-message service and an email service; of a code we keep only a one-way fingerprint,
+          for ten minutes.
         </Part>
 
         <Part title="A recovery code, if you make one">
@@ -65,6 +77,7 @@ export default function PrivacyPage() {
 
         <Part title="What we keep">
           <ul className="mt-1 flex flex-col gap-1.5">
+            <li>Your checked mobile number and email, and that you said you are 18 or older.</li>
             <li>Your doubt, until you close it, sit with somebody, or take it down.</li>
             <li>
               Your record: what you said and what we noticed, each line with where it came from. It
@@ -92,18 +105,23 @@ export default function PrivacyPage() {
           Voice, screen and notes go from one browser to the other, encrypted. When two networks
           won&rsquo;t connect directly, a relay service passes the call along still sealed &mdash;
           it can&rsquo;t open it either. Nothing is recorded, and we can&rsquo;t hear it &mdash;
-          which is also why we can&rsquo;t police it. Block and report are how you tell us.
+          which is also why we can&rsquo;t police it. You can silence the other person at any
+          moment, their shared screen stays hidden until you choose to see it, and block and
+          report are how you tell us.
         </Part>
 
         <Part title="Who sees what">
           The person you sit with sees your doubt and whatever you choose to say &mdash; never your
-          username, your record, or your college. Write-ups are open to anyone. Your record is yours
+          username, your number, your email, your record, or your college. Write-ups are open to anyone. Your record is yours
           alone.
         </Part>
 
         <Part title="Leaving">
           Delete my account, on You, removes the account and everything tied to it: record, doubts,
-          rooms, kept threads, write-ups, reports you made. It can&rsquo;t be undone.
+          rooms, kept threads, write-ups, reports you made. It can&rsquo;t be undone. If the account
+          is suspended at the time, a one-way fingerprint of its number and email is kept until the
+          suspension would have ended &mdash; so it can&rsquo;t be used to come straight back
+          &mdash; and nothing else.
         </Part>
 
         <div className="mt-6 flex flex-wrap gap-x-6">

@@ -86,7 +86,7 @@ export default function RecoveryPage() {
         <div className="flex-1 px-5 pt-8 md:px-16 md:pt-12">
           <h1 className="t-display max-w-[14ch]">Keep a way back in.</h1>
           <p className="t-read mt-6 max-w-[48ch]">
-            We never ask for an email, so if a password is forgotten this code is the only thing that
+            A forgotten password can only be reset with this code &mdash; it is the one thing that
             proves the account is yours. It is shown once.
           </p>
         </div>

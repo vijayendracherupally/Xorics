@@ -15,6 +15,11 @@
  * (`lib/code.ts`); Home asks for one after sign-up, and FORGOT YOUR PASSWORD
  * here uses it.
  *
+ * 15 SEPTEMBER: 18 OR OLDER, TICKED AT SIGN-UP. And a number and an email are
+ * now checked - but never here, and never to sign in: only before somebody
+ * meets another person (/verify, checks.sql). An account is still a username
+ * and a password, and that is all it takes to read and write.
+ *
  * It sits on paper because it is the system asking somebody for something, and
  * that is what a paper ground means everywhere else in this product.
  */
@@ -24,6 +29,7 @@ import Link from 'next/link';
 import { signIn, signUp, PASSWORD_MIN, USERNAME_MAX, validatePassword } from '@/lib/auth';
 import { looksLikeCode } from '@/lib/code';
 import { resetWithCode, type Reset } from '@/lib/recovery';
+import { checksOn, confirmAdult, useChecks } from '@/lib/checks';
 
 type Mode = 'login' | 'signup' | 'reset';
 
@@ -42,8 +48,11 @@ export function AuthForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [adult, setAdult] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Said up front only while it is true: the checks before meeting anybody.
+  const meetingChecked = checksOn(useChecks(null, { signedOut: true }));
 
   const switchTo = (next: Mode) => {
     setMode(next);
@@ -77,6 +86,12 @@ export function AuthForm() {
       return;
     }
 
+    if (mode === 'signup' && !adult) {
+      setError('Xorics is for people 18 and over.');
+      setBusy(false);
+      return;
+    }
+
     const result = mode === 'signup' ? await signUp(username, password) : await signIn(username, password);
 
     if (!result.ok) {
@@ -84,6 +99,9 @@ export function AuthForm() {
       setBusy(false);
       return;
     }
+    // What they ticked, kept - so the checks page does not ask it twice.
+    // Best effort: where it does not land, that page asks.
+    if (mode === 'signup') void confirmAdult();
     // On success the auth listener swaps this screen out, so there is nothing
     // to do here and deliberately no redirect to race with it.
   };
@@ -99,7 +117,9 @@ export function AuthForm() {
         </h2>
         <p className="t-read mt-3">
           {mode === 'signup'
-            ? 'A username and a password. No email, no real name, no college, no phone number. Nobody you talk to ever sees any of it.'
+            ? meetingChecked
+              ? 'A username and a password. Before you meet anybody, a phone number and an email, checked once. Nobody you talk to ever sees any of it.'
+              : 'A username and a password. No real name, no college. Nobody you talk to ever sees any of it.'
             : mode === 'login'
               ? 'Log in with the username you chose.'
               : 'Your username, the recovery code you saved, and a new password.'}
@@ -149,6 +169,21 @@ export function AuthForm() {
             />
           </Field>
 
+          {mode === 'signup' && (
+            <label
+              className="flex cursor-pointer items-center gap-3"
+              style={{ color: 'var(--on-paper)', fontSize: 'var(--fs-read)', minHeight: 44 }}
+            >
+              <input
+                type="checkbox"
+                checked={adult}
+                onChange={(e) => setAdult(e.target.checked)}
+                style={{ accentColor: 'var(--accent)', width: 20, height: 20, flexShrink: 0 }}
+              />
+              <span>I&rsquo;m 18 or older.</span>
+            </label>
+          )}
+
           {error && (
             <p className="settle t-label" style={{ color: 'var(--accent)' }}>
               {error}
@@ -174,7 +209,7 @@ export function AuthForm() {
           )}
           {mode === 'reset' && (
             <p className="t-label max-w-[46ch]" style={{ color: 'var(--on-paper-faint)' }}>
-              WITHOUT A SAVED CODE, A PASSWORD CAN&rsquo;T BE RESET &mdash; WE NEVER KNEW WHO YOU WERE.
+              WITHOUT A SAVED CODE, A PASSWORD CAN&rsquo;T BE RESET.
             </p>
           )}
           <button

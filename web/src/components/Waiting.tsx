@@ -80,6 +80,7 @@ import { CLEAR, canPost, type Standing } from '@/lib/standing';
 import { useStanding } from '@/lib/use-standing';
 import { arm, callThemBack, unflash } from '@/lib/alarm';
 import { useUser } from '@/lib/use-user';
+import { canMeet, checksOn, mustCheck, useChecks } from '@/lib/checks';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase-client';
 import { connectionKey, modeFor, type WaitMode } from '@/lib/waiting';
 
@@ -219,12 +220,25 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
   // the moment they do, they are back, with the wait they had: owing is never
   // a mark that lasts (his rule again, 13 September).
   const owes = Boolean(usePeople().owed);
+  // His rule, 15 September: nobody meets anybody on a username and a password
+  // alone. Until the checks are done they read Rooms and are never in it - the
+  // database refuses their room and the matcher skips them anyway (checks.sql);
+  // this keeps the honest client from pretending otherwise.
+  const checks = useChecks(userId);
+  const unchecked = mustCheck(checks);
+  const gateOn = checksOn(checks);
+  // Read by the door handler, which is built once per connection.
+  const gateRef = useRef(false);
+  useEffect(() => {
+    gateRef.current = gateOn;
+  }, [gateOn]);
   const mode = modeFor({
     signedIn: Boolean(userId),
     configured: isSupabaseConfigured,
     path,
     roomUp: Boolean(mine),
     owed: owes,
+    unchecked,
   });
 
   // What the connection is FOR. The path is not in it, so moving between tabs
@@ -302,7 +316,19 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
           patch({ door: null });
           router.push(`/room/${roomId}?with=${encodeURIComponent(partnerId)}`);
         },
-        onAsked: (peer, at) => patch({ door: { side: 'mine', peer, at }, turned: null }),
+        onAsked: (peer, at) => {
+          if (!gateRef.current) {
+            patch({ door: { side: 'mine', peer, at }, turned: null });
+            return;
+          }
+          // A knock from somebody who may not meet people - only a hand-made
+          // client can send one - is turned away before any door opens.
+          void canMeet(peer.id).then((yes) => {
+            if (!alive) return;
+            if (yes) patch({ door: { side: 'mine', peer, at }, turned: null });
+            else joined.turnAway();
+          });
+        },
         onAsking: (peer, at) => patch({ door: { side: 'theirs', peer, at }, turned: null }),
         onTurnedAway: (why) => patch({ door: null, turned: why, avoid: [...joined.avoidKeys()] }),
         onError: (message) => patch({ error: message }),
@@ -430,8 +456,9 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
       // `not_suspended()` - and Rooms says why. Asking first saves the call.
       if (!canPost(standing, Date.now())) return;
       // Same for somebody who owes an answer about their last room
-      // (`nothing_owed()`), and Rooms says that too.
-      if (owes) return;
+      // (`nothing_owed()`), and Rooms says that too. And for somebody who has
+      // not done the checks (`can_meet()`), whom /understood sends to them.
+      if (owes || unchecked) return;
 
       inFlight.current += 1;
       lastWrite.current = Date.now();
@@ -457,15 +484,27 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
         lastWrite.current = Date.now();
       }
     },
-    [userId, standing, owes],
+    [userId, standing, owes, unchecked],
   );
 
   const goIn = useCallback(
     (peerId: string) => {
       if (owes) return;
-      lobby.current?.walkIn(peerId);
+      if (unchecked) {
+        router.push('/verify?next=/lobby');
+        return;
+      }
+      if (!gateOn) {
+        lobby.current?.walkIn(peerId);
+        return;
+      }
+      // Their room should not be on the list at all (the read policy hides
+      // it), so this only ever stops a room a hand-made client put there.
+      void canMeet(peerId).then((yes) => {
+        if (yes) lobby.current?.walkIn(peerId);
+      });
     },
-    [owes],
+    [owes, unchecked, gateOn, router],
   );
 
   /** A real click, which is the only thing a browser accepts for this. */

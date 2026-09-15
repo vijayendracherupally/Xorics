@@ -95,6 +95,15 @@ ok('and on Home', modeFor(facts('/', true, { owed: true })) === 'watching');
 ok('answering puts you straight back to waiting', modeFor(facts('/lobby', true, { owed: false })) === 'waiting');
 ok('not knowing yet is not owing - a slow read never takes a room down', modeFor(facts('/lobby', true)) === 'waiting');
 
+section('without the checks, you read Rooms but are never in it');
+// His rule, 15 September: nobody meets anybody on a username and a password alone.
+ok(
+  'with a room up and the checks not done, nobody can match or knock on you anywhere',
+  EVERYWHERE.every((p) => modeFor(facts(p, true, { unchecked: true })) !== 'waiting'),
+);
+ok('you can still read who is here on Rooms', modeFor(facts('/lobby', true, { unchecked: true })) === 'watching');
+ok('doing them puts you straight back to waiting', modeFor(facts('/lobby', true, { unchecked: false })) === 'waiting');
+
 section('nobody is in the lobby who should not be');
 ok('signed out is OFF everywhere', EVERYWHERE.every((p) => modeFor(facts(p, true, { signedIn: false })) === 'off'));
 ok('no Supabase project is OFF everywhere', EVERYWHERE.every((p) => modeFor(facts(p, true, { configured: false })) === 'off'));

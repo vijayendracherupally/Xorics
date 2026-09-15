@@ -48,9 +48,14 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
-**LATEST DEPLOY: 15 Sep 00:13 IST, `dpl_BFXFWt6g5P1CJMohGf4BR4pHGooD`** (aliased
+**LATEST DEPLOY: 15 Sep 16:17 IST, `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis`** (aliased
+to xorics.com and www) - the checks before meeting anybody (switch OFF), their
+screen hidden until pressed, SILENCE THEM, 18+ at sign-up. Checked live:
+/privacy dated 15 Sep with the checks part, the landing's 18+ tick and the
+switched-off sign-up line, /verify sends a signed-out visitor home, 0 sideways,
+no console errors. Before it: 15 Sep 00:13 IST, `dpl_BFXFWt6g5P1CJMohGf4BR4pHGooD` (aliased
 to xorics.com and www; the first upload died "fetch failed", a plain retry
-worked) - the relay for calls and the advisor's site half, below. Before it:
+worked) - the relay for calls and the advisor's site half, below. Before that:
 14 Sep 22:15 IST, `dpl_FjCpUNvhBvoeK2pMjtpEUthEBAmi` (aliased
 to xorics.com) - the intro's last-problem story feeding the hidden rating, the
 laptop size step, write-ups as a grid, the microphone that only sends speech,
@@ -66,6 +71,17 @@ account age) answer 200; report_user, not_suspended, block_user and
 writeups_by_me_today refuse anon; writeup_about and reset_with_code answer it;
 /experiences renders with no console errors. A real post through the site is
 still unproven (nothing here signs in). See "what Supabase's advisor found".
+**15 SEP - CHECKS BEFORE MEETING ANYBODY: DEPLOYED 16:17 IST; `checks.sql`
+RUN BY HIM 15 SEP AND PROBED; SWITCH OFF.** Twilio: account made, it asked
+him to upgrade before a Verify service, paused ("i'll do that later"); the
+Supabase Phone provider was not saved. His rule: a username + password to read and write; a checked
+mobile number, a checked email and 18+ to be put with a person. Enforced in
+the database behind a switch that arrives OFF. Also: their shared screen
+hidden until pressed, SILENCE THEM, 18+ at sign-up. Probed after his run:
+`checks_on` 200 `false` (switch off, nothing gated); can_meet, my_checks,
+send/confirm_email_code, confirm_adult, delete_my_account and the four new
+tables all 401 42501 to anon. He was setting up Twilio in Supabase next. His steps (text-message provider in
+Supabase, email key in Vault, flip the switch) are in "15 September".
 
 Read this before doing anything. The environment has several traps that cost
 real time to rediscover.
@@ -91,7 +107,9 @@ D:\1New_Attempt\Claude1
 │  │                    sittings/kept/intros (their storage, 12 Sep),
 │  │                    engine/trust/filing (the engine's rules, pure,
 │  │                    13 Sep) + matchmaker (its browser half),
-│  │                    relay (pure) + relays (browser): a call's relay
+│  │                    relay (pure) + relays (browser): a call's relay,
+│                    contact (pure) + checks (browser): the checks
+│                    before meeting anybody (15 Sep)
 │  ├─ src/components/   Shell.tsx — the frame: five tabs, rail/bar/close,
 │  │                    in the root layout. Dock.tsx — the one microphone.
 │  │                    Icons.tsx. Waiting.tsx — the lobby itself, owned by
@@ -128,6 +146,9 @@ D:\1New_Attempt\Claude1
 │                       advisor.sql — RUN by him 15 Sep, probed: the advisor's
 │                       fixes for his live project. Proved to equal
 │                       the other files' delta by check-advisor-sql.ts
+│                       checks.sql — RUN by him 15 Sep, probed: number + email +
+│                       18+ before meeting anybody, behind a switch that
+│                       arrives off. Executed by check-checks-sql.ts
 ├─ design/              *.dc.html design artboards + canvas.json
 └─ .vercel-config/      Vercel CLI config + auth token (gitignored)
 ```
@@ -169,6 +190,7 @@ node server/check-advisor-sql.ts                       # advisor.sql = the live 
 node server/check-voice.ts                              # speech vs noise: what the paid microphone sends
 node server/check-initials.ts                           # your two letters
 node server/check-relay.ts                              # what the relay service returns, cleaned
+node server/check-checks-sql.ts                         # checks.sql EXECUTED: number, email, 18+, the switch, deleting while suspended
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -1351,6 +1373,96 @@ is last in `CHAIN`; `boot(until, read)` can read files out of git.
 **Check after he runs it** (anonymous, `limit=0`, nothing comes back):
 `writeups?select=author` must refuse; `writeups_public?select=author_days` must
 still answer 200; the advisor's two CRITICAL rows must be gone.
+
+## 15 September — nobody meets anybody on a username and a password (DEPLOYED 15 Sep 16:17 IST, `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis`; `checks.sql` RUN 15 Sep, probed; switch OFF)
+
+He asked what stops two strangers meeting "without knowing who they are". The
+code had real holes: a new account took seconds, so a suspension cost a bad
+actor one sign-up; the engine's care rule steers every newcomer to the
+steadiest people, so a throwaway got the best partners; the partner's shared
+screen played at once, full size (no camera, so it is the only picture one
+person can put in front of another); no 18+ anywhere; no way to silence the
+other person. **His rule:** a username and a password stay enough to read,
+write write-ups and look round; being put with another person needs a checked
+mobile number, a checked email and "18 or older".
+
+**Where it lives.** `supabase/checks.sql` (the rule, the switch, the email
+codes), `lib/contact.ts` (pure: Indian mobile numbers; what counts as one
+inbox - Gmail dots and `+tags` - mirrored in SQL and proven equal),
+`lib/checks.ts` (one store every screen reads, like `useUser`; the actions),
+`/verify` (a flow under You: three cards, any order, "Go on" to `?next=`).
+**Enforced in the database**: the doubts INSERT policy, the doubts READ policy
+(somebody unchecked has an invisible room - covers rooms put up before the
+switch), and `engine_may_wait` (redefined in checks.sql, so `match_me` answers
+`held` to an unchecked caller and never pairs one). **In the browser**:
+`modeFor` takes `unchecked` (never tracked in presence; pinned in
+check-waiting), a door asks `can_meet` about the knocker before it opens and
+turns a no away, Go in sends an unchecked person to /verify, /understood's
+button becomes "Do the checks first", and **the room page asks before any
+microphone or connection opens** - every way in (matched, knocked, kept, by
+code) lands there; signed out with the switch on it says "Sign in first".
+**The number** is Supabase Auth's own phone change (`updateUser({ phone })`,
+then `verifyOtp` type `phone_change`): it lands in `auth.users.phone`, unique,
+and nobody can set it by hand. Indian numbers only for now. **The email** is
+checked by the database: `send_email_code` makes a six-digit code, keeps only
+its bcrypt hash (10 minutes, 5 tries) and sends it through pg_net to the email
+service with the key from Vault (`resend_api_key`; optional `email_from` for
+testing). One inbox per account. Limits: 5 codes an hour per account, 5 a day
+per inbox, 95 a day product-wide (the email service's free plan is 100 a day).
+Every answer is a word, like reset_with_code, so a refusal still counts.
+**Deleting does not dodge a suspension**: `delete_my_account` (redefined)
+leaves sha256 fingerprints of the number and inbox in `held_contacts` while
+the account is suspended or watched; a new account with either cannot meet
+anybody until then. **A bare phone sign-up** straight at the auth API
+(possible once the phone provider is on) never passes: `checks_complete`
+wants a `username@honest-room.vercel.app` account.
+**THE SWITCH**: `meeting_rules.checks_required`, OFF after the file runs, so
+nothing changes for anybody until he runs
+`update public.meeting_rules set checks_required = true, changed_at = now();`
+- after texts and emails work for him. Home's card and the sign-up line appear
+only while it is on; /verify and You's card work either way.
+**The care rule needed no engine change**: with the switch on nobody unchecked
+is ever matched, so care only steers checked newcomers.
+**NOT REACHED, said in the file**: Realtime channels are public, so a
+hand-made client with a room's id can join `room:<id>` signalling without any
+of this. Closing that is Realtime Authorization (private channels + policies
+on `realtime.messages`), a lobby-and-room change, not done.
+
+**The room, same day.** Their shared screen is hidden until pressed ("THEY'RE
+SHARING THEIR SCREEN" / Show it; HIDE THEIR SCREEN in the header; hidden again
+whenever they stop). SILENCE THEM / HEAR THEM in the header mutes their audio
+element on this side only; the footer says "YOU HAVE SILENCED THEM — THEY ARE
+NOT TOLD". Sign-up has an 18+ tick (and calls `confirm_adult` after). /privacy
+rewritten (dated 15 Sep); /recovery and the reset footer no longer say "we
+never ask for an email" / "we never knew who you were".
+
+**Verified**: `check-checks-sql.ts`, 90 checks on PGlite - off changes nothing;
+nobody reads the tables; on, an unchecked account cannot post, is not seen, is
+not matched; every email answer, the hash, tries, expiry, all three limits,
+the Vault sender; Gmail dots and tags caught; delete while suspended or
+watched holds, good standing holds nothing, a held number or inbox refused
+until the end; 18 addresses and 8 numbers read the same in TS and SQL; a
+search path on every function; anonymous callers reach only the four open
+definers plus `checks_on`. Every other SQL suite still passes (the harness
+gained `auth.users.phone`, a `net.http_post` that records instead of sending,
+and a Vault table). Typecheck, lint, check-waiting, check-copy, build. In the
+browser (dev, `useUser`/`useChecks` stubbed and removed after): /verify at 375
+(0 sideways, 44px inputs, 52px buttons); the room refusing to open; the Rooms
+banner, Home and You cards; sign-up refusing without the tick. Two tabs with a
+faked microphone and screen: the other side saw the panel and no `<video>`;
+Show it -> 320x180 playing; hide -> gone; silence -> `audio.muted`.
+**NOT verified**: a real text or email (no provider set up; nothing here may
+sign in), `verifyOtp` `phone_change` on his project, Twilio Verify with a
+phone change specifically.
+**His steps, in order** (deploy and SQL are safe either way round - with the
+switch off neither changes anything): 1) deploy and run checks.sql; 2) texts:
+Supabase -> Authentication -> Providers -> Phone, enable, Twilio Verify
+(Indian DLT rules are Twilio's side - confirm), paste its three values;
+Twilio geo-permissions India only; check Supabase's SMS rate limit; 3) email:
+Resend account, add xorics.com, DNS records at Hostinger, API key, then in the
+SQL editor `select vault.create_secret('<key>', 'resend_api_key');` (before
+the domain verifies, `select vault.create_secret('Xorics <onboarding@resend.dev>', 'email_from');`
+sends to his own address only); 4) do /verify himself; 5) flip the switch.
 
 ## Environment traps
 

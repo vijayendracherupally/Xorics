@@ -44,6 +44,7 @@ import { usePeople } from '@/components/People';
 import { howLong } from '@/lib/debrief';
 import { deferred, useIntroduced } from '@/lib/intros';
 import { useRecoveryKept } from '@/lib/recovery';
+import { mustCheck, useChecks } from '@/lib/checks';
 import { useUser } from '@/lib/use-user';
 import { isSupabaseConfigured } from '@/lib/supabase-client';
 import { useCrowd } from '@/lib/crowd';
@@ -370,6 +371,10 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
   // never while the database cannot keep one ('absent').
   const recovery = useRecoveryKept(userId);
 
+  // His rule, 15 September: the checks before meeting anybody. Only while the
+  // switch is on - a card asking for something nothing needs yet is noise.
+  const checks = useChecks(userId);
+
   const enter = (roomCode: string) => {
     const clean = roomCode.trim().toUpperCase();
     if (!clean) return;
@@ -420,6 +425,8 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
           ) : (
             <NoRoom />
           )}
+
+          {mustCheck(checks) && !owed && <ChecksCard />}
 
           {introduced === 'no' && later && <Introduce />}
 
@@ -591,6 +598,23 @@ function Owed({ seconds }: { seconds: number }) {
       <Link href="/debrief" className="btn btn-primary act-accent mt-5">
         Say how it went
         <Icon name="arrow" size={18} />
+      </Link>
+    </section>
+  );
+}
+
+/** The checks, not done. A card here; a gate only at a room. */
+function ChecksCard() {
+  return (
+    <section className="card max-w-[64ch] p-6 md:p-7">
+      <p className="t-label" style={{ color: 'var(--accent)' }}>
+        BEFORE YOU MEET ANYBODY
+      </p>
+      <p className="t-lede mt-3 max-w-[38ch]">
+        Check your number and email &mdash; nobody you meet ever sees them.
+      </p>
+      <Link href="/verify?next=/" className="btn btn-secondary mt-6">
+        Do the checks
       </Link>
     </section>
   );

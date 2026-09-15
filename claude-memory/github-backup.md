@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: reference
   originSessionId: 93addcb5-228e-4cb2-ba6a-1b4c66351777
-  modified: 2026-09-14T05:43:54.644Z
+  modified: 2026-09-15T11:06:47.032Z
 ---
 
 **Repo:** https://github.com/vijayendracherupally/Xorics (private - checked
@@ -17,6 +17,11 @@ His words: "push everything including memory". Done, EXCEPT three things kept
 out on purpose and told to him: `web/.env.local` (the keys), `.vercel-config/`
 (Vercel login token), and Claude's `.jsonl` transcripts - scanned 14 Sep, they
 contain the real Deepgram, Groq and Vercel keys. Code and memory hold none.
+
+**STANDING PERMISSION, 15 Sep:** asked "should I run the backup?" after a
+deploy, he answered "yes always". So run backup.ps1 without asking after every
+deploy and at the end of every working session (update memory FIRST, so the
+copy is current). Deploys still need his say.
 
 **How to apply:** `claude-memory/` in the repo is a COPY of this memory folder.
 After changing memory or code at the end of a session, run

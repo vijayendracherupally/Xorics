@@ -487,6 +487,8 @@ $$;
 -- Suspended, or owing an answer about the last room (with the same two-minute
 -- grace nothing_owed() gives): neither is matched until it is sorted, and
 -- neither is a mark that lasts one second past that.
+-- checks.sql (15 Sep) redefines this with a third: the checks before meeting
+-- anybody (can_meet). This is the version engine.sql's own suite runs.
 create or replace function public.engine_may_wait(uid uuid)
 returns boolean
 language sql stable security definer set search_path = public as $$

@@ -34,6 +34,7 @@ import { countSession, forgetText, note } from '@/lib/ledger';
 import { update } from '@/lib/use-ledger';
 import { useUser } from '@/lib/use-user';
 import { useWaiting } from '@/components/Waiting';
+import { mustCheck, useChecks } from '@/lib/checks';
 
 /**
  * The words inside a wall that carry it, so the vermilion lands on the part
@@ -61,6 +62,9 @@ function Understood({ spoken }: { spoken: Spoken }) {
   const router = useRouter();
   const { user } = useUser();
   const waiting = useWaiting();
+  // Before the room goes up, the checks - his rule, 15 September. Their words
+  // stay in this tab (`keep`), so they come back to exactly this screen.
+  const unchecked = mustCheck(useChecks(user?.id ?? null));
 
   // No debounce: they pressed the button, so the read starts as the screen turns.
   const reading = useReading(spoken.text, spoken.takenOut, 0);
@@ -235,9 +239,19 @@ function Understood({ spoken }: { spoken: Spoken }) {
         <button type="button" onClick={() => sayAgain()} className="btn btn-secondary">
           Let me say it again
         </button>
-        <button type="button" onClick={post} className="btn btn-primary">
-          Put it in the lobby
-        </button>
+        {unchecked ? (
+          <button
+            type="button"
+            onClick={() => router.push('/verify?next=/understood')}
+            className="btn btn-primary"
+          >
+            Do the checks first
+          </button>
+        ) : (
+          <button type="button" onClick={post} className="btn btn-primary">
+            Put it in the lobby
+          </button>
+        )}
       </footer>
     </main>
   );

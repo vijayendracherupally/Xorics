@@ -44,6 +44,7 @@ import { type Doubt } from '@/lib/doubts';
 import { why as whySuspended } from '@/lib/standing';
 import { mayAsk } from '@/lib/alarm';
 import { useUser } from '@/lib/use-user';
+import { mustCheck, useChecks } from '@/lib/checks';
 import { isSupabaseConfigured } from '@/lib/supabase-client';
 
 /** A row of the table, in the shape presence uses, so the two can be merged. */
@@ -64,6 +65,7 @@ export default function LobbyPage() {
   const waiting = useWaiting();
   const { peers, posted, settled, error, turned, myAvoid, standing, now, offered } = waiting;
   const { owed } = usePeople();
+  const unchecked = mustCheck(useChecks(user?.id ?? null));
 
   if (loading) return <main className="min-h-screen" />;
 
@@ -144,6 +146,21 @@ export default function LobbyPage() {
             </p>
             <Link href="/debrief" className="btn btn-primary act-accent mt-4">
               Say how it went
+              <Icon name="arrow" size={18} />
+            </Link>
+          </section>
+        )}
+
+        {/* His rule, 15 September: reading who is here needs an account;
+            sitting with them needs the checks. Go in leads here too. */}
+        {unchecked && !owed && (
+          <section className="rule-top mt-8 max-w-[64ch] pt-6">
+            <p className="t-label" style={{ color: 'var(--accent)' }}>
+              BEFORE YOU MEET ANYBODY
+            </p>
+            <p className="t-read mt-2 max-w-[48ch]">A checked number and email. Nobody you meet ever sees them.</p>
+            <Link href="/verify?next=/lobby" className="btn btn-primary act-accent mt-4">
+              Do the checks
               <Icon name="arrow" size={18} />
             </Link>
           </section>

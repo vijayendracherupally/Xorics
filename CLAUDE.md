@@ -2101,9 +2101,22 @@ two disagree and sends somebody to a room nobody joins.
   carrier and exact error not yet known). DNS checked the same day from here and
   dns.google: `xorics.com` A 216.198.79.1 only, NO AAAA (so not a stale
   Hostinger IPv6 record), NS Hostinger's dns-parking; `www` CNAME to Vercel
-  (64.29.17.x / 216.198.79.x). Next: does honest-room.vercel.app open on the
-  same mobile data, and what does the error say. The relay (BUILT 14 Sep, off
-  until his Cloudflare key) still matters once the site opens.
+  (64.29.17.x / 216.198.79.x). **FOUND, same evening: on Jio mobile data BOTH
+  xorics.com and honest-room.vercel.app give `ERR_ADDRESS_UNREACHABLE`** - a
+  route failure, not DNS. Vercel's NEW edge ranges (216.198.79.0/24 and
+  64.29.17.0/24, the A record its dashboard told us to use) are reported
+  unreachable from several ISPs in 2026 (Vercel Community: Morocco, Rwanda,
+  Myanmar; Jio + Vodafone India since Dec 2024) while the LEGACY addresses
+  work. **Fix given to him**: Hostinger A `@` -> `76.76.21.21`, CNAME `www` ->
+  `cname.vercel-dns.com` (the dashboard nudges towards the new ones - ignore
+  it). honest-room.vercel.app sits on the new ranges and cannot be moved, so
+  it stays unreachable on Jio: share only xorics.com. **Second risk on Jio**:
+  Jio/Airtel/ACT DNS-blocked `*.supabase.co` from 24 Feb 2026 (Section 69A
+  order), reported restored; if it is sinkholed again every sign-in, lobby and
+  room breaks, and the fix is a proxy on our own domain. He was asked to open
+  `https://bnpquinlfzjbqdhhgeae.supabase.co/rest/v1/` on Jio (reachable =
+  "No API key found" JSON). The relay (BUILT 14 Sep, off until his Cloudflare
+  key) still matters once the site opens.
 - **The reading needs a key, and any of four will do.** `src/lib/reader.ts`
   tries every key that is set, free ones first: `GEMINI_API_KEY` →
   `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `ANTHROPIC_API_KEY`, all commented

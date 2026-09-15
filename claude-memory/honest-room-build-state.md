@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-15T12:04:49.560Z
+  modified: 2026-09-15T12:17:29.561Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -19,8 +19,13 @@ This file is long and mostly history. The current state is short:
 - **15 SEP ~17:30 - XORICS.COM DOES NOT OPEN ON HIS MOBILE DATA.** His
   "DIRECT across networks" was wrong - the phone was on wifi; he corrected it.
   With wifi off, the site itself would not load. DNS is clean (A 216.198.79.1,
-  no AAAA, www CNAME to Vercel). Carrier + exact error + whether
-  honest-room.vercel.app opens: asked, not yet answered. Phase 0 still open.
+  no AAAA, www CNAME to Vercel). **JIO: both xorics.com and
+  honest-room.vercel.app ERR_ADDRESS_UNREACHABLE** = Vercel's NEW edge ranges
+  (216.198.79/24, 64.29.17/24) unreachable from some ISPs, legacy works (Vercel
+  Community threads 2024-2026). Fix sent to him: Hostinger A @ -> 76.76.21.21,
+  CNAME www -> cname.vercel-dns.com. Also asked him to test
+  bnpquinlfzjbqdhhgeae.supabase.co on Jio (supabase.co was DNS-blocked on
+  Jio/Airtel from 24 Feb 2026, reported restored). Phase 0 still open.
   He has nobody else to test with (see [[the-chatgpt-question]]).
 - **15 SEP (day) - CHECKS BEFORE MEETING ANYBODY: DEPLOYED 16:17 IST
   `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis` (checked live, backed up);

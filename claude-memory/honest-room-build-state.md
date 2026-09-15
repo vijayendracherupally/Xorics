@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-15T11:59:58.307Z
+  modified: 2026-09-15T12:04:49.560Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,9 +16,11 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
-- **15 SEP ~17:20 - FIRST CROSS-NETWORK CALL: DIRECT.** His two accounts, phone
-  on mobile data (wifi off) + laptop on home wifi, live site. One network pair
-  only; college/hostel wifi still unknown, relay still worth his Cloudflare key.
+- **15 SEP ~17:30 - XORICS.COM DOES NOT OPEN ON HIS MOBILE DATA.** His
+  "DIRECT across networks" was wrong - the phone was on wifi; he corrected it.
+  With wifi off, the site itself would not load. DNS is clean (A 216.198.79.1,
+  no AAAA, www CNAME to Vercel). Carrier + exact error + whether
+  honest-room.vercel.app opens: asked, not yet answered. Phase 0 still open.
   He has nobody else to test with (see [[the-chatgpt-question]]).
 - **15 SEP (day) - CHECKS BEFORE MEETING ANYBODY: DEPLOYED 16:17 IST
   `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis` (checked live, backed up);

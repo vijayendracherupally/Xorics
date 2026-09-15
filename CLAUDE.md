@@ -2095,11 +2095,12 @@ two disagree and sends somebody to a room nobody joins.
   is safe to re-run if you want it tidy.
   **What is still unproven is the whole rule end to end**: an abort needs one
   person to turn up and one not, which needs two accounts.
-- **The Phase 0 network question is unanswered.** Only same-machine tests have
-  run, so candidates were `host`. How many pairs on different Indian networks
-  need the relay is still unknown; the relay is BUILT (14 Sep, off until his
-  key), so the answer no longer decides whether they can talk at all. The
-  room's path row reports DIRECT or RELAY the first time two real people connect.
+- **The Phase 0 network question: FIRST ANSWER, 15 SEP - DIRECT.** He ran his
+  two accounts on two networks (phone on mobile data with wifi off, laptop on
+  home wifi) on the live site, and the room's path row said DIRECT. That is one
+  pair of networks; college and hostel wifi, and other carriers, are still
+  unknown, so the relay (BUILT 14 Sep, off until his Cloudflare key) still
+  matters for them. Earlier tests were same-machine only (`host` candidates).
 - **The reading needs a key, and any of four will do.** `src/lib/reader.ts`
   tries every key that is set, free ones first: `GEMINI_API_KEY` →
   `GROQ_API_KEY` → `OPENROUTER_API_KEY` → `ANTHROPIC_API_KEY`, all commented

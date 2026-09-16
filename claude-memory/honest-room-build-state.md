@@ -1,6 +1,6 @@
 ---
 name: honest-room-build-state
-description: "START HERE. Xorics, 14 Sep - moderation + the mark + animations built, moderation.sql RUN, DEPLOYED 12:23 IST. 13 Sep 2026 late night - THE MATCHING ENGINE IS BUILT (hidden ratings, swap-first, safety judged by us, owed = reminder not mark); engine.sql RUN 14 Sep + probed, DEPLOYED 14 Sep 00:08 IST (no key in prod, so nothing filed yet); SQL executed locally on PGlite first. Still owed: /api sign-in, one read per doubt, his paid key, TURN, two-device test, classmates"
+description: "START HERE. 16 Sep: leaner reads DEPLOYED (4 model calls a doubt not 7, read-back now instant, margin.ts rules all three screens); vendor + credits research done, see vendors-and-credits. Xorics, 14 Sep - moderation + the mark + animations built, moderation.sql RUN, DEPLOYED 12:23 IST. 13 Sep 2026 late night - THE MATCHING ENGINE IS BUILT (hidden ratings, swap-first, safety judged by us, owed = reminder not mark); engine.sql RUN 14 Sep + probed, DEPLOYED 14 Sep 00:08 IST (no key in prod, so nothing filed yet); SQL executed locally on PGlite first. Still owed: /api sign-in, one read per doubt, his paid key, TURN, two-device test, classmates"
 metadata: 
   node_type: memory
   type: project
@@ -15,6 +15,17 @@ carries the commands, the design system, the speech setup and every trap.
 ## WHERE IT STANDS RIGHT NOW — read this, then jump to "Next, in order"
 
 This file is long and mostly history. The current state is short:
+
+- **16 SEP - LEANER READS, DEPLOYED `dpl` 13:28 IST, aliased to xorics.com +
+  www, checked live.** A two-minute doubt now costs **4 model calls, was 7**,
+  and the read-back is INSTANT instead of a 4-9s wait, because a read is
+  RESERVED for the moment somebody stops. `src/lib/margin.ts` (pure,
+  check-margin.ts) rules /speak, /debrief and /hello - **the last two had no cap
+  at all** and read on every 2s pause, after every room. His rule over it: cost
+  must never be why somebody leaves. Verified ON PRODUCTION: reads at 20/60/110
+  words then the reserved one at 140. **The speech half is NOT done** (browser
+  engine live + one accurate pass at the end) - it waits on the blind test,
+  since Groq Whisper is batch-only while Sarvam and Deepgram stream.
 
 - **15 SEP ~17:30 - XORICS.COM DOES NOT OPEN ON HIS MOBILE DATA.** His
   "DIRECT across networks" was wrong - the phone was on wifi; he corrected it.

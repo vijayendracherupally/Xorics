@@ -197,7 +197,11 @@ console.log('\nthe same numbers as the table');
   const ids = WRITEUP_REPORTS.map((r) => `'${r.id}'`).join(', ');
   check('the report reasons are the ones the table accepts', sql.includes(`why in (${ids})`), ids);
   check(`${HIDE_AFTER} reports take it down`, sql.includes(`if n >= ${HIDE_AFTER} then`));
-  check(`${PER_DAY} a day`, sql.includes(`interval '1 day') >= ${PER_DAY} then`));
+  // advisor.sql split the count out into writeups_by_me_today() on 15 September,
+  // so the guard reads the function rather than counting inline. The limit did
+  // not move; this assertion had simply gone stale against its own file.
+  check(`${PER_DAY} a day`, sql.includes(`writeups_by_me_today() >= ${PER_DAY} then`));
+  check('and it counts only your own', sql.includes('where author = auth.uid()'));
 }
 
 console.log(failures === 0 ? '\nall passed' : `\n${failures} FAILED`);

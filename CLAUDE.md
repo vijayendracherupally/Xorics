@@ -191,6 +191,7 @@ node server/check-voice.ts                              # speech vs noise: what 
 node server/check-initials.ts                           # your two letters
 node server/check-relay.ts                              # what the relay service returns, cleaned
 node server/check-checks-sql.ts                         # checks.sql EXECUTED: number, email, 18+, the switch, deleting while suspended
+node server/check-margin.ts                             # when a read is worth buying while somebody is still talking
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -1463,6 +1464,65 @@ Resend account, add xorics.com, DNS records at Hostinger, API key, then in the
 SQL editor `select vault.create_secret('<key>', 'resend_api_key');` (before
 the domain verifies, `select vault.create_secret('Xorics <onboarding@resend.dev>', 'email_from');`
 sends to his own address only); 4) do /verify himself; 5) flip the switch.
+
+## 16 September — fewer reads AND a faster screen (NOT DEPLOYED)
+
+His note: the live reading while somebody speaks is the drawback; transcribe
+live, let the model in when they press send. And the rule over it: *"the user
+experience should be great... you can't let the users disappear just because of
+cost"*. So this is not a budget that degrades the screen when it runs out.
+
+**What was actually there.** Two live things happen on /speak and only one costs
+money: `weigh()` (pure, every keystroke, ₹0) is the words changing weight, which
+is the whole "no waveform" rhythm and is untouched; the margin's model reads are
+the money. `notice()` in reading.ts is ALSO pure and returns the identical
+`Notice[]` the model returns, so the margin was never going to be blank. **The
+worse find: `useDebrief` and `useIntro` had no growth gate and no ceiling at
+all** - a read on every 2s pause, after every single room. Only /speak was ever
+capped (14 Sep).
+
+**`src/lib/margin.ts` (pure, `check-margin.ts`, 31 checks)** now rules all
+three. Three things it must keep true, and each one is a test: the FIRST read
+never waits for growth (/debrief and /hello show nothing until a model answers,
+so gating it would leave them blank for seven seconds); the SETTLE read is
+reserved and outside the budget; and the same words are never read twice, while
+DIFFERENT words always can be. `GROWTH` 25 words (was 8), `MOST` 3 previews
+(was 6, or unlimited), `SETTLE_MS` 7s, `CEILING` 8 as a backstop.
+**The point is the reserved read, not the cap.** Somebody who stops for seven
+seconds has finished and is about to press the button; that read goes out
+whatever the budget says, so `heard` holds the exact words they are about to
+send and the read-back is INSTANT instead of a fresh 4-9s wait. Paid for by the
+previews we stopped buying - fewer calls and a faster screen.
+
+**TWO BUGS THE SUITE COULD NOT SEE, both found by driving the real page.**
+(1) Both timers are armed together from one `sent.current`, so the growth read
+going out at 2s does not disarm the settle timer behind it - and a read takes
+4-9s to come back, so `heard` is still empty when it fires. Measured: twelve
+words bought two reads five seconds apart for identical text. **The rule has to
+be asked again at FIRING time, not at arming time**, in all three hooks.
+(2) `worthSettling` asked "more words than last time", so deleting a paragraph
+and rewriting it shorter meant the final text was never read again - on
+/debrief and /hello, which have no word list behind them, that leaves an answer
+to a sentence that no longer exists. It takes the TEXT now, not a count.
+
+**Measured in the browser** (dev, signed out - the 401 is irrelevant, the
+cadence is what changed), fresh mount, 3s between chunks: reads at 20, 60, 110
+words then the reserved read at 140 - **4 calls where the old rule spent 7**,
+and the last one carries the exact final text. Deleting back to 67 words read
+them. **Trap: with a 2.6s gap the hidden pane's timer throttling beat the 2s
+growth timer and the same run measured 1 call** - a hidden-pane artifact, not
+the rule; use a 3s gap or wider, and do not quote a number from a throttled run.
+Also **remount between scenarios**: `sent` is a `useRef` and survives, so a
+second scenario on the same mount silently inherits the first one's state.
+Typecheck, lint, 22 pure suites, build (28 routes).
+**Also fixed, pre-existing:** `check-moderation.ts` asserted the 3-a-day limit
+by grepping for an inline count that advisor.sql split into
+`writeups_by_me_today()` on 15 Sep. The limit never moved; the assertion had
+gone stale against its own file.
+**NOT done, and it is the bigger half:** speech. The browser engine live plus
+one accurate pass when they stop is his actual proposal and it needs the batch
+architecture - it waits on the blind test, since Groq Whisper is batch-only
+while Sarvam and Deepgram stream.
 
 ## Environment traps
 

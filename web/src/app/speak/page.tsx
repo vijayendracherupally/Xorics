@@ -116,8 +116,10 @@ export default function SpeakPage() {
   // model - but only of settled text, and only once they have paused. Sending
   // words the engine has not finished deciding on spends a call on a sentence
   // that is about to change.
-  // Live: a preview that reads only after real growth, a few times at most.
-  // The read-back does the real read - see LIVE_GROWTH in understand.ts.
+  // Live: one read as soon as there is something to read, a couple more only if
+  // they say something genuinely new - and then one reserved read the moment
+  // they stop, which is what makes the read-back instant instead of making them
+  // wait for it. The rule, and what a doubt costs under it, are in `margin.ts`.
   const margin = useReading(text, dropped, 2000, true);
 
   // Read on every change, which means every keystroke AND every phrase the

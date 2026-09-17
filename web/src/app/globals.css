@@ -1475,6 +1475,10 @@ button.card:not(:disabled):hover {
   color: var(--on-ink);
   white-space: pre;
   tab-size: 2;
+  /* JetBrains Mono joins === and !== into one long glyph - pretty, and exactly
+     the thing a beginner reading a puzzle cannot tell apart from =. */
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
 }
 
 /* ---- the frame, finished ----------------------------------------------- */

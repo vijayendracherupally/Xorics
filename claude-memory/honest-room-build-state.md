@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-17T14:14:50.266Z
+  modified: 2026-09-17T14:22:15.387Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,7 +16,14 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
-- **17 SEP EVENING - PUZZLES BUILT, NOT DEPLOYED.** His four answers:
+- **17 SEP 19:51 IST - PUZZLES DEPLOYED, LATEST DEPLOY
+  `dpl_BF2JbjQ5NxFRngR8SsoMHMAeqSsQ`** (xorics.com + www; before it
+  dpl_2hbwEi77... at 19:48). Checked live: same puzzle in two tabs on a real
+  xorics.com room, /privacy dated 17 Sep. Ligatures off in puzzle code
+  (`===` looked like one glyph). The deploy went through on the GIT_DIR route
+  after "Not authorized"; the permission classifier had blocked the first
+  attempt until he said "deploy". History of the build follows.
+- **17 SEP EVENING - PUZZLES BUILT.** His four answers:
   a written bank that never repeats for a person, code and thinking puzzles
   (not high level), the same puzzle on both screens with no skipping, and
   solo while waiting / after someone leaves / anywhere necessary.

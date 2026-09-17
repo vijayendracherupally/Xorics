@@ -1,0 +1,19 @@
+{
+  "v": 4,
+  "createdOnFiles": { "v": 1, "at": "2026-09-17T11:40:00Z" },
+  "title": "Xorics Pitch Deck",
+  "cover": "cover",
+  "order": ["cover", "problem", "insight", "how", "memory", "compete", "market", "status", "safety", "plan", "model", "costs", "team"],
+  "sections": {
+    "s1": { "description": "Why sitting alone with a doubt, or waiting on a post, holds students back", "start": "cover" },
+    "s2": { "description": "What Xorics does, what it remembers, and where a doubt goes today", "start": "how" },
+    "s3": { "description": "Who it is for, what is live today, and how strangers are kept safe", "start": "market" },
+    "s4": { "description": "The next 90 days, how it could make money, and what it costs to run", "start": "plan" },
+    "s5": { "description": "The founder and how to reach him", "start": "team" }
+  },
+  "faces": {
+    "bricolage-grotesque": { "family": "Bricolage Grotesque", "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&display=swap" },
+    "jetbrains-mono": { "family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" }
+  },
+  "designSystems": []
+}

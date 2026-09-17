@@ -96,13 +96,20 @@ export interface PeerHandlers {
 }
 
 /**
- * The puzzle's four messages. `pz-seen` goes over when the channel opens: the
- * ids this side has already had, so the choosing side can pick one neither
- * has. `pz-set` is that choice; `pz-pick` an answer; `pz-reveal` the answer
- * shown. Ids are checked against the bank by the room, not here.
+ * The puzzle's messages. `pz-seen` goes over when the channel opens: the ids
+ * this side has already had, so the choosing side can pick one neither has,
+ * and a random `nonce` - the higher of the two picks. Not the negotiation's
+ * politeness: that can flip for a moment while a departed tab's presence
+ * lingers, and two sides reading it at different moments meant neither picked.
+ * `pz-set` is that choice; `pz-pick` an answer; `pz-reveal` the answer shown.
+ * `pz-over` goes INSTEAD of `pz-seen` from a side that has already been
+ * through this room's puzzle - a partner whose connection dropped and came
+ * back goes straight on, rather than both being handed a new one mid-talk.
+ * Ids are checked against the bank by the room, not here.
  */
 export type PuzzleMessage =
-  | { k: 'pz-seen'; seen: string[] }
+  | { k: 'pz-over' }
+  | { k: 'pz-seen'; seen: string[]; nonce: number }
   | { k: 'pz-set'; id: string }
   | { k: 'pz-pick'; id: string; choice: number }
   | { k: 'pz-reveal'; id: string };
@@ -128,11 +135,14 @@ type Message =
 const PUZZLE_ID = /^[a-z0-9-]{1,40}$/;
 
 function puzzleEnvelope(value: Record<string, unknown>): PuzzleMessage | null {
+  if (value.k === 'pz-over') return { k: 'pz-over' };
   if (value.k === 'pz-seen') {
     const seen = Array.isArray(value.seen)
       ? value.seen.filter((s): s is string => typeof s === 'string' && PUZZLE_ID.test(s)).slice(0, 200)
       : [];
-    return { k: 'pz-seen', seen };
+    const nonce = value.nonce;
+    if (typeof nonce !== 'number' || !Number.isInteger(nonce) || nonce < 0 || nonce > 0xffffffff) return null;
+    return { k: 'pz-seen', seen, nonce };
   }
   const id = typeof value.id === 'string' && PUZZLE_ID.test(value.id) ? value.id : null;
   if (!id) return null;
@@ -200,8 +210,9 @@ export interface PeerOptions {
   /**
    * The puzzle ids this side has seen, read at the moment the channel opens -
    * a getter, so it is the list as it is then and not as it was at mount.
+   * Null once this room's puzzle is behind it: `pz-over` goes instead.
    */
-  puzzlesSeen?: () => string[];
+  puzzlesSeen?: () => { seen: string[]; nonce: number } | null;
 }
 
 const STATS_INTERVAL_MS = 1000;
@@ -523,8 +534,9 @@ export class PeerSession {
       // somewhere to send it. Held until then, because the channel opening is
       // the first moment there is another person at all.
       if (this.carrying) this.send({ k: 'carried', ...this.carrying });
-      const seen = this.options.puzzlesSeen?.();
-      if (seen) this.send({ k: 'pz-seen', seen: seen.slice(-150) });
+      const offer = this.options.puzzlesSeen?.();
+      if (offer === null) this.send({ k: 'pz-over' });
+      else if (offer) this.send({ k: 'pz-seen', seen: offer.seen.slice(-150), nonce: offer.nonce });
     };
     channel.onclose = () => this.handlers.onChatReady(false);
     channel.onmessage = (event) => {
@@ -535,15 +547,6 @@ export class PeerSession {
       else if (message.k === 'carried') this.handlers.onCarried({ wall: message.wall, want: message.want });
       else this.handlers.onPuzzle?.(message);
     };
-  }
-
-  /**
-   * Which of the two picks the puzzle: the impolite side, the same one that
-   * holds its ground in negotiation. Both browsers agree on who that is, so
-   * exactly one of them chooses.
-   */
-  get choosesPuzzle(): boolean {
-    return !this.polite;
   }
 
   sendPuzzle(message: PuzzleMessage): boolean {

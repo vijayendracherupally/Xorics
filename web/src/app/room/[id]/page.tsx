@@ -191,7 +191,7 @@ export default function RoomPage() {
   /**
    * THE FIRST MINUTE IS A PUZZLE (17 September, his call): the same one on
    * both screens, before either of them has to explain their own doubt. One
-   * browser chooses - the impolite side, `choosesPuzzle` - from what neither
+   * browser chooses - the one with the higher random nonce - from what neither
    * has seen, and tells the other. Every answer goes peer to peer like a note.
    * If the other browser never agrees one (an old tab, a channel that will not
    * open) the room goes on without it after `PUZZLE_WAIT_MS`, rather than
@@ -205,6 +205,13 @@ export default function RoomPage() {
   const seenRef = useRef<string[]>([]);
   const userIdRef = useRef<string | null>(null);
   const puzzleChosen = useRef<string | null>(null);
+  /**
+   * This room's puzzle is behind it: answered and shown, finished, or never
+   * agreed. Survives the partner dropping and coming back, so the two of them
+   * return to their conversation instead of a fresh puzzle - and tells the
+   * other browser so on reconnect (`pz-over`).
+   */
+  const puzzleOver = useRef(false);
   const [pair, setPair] = useState<Together | null>(null);
   const [puzzleDone, setPuzzleDone] = useState(false);
   const [puzzleMissed, setPuzzleMissed] = useState(false);
@@ -240,6 +247,9 @@ export default function RoomPage() {
     if (sessionRef.current) return;
 
     const signaling = createSignaling();
+    // Which side picks the puzzle: the higher of the two browsers' nonces,
+    // both known to both once each `pz-seen` has crossed.
+    const puzzleNonce = crypto.getRandomValues(new Uint32Array(1))[0];
     const beginPuzzle = (id: string) => {
       puzzleChosen.current = id;
       setPair({ id, mine: null, theirs: null, revealed: false, at: Date.now() });
@@ -289,19 +299,25 @@ export default function RoomPage() {
       },
       onPuzzle: (m) => {
         const current = sessionRef.current;
+        if (m.k === 'pz-over') {
+          puzzleOver.current = true;
+          setPuzzleDone(true);
+          return;
+        }
         if (m.k === 'pz-seen') {
-          if (!current?.choosesPuzzle || puzzleChosen.current) return;
+          if (!current || puzzleNonce <= m.nonce || puzzleChosen.current || puzzleOver.current) return;
           const picked = choose(seenRef.current, m.seen, seedOf(roomId));
           current.sendPuzzle({ k: 'pz-set', id: picked.id });
           beginPuzzle(picked.id);
         } else if (m.k === 'pz-set') {
-          if (current?.choosesPuzzle || puzzleChosen.current || !puzzleById(m.id)) return;
+          if (puzzleChosen.current || puzzleOver.current || !puzzleById(m.id)) return;
           beginPuzzle(m.id);
         } else if (m.k === 'pz-pick') {
           const options = puzzleById(m.id)?.options.length ?? 0;
           if (m.choice >= options) return;
           setPair((t) => (t && t.id === m.id && t.theirs === null ? { ...t, theirs: m.choice } : t));
-        } else {
+        } else if (m.id === puzzleChosen.current) {
+          puzzleOver.current = true;
           setPair((t) => (t && t.id === m.id ? { ...t, revealed: true } : t));
         }
       },
@@ -311,11 +327,16 @@ export default function RoomPage() {
           together.current += (Date.now() - since.current) / 1000;
           since.current = null;
         }
-        // A puzzle belongs to the two who shared it.
+        // Mid-puzzle, it starts again when they are back. Past it, it stays
+        // past it: a dropped connection is not a new conversation.
         puzzleChosen.current = null;
         setPair(null);
-        setPuzzleDone(false);
-        setPuzzleMissed(false);
+        if (puzzleOver.current) {
+          setPuzzleDone(true);
+        } else {
+          setPuzzleDone(false);
+          setPuzzleMissed(false);
+        }
         wentFirst.current = true;
         setStatus('peer-left');
         setRemoteSharing(false);
@@ -329,7 +350,11 @@ export default function RoomPage() {
         setStatus('error');
         setError(message);
       },
-    }, { relays: relayServers, onlyRelay, puzzlesSeen: () => seenRef.current });
+    }, {
+      relays: relayServers,
+      onlyRelay,
+      puzzlesSeen: () => (puzzleOver.current ? null : { seen: seenRef.current, nonce: puzzleNonce }),
+    });
 
     sessionRef.current = session;
     void session.start(roomId).then(() => {
@@ -602,16 +627,25 @@ export default function RoomPage() {
   const revealPuzzle = useCallback(() => {
     if (!pair || pair.revealed) return;
     sessionRef.current?.sendPuzzle({ k: 'pz-reveal', id: pair.id });
+    puzzleOver.current = true;
     setPair({ ...pair, revealed: true });
   }, [pair]);
+
+  const finishPuzzle = useCallback(() => {
+    puzzleOver.current = true;
+    setPuzzleDone(true);
+  }, []);
 
   // Connected, and the two browsers have not agreed a puzzle: go on without
   // one after a few seconds rather than hold two people on an empty panel.
   useEffect(() => {
-    if (status !== 'connected' || pair || puzzleMissed) return;
-    const timer = setTimeout(() => setPuzzleMissed(true), PUZZLE_WAIT_MS);
+    if (status !== 'connected' || pair || puzzleMissed || puzzleDone) return;
+    const timer = setTimeout(() => {
+      puzzleOver.current = true;
+      setPuzzleMissed(true);
+    }, PUZZLE_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [status, pair, puzzleMissed]);
+  }, [status, pair, puzzleMissed, puzzleDone]);
 
   const split = share(heard.floor);
   const upFor = ROOM_MS + extra;
@@ -757,7 +791,7 @@ export default function RoomPage() {
               now={began + ms}
               onPick={pickPuzzle}
               onReveal={revealPuzzle}
-              onDone={() => setPuzzleDone(true)}
+              onDone={finishPuzzle}
             />
           ) : quiet ? (
             <Quiet

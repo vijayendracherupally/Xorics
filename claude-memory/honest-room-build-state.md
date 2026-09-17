@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-17T13:54:57.984Z
+  modified: 2026-09-17T14:14:50.266Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -24,8 +24,14 @@ This file is long and mostly history. The current state is short:
   answers are hidden until both answer, reveal after both answer or 60s, 8s
   fallback. Seen-list is localStorage plus user_metadata (no SQL). Verified in
   two tabs plus a 390px phone. Typecheck, lint, 25 suites and the build pass.
-  CLAUDE.md has a "17 September - a puzzle" section. Waiting on his OK to
-  deploy.
+  CLAUDE.md has a "17 September - a puzzle" section. He said deploy ("go
+  ahead and fix any issues"). Two fixes first: a reconnect no longer starts a
+  new puzzle (`pz-over`), and the side that picks is chosen by a random nonce
+  instead of politeness, which flips while presence lingers (reproduced, fixed,
+  verified). **The deploy command was DENIED by the session's auto-mode
+  permission classifier.** He was given the command to run himself. Backed
+  up. The Leave-button overflow on a 390px phone is being fixed in a
+  SEPARATE worktree session he started (task chip).
 - **17 SEP - THE PENDING LIST (he said "add that to the list").**
   (a) Rooms eligibility: safety rules HIDE (watch-new is only ordered last
   today - a newcomer can knock on a reported person's room), fit ORDERS and

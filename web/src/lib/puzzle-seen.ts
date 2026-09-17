@@ -86,7 +86,7 @@ async function pull(userId: string | null) {
     if (!account || account.id !== userId) return;
     const here = seenNow(userId);
     const merged = mergeSeen(cleanSeen(account.user_metadata?.[METADATA]), here);
-    if (merged.length !== here.length) write(userId, merged);
+    if (JSON.stringify(merged) !== JSON.stringify(here)) write(userId, merged);
   } catch {
     // Nothing lost: this device's list still counts.
   }

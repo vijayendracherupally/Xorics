@@ -1531,7 +1531,7 @@ one accurate pass when they stop is his actual proposal and it needs the batch
 architecture - it waits on the blind test, since Groq Whisper is batch-only
 while Sarvam and Deepgram stream.
 
-## 17 September — a puzzle for the first minute of every room (NOT DEPLOYED)
+## 17 September — a puzzle for the first minute of every room (NOT DEPLOYED — the deploy command was blocked by the session's permission classifier; he runs it)
 
 His idea, out of the "worst case" talk: the first minute between two strangers
 is the most awkward in the product, and nobody wants to watch an empty seat.
@@ -1547,10 +1547,19 @@ seen-list: localStorage `honest-room.puzzles.<user id>` plus the account's own
 (`PairPuzzle`, `SoloPuzzle`), four `pz-*` messages on the room's existing data
 channel in `webrtc.ts`, styles at "puzzles (17 September)" in globals.css.
 
-**In a room.** The impolite side (`choosesPuzzle`) picks, from both seen-lists
-(sent as `pz-seen` when the channel opens), one neither has had, and sends
-`pz-set`. `choose` is symmetric in its two lists, so both sides would agree
-anyway. Each answer is locked on the first tap and hidden from the other
+**In a room.** Each side sends `pz-seen` when the channel opens: its seen-list
+and a random 32-bit `nonce`. The side with the HIGHER nonce picks, from both
+lists, one neither has had, and sends `pz-set`. **It was the impolite side
+first, and that was a bug found in the browser:** politeness is recomputed
+while a departed tab's presence lingers (2–3s), so a partner who left and came
+straight back could leave BOTH sides reading "not me" and the room silently
+fell back to no puzzle. Reproduced (join, leave after 1.5s, rejoin after 0.8s)
+and fixed: both now see the same puzzle 1.5s after rejoining. **A partner who
+drops mid-conversation** is not handed a new puzzle: once a room's puzzle is
+revealed, finished or missed (`puzzleOver`), that side sends `pz-over` instead
+of `pz-seen` on reconnect and the returning side goes straight to the room
+(verified: leave, wait for THEY'RE GONE, return; LIVE after 2s, well inside
+the 8s fallback, and no new puzzle marked seen). Each answer is locked on the first tap and hidden from the other
 until both have answered, then "YOU SAID A, THEY SAID C. TALK IT THROUGH."
 The answer is shown once both have answered or after `REVEAL_AFTER_MS`
 (60s), so somebody who never answers cannot hold the other. Then "On to your

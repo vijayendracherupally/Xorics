@@ -1532,7 +1532,7 @@ one accurate pass when they stop is his actual proposal and it needs the batch
 architecture - it waits on the blind test, since Groq Whisper is batch-only
 while Sarvam and Deepgram stream.
 
-## 17 September, night — the age check moves to Speak, as a birthday
+## 17 September, night — the age check moves to Speak, as a birthday (DEPLOYED 22:18 IST, `dpl_2mefF4u9V5Xst3z7FiCea4hjsDRS`, checked live)
 
 His call: the "I'm 18 or older" tick at sign-up "looks like a beginner" and
 sits at the wrong moment - the session starts when you press Speak. So:

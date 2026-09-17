@@ -25,7 +25,7 @@ This file is long and mostly history. The current state is short:
   Deck published as artifact version 3 (his origin framing,
   vijayendra@xorics.com, ask ₹66,000 for 6 months, puzzles on "Where it
   stands"). He asked whether costs matter for grants: yes, it is the use of
-  funds. Deploy started; see CLAUDE.md "17 September, night".
+  funds. DEPLOYED 17 Sep 22:18 IST `dpl_2mefF4u9V5Xst3z7FiCea4hjsDRS` (xorics.com + www), checked live: no tick on sign-up, /privacy says birthday + never the date. See CLAUDE.md "17 September, night".
 - **17 SEP 19:51 IST - PUZZLES DEPLOYED, LATEST DEPLOY
   `dpl_BF2JbjQ5NxFRngR8SsoMHMAeqSsQ`** (xorics.com + www; before it
   dpl_2hbwEi77... at 19:48). Checked live: same puzzle in two tabs on a real

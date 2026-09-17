@@ -64,6 +64,9 @@ import { post as postDoubt } from '@/lib/doubts';
 import { answer as answerSitting, open as openSitting, tick as tickSitting } from '@/lib/sittings';
 import { useUser } from '@/lib/use-user';
 import { useChecks } from '@/lib/checks';
+import { PairPuzzle, SoloPuzzle } from '@/components/Puzzle';
+import { PUZZLE_WAIT_MS, choose, puzzleById, seedOf, type Together } from '@/lib/puzzles';
+import { markSeen, useSeenPuzzles } from '@/lib/puzzle-seen';
 
 type Status =
   | 'starting'
@@ -185,6 +188,31 @@ export default function RoomPage() {
   const iStay = useRef(false);
   const theyStay = useRef(false);
 
+  /**
+   * THE FIRST MINUTE IS A PUZZLE (17 September, his call): the same one on
+   * both screens, before either of them has to explain their own doubt. One
+   * browser chooses - the impolite side, `choosesPuzzle` - from what neither
+   * has seen, and tells the other. Every answer goes peer to peer like a note.
+   * If the other browser never agrees one (an old tab, a channel that will not
+   * open) the room goes on without it after `PUZZLE_WAIT_MS`, rather than
+   * holding two people on an empty panel. No way to skip it by hand.
+   *
+   * The handlers are built once, inside the effect that makes the session, so
+   * what they need to read - the seen-list, who is signed in, whether one has
+   * been chosen - lives in refs, written in an effect below.
+   */
+  const seen = useSeenPuzzles(user?.id ?? null);
+  const seenRef = useRef<string[]>([]);
+  const userIdRef = useRef<string | null>(null);
+  const puzzleChosen = useRef<string | null>(null);
+  const [pair, setPair] = useState<Together | null>(null);
+  const [puzzleDone, setPuzzleDone] = useState(false);
+  const [puzzleMissed, setPuzzleMissed] = useState(false);
+  useEffect(() => {
+    seenRef.current = seen ?? [];
+    userIdRef.current = user?.id ?? null;
+  }, [seen, user]);
+
   const bothAgreed = useCallback(() => {
     iStay.current = false;
     theyStay.current = false;
@@ -212,6 +240,11 @@ export default function RoomPage() {
     if (sessionRef.current) return;
 
     const signaling = createSignaling();
+    const beginPuzzle = (id: string) => {
+      puzzleChosen.current = id;
+      setPair({ id, mine: null, theirs: null, revealed: false, at: Date.now() });
+      markSeen(userIdRef.current, id);
+    };
     const session = new PeerSession(signaling, {
       onRemoteStream: setRemoteStream,
       onRemoteVideo: (on) => {
@@ -254,12 +287,35 @@ export default function RoomPage() {
         theyStay.current = true;
         setTheyWouldStay(true);
       },
+      onPuzzle: (m) => {
+        const current = sessionRef.current;
+        if (m.k === 'pz-seen') {
+          if (!current?.choosesPuzzle || puzzleChosen.current) return;
+          const picked = choose(seenRef.current, m.seen, seedOf(roomId));
+          current.sendPuzzle({ k: 'pz-set', id: picked.id });
+          beginPuzzle(picked.id);
+        } else if (m.k === 'pz-set') {
+          if (current?.choosesPuzzle || puzzleChosen.current || !puzzleById(m.id)) return;
+          beginPuzzle(m.id);
+        } else if (m.k === 'pz-pick') {
+          const options = puzzleById(m.id)?.options.length ?? 0;
+          if (m.choice >= options) return;
+          setPair((t) => (t && t.id === m.id && t.theirs === null ? { ...t, theirs: m.choice } : t));
+        } else {
+          setPair((t) => (t && t.id === m.id ? { ...t, revealed: true } : t));
+        }
+      },
       onPeerJoined: () => setStatus((s) => (s === 'connected' ? s : 'connecting')),
       onPeerLeft: () => {
         if (since.current !== null) {
           together.current += (Date.now() - since.current) / 1000;
           since.current = null;
         }
+        // A puzzle belongs to the two who shared it.
+        puzzleChosen.current = null;
+        setPair(null);
+        setPuzzleDone(false);
+        setPuzzleMissed(false);
         wentFirst.current = true;
         setStatus('peer-left');
         setRemoteSharing(false);
@@ -273,7 +329,7 @@ export default function RoomPage() {
         setStatus('error');
         setError(message);
       },
-    }, { relays: relayServers, onlyRelay });
+    }, { relays: relayServers, onlyRelay, puzzlesSeen: () => seenRef.current });
 
     sessionRef.current = session;
     void session.start(roomId).then(() => {
@@ -533,6 +589,30 @@ export default function RoomPage() {
     setIWouldStay(true);
   }, [bothAgreed]);
 
+  /** An answer, locked on the first tap, sent before it shows here. */
+  const pickPuzzle = useCallback(
+    (choice: number) => {
+      if (!pair || pair.mine !== null || pair.revealed) return;
+      sessionRef.current?.sendPuzzle({ k: 'pz-pick', id: pair.id, choice });
+      setPair({ ...pair, mine: choice });
+    },
+    [pair],
+  );
+
+  const revealPuzzle = useCallback(() => {
+    if (!pair || pair.revealed) return;
+    sessionRef.current?.sendPuzzle({ k: 'pz-reveal', id: pair.id });
+    setPair({ ...pair, revealed: true });
+  }, [pair]);
+
+  // Connected, and the two browsers have not agreed a puzzle: go on without
+  // one after a few seconds rather than hold two people on an empty panel.
+  useEffect(() => {
+    if (status !== 'connected' || pair || puzzleMissed) return;
+    const timer = setTimeout(() => setPuzzleMissed(true), PUZZLE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [status, pair, puzzleMissed]);
+
   const split = share(heard.floor);
   const upFor = ROOM_MS + extra;
   const timeUp = status === 'connected' && ms >= upFor;
@@ -555,6 +635,7 @@ export default function RoomPage() {
   if (status === 'peer-left') {
     return (
       <TheyWent
+        userId={user?.id ?? null}
         ms={ms}
         notes={notes.length}
         sat={sat}
@@ -650,7 +731,7 @@ export default function RoomPage() {
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-5 pt-8 md:px-14">
           {status !== 'connected' ? (
-            <Alone status={status} roomId={roomId} mine={mine} />
+            <Alone status={status} roomId={roomId} mine={mine} userId={user?.id ?? null} />
           ) : remoteSharing && !screenShown ? (
             <TheirScreen onShow={() => setScreenShown(true)} />
           ) : remoteSharing ? (
@@ -669,6 +750,14 @@ export default function RoomPage() {
               theyAsked={theyWouldStay}
               onStay={stayLonger}
               onStop={onLeave}
+            />
+          ) : !puzzleDone && !puzzleMissed ? (
+            <PairPuzzle
+              state={pair}
+              now={began + ms}
+              onPick={pickPuzzle}
+              onReveal={revealPuzzle}
+              onDone={() => setPuzzleDone(true)}
             />
           ) : quiet ? (
             <Quiet
@@ -922,14 +1011,25 @@ function Quiet({
 }
 
 /** In the room, but nobody else is yet. */
-function Alone({ status, roomId, mine }: { status: Status; roomId: string; mine: Carried }) {
+function Alone({
+  status,
+  roomId,
+  mine,
+  userId,
+}: {
+  status: Status;
+  roomId: string;
+  mine: Carried;
+  userId: string | null;
+}) {
+  const waitingOnSomebody = status === 'waiting' || status === 'connecting';
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-between gap-8 pb-6">
       <div>
         {/* Two in a room, one seat still empty: their dot breathes until they
             arrive, and this whole panel goes when they do. Only while we are
             actually waiting on a person - not while the microphone starts. */}
-        {(status === 'waiting' || status === 'connecting') && (
+        {waitingOnSomebody && (
           <span className="mb-8 block" style={{ color: 'var(--on-ink)' }}>
             <Mark size={44} motion="wait" />
           </span>
@@ -937,6 +1037,10 @@ function Alone({ status, roomId, mine }: { status: Status; roomId: string; mine:
         <h2 className="t-display max-w-[18ch]">{headlineBig(status)}</h2>
         <p className="t-read mt-6 max-w-[50ch]">{subtext(status, roomId)}</p>
       </div>
+
+      {/* Something to do instead of watching an empty seat. It goes the
+          moment they arrive, and the shared puzzle takes its place. */}
+      {waitingOnSomebody && <SoloPuzzle userId={userId} label="WHILE YOU WAIT" />}
 
       {mine.wall && (
         <div>
@@ -1347,6 +1451,7 @@ function Aborted({ onLeave }: { onLeave: () => void }) {
 }
 
 function TheyWent({
+  userId,
   ms,
   notes,
   sat,
@@ -1354,6 +1459,7 @@ function TheyWent({
   onPutBack,
   partnerId,
 }: {
+  userId: string | null;
   ms: number;
   notes: number;
   /** The two of you were connected, so this room is owed an answer. */
@@ -1391,6 +1497,9 @@ function TheyWent({
             From here those look identical. We are not going to pick the flattering one for you,
             and we are not going to pick the cruel one either.
           </p>
+          <div className="mt-10">
+            <SoloPuzzle userId={userId} label="WHILE YOU’RE HERE" />
+          </div>
         </section>
 
         <aside

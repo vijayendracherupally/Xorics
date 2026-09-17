@@ -1,7 +1,13 @@
 # Xorics (formerly The Honest Room)
 
-Anonymous live peer-matching for Indian students preparing for DSA / coding
-interviews. Two people, voice, screen share and chat, straight between browsers.
+Anonymous live rooms where students on the same path talk a doubt through with
+a peer instead of thinking alone (DSA and coding today). Two people, voice,
+screen share and chat, straight between browsers. **Why it exists, in his words
+(17 Sep): talking to someone at your level who thinks differently, or
+explaining your own intuition until it lands, changes how you think; Reddit's
+honest peer advice, without typing a post for half an hour and hoping for a
+reply. It was never built as coding-interview or placement prep** - do not
+pitch or design it as that.
 
 Live: **https://xorics.com** (www redirects to it; https://honest-room.vercel.app
 still serves the same deployment)
@@ -192,6 +198,7 @@ node server/check-initials.ts                           # your two letters
 node server/check-relay.ts                              # what the relay service returns, cleaned
 node server/check-checks-sql.ts                         # checks.sql EXECUTED: number, email, 18+, the switch, deleting while suspended
 node server/check-margin.ts                             # when a read is worth buying while somebody is still talking
+node server/check-puzzles.ts                            # every puzzle answer RUN or PROVEN; choosing, seen-lists
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -1523,6 +1530,58 @@ gone stale against its own file.
 one accurate pass when they stop is his actual proposal and it needs the batch
 architecture - it waits on the blind test, since Groq Whisper is batch-only
 while Sarvam and Deepgram stream.
+
+## 17 September — a puzzle for the first minute of every room (NOT DEPLOYED)
+
+His idea, out of the "worst case" talk: the first minute between two strangers
+is the most awkward in the product, and nobody wants to watch an empty seat.
+Built to his four answers: a written bank, many puzzles and never the same one
+to the same person twice; coding AND general thinking puzzles, not high level;
+the SAME puzzle on both screens with NO skipping; and alone while waiting,
+after somebody leaves, "anywhere necessary".
+
+**Where it lives.** `src/lib/puzzles.ts` (pure: 68 puzzles, 36 code + 32
+thinking, `choose`, seen-lists, `mayReveal`), `src/lib/puzzle-seen.ts` (the
+seen-list: localStorage `honest-room.puzzles.<user id>` plus the account's own
+`user_metadata.puzzles_seen`, so no table and no SQL), `src/components/Puzzle.tsx`
+(`PairPuzzle`, `SoloPuzzle`), four `pz-*` messages on the room's existing data
+channel in `webrtc.ts`, styles at "puzzles (17 September)" in globals.css.
+
+**In a room.** The impolite side (`choosesPuzzle`) picks, from both seen-lists
+(sent as `pz-seen` when the channel opens), one neither has had, and sends
+`pz-set`. `choose` is symmetric in its two lists, so both sides would agree
+anyway. Each answer is locked on the first tap and hidden from the other
+until both have answered, then "YOU SAID A, THEY SAID C. TALK IT THROUGH."
+The answer is shown once both have answered or after `REVEAL_AFTER_MS`
+(60s), so somebody who never answers cannot hold the other. Then "On to your
+doubts". If the browsers agree no puzzle within `PUZZLE_WAIT_MS` (8s: an old
+tab, a dead channel), the room goes on without one. Answers travel peer to
+peer like notes and are written nowhere; only WHICH puzzles somebody has had
+is kept (/privacy says so, dated 17 Sep). **Alone:** the room's Alone state,
+TheyWent, Rooms while your doubt is up, and Rooms when it is quiet.
+
+**Every answer is proven** (`check-puzzles.ts`, 102 checks). Every code puzzle
+is RUN with a captured `print`, and its output must be the marked option and
+no other. Every thinking puzzle has a proof that computes its answer, and a
+puzzle with no proof fails. Mutation-tested: a wrong mark on `c-sum` and on
+`t-sheep` both fail. The suite found its own proof bug on `t-overlap`
+(counted the 12:00 at the end of the interval), not a puzzle bug. Code lines
+are ≤40 characters (phones), ids never reused (they live in seen-lists).
+
+**Verified in the browser (dev, signed out, two tabs, one room):** both tabs got
+the same puzzle; tab A locked in and showed "LOCKED IN. WAITING FOR THEIRS."; tab
+B showed "THEY'VE ANSWERED" with no hint of which; B answered and both showed
+the split with YOU/THEM tags; the reveal from A reached B with the explanation;
+B went on to the live room alone. Solo on a 390px phone: the card fits, an
+answer shows RIGHT / NOT QUITE plus why, the seen-list grew, "Another one" gave
+an unseen one. TheyWent shows one. **Two layout bugs found by screenshot and
+fixed:** the panel shrank (`min-h-0 flex-1`) and drew over the microphone
+notice in a short window; and a wrong pick stayed as lit as the answer after
+the reveal. **Found, NOT this change:** the room's Leave button overflows a
+390px phone by 3px in the no-microphone state.
+**NOT verified:** the account copy of the seen-list (`updateUser` metadata;
+nothing here signs in), the 8s fallback against a tab without puzzles, a real
+microphone.
 
 ## Environment traps
 

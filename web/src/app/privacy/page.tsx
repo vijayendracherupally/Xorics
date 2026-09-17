@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       <header className="page-head">
         <p className="t-label">PRIVACY</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          15 SEPTEMBER 2026
+          17 SEPTEMBER 2026
         </p>
       </header>
 
@@ -91,6 +91,10 @@ export default function PrivacyPage() {
             <li>People you kept: the messages between the two of you, until either lets the other go.</li>
             <li>Write-ups, which are public &mdash; without your username or your college.</li>
             <li>Reports and blocks you make.</li>
+            <li>
+              Which puzzles you have had, so the same one doesn&rsquo;t come round again &mdash;
+              never your answers.
+            </li>
             <li>
               Numbers about how you get on with kinds of problems, and how people you sat with
               answered afterwards. Used only to decide who to pair you with; never shown to anybody,

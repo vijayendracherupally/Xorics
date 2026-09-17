@@ -87,8 +87,25 @@ export interface PeerHandlers {
    * it was. That is the design, and it needs no timer to enforce.
    */
   onMoreTime: () => void;
+  /**
+   * The first-minute puzzle (`puzzles.ts`). Its answers travel on this channel
+   * like the notes, so what two people answered never reaches a server either.
+   */
+  onPuzzle?: (message: PuzzleMessage) => void;
   onError: (message: string) => void;
 }
+
+/**
+ * The puzzle's four messages. `pz-seen` goes over when the channel opens: the
+ * ids this side has already had, so the choosing side can pick one neither
+ * has. `pz-set` is that choice; `pz-pick` an answer; `pz-reveal` the answer
+ * shown. Ids are checked against the bank by the room, not here.
+ */
+export type PuzzleMessage =
+  | { k: 'pz-seen'; seen: string[] }
+  | { k: 'pz-set'; id: string }
+  | { k: 'pz-pick'; id: string; choice: number }
+  | { k: 'pz-reveal'; id: string };
 
 /** Long enough for a code snippet, short enough not to be a weapon. */
 export const MAX_CHAT_LENGTH = 2000;
@@ -105,11 +122,37 @@ export const MAX_CHAT_LENGTH = 2000;
 type Message =
   | { k: 'note'; text: string }
   | { k: 'carried'; wall: string; want: string }
-  | { k: 'more' };
+  | { k: 'more' }
+  | PuzzleMessage;
+
+const PUZZLE_ID = /^[a-z0-9-]{1,40}$/;
+
+function puzzleEnvelope(value: Record<string, unknown>): PuzzleMessage | null {
+  if (value.k === 'pz-seen') {
+    const seen = Array.isArray(value.seen)
+      ? value.seen.filter((s): s is string => typeof s === 'string' && PUZZLE_ID.test(s)).slice(0, 200)
+      : [];
+    return { k: 'pz-seen', seen };
+  }
+  const id = typeof value.id === 'string' && PUZZLE_ID.test(value.id) ? value.id : null;
+  if (!id) return null;
+  if (value.k === 'pz-set') return { k: 'pz-set', id };
+  if (value.k === 'pz-reveal') return { k: 'pz-reveal', id };
+  if (value.k === 'pz-pick') {
+    const choice = value.choice;
+    return typeof choice === 'number' && Number.isInteger(choice) && choice >= 0 && choice < 10
+      ? { k: 'pz-pick', id, choice }
+      : null;
+  }
+  return null;
+}
 
 function envelope(raw: string): Message | null {
   try {
     const value = JSON.parse(raw.slice(0, MAX_CHAT_LENGTH * 2)) as Partial<Message>;
+    if (typeof value.k === 'string' && value.k.startsWith('pz-')) {
+      return puzzleEnvelope(value as Record<string, unknown>);
+    }
     if (value.k === 'note') {
       const text = String((value as { text?: unknown }).text ?? '').slice(0, MAX_CHAT_LENGTH);
       return text ? { k: 'note', text } : null;
@@ -154,6 +197,11 @@ export interface PeerOptions {
    * `?relay=only`.
    */
   onlyRelay?: boolean;
+  /**
+   * The puzzle ids this side has seen, read at the moment the channel opens -
+   * a getter, so it is the list as it is then and not as it was at mount.
+   */
+  puzzlesSeen?: () => string[];
 }
 
 const STATS_INTERVAL_MS = 1000;
@@ -475,6 +523,8 @@ export class PeerSession {
       // somewhere to send it. Held until then, because the channel opening is
       // the first moment there is another person at all.
       if (this.carrying) this.send({ k: 'carried', ...this.carrying });
+      const seen = this.options.puzzlesSeen?.();
+      if (seen) this.send({ k: 'pz-seen', seen: seen.slice(-150) });
     };
     channel.onclose = () => this.handlers.onChatReady(false);
     channel.onmessage = (event) => {
@@ -482,8 +532,22 @@ export class PeerSession {
       if (!message) return;
       if (message.k === 'note') this.handlers.onChatMessage(message.text);
       else if (message.k === 'more') this.handlers.onMoreTime();
-      else this.handlers.onCarried({ wall: message.wall, want: message.want });
+      else if (message.k === 'carried') this.handlers.onCarried({ wall: message.wall, want: message.want });
+      else this.handlers.onPuzzle?.(message);
     };
+  }
+
+  /**
+   * Which of the two picks the puzzle: the impolite side, the same one that
+   * holds its ground in negotiation. Both browsers agree on who that is, so
+   * exactly one of them chooses.
+   */
+  get choosesPuzzle(): boolean {
+    return !this.polite;
+  }
+
+  sendPuzzle(message: PuzzleMessage): boolean {
+    return this.send(message);
   }
 
   /**

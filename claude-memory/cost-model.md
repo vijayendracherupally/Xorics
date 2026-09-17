@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 14dc5f85-bf3e-4ac7-847b-3e6dbef9467e
-  modified: 2026-09-14T11:50:31.571Z
+  modified: 2026-09-17T07:00:48.871Z
 ---
 
 Worked through on 12 September 2026 (prices as of that week, volatile - recheck).
@@ -159,6 +159,68 @@ change/s = over Pro's 500 msg/s cap; uncapped ~₹1 lakh/month at 4 busy hours).
 100 msg/s / 20 presence/s; Pro 500 / 500 / 50; Pro with spend cap OFF 10,000 /
 2,500 / 1,000. Billing counts 1 sent + 1 per receiving client; Pro includes 5M a
 month, then $2.50 per million.
+
+## 17 Sep - "500 users, 250 rooms at 7-10pm: will it hold?" (his launch target)
+
+His plan: 100-500 users from his evening marketing, him taking doubts himself,
+never saying "7-10pm" out loud; "we only get one chance", servers must never
+go down or run out. Answer given: NOT AS BUILT at 500 online; realistic peak
+for 500 sign-ups is maybe 20-50 online, but design for 500 and prove it with a
+load test. Breakpoints found (limits checked on official docs 17 Sep):
+1. Realtime connections: every open tab holds one, INCLUDING signed-out
+   landing visitors (`crowd.ts` subscribes to the lobby just for a count).
+   Free 200 / Pro 500 / Pro no spend cap 10,000.
+2. Lobby presence fan-out: whole doubt cards in presence, every change
+   delivered to every Home/Rooms viewer and landing visitor; "an event is a
+   message delivered to or sent from a client"; presence/s Free 20, Pro 50, no
+   cap 1,000; over the throughput limit Supabase DISCONNECTS connections, and
+   room signalling shares the socket.
+3. DB CPU: `ASK_EVERY_MS = 4000` in lobby.ts (each waiting browser calls
+   match_me every 4s, pairing everybody under an advisory lock) +
+   `REFRESH_MS = 20_000` in Waiting.tsx (open doubts + rooms_for_me per
+   viewer). Free = Nano, Pro includes Micro. Break point unknown -> load test.
+4. AI: Groq free 8K TPM per model (~2 reads/min); AND our own `EVERYONE` =
+   6,000 calls/day would be hit by ~500 people doing 2 doubts + a debrief, so
+   the money guard itself would stop reading mid-launch. Groq's paid-tier
+   numbers could not be read off their page.
+5. Supabase Auth: sign-up/sign-in 30 per 5 min PER IP, token refresh 150/5min
+   per IP (configurable) - Jio/Airtel CGNAT and college wifi share IPs.
+6. Vercel Hobby: over included usage = wait 30 days; non-commercial only.
+   Pro charges overage instead.
+7. No TURN key = some pairs cannot connect (first impression, not load).
+Proposed: my code fixes (landing without a socket, lobby off whole-card
+presence, matcher asks less / pairs centrally, reading provider order + budget
+ceiling, Rooms eligibility) then a node load test of 500 fake people against a
+SEPARATE test Supabase project; his: Vercel Pro, Supabase Pro + cap off (bigger
+compute on launch nights if the test says), raise auth rate limits, paid Groq,
+TURN key. Asked him which Supabase plan he is on (unknown).
+
+**Then he asked: how many users on the CURRENT plans, code unchanged?**
+Answered (estimate, assuming Supabase Free + Vercel Hobby, unconfirmed):
+~20-30 people in an evening. Model used: each online person changes lobby
+presence ~once per 90s, every change delivered to everyone watching, so
+deliveries/s ~ N^2/90. Free 20/s -> ~40 online at once; Pro 50/s -> ~65; Pro
+no cap 1,000/s -> ~300. Free 2M Realtime messages/month runs out at ~20-25
+regular nightly users (Pro 5M then $2.50/M). At 300 online with the cap off
+the lobby alone is ~10.8M messages a night = ~$27 (~₹2,400) a night - the
+code fix is also a cost fix. Hard ceilings: 200 connections Free / 500 Pro.
+AI: 0 in production (no key); a free Groq key ~6-10 people a day (200K
+tokens/day, 8K/min; reader.ts uses ONE model per provider). Vercel Hobby is not
+the first to break (hundreds a night) but non-commercial. DB CPU unknown.
+
+## 17 Sep - "why can't it all run on my system?" (asked again, by voice)
+
+His case: traffic is unknown, the jobs are simple, a big model is not needed -
+so cheapest / free / local. **His laptop, measured 17 Sep**: Intel i3-1005G1
+(2 cores, 4 threads), 7.8 GB RAM, Intel UHD integrated graphics, NO graphics
+card, no Ollama. That settles "on my system": even a small model there
+would take minutes per read (estimated, not timed) and serve one person at a time, and the product
+would stop whenever the laptop sleeps or his internet drops (it was down while
+he asked). **His instinct that a small model may be enough is right** and is
+what the blind test should now decide: include small hosted open models
+(gpt-oss-20b / an 8B) next to gpt-oss-120b, per task. Already true in code:
+`GROQ_MODEL` defaults to `openai/gpt-oss-120b` (swapping it is an env var),
+and `EVERYONE` = 6,000 calls/day caps the unknown-traffic bill.
 
 **Matching costs nothing per match** (told him 13 Sep): the one reading per
 doubt also returns hidden fields (area, kind of wall, difficulty); pairing is

@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: user
   originSessionId: 5fe69f2c-4f48-449c-b92e-94141f4264fa
-  modified: 2026-09-13T09:19:07.684Z
+  modified: 2026-09-17T12:44:40.808Z
 ---
 
 Vijayendra Cherupally (vijayendracherupally@gmail.com). Solo founder of
@@ -197,6 +197,27 @@ What the 13 September session added:
   own the part of it that was mine. Advice given: fix one-read-per-doubt + sign-in
   on AI routes + deploy, then 10-20 classmates for 2-3 weeks, decide from real
   usage; protect his placements (final year, mid-September = placement season).
+
+What 17 September added:
+
+- **The 13 Sep pattern recurred.** A day of free tiers, credit programmes, a
+  500-user capacity plan and "₹2,400 a night" ended with him at "rock bottom",
+  concluding the concept is clear and real but "eventually we need VC funding".
+  I had again answered at launch scale for a product with zero users. Told him:
+  VCs fund proof (people who come back), not ideas; proof is cheap (free setup
+  holds ~20-30 an evening, first 100 ~₹4k/month); the order is list -> small
+  launch -> second-week return -> company + incubator -> investors with numbers;
+  and his placements are runway, not a distraction. **Default to the size of
+  the next step; give the far view only when he asks, and say what it does NOT
+  change about the next step.**
+- Xorics is not a registered company; he will register once users are
+  consistent (see [[vendors-and-credits]]).
+- **An example he gives while explaining his thinking is NOT a feature
+  request.** He described the Reddit "first answer wins" problem with a Two Sum
+  rotation example; I made it an engine rule with safeguards and a build item.
+  He stopped me: "never consider it as an engine... I was just to mention my
+  thought process." When he is sharing intuition, reflect it back and use it
+  in the story; ask before turning it into work. See [[why-xorics-exists]].
 
 Accounts and environment facts he confirmed: the Vercel and Supabase projects
 are on his main account (`vijayendracherupally`, team `temp-7820`); an older

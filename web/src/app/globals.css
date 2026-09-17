@@ -1420,6 +1420,63 @@ button.card:not(:disabled):hover {
   flex-direction: column;
 }
 
+/* ---- puzzles (17 September) ---------------------------------------------
+   The first minute of a room, and something to do alone (Puzzle.tsx). The
+   options are ordinary secondary buttons, so the one height and the pressed
+   accent come for free; these rules only lay them out as answers. Modifiers,
+   not utilities, because `.btn` is unlayered and a utility cannot move it. */
+/* Two columns only where two fit - sized by the panel, not the window, because
+   in a room the notes take a third of a laptop screen. */
+.puzzle-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 8px;
+  max-width: 44rem;
+}
+.btn.puzzle-option {
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  font-weight: 500;
+}
+/* The answer, once shown: filled, lit edge, full-strength type - and the word
+   ANSWER beside it, so colour is never the only thing saying so. */
+.btn.puzzle-option.is-right {
+  background: rgba(255, 74, 28, 0.14);
+  border-color: var(--accent);
+  color: var(--on-ink);
+}
+/* Once it is shown, a pick that was not the answer steps back, so only one
+   option on screen is lit. Its YOU tag still says whose it was. */
+.puzzle-options.is-revealed .btn.puzzle-option[aria-pressed='true']:not(.is-right) {
+  border-color: var(--ink-edge);
+  color: var(--on-ink-label);
+}
+.puzzle-letter,
+.puzzle-tag {
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  color: var(--on-ink-label);
+}
+.puzzle-tag {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.puzzle-code {
+  max-width: 44rem;
+  overflow-x: auto;
+  padding: 14px 16px;
+  background: var(--ink-raised);
+  border: 1px solid var(--ink-card-edge);
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  line-height: 1.6;
+  color: var(--on-ink);
+  white-space: pre;
+  tab-size: 2;
+}
+
 /* ---- the frame, finished ----------------------------------------------- */
 
 /* A phone, on a tab: the name top left, every screen. It was on Home only, so

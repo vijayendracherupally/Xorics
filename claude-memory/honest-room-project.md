@@ -5,12 +5,18 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 5fe69f2c-4f48-449c-b92e-94141f4264fa
-  modified: 2026-09-05T13:20:11.838Z
+  modified: 2026-09-17T12:14:49.957Z
 ---
 
-Building an anonymous live peer-matching platform for Indian students preparing
-for DSA / coding interviews. Working name "The Honest Room" — a placeholder the
-user has not yet replaced. Started 5 September 2026.
+**CORRECTED 17 SEP BY HIM - read [[why-xorics-exists]] first.** It is NOT
+coding-interview prep: it exists so students on the same path talk a doubt
+through with a peer instead of thinking alone (Reddit's honest advice, live,
+with voice and screen share). DSA and coding is the topic it is built for today.
+
+Building an anonymous live peer-matching platform for Indian students learning
+DSA / coding (originally described here as "preparing for coding interviews" -
+wrong framing, see above). Named Xorics since 13 Sep (was "The Honest Room").
+Started 5 September 2026.
 
 The thesis, arrived at by interrogating the user's own behaviour rather than
 assumption: **when they get stuck they ask an AI, not a person.** So

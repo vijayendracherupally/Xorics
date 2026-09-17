@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-15T14:22:05.029Z
+  modified: 2026-09-17T13:54:57.984Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,6 +16,32 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **17 SEP EVENING - PUZZLES BUILT, NOT DEPLOYED.** His four answers:
+  a written bank that never repeats for a person, code and thinking puzzles
+  (not high level), the same puzzle on both screens with no skipping, and
+  solo while waiting / after someone leaves / anywhere necessary.
+  68 puzzles, every answer run or proven (check-puzzles.ts, 102 checks). Room:
+  answers are hidden until both answer, reveal after both answer or 60s, 8s
+  fallback. Seen-list is localStorage plus user_metadata (no SQL). Verified in
+  two tabs plus a 390px phone. Typecheck, lint, 25 suites and the build pass.
+  CLAUDE.md has a "17 September - a puzzle" section. Waiting on his OK to
+  deploy.
+- **17 SEP - THE PENDING LIST (he said "add that to the list").**
+  (a) Rooms eligibility: safety rules HIDE (watch-new is only ordered last
+  today - a newcomer can knock on a reported person's room), fit ORDERS and
+  narrows as the crowd grows; needs a SQL file he runs. (b) Launch capacity
+  for his target of 500 users / 250 rooms at 7-10pm - breakpoints and plan in
+  [[cost-model]] "500 users". (c) Reading providers for launch (paid Groq
+  first, fallbacks, ceiling as a budget). (d) Postponed by him: the API/model
+  choice beyond that. (e) Deck v3 (his origin framing) written locally, NOT published, waiting on
+  his reaction. Nothing built yet.
+- **17 SEP - HIS FOCUS IS AI COST (models + speech), not networks.** He
+  reports xorics.com works for him on Airtel and he saw DIRECT ("I guess" -
+  unclear whether the two devices were on different networks). He asked why
+  not free / cheapest / local models; his laptop cannot host them (see
+  [[cost-model]] 17 Sep). Recommended: small hosted open models decided by the
+  blind test, free browser speech at launch, the 6,000/day ceiling as the
+  budget.
 - **16 SEP - LEANER READS, DEPLOYED `dpl` 13:28 IST, aliased to xorics.com +
   www, checked live.** A two-minute doubt now costs **4 model calls, was 7**,
   and the read-back is INSTANT instead of a 4-9s wait, because a read is

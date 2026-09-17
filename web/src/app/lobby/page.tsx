@@ -46,6 +46,7 @@ import { mayAsk } from '@/lib/alarm';
 import { useUser } from '@/lib/use-user';
 import { mustCheck, useChecks } from '@/lib/checks';
 import { isSupabaseConfigured } from '@/lib/supabase-client';
+import { SoloPuzzle } from '@/components/Puzzle';
 
 /** A row of the table, in the shape presence uses, so the two can be merged. */
 function asPeer(d: Doubt): WaitingPeer {
@@ -174,7 +175,9 @@ export default function LobbyPage() {
           </p>
         )}
 
-        {others.length === 0 && !error && <Empty settled={settled} />}
+        {others.length === 0 && !error && (
+          <Empty settled={settled} userId={mine} puzzle={!waiting.mine} />
+        )}
 
         {others.length > 0 && (
           <div className="cards mt-6">
@@ -193,6 +196,7 @@ export default function LobbyPage() {
       </div>
 
       <Mine
+        userId={mine}
         me={me}
         now={now}
         suspended={whySuspended(standing, now)}
@@ -261,6 +265,7 @@ function Room({
 
 /** Your own room, on the accent rule, with the ways to take it down. */
 function Mine({
+  userId,
   me,
   now,
   suspended,
@@ -269,6 +274,7 @@ function Mine({
   onTakeDown,
   onSolved,
 }: {
+  userId: string;
   me: WaitingPeer | null;
   now: number;
   /** Why they cannot post right now, or null. Their receipt, not a telling-off. */
@@ -331,11 +337,24 @@ function Mine({
           </button>
         )}
       </div>
+      {/* Waiting for somebody is not watching a list. */}
+      <div className="mt-10">
+        <SoloPuzzle userId={userId} label="WHILE YOU WAIT" />
+      </div>
     </>,
   );
 }
 
-function Empty({ settled }: { settled: boolean }) {
+function Empty({
+  settled,
+  userId,
+  puzzle,
+}: {
+  settled: boolean;
+  userId: string;
+  /** False when their own room is up: that section carries one already. */
+  puzzle: boolean;
+}) {
   if (!settled) {
     return (
       <p className="t-label mt-10" style={{ color: 'var(--on-ink-faint)' }}>
@@ -352,6 +371,7 @@ function Empty({ settled }: { settled: boolean }) {
       {/* The header already says NOTHING OPEN RIGHT NOW; this says it once
           more only in a warmer voice, not the same words twice. */}
       <p className="t-statement t-head max-w-[22ch]">It&rsquo;s quiet right now.</p>
+      {puzzle && <SoloPuzzle userId={userId} label="WHILE IT’S QUIET" />}
     </div>
   );
 }

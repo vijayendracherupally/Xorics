@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: dfe24ba3-139a-4326-bfe8-83e0f75f935a
-  modified: 2026-09-15T11:43:04.577Z
+  modified: 2026-09-17T06:33:08.808Z
 ---
 
 On 15 Sep he relayed criticism he had collected from people and other LLMs: why
@@ -42,6 +42,40 @@ asking for a mock-interview partner at a fixed time rather than "try my app";
 (3) be the other person in every room for the first weeks. Strangers means the
 checks must be ON first, so the Twilio upgrade becomes the one real cost then.
 Do not keep suggesting "ask a friend/classmates" - he said he has none.
+
+**17 Sep - his problem statement, restated by voice, confused and apologising
+for asking about APIs/models again.** Alone, prep gives answers but no reality
+check; two people on the same path end differently; so explain your intuition
+to a real stranger (maybe behind you) and let the product remember HOW you
+think (doubts asked, approach, how you explain) - memory unlike ChatGPT's,
+personalised over time. He misread my RAG remark as "a year of doubts before
+personalisation" (I meant even a year of one person's history fits in a
+prompt, so no RAG system is needed). He said the AI/cost question keeps him
+occupied and he does not know where to put effort.
+My answer: two halves on two clocks - the practice (day one, needs two people
+at once) and the memory (after sessions, needs return); memory is the reward
+not the reason, so effort goes to the first session and cold start.
+Recommended again: "explain your approach, then swap" so any two can pair,
+ONE fixed time (9pm) not a 7-10pm window, first ~20 strangers by hand with him
+as the other person, watch only "came back a second night"; AI cost settled
+(free Groq key in Vercel), design fixes only if they block night one. Two real
+blockers named: no reading key in prod; checks switch off with Twilio paused.
+Asked him ONE decision: same-doubt matching vs explain-and-swap at a fixed time.
+
+**17 Sep, later - HE CORRECTED ME, and he was right.** I had said matching
+needs "the same doubt at the same minute" - that describes the old lobby, not
+the engine I built (levels 1-6 down to "anybody", patience loosening with a
+small crowd, doubts persisting, watchers can Go in). The real requirement is
+only: the room's owner has the site open in some tab, and one other signed-in
+person is online. "Explain and swap" as a STRUCTURAL fix was withdrawn. Still
+stands: a start time to concentrate people, first people by hand, second-night
+return. His new point: Rooms should show a room only to ELIGIBLE people. Code
+today (`roomsFor` in engine.ts / `engine_rooms_for`): every open room shown,
+best fit first; only a blocked pair is removed; refused / lapsed / not-again /
+**watch-new** go LAST but stay visible - so a newcomer can knock on the room of
+somebody watched after reports (and the door defaults to yes), which the
+matcher itself never allows. Proposed: hard rules HIDE, soft fit ORDERS and
+narrows only as the crowd grows (like `allowed(waited, crowd)`). Awaiting his go.
 
 **Why:** the question "would anyone come" is answerable in a week without code,
 and every build so far has been ahead of that answer.

@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 0af883f0-2638-43b1-bc10-4e106ca47a03
-  modified: 2026-09-16T06:49:50.869Z
+  modified: 2026-09-17T11:42:00.726Z
 ---
 
 Researched 16 Sep 2026 after he asked for "a list of providers and which give
@@ -65,6 +65,118 @@ non-commercial), Turnstile on sign-up (free, and the only thing between a bot
 farm and his SMS balance - the 6,000/day `EVERYONE` cap protects model spend
 only), and the 95/day email cap in checks.sql which makes 10,000 sign-ups
 arithmetically impossible as coded.
+
+## 17 Sep - verdict given: what he is GENUINELY eligible for
+
+Facts used: Indian, full-time final-year student, solo, no company, live
+product, zero real users, @xorics.com mail set up on Zoho 17 Sep (MX + DKIM
+confirmed live; SPF in Hostinger, not yet visible publicly).
+Apply now: Emergent Ventures India, college incubator/E-Cell, TIDE 2.0 EiR (if
+an incubator has a call open), AI Grants India. Eligible but wait for users:
+Campus Fund, Y Combinator (Winter 2027 deadline ~early Nov). Near launch
+(credits expire): Groq for Startups, Microsoft $1,000, Deepgram $200; Google
+Start / AWS Founders only if the form accepts no company and only if we use
+them. Not now: Antler (full-time), Accel Atoms (long shot), NIDHI-EIR (after
+graduating), Startup India Seed Fund / NASSCOM / NVIDIA Inception / Microsoft
++$4,000 (need a company), Vercel/Supabase credits (partner-gated),
+Anthropic/OpenAI (institutional funding).
+
+## 17 Sep - business email: he needs one to apply
+
+Most applications ask for a business email. Recommended Zoho Mail Forever
+Free (5 users, 5 GB each, one custom domain, web + app only, no IMAP; still
+offered in India per 2026 reviews) with an address in his own name at
+xorics.com. DNS at Hostinger: ADD Zoho's TXT verification, MX, SPF and DKIM,
+never touch A @ 76.76.21.21 or CNAME www; one SPF record on the root (Resend
+later uses the send. subdomain, no clash). Hostinger's free email is only for
+.ai/.io/.net/.org bought for 2+ years; Business Email ~₹69/month otherwise.
+Offered to check the records with dns.google once added, and to put the
+address on /privacy (the missing contact address).
+
+## 17 Sep - money, not credits: grants and idea-stage investors (he asked)
+
+For a final-year student, solo, no company, live product, no users. Checked
+17 Sep (mostly aggregators - confirm on each official page before applying):
+- **Emergent Ventures India** (Mercatus): $1k-$50k grants, no equity, rolling,
+  individuals (2026 cohort had 16-18 year olds). Best first try.
+- **MeitY TIDE 2.0 EiR**: up to ₹4 lakh stipend + 1 yr pre-incubation for
+  idea-stage individuals/students, via listed incubators (IIT Hyderabad's ITIC
+  is one); ₹7 lakh grant for MVP stage. 2026 status of the scheme unclear -
+  ask an incubator if a call is open.
+- **College incubator / E-Cell / IIC**: ask which college; incubation is also
+  the "partner" that unlocks gated credits.
+- **AI Grants India** (aigrants.in): free AI model keys for Indian builders
+  incl. students; amounts NOT published; treat with care.
+- **Campus Fund** (VC for student founders: current students, grads within 3
+  years, dropouts; reportedly $50k-$100k; Fund III). WARNING: campus.fund is an
+  unrelated trading site - do not link it.
+- **Y Combinator**: $500k standard ($125k for 7% + $375k SAFE); solo and
+  idea-stage accepted; next deadline reportedly early Nov for Winter 2027 -
+  check ycombinator.com/apply.
+- **Antler India**: pre-product, reported ~₹4 Cr for 11%; wants full-time.
+- **Accel Atoms**: pre-seed cohorts, up to $1-2M in the AI cohort; competitive.
+- After graduating: **NIDHI-EIR** up to ₹30,000/month x 12 (full-time students
+  NOT eligible). After registering: **Startup India Seed Fund** up to ₹20 lakh
+  via incubators, DPIIT + under 2 years; last window closed 31 May 2026.
+Asked his state + college (state schemes depend on it; do not assume Telangana).
+Offered to draft Emergent Ventures / incubator / Campus Fund applications.
+
+## 17 Sep - XORICS IS NOT A REGISTERED COMPANY (his words)
+
+He has only bought the domain; he will register a company "if after launch
+users are consistent". The 16 Sep vendor page was written as if a company
+existed and never asked - so "Microsoft ~$5,000" is really $1,000 for him,
+and NVIDIA Inception (must be incorporated) and NASSCOM (DPIIT recognition
+often needed = Pvt Ltd/LLP/partnership) are NOT open, though the page listed
+them as "open to you right now". He asked, confused, why Azure had not been
+explained before and whether we are missing programmes. Answer: it was on the
+page, but sorted by money instead of by (a) no company needed and (b) what it
+would pay for in Xorics - fix that framing everywhere. Groq for Startups
+publishes no eligibility; Google Start tier reportedly wants founded within 24
+months and website/email/billing on one domain; AWS Activate Founders wants a
+company website. Offered to correct the page; not done yet.
+
+## 17 Sep - Azure (Microsoft for Startups), checked on Microsoft Learn
+
+No investor needed: **$1,000 for 90 days** on sign-up, then **+$4,000 for 180
+days after business verification** (registered legal business, address,
+registration details; up to 7 business days; within 90 days of redeeming).
+Must activate within 90 days of accepting the agreement - so, like Groq, apply
+close to launch. Credit card required. "Already redeemed" if that Microsoft
+account took Azure credits from another programme (e.g. the $200 free trial) -
+use a fresh one. Up to $150K later needs sustained Azure usage; the $100K
+investor offer needs a partner referral code. **Credits cover only what
+Microsoft bills itself**: Azure OpenAI GPT models, Phi, Azure Speech (F0 free
+tier 5 audio hours/month on top). NOT Claude, Marketplace/partner models, and
+of course not Groq, Vercel or Supabase. Whether gpt-oss on Azure counts was not
+confirmed. Using it = an Azure OpenAI adapter in reader.ts and possibly Azure
+Speech as a listen engine (token-based, direct from the browser like Deepgram).
+
+## 17 Sep - the FREE tiers, checked on the providers' own pages
+
+He felt we were "on the costliest, traditional path", circling three models,
+while YouTube runs agents/RAG "for free". Checked that day:
+- **Groq free**: gpt-oss-120b and gpt-oss-20b each 30 RPM, 1K RPD, **8K TPM**,
+  200K TPD (qwen3.8-27b the same); whisper-large-v3(-turbo) 20 RPM, 2K RPD,
+  7.2K audio s/hour, **28.8K audio s/day = 8 hours of speech a day free**.
+  Groq does NOT train on inputs, account-wide, free tier included (their data
+  page + services agreement); Zero Data Retention is a switch.
+- **Cerebras "Free Trial"** (name suggests it may not last): gpt-oss-120b and
+  qwen-3.8-27b each 5 RPM, 30K uncached TPM, 1M TPD.
+- **Cloudflare Workers AI**: 10,000 neurons/day free on both plans, then
+  $0.011/1,000. gpt-oss-20b 18,182 in / 27,273 out neurons per M tokens;
+  gpt-oss-120b 31,818 / 68,182; Whisper large-v3-turbo 46.63 neurons/min
+  (~214 min/day if spent only on speech).
+- **Gemini free tier: "Used to improve our products: Yes"** on every model
+  (paid: No). So a free Gemini key trains on users' words - and GEMINI is FIRST
+  in reader.ts's chain. Flash-Lite 2.5 paid $0.10/$0.40.
+- **OpenRouter :free**: 20 RPM, 50/day without credits, 1,000/day after $10.
+- **Zapier Chatbots**: free = 2 chatbots (trial: 500KB knowledge each) - a
+  help-desk bot answering from a business's documents, the wrong shape for
+  Xorics. Not a missed shortcut.
+My rough estimate: a doubt's 4 reads ~15-20K tokens, so ~a dozen doubts/day per
+Groq model; stacked free tiers maybe ~150 doubts/day, but per-minute limits
+(8K TPM, 5 RPM) mean a busy minute falls through to a paid key.
 
 See [[cost-model]] for the per-action rupee figures and [[honest-room-build-state]].
 Next concrete step offered and not yet done: **the blind test** - 15 real

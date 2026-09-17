@@ -42,3 +42,5 @@ Published artifacts, newest first. The first one is the only live reference.
   Decisions with their costs, the bucket maths, the stack, the risk list. Its
   matching section is superseded by [[matching-is-not-tags]] and its whole
   model by [[honest-room-model]].
+
+**Pitch deck (17 Sep 2026)**: https://claude.ai/artifact/2dAXMvQWa3AJXdTDGrqxrA - 13 slides in Black and Paper (Bricolage Grotesque + JetBrains Mono, ink/paper/#ff4a1c, the mark as SVG) for grant, incubator and investor applications. Honest on purpose: no users yet, reading/checks/relay listed as "switching on at launch", money model marked "to test, not decided", costs about ₹66,000 for 6 months / 500 students (estimate, before GST), market = AICTE 12.53 lakh B.Tech enrolment 2024-25, competitor named = Exponent Practice (formerly Pramp). Placeholders he must fill: the ask line on costs slide, [you]@xorics.com on the team slide.

@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-17T14:22:15.387Z
+  modified: 2026-09-17T16:48:57.925Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,6 +16,16 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **17 SEP NIGHT - AGE CHECK MOVED TO SPEAK, AS A BIRTHDAY; DECK v3
+  PUBLISHED.** His call: the sign-up "18+" tick looked beginner-ish, and the
+  session starts at Speak. Sign-up tick removed. /verify's first card is a
+  date of birth (lib/age.ts, check-age.ts 29 checks; only confirm_adult is
+  sent, never the date). /speak redirects an unchecked person to
+  /verify?next=/speak when the switch is on (it is off today). No SQL change.
+  Deck published as artifact version 3 (his origin framing,
+  vijayendra@xorics.com, ask ₹66,000 for 6 months, puzzles on "Where it
+  stands"). He asked whether costs matter for grants: yes, it is the use of
+  funds. Deploy started; see CLAUDE.md "17 September, night".
 - **17 SEP 19:51 IST - PUZZLES DEPLOYED, LATEST DEPLOY
   `dpl_BF2JbjQ5NxFRngR8SsoMHMAeqSsQ`** (xorics.com + www; before it
   dpl_2hbwEi77... at 19:48). Checked live: same puzzle in two tabs on a real

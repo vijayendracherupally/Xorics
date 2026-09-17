@@ -1,9 +1,11 @@
 'use client';
 
 /**
- * Before you meet anybody: 18 or older, a checked mobile number, a checked
- * email. His rule, 15 September - a username and a password are enough to read
- * and to write, not to be put in a room with a stranger.
+ * Before your first doubt: a birthday that says 18 or over, a checked mobile
+ * number, a checked email. His rule, 15 September - a username and a password
+ * are enough to read and to write, not to be put in a room with a stranger.
+ * And 17 September: asked when somebody first presses Speak, where the session
+ * starts, rather than at sign-up - and the age as a date of birth, not a tick.
  *
  * WHY THREE AND WHY HERE. A new account used to take seconds, so a suspension
  * cost a bad actor one sign-up, and the matcher steers every newcomer to its
@@ -35,6 +37,7 @@ import {
   type PhoneSent,
 } from '@/lib/checks';
 import { cleanCode, looksLikeCode, looksLikeEmail, phoneDigits } from '@/lib/contact';
+import { judgeBirthday, localDay, type AgeAnswer } from '@/lib/age';
 import { Icon } from '@/components/Icons';
 
 /** Where to go afterwards: a path on this site, never anywhere else. */
@@ -113,7 +116,7 @@ function Verify({ userId }: { userId: string }) {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">BEFORE YOU MEET ANYBODY</p>
+        <p className="t-label">BEFORE YOUR FIRST DOUBT</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
           {done} OF 3
         </p>
@@ -153,15 +156,33 @@ function Verify({ userId }: { userId: string }) {
 
 /* ---- the three ------------------------------------------------------------ */
 
+/**
+ * A birthday, not a tick (17 September, his call). The age is worked out in
+ * this browser (`age.ts`) and only "18 or over" is sent - the date itself goes
+ * nowhere, which is why there is nothing to check it against but the calendar.
+ */
+const BIRTHDAY_SAYS: Record<Exclude<AgeAnswer, 'adult'>, string> = {
+  under: 'XORICS IS FOR PEOPLE 18 AND OVER.',
+  future: 'THAT DATE HASN’T HAPPENED YET.',
+  'too-old': 'THAT DOESN’T LOOK RIGHT — CHECK THE YEAR.',
+  'not-a-date': 'THAT ISN’T A DATE.',
+};
+
 function Adult({ done, userId }: { done: boolean; userId: string }) {
+  const [birthday, setBirthday] = useState('');
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
 
-  if (done) return <Step title="18 or older" state="DONE" />;
+  if (done) return <Step title="Your birthday" state="18 OR OVER" />;
 
-  const say = async () => {
-    setBusy(true);
+  const check = async () => {
     setSaid(null);
+    const answer = judgeBirthday(birthday, localDay(new Date()));
+    if (answer !== 'adult') {
+      setSaid(BIRTHDAY_SAYS[answer]);
+      return;
+    }
+    setBusy(true);
     const result = await confirmAdult();
     if (result === 'ok') await refreshChecks(userId);
     else setSaid(result === 'absent' ? 'CHECKS AREN’T SWITCHED ON YET.' : AGAIN);
@@ -169,13 +190,34 @@ function Adult({ done, userId }: { done: boolean; userId: string }) {
   };
 
   return (
-    <Step title="18 or older">
-      <p className="t-label mt-2" style={{ color: 'var(--on-ink-faint)' }}>
-        XORICS IS FOR PEOPLE 18 AND OVER.
+    <Step title="Your birthday">
+      <form
+        className="mt-4 flex flex-col gap-4 md:flex-row md:items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void check();
+        }}
+      >
+        <label className="block min-w-0 flex-1">
+          <span className="t-label block">DATE OF BIRTH</span>
+          <span className="mt-1 block" style={line}>
+            <input
+              type="date"
+              value={birthday}
+              onChange={(e) => setBirthday(e.target.value)}
+              autoComplete="bday"
+              className="w-full bg-transparent"
+              style={{ ...field, colorScheme: 'dark' }}
+            />
+          </span>
+        </label>
+        <button type="submit" disabled={busy || !birthday} className="btn btn-secondary shrink-0">
+          {busy ? 'Checking…' : 'Confirm'}
+        </button>
+      </form>
+      <p className="t-label mt-3" style={{ color: 'var(--on-ink-faint)' }}>
+        ONLY WHETHER YOU&rsquo;RE 18 OR OVER IS KEPT &mdash; NEVER THE DATE.
       </p>
-      <button type="button" onClick={() => void say()} disabled={busy} className="btn btn-secondary mt-4">
-        I&rsquo;m 18 or older
-      </button>
       {said && <Trouble>{said}</Trouble>}
     </Step>
   );
@@ -476,7 +518,7 @@ function Off({ failed }: { failed: boolean }) {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">BEFORE YOU MEET ANYBODY</p>
+        <p className="t-label">BEFORE YOUR FIRST DOUBT</p>
       </header>
       <div className="px-5 pt-6 md:px-16 md:pt-10">
         <h1 className="t-display max-w-[16ch]">{failed ? 'That didn’t load.' : 'Not switched on yet.'}</h1>

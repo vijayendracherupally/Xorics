@@ -46,13 +46,14 @@ export default function PrivacyPage() {
           with the account and is never used to write to you.
         </Part>
 
-        <Part title="Before you meet anybody: 18 or older, a number and an email">
-          Xorics is for people 18 and over. To be put in a room with another person, you check a
-          mobile number and an email address once, each with a code sent to it. That keeps one
-          person to one account, so a suspension can&rsquo;t be dodged with a new one. Nobody you
-          meet ever sees either, and neither is ever sent to an AI model. The codes go out through a
-          text-message service and an email service; of a code we keep only a one-way fingerprint,
-          for ten minutes.
+        <Part title="Before your first doubt: your birthday, a number and an email">
+          Xorics is for people 18 and over. The first time you press Speak, you give your date of
+          birth &mdash; your browser works out whether you are 18 or over, and only that is kept,
+          never the date &mdash; and you check a mobile number and an email address once, each with a
+          code sent to it. That keeps one person to one account, so a suspension can&rsquo;t be dodged
+          with a new one. Nobody you meet ever sees any of it, and none of it is ever sent to an AI
+          model. The codes go out through a text-message service and an email service; of a code we
+          keep only a one-way fingerprint, for ten minutes.
         </Part>
 
         <Part title="A recovery code, if you make one">
@@ -77,7 +78,7 @@ export default function PrivacyPage() {
 
         <Part title="What we keep">
           <ul className="mt-1 flex flex-col gap-1.5">
-            <li>Your checked mobile number and email, and that you said you are 18 or older.</li>
+            <li>Your checked mobile number and email, and that your birthday says 18 or over.</li>
             <li>Your doubt, until you close it, sit with somebody, or take it down.</li>
             <li>
               Your record: what you said and what we noticed, each line with where it came from. It

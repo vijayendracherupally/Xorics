@@ -31,6 +31,7 @@ import { DOUBT_HELD, doubtHeld, mostlyMash } from '@/lib/moderation';
 import { forget, keep, useSpoken } from '@/lib/session';
 import { clear as clearNudge, useNudge, type Nudge } from '@/lib/nudge';
 import { useUser } from '@/lib/use-user';
+import { mustCheck, useChecks } from '@/lib/checks';
 // The one editable surface, and the caret rule that governs it. Shared with the
 // debrief, because two implementations of that rule is how it drifts back into
 // dragging somebody's cursor backwards mid-sentence.
@@ -49,7 +50,28 @@ const SURFACE_MAX = 'min(46vh, 420px)';
  */
 const DRAFT_AFTER = 600;
 
+/**
+ * THE CHECKS COME HERE, where the session starts (his call, 17 September):
+ * with the switch on, somebody signed in who has not given a birthday, a
+ * number and an email goes to /verify first and comes back to this screen -
+ * before a microphone opens or a word is spent. With the switch off (today)
+ * this does nothing. Signed out is unchanged: reading already asks them to
+ * sign in, and the checks belong to an account.
+ */
 export default function SpeakPage() {
+  const router = useRouter();
+  const { user } = useUser();
+  const unchecked = mustCheck(useChecks(user?.id ?? null));
+
+  useEffect(() => {
+    if (unchecked) router.replace('/verify?next=/speak');
+  }, [unchecked, router]);
+
+  if (unchecked) return <main className="min-h-dvh" />;
+  return <Speak />;
+}
+
+function Speak() {
   const router = useRouter();
 
   // What is already in this tab, if they have been here before in this session

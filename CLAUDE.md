@@ -199,6 +199,7 @@ node server/check-relay.ts                              # what the relay service
 node server/check-checks-sql.ts                         # checks.sql EXECUTED: number, email, 18+, the switch, deleting while suspended
 node server/check-margin.ts                             # when a read is worth buying while somebody is still talking
 node server/check-puzzles.ts                            # every puzzle answer RUN or PROVEN; choosing, seen-lists
+node server/check-age.ts                                # the birthday: 18 to the day, leap days, future dates
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -1530,6 +1531,31 @@ gone stale against its own file.
 one accurate pass when they stop is his actual proposal and it needs the batch
 architecture - it waits on the blind test, since Groq Whisper is batch-only
 while Sarvam and Deepgram stream.
+
+## 17 September, night — the age check moves to Speak, as a birthday
+
+His call: the "I'm 18 or older" tick at sign-up "looks like a beginner" and
+sits at the wrong moment - the session starts when you press Speak. So:
+- **Sign-up has no tick** (AuthForm.tsx) and no longer calls `confirm_adult`.
+  When the checks switch is on, the sign-up line now says "Before your first
+  doubt, your birthday, a phone number and an email, checked once."
+- **/verify's first card is "Your birthday"**: a date input, the age worked out
+  in the browser (`lib/age.ts`, pure, `check-age.ts` 29 checks - 18 to the day,
+  leap-day birthdays, future dates, 29 Feb in non-leap years), and only then
+  `confirm_adult()` (no argument - the DATE NEVER LEAVES THE BROWSER, and
+  /privacy says so). Under 18: "XORICS IS FOR PEOPLE 18 AND OVER." Header:
+  BEFORE YOUR FIRST DOUBT.
+- **/speak gates**: signed in, switch on, checks incomplete -> `router.replace
+  ('/verify?next=/speak')` before the speaking screen mounts (a wrapper
+  component, so no microphone hook runs). Switch off (today): nothing changes.
+  The room, Go in and /understood still ask too.
+- checks.sql is UNCHANGED: `confirm_adult` and `checks_complete` already did
+  the job. Accounts that ticked before keep `adult`.
+Verified in the browser (dev, `useUser`/`useChecks` stubbed and removed): no
+checkbox on the sign-up form; the birthday card at 390x844 (44px input, 0
+sideways) refuses under-18 and a future date, and an adult date reaches
+`confirm_adult` (refused signed out, as expected); /speak redirected to
+/verify?next=/speak with the gate forced on.
 
 ## 17 September — a puzzle for the first minute of every room (DEPLOYED 17 Sep 19:51 IST, `dpl_BF2JbjQ5NxFRngR8SsoMHMAeqSsQ`, aliased to xorics.com and www)
 

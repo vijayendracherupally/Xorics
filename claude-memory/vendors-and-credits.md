@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 0af883f0-2638-43b1-bc10-4e106ca47a03
-  modified: 2026-09-17T11:42:00.726Z
+  modified: 2026-09-18T06:34:32.257Z
 ---
 
 Researched 16 Sep 2026 after he asked for "a list of providers and which give
@@ -34,8 +34,8 @@ AI-first tier ($350k). One application converts three "no"s to "maybe".
 **Open to him now** (bootstrapped, no partner needed): Groq for Startups
 **up to $10,000 - but credits expire 90 days after award and review takes
 3-14 business days, so apply ~2 weeks BEFORE launch, not now**; Google for
-Startups Cloud Start tier $2,000 (needs a working MVP - he has one - runs 2
-years, apply today); Microsoft for Startups ~$5,000 Azure; AWS Activate
+Startups Cloud Start tier $2,000 (CORRECTED 18 Sep from Google's own page:
+the credits last ONE year, not two; see the 18 Sep section); Microsoft for Startups ~$5,000 Azure; AWS Activate
 Founders $1,000; NVIDIA Inception free; Deepgram $200 no card. Published
 rejection reasons: **a personal email address and a weak company site** - so
 he must create an **@xorics.com address before applying to anything**.
@@ -132,8 +132,8 @@ them as "open to you right now". He asked, confused, why Azure had not been
 explained before and whether we are missing programmes. Answer: it was on the
 page, but sorted by money instead of by (a) no company needed and (b) what it
 would pay for in Xorics - fix that framing everywhere. Groq for Startups
-publishes no eligibility; Google Start tier reportedly wants founded within 24
-months and website/email/billing on one domain; AWS Activate Founders wants a
+publishes no eligibility; Google Start tier: see the 18 Sep section (founded
+within 5 years per Google's page, not 24 months); AWS Activate Founders wants a
 company website. Offered to correct the page; not done yet.
 
 ## 17 Sep - Azure (Microsoft for Startups), checked on Microsoft Learn
@@ -181,3 +181,38 @@ Groq model; stacked free tiers maybe ~150 doubts/day, but per-minute limits
 See [[cost-model]] for the per-action rupee figures and [[honest-room-build-state]].
 Next concrete step offered and not yet done: **the blind test** - 15 real
 doubts through Groq, Sarvam and Flash side by side, decided by reading.
+
+## 18 Sep - "can the Google Cloud startup program help with API cost?"
+
+Checked on Google's own pages (startup.google.com/cloud, ai.google.dev billing
++ google-ai-plans, developers.google.com/program):
+- **Start tier**: up to $2,000, "to use over a year"; for startups without
+  equity funding; founded within 5 years; public company website; company
+  email on the same domain; a GCP account + billing ID. Incorporation is not
+  on Google's page, but third-party guides say papers are asked for - he has
+  no company, so a refusal is possible. Scale ($200k) / AI ($350k) need
+  institutional funding - closed to him.
+- **It pays for exactly one line of Xorics' bill: the reading, and only if
+  Gemini does it.** Not Deepgram, Groq, Sarvam, Supabase, Vercel, Twilio,
+  Resend or Cloudflare. Google's own speech-to-text would count, but it can't
+  take audio straight from a browser the way Deepgram does, so audio would
+  pass through our server (weakens the "cannot keep it" promise).
+- reader.ts calls the AI Studio endpoint (`generativelanguage.googleapis.com`,
+  `GEMINI_API_KEY`, model via `GEMINI_MODEL`, Gemini first in the chain) - so
+  credits = a billed key in Vercel, no code change.
+- **Gotchas**: the $300 welcome/free-trial credit does NOT pay for the Gemini
+  API on accounts opened after 2 Mar 2026. New accounts are on Prepay: buy at
+  least $5 of prepaid credit first, then "eligible" Cloud credits are used
+  before it; if the prepay balance hits $0, credits stop being used. Google's
+  Gemini page never names which credits are eligible; third-party guides say
+  startup credits are. If not, Gemini on Vertex AI is plainly a Cloud service
+  (a small reader.ts adapter).
+- **Bonus: the paid tier does not train on users' words** (the free Gemini
+  tier does) - credits fix /privacy's "free plans may train on it" for Gemini.
+- **No-company route**: Google AI Pro carries Developer Program premium, $10
+  of Cloud credit a month, usable on the Gemini API (same $5 prepay dance).
+  Whether free AI Pro via partner/student offers counts: Google doesn't say.
+- Advice given: apply once the launch date is fixed (1-year clock), alongside
+  Groq for Startups; only worth it if Gemini reads well in the blind test.
+  $2,000 ~ Rs 1.7 lakh ~ tens of thousands of doubts on Flash at today's price
+  (halved from 1 Jan 2027 when 3.6 Flash doubles).

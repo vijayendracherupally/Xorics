@@ -51,6 +51,8 @@ import { useCrowd } from '@/lib/crowd';
 import { type Doubt } from '@/lib/doubts';
 import { useWaiting } from '@/components/Waiting';
 import { clear as clearNudge, useNudge } from '@/lib/nudge';
+import { keyOf, sameWords, type Open } from '@/lib/follow';
+import { useStillOpen } from '@/lib/following';
 import { type Ledger } from '@/lib/ledger';
 import { useLedger } from '@/lib/use-ledger';
 import { weigh, type Weight } from '@/lib/reading';
@@ -342,6 +344,15 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
   const [now] = useState(() => Date.now());
   const nudge = useNudge(userId, now);
 
+  /**
+   * NO DOUBT LEFT HANGING (18 September). A doubt a room did not solve stays
+   * here until they say it is solved or let it go - see follow.ts. One that is
+   * back up in the lobby is shown as their room instead, never twice.
+   */
+  const stillOpen = (useStillOpen(userId) ?? []).filter(
+    (o) => !room || (o.id !== room.id && !sameWords(o.said, room.said)),
+  );
+
   const away = ready ? daysAway(ledger, now) : null;
   const returning = away !== null && away >= GAP_DAYS && ledger.beliefs.length > 0;
 
@@ -425,6 +436,8 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
           ) : (
             <NoRoom />
           )}
+
+          {!owed && stillOpen.map((o) => <StillOpen key={keyOf(o)} open={o} />)}
 
           {mustCheck(checks) && !owed && <ChecksCard />}
 
@@ -584,6 +597,28 @@ function NoRoom() {
           See the rooms
         </Link>
       </div>
+    </section>
+  );
+}
+
+/**
+ * A doubt a room did not solve, held until it is (18 September, follow.ts). One
+ * press to what happens next: talk it through again, a worked answer, or what
+ * to learn first.
+ */
+function StillOpen({ open }: { open: Open }) {
+  return (
+    <section className="settle card is-yours max-w-[64ch] p-6 md:p-7">
+      <p className="t-label" style={{ color: 'var(--accent)' }}>
+        STILL OPEN
+      </p>
+      <div className="mt-3">
+        <DoubtCard asks={open.asks} said={open.said} />
+      </div>
+      <Link href={`/doubt?key=${encodeURIComponent(keyOf(open))}`} className="btn btn-secondary mt-6">
+        Pick it up
+        <Icon name="arrow" size={18} />
+      </Link>
     </section>
   );
 }

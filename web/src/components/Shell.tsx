@@ -36,6 +36,7 @@ import { Icon, type IconName } from './Icons';
 import { Mark } from './Mark';
 import { useWaiting } from './Waiting';
 import { usePeople } from './People';
+import { FollowUp } from './FollowUp';
 import { lastTab, noteTab, useClaims } from '@/lib/chrome';
 import { initials } from '@/lib/initials';
 import { useUser } from '@/lib/use-user';
@@ -50,7 +51,8 @@ type Tab = {
 };
 
 const TABS: Tab[] = [
-  { href: '/', label: 'Home', icon: 'home', owns: (p) => p === '/' },
+  // A doubt still open lives on Home, so its screens light Home.
+  { href: '/', label: 'Home', icon: 'home', owns: (p) => p === '/' || p === '/doubt' || p === '/answer' },
   { href: '/lobby', label: 'Rooms', icon: 'rooms', owns: (p) => p.startsWith('/lobby') },
   {
     href: '/speak',
@@ -182,7 +184,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const paper = claims.paper || path === '/understood';
+  // The system speaking: the read-back, and what happens to a doubt a room did
+  // not solve (18 September).
+  const paper = claims.paper || path === '/understood' || path === '/doubt' || path === '/answer';
   const bar = place === 'tab' && !claims.focus;
   const top = place === 'flow' && !claims.focus;
 
@@ -218,6 +222,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Arrive>{children}</Arrive>
       </div>
       {bar && <TabBar path={path} dots={dots} username={user?.username ?? null} />}
+      {user && <FollowUp userId={user.id} />}
     </div>
   );
 }

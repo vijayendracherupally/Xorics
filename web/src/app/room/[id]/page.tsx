@@ -65,7 +65,8 @@ import { HELD_BACK, fitToShow, roomSendable, roomWhyNot } from '@/lib/moderation
 import { Mark } from '@/components/Mark';
 import { ABORT_AFTER_MS } from '@/lib/standing';
 import { record as recordAbort } from '@/lib/use-standing';
-import { post as postDoubt } from '@/lib/doubts';
+import { latest as latestDoubt, post as postDoubt } from '@/lib/doubts';
+import { holdOpen } from '@/lib/following';
 import { answer as answerSitting, open as openSitting, tick as tickSitting } from '@/lib/sittings';
 import { useUser } from '@/lib/use-user';
 import { useChecks } from '@/lib/checks';
@@ -610,10 +611,25 @@ export default function RoomPage() {
       return;
     }
     if (user) void tickSitting(user.id, roomId, seconds);
-    void answerSitting(roomId, { how: 'no', engaged: 'no', again: false }, Boolean(partnerId), true).then(
-      () => router.push('/'),
-    );
-  }, [stopClock, sat, user, roomId, partnerId, router]);
+    void answerSitting(
+      roomId,
+      { how: 'no', engaged: 'no', again: false, solved: false },
+      Boolean(partnerId),
+      true,
+    ).then(async () => {
+      // No doubt left hanging (18 September): a room somebody had to report
+      // did not solve anything, so what they came with stays open on Home.
+      if (user && about) {
+        const row = await latestDoubt(user.id).catch(() => null);
+        holdOpen(user.id, {
+          id: row?.id ?? null,
+          said: row?.said || spoken?.text || about,
+          asks: row?.asks.length ? row.asks : (spoken?.asks ?? []),
+        });
+      }
+      router.push('/');
+    });
+  }, [stopClock, sat, user, roomId, partnerId, router, about, spoken]);
 
   /** Back into the lobby with the room up again - after the answer, when one is owed. */
   const putBack = useCallback(() => leave(true), [leave]);

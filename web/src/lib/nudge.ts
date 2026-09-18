@@ -28,6 +28,7 @@
  */
 
 import { useMemo, useSyncExternalStore } from 'react';
+import { morningAfter } from './follow';
 
 export type Nudge = {
   /** The step, exactly as it was suggested. */
@@ -43,21 +44,10 @@ export type Nudge = {
 /** After this it is a reproach rather than a reminder, and it goes. */
 export const KEEP_FOR_MS = 4 * 24 * 60 * 60 * 1000;
 
-/**
- * When "tomorrow" is.
- *
- * The next morning, not twenty-four hours later and not midnight. Somebody who
- * finishes a room at eleven at night meant "not tonight"; somebody who finishes
- * at four in the afternoon meant "not today". Seven in the morning is the
- * earliest either of them would want to see it, and it is never less than six
- * hours away, so a debrief at four in the morning does not fire at seven.
- */
-export function morningAfter(from: number): number {
-  const at = new Date(from);
-  at.setHours(7, 0, 0, 0);
-  while (at.getTime() < from + 6 * 60 * 60 * 1000) at.setDate(at.getDate() + 1);
-  return at.getTime();
-}
+// When "tomorrow" is: the next morning. One rule for every reminder in the
+// product, kept in follow.ts since 18 September, where the still-open doubts
+// use it too.
+export { morningAfter };
 
 const KEY = 'honest-room.nudge';
 const PENDING = ' ';

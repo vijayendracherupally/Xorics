@@ -26,6 +26,7 @@ import {
   heldBack,
   missing,
   sendable,
+  stillOpen,
   stored,
   whyNot,
   type Answers,
@@ -76,6 +77,24 @@ ok('"no" to sitting again is an answer, not a gap', missing(a({ how: 'no', engag
 ok('a short room is done after the taps', missing(a({ how: 'no', engaged: 'partly', again: false }), 0, 40, true) === null);
 ok('a dropped room with nobody to ask is done after one tap', missing(a({ how: 'dropped' }), 0, 1800, false) === null);
 ok('a dropped room still asks about sitting again when there was somebody', missing(a({ how: 'dropped' }), 0, LONG, true) === 'Say whether you would sit again');
+
+section('no doubt left hanging: is your doubt solved (18 September)');
+{
+  ok('somebody who came with a doubt is asked, once the room happened', asked(a({ how: 'helped' }), LONG, true, true).solved);
+  ok('somebody who walked in to help, with no doubt of their own, is not', !asked(a({ how: 'helped' }), LONG, true, false).solved);
+  ok('a room that never started is not asked - it obviously did not solve it', !asked(a({ how: 'dropped' }), LONG, true, true).solved);
+  ok('asked straight after how it went', missing(a({ how: 'helped' }), 0, LONG, true, true) === 'Say whether your doubt is solved');
+  ok(
+    'and answering it moves on to the next question',
+    missing(a({ how: 'helped', solved: false }), 0, LONG, true, true) === 'Say whether they worked at it',
+  );
+  ok('without a doubt of their own, the old order is untouched', missing(a({ how: 'helped' }), 0, LONG, true, false) === 'Say whether they worked at it');
+  ok('"not yet" keeps it open', stillOpen(a({ how: 'some', solved: false }), true));
+  ok('"solved" does not', !stillOpen(a({ how: 'helped', solved: true }), true));
+  ok('a room that never started keeps it open without asking', stillOpen(a({ how: 'dropped' }), true));
+  ok('and a helper with no doubt has nothing to hold', !stillOpen(a({ how: 'dropped', solved: false }), false));
+  ok('the answer is never stored against anybody', !('solved' in stored(a({ how: 'no', solved: false }), true)));
+}
 
 section('what is stored');
 {

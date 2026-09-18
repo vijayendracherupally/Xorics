@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-18T11:17:01.112Z
+  modified: 2026-09-18T12:23:30.262Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,7 +16,14 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
-- **18 SEP 16:45 IST - LATEST DEPLOY `dpl_AxvLcvnUhoZCC9b6KatWixWEbcWR`**
+- **18 SEP EVENING - LATEST DEPLOY `dpl_H1yES4yBZuMajQqZXBmvsB5LgeDQ`: NO DOUBT
+  LEFT HANGING, BUILT** (his "all the features should be implemented"; he took
+  all 4 recommended options). Debrief Solved/Not yet -> /doubt choices ->
+  /answer ladder or what to learn first; STILL OPEN on Home; one reminder;
+  builds-on band on /understood. No SQL. Answer/check hidden until a model key
+  is in. Deck (artifact v6) promise + status slides say ON AT LAUNCH. See
+  [[no-doubt-left-hanging]], CLAUDE.md "18 September, evening".
+- **18 SEP 16:45 IST - DEPLOY `dpl_AxvLcvnUhoZCC9b6KatWixWEbcWR`**
   (xorics.com + www), on his "deploy it, publish, back it up": reconnect fix,
   new failure screen, debrief "say as much as you like" + 12,000 chars.
   Checked live (two tabs LIVE DIRECT 1ms; relay=only -> THE CALL DIDN'T

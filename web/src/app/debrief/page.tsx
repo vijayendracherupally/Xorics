@@ -43,9 +43,10 @@ import { fitBeside, MicNotes, Surface, useSaying } from '@/components/Saying';
 import { Dock } from '@/components/Dock';
 import { usePeople } from '@/components/People';
 import { useAcross } from '@/lib/across';
-import { NOT_YET, asked, missing, type Answers, type Engaged, type How } from '@/lib/after';
+import { NOT_YET, asked, missing, stillOpen, type Answers, type Engaged, type How } from '@/lib/after';
 import { changes, howLong, type Change, type Step } from '@/lib/debrief';
-import { post as postDoubt } from '@/lib/doubts';
+import { latest as latestDoubt, post as postDoubt } from '@/lib/doubts';
+import { holdOpen } from '@/lib/following';
 import type { Notice } from '@/lib/reading';
 import { forget as forgetBelief, note, ordered, weightOf, ACT_ABOVE } from '@/lib/ledger';
 import { update, useLedger } from '@/lib/use-ledger';
@@ -121,9 +122,13 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
   const now = sat.at;
   const doubt = spoken?.text ?? sat.about ?? '';
   const partner = Boolean(sat.partner);
+  // Whether they came in with a doubt of their own. The room records what it
+  // was about; somebody who walked into another person's room to help has
+  // nothing there, and nothing to be asked about.
+  const hasDoubt = Boolean(sat.about?.trim());
   const said = wordCount(text);
-  const ask = asked(answers, sat.seconds, partner);
-  const lacking = missing(answers, said, sat.seconds, partner);
+  const ask = asked(answers, sat.seconds, partner, hasDoubt);
+  const lacking = missing(answers, said, sat.seconds, partner, hasDoubt);
 
   /**
    * The lines already on the record, sent so that the same observation coming
@@ -244,16 +249,54 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
       if (pair) people.refresh();
 
       // "Put my room back up", pressed in the room - honoured now that the
-      // answer is in. Straight to the table rather than through the lobby's
-      // own post, which still believes an answer is owed until it re-reads.
-      if (sat.putBack && user && spoken?.text && !pair) {
+      // answer is in, unless they have just said it is solved. Straight to the
+      // table rather than through the lobby's own post, which still believes an
+      // answer is owed until it re-reads.
+      const backUp = Boolean(sat.putBack && user && spoken?.text && !pair && answers.solved !== true);
+      if (backUp && user && spoken?.text) {
         await postDoubt(user.id, spoken.text, spoken.notices ?? [], spoken.asks ?? []);
       }
 
+      // NO DOUBT LEFT HANGING (18 September). The room closed their doubt the
+      // moment it opened; if it did not solve it, it is held now - on Home as
+      // STILL OPEN - and the next screen is what happens to it. The row it came
+      // from carries the whole of their words; the room's note of it is a
+      // stand-in when it was never posted (a room by code).
+      let next: string | null = null;
+      if (user && !backUp && stillOpen(answers, hasDoubt)) {
+        const row = await latestDoubt(user.id).catch(() => null);
+        const key = holdOpen(user.id, {
+          id: row?.id ?? null,
+          said: row?.said || spoken?.text || sat.about || '',
+          asks: row?.asks.length ? row.asks : (spoken?.asks ?? []),
+          // Where they got to, so a worked answer starts there.
+          after: ask.speak ? text : '',
+        });
+        next = `/doubt?key=${encodeURIComponent(key)}`;
+      }
+
       forgetSat();
-      router.push(pair ? `/people/${pair}` : sat.putBack ? '/lobby' : '/record');
+      router.push(next ?? (pair ? `/people/${pair}` : backUp ? '/lobby' : '/record'));
     },
-    [lacking, finishing, speech, user, ask.speak, rows, now, about, step, sat, answers, partner, people, spoken, router],
+    [
+      lacking,
+      finishing,
+      speech,
+      user,
+      ask.speak,
+      rows,
+      now,
+      about,
+      step,
+      sat,
+      answers,
+      partner,
+      people,
+      spoken,
+      router,
+      hasDoubt,
+      text,
+    ],
   );
 
   return (
@@ -292,6 +335,7 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
             answers={answers}
             partner={partner}
             askEngaged={ask.engaged}
+            askSolved={ask.solved}
             onChange={(next) => setAnswers((was) => ({ ...was, ...next }))}
           />
 
@@ -411,11 +455,13 @@ function Taps({
   answers,
   partner,
   askEngaged,
+  askSolved,
   onChange,
 }: {
   answers: Answers;
   partner: boolean;
   askEngaged: boolean;
+  askSolved: boolean;
   onChange: (next: Partial<Answers>) => void;
 }) {
   return (
@@ -427,6 +473,20 @@ function Taps({
           </Choice>
         ))}
       </Question>
+
+      {/* No doubt left hanging (18 September). A "not yet" is not a failure
+          of anybody's: it keeps the doubt open, and the next screen is what
+          happens to it. */}
+      {askSolved && (
+        <Question label="YOUR DOUBT" note={answers.solved === false ? 'WE’LL KEEP IT OPEN' : undefined}>
+          <Choice on={answers.solved === true} onPick={() => onChange({ solved: true })}>
+            Solved
+          </Choice>
+          <Choice on={answers.solved === false} onPick={() => onChange({ solved: false })}>
+            Not yet
+          </Choice>
+        </Question>
+      )}
 
       {askEngaged && (
         <Question label="DID THEY ACTUALLY WORK AT IT WITH YOU" note="ONLY WE SEE THIS">

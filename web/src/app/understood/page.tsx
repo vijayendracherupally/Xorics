@@ -21,13 +21,13 @@
  * His words: "why are you being so detailist on every page".
  */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/Icons';
-import { fit } from '@/lib/fitting';
+import { Settling } from '@/components/Settling';
 import { firstLine } from '@/lib/asks';
-import { named, weigh, wordCount, type Notice, type Token, type Weight } from '@/lib/reading';
+import { named, wordCount, type Notice } from '@/lib/reading';
 import { keep, useSpoken, type Spoken } from '@/lib/session';
 import { useReading } from '@/lib/understand';
 import { countSession, forgetText, note } from '@/lib/ledger';
@@ -68,6 +68,8 @@ function Understood({ spoken }: { spoken: Spoken }) {
 
   // No debounce: they pressed the button, so the read starts as the screen turns.
   const reading = useReading(spoken.text, spoken.takenOut, 0);
+  /** They said they are fine with what it builds on. For this screen only. */
+  const [fine, setFine] = useState(false);
 
   /** Asks they took out here. Not sent anywhere; they just do not go on the card. */
   const [gone, setGone] = useState<string[]>([]);
@@ -221,6 +223,12 @@ function Understood({ spoken }: { spoken: Spoken }) {
               ) : (
                 <Wall wall={wall} onSayAgain={sayAgain} />
               )}
+              {/* The reality check before a room (18 September): only when the
+                  reading saw that something underneath is the real wall, and
+                  said about the problem, never the person. */}
+              {!unread && reading.leans?.gap && !fine && (
+                <BuildsOn on={reading.leans.on} onFine={() => setFine(true)} />
+              )}
             </>
           )}
         </section>
@@ -258,6 +266,34 @@ function Understood({ spoken }: { spoken: Spoken }) {
 }
 
 /* ---- pieces ------------------------------------------------------------ */
+
+/**
+ * What this doubt builds on, when the reading saw one of those as the real
+ * wall. A proposal with a way to say no, like everything else on this screen:
+ * "I'm fine with these" is as easy as the way in, and nothing is recorded
+ * either way.
+ */
+function BuildsOn({ on, onFine }: { on: string[]; onFine: () => void }) {
+  return (
+    <div className="settle mt-12 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
+      <p className="t-label" style={{ color: 'var(--accent)' }}>
+        THIS ONE BUILDS ON
+      </p>
+      <p className="t-lede mt-2" style={{ fontWeight: 650 }}>
+        {on.join(' · ')}
+      </p>
+      <p className="t-read mt-2 max-w-[52ch]">If any of these feels shaky, it may be worth starting there.</p>
+      <div className="actions mt-5">
+        <Link href={`/answer?mode=first&from=read&on=${encodeURIComponent(on.join('|'))}`} className="btn btn-secondary">
+          What to learn first
+        </Link>
+        <button type="button" onClick={onFine} className="btn-quiet">
+          I&rsquo;M FINE WITH THESE
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /**
  * What they are asking - the room's title. Several doubts are several lines, and
@@ -403,75 +439,6 @@ function Took({
         </div>
       )}
     </div>
-  );
-}
-
-/**
- * The wait, as their own words arriving into their weight - never "One moment."
- * The stagger is animation-delay per word, not a timer. Entered at the 30px rung
- * so a long transcript does not push the screen off a laptop.
- */
-const SETTLE_ENTERS_AT = 341;
-const SETTLE_ENTERS_AT_SM = 641;
-const SETTLE_WINDOW_MS = 2400;
-const SETTLE_STEP_MAX_MS = 46;
-
-/** The weights, on paper. The dark-ground set lives in `Saying`. */
-const PAPER_WEIGHT: Record<Weight, string> = {
-  drop: 'var(--on-paper-faint)',
-  soft: 'var(--on-paper-label)',
-  kept: 'var(--on-paper)',
-  key: 'var(--accent)',
-};
-
-function Settling({ text }: { text: string }) {
-  const wide = fit(Math.max(text.length, SETTLE_ENTERS_AT));
-  const narrow = fit(Math.max(text.length, SETTLE_ENTERS_AT_SM));
-
-  const laid = useMemo(() => {
-    const tokens = weigh(text);
-    const words = tokens.reduce((n, token) => (token.gap ? n : n + 1), 0);
-    const step = Math.min(SETTLE_STEP_MAX_MS, SETTLE_WINDOW_MS / Math.max(words, 1));
-
-    // A plain loop: the accumulator is the whole point, and React's compiler
-    // will not have a local reassigned inside a callback.
-    const out: { token: Token; delay: number }[] = [];
-    let word = 0;
-    let last = 0;
-    for (const token of tokens) {
-      if (!token.gap) {
-        last = word * step;
-        word += 1;
-      }
-      out.push({ token, delay: last });
-    }
-    return out;
-  }, [text]);
-
-  return (
-    <p
-      className="settling-line mt-8"
-      style={
-        {
-          maxWidth: wide.maxWidth,
-          lineHeight: wide.lineHeight,
-          '--settling-size': wide.fontSize,
-          '--settling-tracking': wide.letterSpacing,
-          '--settling-size-sm': narrow.fontSize,
-          '--settling-tracking-sm': narrow.letterSpacing,
-        } as React.CSSProperties
-      }
-    >
-      {laid.map(({ token, delay }, i) => (
-        <span
-          key={i}
-          className="settling"
-          style={{ color: PAPER_WEIGHT[token.weight], animationDelay: `${delay}ms` }}
-        >
-          {token.text}
-        </span>
-      ))}
-    </p>
   );
 }
 

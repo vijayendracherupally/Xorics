@@ -43,9 +43,16 @@ export type Answers = {
   how: How | null;
   engaged: Engaged | null;
   again: boolean | null;
+  /**
+   * Whether the doubt they came in with is solved (18 September, his promise:
+   * no doubt left hanging). Only asked of somebody who came with one, of a room
+   * that happened. A no keeps it open - see follow.ts - and is never a mark
+   * against anybody: it is the product's task, not theirs.
+   */
+  solved: boolean | null;
 };
 
-export const NOT_YET: Answers = { how: null, engaged: null, again: null };
+export const NOT_YET: Answers = { how: null, engaged: null, again: null, solved: null };
 
 /** Below this many seconds together, the taps are enough. Same line as `TOO_SHORT_TO_ASK`. */
 export const SPEAK_AFTER = 90;
@@ -61,15 +68,31 @@ export type Asked = {
   again: boolean;
   /** The twenty seconds, required. */
   speak: boolean;
+  /**
+   * Is your doubt solved. Only when they came with one and the room happened;
+   * a room that never started obviously did not solve it, and asking would be
+   * the product pretending not to know.
+   */
+  solved: boolean;
 };
 
-export function asked(a: Answers, seconds: number, partner: boolean): Asked {
+export function asked(a: Answers, seconds: number, partner: boolean, hasDoubt = false): Asked {
   const happened = a.how !== 'dropped';
   return {
     engaged: partner && happened,
     again: partner,
     speak: happened && seconds >= SPEAK_AFTER,
+    solved: hasDoubt && happened,
   };
+}
+
+/**
+ * Whether the doubt they came with is still open after this room: they said
+ * not yet, or the room never started. Somebody who came without a doubt - who
+ * walked into somebody else's room to help - has nothing to hold.
+ */
+export function stillOpen(a: Answers, hasDoubt: boolean): boolean {
+  return hasDoubt && (a.how === 'dropped' || a.solved === false);
 }
 
 /**
@@ -81,9 +104,16 @@ export function asked(a: Answers, seconds: number, partner: boolean): Asked {
  * `writeup.ts`, and for the same reason - a dead button that says nothing reads
  * as "you must do all of it", which is never what we mean.
  */
-export function missing(a: Answers, words: number, seconds: number, partner: boolean): string | null {
-  const ask = asked(a, seconds, partner);
+export function missing(
+  a: Answers,
+  words: number,
+  seconds: number,
+  partner: boolean,
+  hasDoubt = false,
+): string | null {
+  const ask = asked(a, seconds, partner, hasDoubt);
   if (a.how === null) return 'Say how it went';
+  if (ask.solved && a.solved === null) return 'Say whether your doubt is solved';
   if (ask.engaged && a.engaged === null) return 'Say whether they worked at it';
   if (ask.again && a.again === null) return 'Say whether you would sit again';
   if (ask.speak && words < SAY_AT_LEAST) return 'Say what you understood';

@@ -108,6 +108,8 @@ export async function POST(request: Request) {
     notices: reading.notices,
     asks: reading.asks,
     file: reading.file,
+    // What it builds on. Shown to them only when it looks like the real wall.
+    leans: reading.leans,
     source: reading.reader.kind,
   });
 }

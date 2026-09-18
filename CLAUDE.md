@@ -76,6 +76,12 @@ seconds"** - he hit COULD NOT OPEN A LINE live. Checked live: two tabs on a
 xorics.com room LIVE, DIRECT 1ms; `?relay=only` shows THE CALL DIDN'T CONNECT
 with Try again; no console errors. The relay key is still missing (his, "later")
 and is the other half; adding it needs one more deploy. See "18 September".
+**18 SEP EVENING, LATEST DEPLOY `dpl_H1yES4yBZuMajQqZXBmvsB5LgeDQ`: NO DOUBT
+LEFT HANGING** - Solved / Not yet after every room, unsolved doubts kept open
+on Home with one reminder, /doubt (re-ask, worked answer, what to learn
+first), /answer (the ladder), the builds-on check before a room. The answer
+and the check switch on with a model key; with none they are not offered. No
+SQL. See "18 September, evening".
 **AND THE ADVISOR'S FIXES, LIVE**: anybody with the public key could read
 `writeups.author` (probed, 200). **`supabase/advisor.sql` WAS RUN by him 15 Sep
 and probed anonymously**: `author`, the moderation columns and `select=*` on
@@ -207,6 +213,8 @@ node server/check-checks-sql.ts                         # checks.sql EXECUTED: n
 node server/check-margin.ts                             # when a read is worth buying while somebody is still talking
 node server/check-puzzles.ts                            # every puzzle answer RUN or PROVEN; choosing, seen-lists
 node server/check-age.ts                                # the birthday: 18 to the day, leap days, future dates
+node server/check-follow.ts                             # no doubt left hanging: what is held, the one reminder, two devices
+node server/check-answer.ts                             # the ladder, what to learn first, teaching vs judging
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -1698,6 +1706,65 @@ Internal comments and the model prompt still call it "the twenty seconds".
 answer it, or give a reality check until it is solved. Re-ask exists (put it
 back up); a worked answer and a reality check do NOT - ask him before building
 them. See memory `no-doubt-left-hanging`.
+
+## 18 September, evening — no doubt left hanging (DEPLOYED `dpl_H1yES4yBZuMajQqZXBmvsB5LgeDQ`, checked live)
+
+His promise, and the deck already said it: "we either re-ask it or give you
+an answer or give you a reality check, but somehow we will make sure it is
+solved". The code did the opposite: `Waiting.tsx` closes a doubt as 'sat' the
+moment a room opens, so an unsolved one was simply gone. He answered four
+questions and took every recommendation: THE PERSON CHOOSES what happens next;
+the answer is a LADDER; the reality check shows ONLY WHEN A MODEL SEES A GAP,
+about the problem never the person; an open doubt stays on HOME with ONE
+reminder the next morning if notifications are allowed.
+
+**Where it lives.** `lib/follow.ts` (pure: the still-open list - at most 3,
+keyed by row or words, one reminder via `morningAfter` (moved here from
+nudge.ts), never after 4 days, the later device wins whole) + `lib/following.ts`
+(localStorage `honest-room.open.<uid>` + account metadata `open_doubts`, like
+the puzzles' seen-list - NO TABLE, NO SQL). `lib/answer.ts` (pure: the ladder,
+what to learn first, and a NARROWER humility filter - `judges()` drops "you
+clearly don't understand recursion" but keeps "you have to sort it first",
+because the reading's VERDICT regex would gut any explanation). `lib/answering.ts`
+(browser: 60s deadline, one retry, refusal vs failure, a result kept per tab,
+`useAnswersAvailable` so NOTHING is offered with no model key). `/api/answer`
+(kind ladder|first, counted as a `read` - no new spend kind, no SQL).
+`answerIt` / `firstIt` in reader.ts. `doubts.ts` gained `latest` and `byId`
+(owners can read their own closed rows).
+**Screens.** The debrief asks YOUR DOUBT - Solved / Not yet (only somebody
+who came with one - `sat.about` - and only when the room happened; a room that
+never started holds it without asking); `missing()` puts it straight after how
+it went. Not yet -> held -> `/doubt` (paper, a flow): Talk it through with
+someone else (posts it again), Show me a worked answer (only with a key), What
+to learn first (only when the check found a gap), LET IT GO, REMIND ME
+TOMORROW (asks permission on a press), It's solved. `/answer` (paper): nudge ->
+Show the approach -> Show the full solution, code in `.puzzle-code`; or what to
+learn first. Home shows STILL OPEN cards (not the one that is back up as your
+room). `FollowUp` in Shell fires the one notification - ONLY while a Xorics tab
+is open; a closed browser needs web push, not built. The report path also holds
+the doubt. /understood shows THIS ONE BUILDS ON when the intake read (now with
+`leans`) sees a gap, with I'M FINE WITH THESE. `Settling` moved to
+`components/Settling.tsx` (one copy). /privacy dated 18 Sep.
+**FOUND ON THE REAL MODEL** (Groq gpt-oss-120b; Gemini answered 503): for "when
+does a sliding window's left end move", what to learn first was... sliding
+window, and a topic was cut to "...index of chara". Fixed three ways: the prompt
+("never the technique the doubt is about"), the model now names `about` and
+`sameTopic()` drops anything that is it or a part of it (a word-match filter
+would have dropped recursion under coin change, a REAL gap), and `topicName()`
+cuts at a word and capitalises. After: sliding window -> gap false; coin change
++ "I never learned recursion" -> Recursion, Fibonacci to try. The read-back and
+the learn-first page named different topics (two calls); the page now gets the
+read-back's (`named`, `?on=`) and names the same.
+**Verified**: `check-follow.ts` (36), `check-answer.ts` (60+), 11 new checks in
+`check-after.ts`, 27 suites, typecheck, lint, build; real model through a
+temporary dev-only gate bypass and a `useUser` stub (all removed, `use-user.ts`
+byte-identical): Home cards, /doubt, the ladder all three rungs with correct
+Python, the debrief button walking Say how it went -> Say whether your doubt is
+solved -> Say what you understood -> Done -> /doubt, It's solved, the read-back
+band and learn-first; 390x844 fits, 0 sideways. Live: `/api/answer` says
+`available:false` (no key), signed-out POST 401, /doubt sends a signed-out
+visitor home. **NOT verified**: a real account's metadata round trip, a real
+notification, two devices.
 
 ## Environment traps
 

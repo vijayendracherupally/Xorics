@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       <header className="page-head">
         <p className="t-label">PRIVACY</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          17 SEPTEMBER 2026
+          18 SEPTEMBER 2026
         </p>
       </header>
 
@@ -72,14 +72,20 @@ export default function PrivacyPage() {
           write-up is sent to an AI model to be read: what you are asking, the lines on your
           record, the shape of an interview. Your username is not sent with it. After a room, the
           lines already on your record go too, as text, so the same thing comes back in the same
-          words. Some AI services have free plans whose terms let the provider use what is sent to
-          improve their models; while we use a free plan, that applies.
+          words. When you ask for a worked answer or what to learn first, your doubt goes, with
+          what you said after the room. Some AI services have free plans whose terms let the
+          provider use what is sent to improve their models; while we use a free plan, that
+          applies.
         </Part>
 
         <Part title="What we keep">
           <ul className="mt-1 flex flex-col gap-1.5">
             <li>Your checked mobile number and email, and that your birthday says 18 or over.</li>
             <li>Your doubt, until you close it, sit with somebody, or take it down.</li>
+            <li>
+              A doubt a room did not solve, on your account, until you say it is solved or let it
+              go.
+            </li>
             <li>
               Your record: what you said and what we noticed, each line with where it came from. It
               lives on this device and, signed in, in our database. Any line can be corrected or

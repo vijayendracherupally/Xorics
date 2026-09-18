@@ -30,6 +30,11 @@ import { cleanAsks } from '@/lib/asks';
 import { cleanIntro, NOTHING_READ, type Introduced } from '@/lib/intro';
 import { cleanFiling, cleanStart, NO_START, type Filing, type Start } from '@/lib/filing';
 import { cleanConcerns, type Concern } from '@/lib/moderation';
+import { cleanLeans } from '@/lib/follow';
+import { cleanFirst, cleanLadder, type First, type Ladder } from '@/lib/answer';
+
+/** What a doubt builds on, and whether that looks like the real wall. */
+export type Leans = { on: string[]; gap: boolean };
 // Types only, so the pure module - and the React import inside its own
 // dependency - never becomes part of what the route loads.
 import type { Read as DebriefRead, Step } from '@/lib/debrief';
@@ -102,7 +107,12 @@ HOW TO WRITE THEM. This part matters more than what you find:
 LAST, HOW TO FILE IT - "file". This is never shown to them or to anybody; it only decides who they sit with. About the doubt they sounded most stuck on:
 - area: exactly one of basics, arrays, two-pointers, strings, binary-search, stacks, linked-lists, trees, heaps, graphs, dp, greedy, backtracking, math, complexity, design. The empty string if you cannot tell.
 - level: how hard the problem itself is, the way an interviewer would rate it - easy, medium or hard. About the problem, never about the person.
-- kind: what kind of stuck it is - idea (cannot see an approach at all), why (has a solution and cannot say why it works), code (knows the approach and cannot get it written), edge (mostly works, wrong on some cases), speed (correct but too slow), freeze (goes blank explaining it, or under pressure). The empty string if you cannot tell.`;
+- kind: what kind of stuck it is - idea (cannot see an approach at all), why (has a solution and cannot say why it works), code (knows the approach and cannot get it written), edge (mostly works, wrong on some cases), speed (correct but too slow), freeze (goes blank explaining it, or under pressure). The empty string if you cannot tell.
+
+AND WHAT IT BUILDS ON - "leans". Shown to them only as "this one builds on ...", and only when gap is true.
+- about: the technique or problem the doubt itself is about, two to four words - "Sliding window", "Coin change". Nothing in "on" may be this, or a part of it.
+- on: up to three things this doubt rests on - learned BEFORE it, never the technique the doubt is about - most basic first, two to four words each, named the way a textbook would: "Recursion", "Prefix sums", "Hash maps". About the PROBLEM. The empty list if it rests on nothing anybody would need to go back for.
+- gap: true ONLY when their own words show one of those is the real wall - they asked what it is, described it wrongly, or said they never learned it. Being stuck on the doubt itself is not a gap, and a hard problem is not a gap. Most doubts have no gap. When in doubt, false: a wrong "go back and learn this" tells somebody they are further behind than they are.`;
 
 /**
  * Spelled out for the providers that only promise "some JSON" rather than JSON
@@ -111,7 +121,7 @@ LAST, HOW TO FILE IT - "file". This is never shown to them or to anybody; it onl
 const READ_SHAPE = `
 
 Reply with JSON only, no prose around it, in exactly this shape:
-{"asks":["string"],"notices":[{"text":"string","detail":"string","stress":"string","quote":"string","wall":boolean,"confident":boolean}],"file":{"area":"string","level":"string","kind":"string"}}`;
+{"asks":["string"],"notices":[{"text":"string","detail":"string","stress":"string","quote":"string","wall":boolean,"confident":boolean}],"file":{"area":"string","level":"string","kind":"string"},"leans":{"about":"string","on":["string"],"gap":boolean}}`;
 
 /**
  * What a reply is allowed to leave out.
@@ -141,6 +151,10 @@ export const Read = z.object({
   // How the doubt is filed for the engine. Never shown to anybody; see filing.ts.
   file: z
     .object({ area: z.string().nullish(), level: z.string().nullish(), kind: z.string().nullish() })
+    .nullish(),
+  // What it builds on, and whether that looks like the real wall. See answer.ts.
+  leans: z
+    .object({ about: z.string().nullish(), on: z.array(z.string()).nullish(), gap: z.boolean().nullish() })
     .nullish(),
 });
 
@@ -220,17 +234,18 @@ export function cleanRaw(raw: string, transcript = ''): Notice[] {
   return cleanRead(raw, transcript).notices;
 }
 
-/** The whole intake read: the notes, what they are asking, and how it is filed. */
+/** The whole intake read: the notes, what they are asking, how it is filed, what it builds on. */
 export function cleanRead(
   raw: string,
   transcript = '',
-): { notices: Notice[]; asks: string[]; file: Filing | null } {
+): { notices: Notice[]; asks: string[]; file: Filing | null; leans: Leans | null } {
   const parsed = Read.safeParse(json(raw));
   if (!parsed.success) throw wrongShape(raw);
   return {
     notices: clean(parsed.data.notices, transcript),
     asks: cleanAsks(parsed.data.asks),
     file: cleanFiling(parsed.data.file),
+    leans: cleanLeans(parsed.data.leans),
   };
 }
 
@@ -638,6 +653,89 @@ export const IntroOut = z.object({
     .nullish(),
 });
 
+/* ---- a doubt a room did not solve (18 September) ------------------------ */
+
+/**
+ * The worked answer, as a ladder. See answer.ts for why it is climbed one rung
+ * at a time, and why its filter is narrower than the reading's.
+ */
+export const ANSWER_SYSTEM = `You are helping one student in India who is learning DSA and coding. They had a doubt, they have already talked it through with another student, and it is still not solved. You write a worked answer they will climb one rung at a time: a nudge, then the approach, then the full solution. They can stop on any rung, so each rung must stand on its own and must not give away the next one.
+
+You get their doubt in their own words. They said it out loud, so technical words may be mis-heard. Sometimes you also get what they said after talking it through - where they got to, what is still unclear. Start from there, not from zero.
+
+THE THREE RUNGS:
+- nudge: one or two sentences pointing where to look - a question or an observation about the problem, like "what does the answer at i depend on, apart from i-1?". Never the approach, and never the trick by name when naming it gives it away.
+- approach: the idea as two to six short steps in plain words. No code. One sentence each. Enough that somebody could write the code themselves.
+- solution:
+  - explain: why it works, in three to eight plain sentences, including the one insight that makes it click.
+  - code: a complete, correct, runnable solution. In the language they mention; Python if they mention none. Readable names; a short comment only where a line is not obvious.
+  - language: the language's name, lowercase.
+  - cost: time and space, like "O(n log n) time, O(n) space".
+
+HOW TO WRITE:
+- About the problem, never the person. Never say what they know, lack, always or never do. No praise, no "great question", no reassurance.
+- Plain English, British spelling, short sentences. Their vocabulary: if they said TLE, say TLE.
+- If they raised several doubts, answer the one they sounded most stuck on.
+- Never invent constraints they did not give. If the approach depends on one, say so in a step.
+- If you truly cannot tell what problem they mean, return empty strings and an empty list rather than guessing.`;
+
+const ANSWER_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"nudge":"string","approach":["string"],"solution":{"explain":"string","code":"string","language":"string","cost":"string"}}`;
+
+export const Answered = z.object({
+  nudge: z.string().nullish(),
+  approach: z.array(z.string()).nullish(),
+  solution: z
+    .object({
+      explain: z.string().nullish(),
+      code: z.string().nullish(),
+      language: z.string().nullish(),
+      cost: z.string().nullish(),
+    })
+    .nullish(),
+});
+
+/** The reality check: what the doubt builds on, and whether that is the real wall. */
+export const FIRST_SYSTEM = `You are looking at one student's doubt to see whether something underneath it is the real wall. They are learning DSA and coding in India. You get their doubt in their own words - spoken, so technical words may be mis-heard - and sometimes what they said after talking it through with another student.
+
+What a doubt BUILDS ON is something learned BEFORE it - never the technique the doubt is about, and never a detail of that technique. If they ask when the left end of a sliding window moves, sliding window IS the doubt, not something to learn first; something to learn first would be earlier than it, like arrays or hash maps - and only if their words show THAT is what is missing.
+
+gap is true ONLY when their own words show that one of those earlier things is what is actually in the way: they asked what it is, used it wrongly, or said they never learned it. Being stuck on the doubt itself is not a gap, and a hard problem is not a gap. Most doubts have no gap. When in doubt, false. Telling somebody to go back and learn something tells them they are further behind than they are, and a wrong one does real harm.
+
+Say what the doubt itself is about in "about": the technique or problem, two to four words - "Sliding window", "Coin change". Nothing in steps may be this, or a part of it.
+
+When gap is true, give steps: one to three things to learn first, most basic first. For each:
+- topic: its name in two to four words, the way a textbook would put it - "Recursion", "Prefix sums", "Hash maps". No brackets.
+- why: one or two sentences on why THIS doubt needs it. About the problem, never the person.
+- idea: the idea itself in three to five plain sentences, enough to get started.
+- tryThis: one small, well-known problem to try first, by its usual name - "Reverse a linked list", "Climbing stairs".
+
+When gap is false, return an empty list of steps.
+
+Never say what they know, lack, always or never do. No praise, no reassurance. Plain English, British spelling.`;
+
+const FIRST_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"about":"string","gap":boolean,"steps":[{"topic":"string","why":"string","idea":"string","tryThis":"string"}]}`;
+
+export const Firsted = z.object({
+  about: z.string().nullish(),
+  gap: z.boolean().nullish(),
+  steps: z
+    .array(
+      z.object({
+        topic: z.string().nullish(),
+        why: z.string().nullish(),
+        idea: z.string().nullish(),
+        tryThis: z.string().nullish(),
+      }),
+    )
+    .nullish(),
+});
+
 /* ---- who is configured ------------------------------------------------- */
 
 /**
@@ -696,14 +794,23 @@ const READING: Task = {
         properties: { area: { type: 'STRING' }, level: { type: 'STRING' }, kind: { type: 'STRING' } },
         required: ['area', 'level', 'kind'],
       },
+      leans: {
+        type: 'OBJECT',
+        properties: {
+          about: { type: 'STRING' },
+          on: { type: 'ARRAY', items: { type: 'STRING' } },
+          gap: { type: 'BOOLEAN' },
+        },
+        required: ['about', 'on', 'gap'],
+      },
     },
-    required: ['asks', 'notices', 'file'],
+    required: ['asks', 'notices', 'file', 'leans'],
   },
   zod: Read,
-  // Was 900, then 1400 for the asks. The filing adds a line more, and a budget
-  // set for the shorter reply is exactly how the debrief once truncated
-  // mid-JSON on Groq.
-  budget: 1500,
+  // Was 900, then 1400 for the asks, 1500 for the filing, 1700 for what it
+  // builds on. A budget set for the shorter reply is exactly how the debrief
+  // once truncated mid-JSON on Groq.
+  budget: 1700,
 };
 
 const DEBRIEFING: Task = {
@@ -857,6 +964,61 @@ const INTRODUCING: Task = {
   zod: IntroOut,
   // Five short lines with a quote each, from models that think first.
   budget: 1800,
+};
+
+const ANSWERING: Task = {
+  system: ANSWER_SYSTEM,
+  shape: ANSWER_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      nudge: { type: 'STRING' },
+      approach: { type: 'ARRAY', items: { type: 'STRING' } },
+      solution: {
+        type: 'OBJECT',
+        properties: {
+          explain: { type: 'STRING' },
+          code: { type: 'STRING' },
+          language: { type: 'STRING' },
+          cost: { type: 'STRING' },
+        },
+        required: ['explain', 'code', 'language', 'cost'],
+      },
+    },
+    required: ['nudge', 'approach', 'solution'],
+  },
+  zod: Answered,
+  // Three rungs, one of them code, from models that think before they write -
+  // the biggest reply in the product, and truncated code is worse than none.
+  budget: 4000,
+};
+
+const FIRSTING: Task = {
+  system: FIRST_SYSTEM,
+  shape: FIRST_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      about: { type: 'STRING' },
+      gap: { type: 'BOOLEAN' },
+      steps: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            topic: { type: 'STRING' },
+            why: { type: 'STRING' },
+            idea: { type: 'STRING' },
+            tryThis: { type: 'STRING' },
+          },
+          required: ['topic', 'why', 'idea', 'tryThis'],
+        },
+      },
+    },
+    required: ['about', 'gap', 'steps'],
+  },
+  zod: Firsted,
+  budget: 2400,
 };
 
 type Provider = {
@@ -1109,7 +1271,7 @@ async function run<T>(
 export async function readIt(
   transcript: string,
   refused: string[],
-): Promise<Reading & { file: Filing | null }> {
+): Promise<Reading & { file: Filing | null; leans: Leans | null }> {
   const dropped = refused.length
     ? `\n\nThis person has already told us the following readings were wrong. Do not say them again, and do not say the same thing in different words:\n${refused.map((r) => `- ${r}`).join('\n')}`
     : '';
@@ -1126,7 +1288,14 @@ export async function readIt(
   // back to the start of what they said - and it files nothing: it cannot tell
   // dp from graphs, and a wrong filing is worse than none.
   if (!value) {
-    return { notices: notice(transcript, refused), asks: [], file: null, reader: { kind: 'words' }, tried };
+    return {
+      notices: notice(transcript, refused),
+      asks: [],
+      file: null,
+      leans: null,
+      reader: { kind: 'words' },
+      tried,
+    };
   }
   return { ...value, reader: { kind: 'model', by: by ?? undefined }, tried };
 }
@@ -1432,4 +1601,65 @@ export async function concludeIt(c: {
     quote: quoted(String(value.quote ?? ''), theySaid) ?? '',
     reader: { kind: 'model', by: by ?? undefined },
   };
+}
+
+/* ---- a doubt a room did not solve (18 September) ------------------------ */
+
+/** What the answer and the reality check are asked about. */
+export type Asking = {
+  /** Their doubt, in their own words. */
+  doubt: string;
+  /** What they said after the room about where they still are. May be empty. */
+  after?: string;
+  /**
+   * What the reading before a room already told them it builds on. The screen
+   * that follows must not name different things, so these are passed on.
+   */
+  named?: string[];
+};
+
+function asking(a: Asking): string {
+  const parts = [`THEIR DOUBT, IN THEIR OWN WORDS:\n${a.doubt.trim()}`];
+  if (a.after?.trim()) {
+    parts.push(`WHAT THEY SAID AFTER TALKING IT THROUGH WITH ANOTHER STUDENT:\n${a.after.trim()}`);
+  }
+  if (a.named?.length) {
+    parts.push(
+      `THEY HAVE ALREADY BEEN TOLD IT BUILDS ON: ${a.named.join(', ')}. Use exactly these as the topics, in this order, unless one is plainly wrong.`,
+    );
+  }
+  return parts.join('\n\n');
+}
+
+/**
+ * The worked answer, all three rungs in one call; the screen reveals them.
+ *
+ * A reply that cannot be climbed - a rung missing, no code - counts as that
+ * key not answering, so the next one gets asked. There is no word-list floor:
+ * nothing but a model can write an answer, and a canned one would be the
+ * product pretending.
+ */
+export async function answerIt(a: Asking): Promise<{ ladder: Ladder | null; reader: Reader }> {
+  const { value, by } = await run(ANSWERING, asking(a), (raw) => {
+    const parsed = Answered.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    const ladder = cleanLadder(parsed.data);
+    if (!ladder) throw wrongShape(raw);
+    return ladder;
+  });
+  if (!value) return { ladder: null, reader: { kind: 'words' } };
+  return { ladder: value, reader: { kind: 'model', by: by ?? undefined } };
+}
+
+/** What to learn first. `gap: false` is a real answer: nothing needs going back for. */
+export async function firstIt(a: Asking): Promise<{ first: First | null; reader: Reader }> {
+  const { value, by } = await run(FIRSTING, asking(a), (raw) => {
+    const parsed = Firsted.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    const first = cleanFirst(parsed.data);
+    if (!first) throw wrongShape(raw);
+    return first;
+  });
+  if (!value) return { first: null, reader: { kind: 'words' } };
+  return { first: value, reader: { kind: 'model', by: by ?? undefined } };
 }

@@ -249,6 +249,43 @@ export async function mine(userId: string): Promise<Doubt | null> {
 }
 
 /**
+ * The last doubt this person put up, open or closed - the one a room they have
+ * just left was about. Their own closed rows stay readable to them (the READ
+ * policy in doubts.sql), which is what lets an unsolved one be picked up again
+ * without the table having to know anything new (see follow.ts).
+ */
+export async function latest(userId: string): Promise<Doubt | null> {
+  if ((await which()) === 'local') {
+    return readLocal().find((d) => d.userId === userId) ?? null;
+  }
+  const client = getSupabase();
+  const { data, error } = await client!
+    .from('doubts')
+    .select('id, user_id, said, notices, opened_at')
+    .eq('user_id', userId)
+    .order('opened_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  return shape(data as Row);
+}
+
+/** One doubt by its row, when it is readable to whoever asks - its owner, always. */
+export async function byId(id: string): Promise<Doubt | null> {
+  if ((await which()) === 'local') {
+    return readLocal().find((d) => d.id === id) ?? null;
+  }
+  const client = getSupabase();
+  const { data, error } = await client!
+    .from('doubts')
+    .select('id, user_id, said, notices, opened_at')
+    .eq('id', id)
+    .maybeSingle();
+  if (error || !data) return null;
+  return shape(data as Row);
+}
+
+/**
  * Take it out of the lobby, and say which of the three things happened.
  *
  * 'solved' and 'withdrew' are kept apart on purpose. Rolling "I gave up on

@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-17T16:48:57.925Z
+  modified: 2026-09-18T07:12:18.345Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -15,6 +15,20 @@ carries the commands, the design system, the speech setup and every trap.
 ## WHERE IT STANDS RIGHT NOW — read this, then jump to "Next, in order"
 
 This file is long and mostly history. The current state is short:
+
+- **18 SEP - CALLS RECONNECT; FAILURE SCREEN REWRITTEN; NOT DEPLOYED.** He
+  hit COULD NOT OPEN A LINE on xorics.com ("what the hell is this... fix it
+  and any similar problem"). Causes: (1) NO RELAY in prod (`/api/relay` =
+  available:false; Vercel has only the 2 Supabase vars) - HIS STEP: Cloudflare
+  -> Realtime -> TURN key -> TURN_KEY_ID + TURN_KEY_API_TOKEN in Vercel, then
+  a redeploy; (2) ours: the first `failed` ended every call. His detail
+  (`failed`/`disconnected`) = a line that WAS up and dropped - reproduced. Now
+  restartIce recovery (RECONNECTING), give-up closes the call (mic off), Try
+  again rebuilds it, second joiner told the partner is there, no-show never
+  recorded against somebody who came. Verified in two tabs; CLAUDE.md "18
+  September". Asked him: add the key, then say "deploy".
+- 18 Sep also: Google Cloud startup credits question answered (see
+  vendors-and-credits).
 
 - **17 SEP NIGHT - AGE CHECK MOVED TO SPEAK, AS A BIRTHDAY; DECK v3
   PUBLISHED.** His call: the sign-up "18+" tick looked beginner-ish, and the

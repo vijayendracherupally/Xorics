@@ -54,7 +54,12 @@ import {
   share,
   type Carried,
 } from '@/lib/room';
-import { PeerSession, MAX_CHAT_LENGTH, type ConnectionDiagnostics } from '@/lib/webrtc';
+import {
+  PeerSession,
+  MAX_CHAT_LENGTH,
+  ROOM_FULL,
+  type ConnectionDiagnostics,
+} from '@/lib/webrtc';
 import { relayServers } from '@/lib/relays';
 import { HELD_BACK, fitToShow, roomSendable, roomWhyNot } from '@/lib/moderation';
 import { Mark } from '@/components/Mark';
@@ -76,6 +81,12 @@ type Status =
   | 'peer-left'
   | 'aborted'
   | 'error';
+
+/**
+ * How long a call that was closed keeps a place in the room's presence after
+ * it goes: 2-3 seconds, measured (CLAUDE.md, "Presence takes 2-3 seconds").
+ */
+const REJOIN_AFTER_MS = 3_500;
 
 /** `held`: what arrived was mostly abuse, and HELD_BACK is shown in its place. */
 type Note = { id: string; mine: boolean; text: string; held?: boolean };
@@ -121,6 +132,22 @@ export default function RoomPage() {
 
   const [status, setStatus] = useState<Status>('starting');
   const [error, setError] = useState<string | null>(null);
+  /**
+   * TRY AGAIN, FROM SCRATCH (18 September). A call the connection gave up on
+   * is closed - microphone off, off the room's presence - and this number
+   * going up builds a new one: a fresh relay list, a fresh handshake. The
+   * other person's browser sees this one leave and come back, which is
+   * exactly the path a dropped partner already takes.
+   */
+  const [attempt, setAttempt] = useState(0);
+  /** When the last call was closed; a new one waits out its presence. */
+  const closedAt = useRef(0);
+  /**
+   * The other person was in this room at some point. After that the no-show
+   * clock may never record anything against them: they came, and whatever
+   * happened next - a network, a closed tab - is not a no-show.
+   */
+  const metThem = useRef(false);
   const [muted, setMuted] = useState(false);
   const [sharing, setSharing] = useState(false);
   /**
@@ -283,9 +310,13 @@ export default function RoomPage() {
           setStatus('connected');
           setBegan((b) => b || Date.now());
           setError(null);
-        } else if (d.connectionState === 'failed') {
-          setStatus('error');
-          setError('ice failed');
+        } else if (since.current !== null) {
+          // The line is down and the session is getting it back. The time
+          // they were together stops here, and starts again when it returns.
+          // A `failed` is NOT the end any more: PeerSession tries for a fresh
+          // path first and says so through onError only when it gives up.
+          together.current += (Date.now() - since.current) / 1000;
+          since.current = null;
         }
       },
       onMicBlocked: () => setNoMic(true),
@@ -321,7 +352,10 @@ export default function RoomPage() {
           setPair((t) => (t && t.id === m.id ? { ...t, revealed: true } : t));
         }
       },
-      onPeerJoined: () => setStatus((s) => (s === 'connected' ? s : 'connecting')),
+      onPeerJoined: () => {
+        metThem.current = true;
+        setStatus((s) => (s === 'connected' ? s : 'connecting'));
+      },
       onPeerLeft: () => {
         if (since.current !== null) {
           together.current += (Date.now() - since.current) / 1000;
@@ -347,6 +381,19 @@ export default function RoomPage() {
         setNotes([]);
       },
       onError: (message) => {
+        // The call is over, so everything it held goes: the microphone light,
+        // and this browser's place in the room. It used to stay open behind
+        // the could-not-connect screen until somebody pressed a button.
+        if (since.current !== null) {
+          together.current += (Date.now() - since.current) / 1000;
+          since.current = null;
+        }
+        session.close();
+        if (sessionRef.current === session) sessionRef.current = null;
+        closedAt.current = Date.now();
+        setLocalStream(null);
+        setRemoteStream(null);
+        setRemoteSharing(false);
         setStatus('error');
         setError(message);
       },
@@ -364,9 +411,31 @@ export default function RoomPage() {
 
     return () => {
       session.close();
-      sessionRef.current = null;
+      if (sessionRef.current === session) sessionRef.current = null;
     };
-  }, [roomId, bothAgreed, onlyRelay, callMayOpen]);
+  }, [roomId, bothAgreed, onlyRelay, callMayOpen, attempt]);
+
+  /**
+   * Build the call again. It waits until the last one's presence has cleared
+   * (2-3 seconds, measured): rejoining under it, this browser would count its
+   * own ghost as a second person and be told the room is full.
+   */
+  const retry = useCallback(() => {
+    // Whatever puzzle was on is started over with the call, exactly as when a
+    // partner drops - or the two browsers would each hold a different one.
+    puzzleChosen.current = null;
+    setPair(null);
+    if (puzzleOver.current) setPuzzleDone(true);
+    else {
+      setPuzzleDone(false);
+      setPuzzleMissed(false);
+    }
+    setError(null);
+    setDiagnostics(null);
+    setStatus('starting');
+    const wait = Math.max(0, closedAt.current + REJOIN_AFTER_MS - Date.now());
+    setTimeout(() => setAttempt((a) => a + 1), wait);
+  }, []);
 
   // What this side carries goes over as soon as there is anybody to send it to.
   // It never touches a server: the same peer-to-peer channel as the notes.
@@ -573,6 +642,13 @@ export default function RoomPage() {
   useEffect(() => {
     if (status !== 'waiting') return;
     const timer = setTimeout(() => {
+      // They were here, and a try-again found the room empty. That is not a
+      // no-show and nothing is recorded: it is them gone, said as such.
+      if (metThem.current) {
+        wentFirst.current = true;
+        setStatus((s) => (s === 'waiting' ? 'peer-left' : s));
+        return;
+      }
       setStatus((s) => (s === 'waiting' ? 'aborted' : s));
       if (partnerId) void recordAbort(roomId, partnerId);
       if (user && spoken?.text) void postDoubt(user.id, spoken.text, spoken.notices ?? [], spoken.asks ?? []);
@@ -650,8 +726,14 @@ export default function RoomPage() {
   const split = share(heard.floor);
   const upFor = ROOM_MS + extra;
   const timeUp = status === 'connected' && ms >= upFor;
+  // The line went down mid-call and the session is getting it back. Derived,
+  // not stored: status stays 'connected' until the session gives up. Silence
+  // then is the line, not the two of them, so it is not called quiet.
+  const reconnecting =
+    status === 'connected' && diagnostics !== null && diagnostics.connectionState !== 'connected';
   const quiet =
     status === 'connected' &&
+    !reconnecting &&
     !hushed &&
     heard.measuring &&
     heard.silentFor !== null &&
@@ -684,6 +766,8 @@ export default function RoomPage() {
       <CannotConnect
         detail={error}
         diagnostics={diagnostics}
+        dropped={sat}
+        onRetry={retry}
         onLeave={onLeave}
         onPutBack={putBack}
       />
@@ -699,19 +783,23 @@ export default function RoomPage() {
       <header className="flex shrink-0 flex-col gap-1 px-5 pt-7 md:flex-row md:items-baseline md:justify-between md:gap-8 md:px-14">
         <p className="t-label">
           <span
-            className={status === 'connected' ? 'breathe' : ''}
-            style={{ color: status === 'connected' ? 'var(--accent)' : 'var(--on-ink-drop)' }}
+            className={status === 'connected' && !reconnecting ? 'breathe' : ''}
+            style={{
+              color: status === 'connected' && !reconnecting ? 'var(--accent)' : 'var(--on-ink-drop)',
+            }}
           >
             ●
           </span>
           {'  '}
-          {status === 'connected'
-            ? timeUp
-              ? 'THIRTY MINUTES, DONE'
-              : quiet
-                ? 'LIVE, BUT QUIET'
-                : 'LIVE'
-            : headline(status)}
+          {reconnecting
+            ? 'RECONNECTING'
+            : status === 'connected'
+              ? timeUp
+                ? 'THIRTY MINUTES, DONE'
+                : quiet
+                  ? 'LIVE, BUT QUIET'
+                  : 'LIVE'
+              : headline(status)}
           {status === 'connected' && `  /  ${elapsed(ms)} OF ${elapsed(upFor)}`}
         </p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
@@ -1588,109 +1676,112 @@ function TheyWent({
 }
 
 /**
- * Two networks that will not let two browsers find each other.
+ * A call the connection gave up on - after PeerSession has already asked for
+ * a fresh path (RESTART_AFTER_MS in webrtc.ts), so this is never the first
+ * hiccup.
  *
- * The honest version of this screen matters more than most, because part of
- * the cause is a decision we made: calls go straight between the two people
- * where they can, and through a relay only where they cannot. So it says
- * which of those was tried. With no relay on offer, some networks simply
- * refuse; with one tried and failed, a network is blocking calls outright -
- * and "wait for a relay" would then be a promise about something that already
- * happened.
+ * REWRITTEN 18 SEPTEMBER, after he met the old one on xorics.com. It said
+ * "Your two networks will not let your browsers talk to each other" in the
+ * biggest type in the product and handed him three jobs - one of them "wait
+ * for a relay", which nobody can do. It claimed BOTH OF YOU ARE SEEING THIS
+ * without knowing it, printed raw connection states under a caps lead-in, said
+ * the same thing whether the line never opened or opened and dropped, left the
+ * microphone on, and had no way to simply try again. Now: what happened, one
+ * thing that helps, and Try again - a new call from scratch.
+ *
+ * Still honest about the relay. With one tried and failed, a network is
+ * blocking calls outright, and another network is the real answer; without
+ * one, some pairs of networks cannot meet directly and trying again or moving
+ * one of them is.
  */
 function CannotConnect({
   detail,
   diagnostics,
+  dropped,
+  onRetry,
   onLeave,
   onPutBack,
 }: {
   detail: string | null;
   diagnostics: ConnectionDiagnostics | null;
+  /** The two of them were connected before it went, so this room is owed an answer. */
+  dropped: boolean;
+  onRetry: () => void;
   onLeave: () => void;
   onPutBack: () => void;
 }) {
+  const full = detail === ROOM_FULL;
   const relayTried = diagnostics?.relayOffered === true;
+
+  const label = full ? 'THIS ROOM IS FULL' : dropped ? 'THE LINE DROPPED' : 'THE CALL DIDN’T CONNECT';
+  const heading = full
+    ? 'Two people are already in this room.'
+    : dropped
+      ? 'The line between you dropped.'
+      : 'We couldn’t connect the two of you.';
+  const line = full
+    ? 'A room holds two.'
+    : dropped
+      ? 'If they’re still there, trying again usually brings the call back.'
+      : relayTried
+        ? 'One of your networks is blocking calls. Mobile data usually gets through where college or office wifi doesn’t.'
+        : 'Some pairs of networks won’t connect directly. Try again, or one of you try a different network.';
+
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
         <p className="t-label" style={{ color: 'var(--accent)' }}>
-          COULD NOT OPEN A LINE
-        </p>
-        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          BOTH OF YOU ARE SEEING THIS
+          {label}
         </p>
       </header>
 
       <div className="px-5 pt-12 md:px-14">
-        <h1 className="t-display max-w-[20ch]">
-          Your two networks will not let your browsers talk to each other.
-        </h1>
-        <p className="t-read mt-8 max-w-[52ch]">
-          {relayTried
-            ? 'We tried a direct line and then a relay, and neither got through. That usually means one of the networks blocks calls altogether.'
-            : 'Some networks — college wifi and office wifi most of all — refuse to let two browsers find each other at all.'}
-        </p>
-      </div>
-
-      <div className="mt-12 flex flex-col gap-8 px-5 md:flex-row md:gap-12 md:px-14">
-        <Fix
-          title="Use your phone’s hotspot"
-          body="Mobile networks almost always work where campus wifi does not. This is not us passing the problem to you — it is genuinely the fix."
-        />
-        <Fix
-          title="Try a different person"
-          body="It takes two networks to fail. Somebody else may reach you fine."
-        />
-        {!relayTried && (
-          <Fix
-            title="Wait for a relay"
-            body="A relay carries a call when two networks refuse each other — still encrypted between you two, so it can’t listen in. This call didn’t have one."
-          />
+        <h1 className="t-display max-w-[20ch]">{heading}</h1>
+        <p className="t-read mt-8 max-w-[52ch]">{line}</p>
+        {!full && (
+          <p className="t-label mt-10" style={{ color: 'var(--on-ink-drop)' }}>
+            {detail ?? 'ice failed'}
+            {relayTried ? ' · relay tried' : ' · no relay'}
+          </p>
         )}
-      </div>
-
-      <div className="mt-12 px-5 md:px-14">
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          TECHNICAL DETAIL, IF YOU WANT IT
-        </p>
-        <p className="t-label mt-1" style={{ color: 'var(--on-ink-drop)' }}>
-          {detail ?? 'ice failed'}
-          {'   '}
-          {diagnostics?.iceState ?? '-'}
-          {'   '}
-          {diagnostics?.localCandidate || 'no local candidate'}
-          {'   '}
-          {diagnostics?.remoteCandidate || 'no remote candidate'}
-          {'   '}
-          {diagnostics?.path ?? 'unknown'}
-        </p>
-        <p className="t-label mt-6 max-w-[86ch]" style={{ color: 'var(--on-ink-label)' }}>
-          THIS IS THE THING WE KNOW LEAST ABOUT.
-        </p>
       </div>
 
       <div className="flex-1" />
 
       <footer className="action-bar">
-        <button type="button" onClick={onLeave} className="btn-quiet action-note">
-          LEAVE IT FOR TONIGHT
-        </button>
-        <button type="button" onClick={onPutBack} className="btn btn-primary">
-          Back to the lobby
-        </button>
+        {full ? (
+          <>
+            <button type="button" onClick={onLeave} className="btn-quiet action-note">
+              LEAVE IT FOR NOW
+            </button>
+            <button type="button" onClick={onPutBack} className="btn btn-primary">
+              Back to the lobby
+            </button>
+          </>
+        ) : dropped ? (
+          <>
+            <button type="button" onClick={onLeave} className="btn btn-secondary">
+              Say how it went
+            </button>
+            <button type="button" onClick={onRetry} className="btn btn-primary act-accent">
+              Try again
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={onLeave} className="btn-quiet action-note">
+              LEAVE IT FOR NOW
+            </button>
+            <button type="button" onClick={onPutBack} className="btn btn-secondary">
+              Back to the lobby
+            </button>
+            <button type="button" onClick={onRetry} className="btn btn-primary act-accent">
+              Try again
+            </button>
+          </>
+        )}
       </footer>
     </main>
-  );
-}
-
-function Fix({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="flex-1">
-      <p className="t-statement t-lede">
-        {title}
-      </p>
-      <p className="t-read mt-2">{body}</p>
-    </div>
   );
 }
 
@@ -1911,7 +2002,7 @@ function subtext(status: Status, roomId: string): string {
     case 'waiting':
       return `The room stays open and you do not need to reload. Open this same code in another window to test it: ${roomId}`;
     case 'connecting':
-      return 'Both browsers are working out how to reach each other. On some college networks this is the part that fails, and if it does we will say so plainly.';
+      return 'This usually takes a few seconds.';
     default:
       return '';
   }

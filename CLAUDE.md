@@ -69,6 +69,9 @@ your initials, ChatGPT's sidebar toggle. See "14 September, later still".
 **DEPLOYED 15 Sep 00:13: a relay for calls** (`/api/relay`, Cloudflare's
 TURN). Switched off until `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` are in Vercel -
 his. Until then calls are exactly what they were. See "14 September, last".
+**18 SEP, NOT DEPLOYED: a call that drops reconnects instead of ending, and
+the failure screen was rewritten** - he hit COULD NOT OPEN A LINE live. The
+relay key is still missing and is the other half. See "18 September".
 **AND THE ADVISOR'S FIXES, LIVE**: anybody with the public key could read
 `writeups.author` (probed, 200). **`supabase/advisor.sql` WAS RUN by him 15 Sep
 and probed anonymously**: `author`, the moderation columns and `select=*` on
@@ -1627,6 +1630,58 @@ the reveal. **Found, NOT this change:** the room's Leave button overflows a
 **NOT verified:** the account copy of the seen-list (`updateUser` metadata;
 nothing here signs in), the 8s fallback against a tab without puzzles, a real
 microphone.
+
+## 18 September — a call that drops reconnects, and the failure screen tells the truth (NOT DEPLOYED; relay still OFF)
+
+He hit COULD NOT OPEN A LINE on xorics.com (Brave on a laptop, a matched
+room) with the detail `ice failed disconnected - - unknown`, and asked for it
+and "any similar problem" fixed. **Two causes, one of them his to switch on.**
+1. **No relay in production**: `/api/relay` answers `{"available":false}`;
+   `vercel env ls` has only the two Supabase values. Two networks that refuse
+   a direct line (CGNAT, hostel/college wifi) have nothing to fall back on.
+   The relay code is built and waits for `TURN_KEY_ID` + `TURN_KEY_API_TOKEN`
+   (Cloudflare dashboard -> Realtime -> TURN; $0.05/GB after a 1,000 GB free
+   tier, checked 18 Sep). Env vars need a redeploy to take effect.
+2. **Ours: the first `failed` ended every call, and wrongly named it.**
+   `connectionState` `failed` with `iceConnectionState` `disconnected` is what
+   Chrome shows when a line that WAS up dies - reproduced here exactly (close
+   one side's connection mid-call). So his call very likely connected and
+   dropped, and the screen told him two networks could never meet.
+
+**What changed** (`webrtc.ts`, room page). PeerSession now owns recovery:
+`disconnected` for 4s or any `failed` asks for a fresh path (`restartIce`,
+through the same perfect negotiation - both sides asking at once was tested,
+no deadlock); up to 3 tries and 60s after a drop, 1 try and 45s for a line
+that never opened (a 20s nudge also covers a lost first offer); only then
+`onError(LINE_FAILED)`. The page no longer turns `failed` into an error; the
+header says RECONNECTING while a live call is getting its line back (the
+together-clock pauses, and the quiet panel does not fire). On give-up the call
+is CLOSED - the microphone used to stay on behind the failure screen - and
+**Try again** builds a new call after 3.5s (a rejoin under your own presence
+ghost reads as a full room). The other browser sees leave + return and
+reconnects on its own. **Also fixed**: whoever joined SECOND was never told the
+partner was there (`joined` with a peer present did not call `onPeerJoined`),
+so they read "Nobody else is in here yet" and sat on the no-show clock; a
+failed handshake step no longer ends a working call; an offer failing on a
+connection already replaced no longer does either; and once somebody has been
+in the room, the no-show clock can never record an abort against them (it
+shows They're gone instead). **The screen** (`CannotConnect`): THE CALL
+DIDN'T CONNECT / THE LINE DROPPED / THIS ROOM IS FULL, one line, one faint
+detail (`ice failed · no relay`), Try again. Gone: the three "fixes" (one was
+"wait for a relay"), BOTH OF YOU ARE SEEING THIS, TECHNICAL DETAIL, IF YOU WANT
+IT, THIS IS THE THING WE KNOW LEAST ABOUT.
+
+**Verified** (dev, two tabs, one room, a temporary `window.__peer` hook,
+removed): normal call DIRECT 1ms; both sides restarting at once -> new ICE
+credentials both sides, `stable`, still connected; one side's line killed ->
+RECONNECTING at +1s, fresh paths at +4s and on `failed`, THE LINE DROPPED at
+60s with the session closed, the other tab on They're gone; Try again -> back
+LIVE, DIRECT, the other tab reconnecting untouched (its first attempt stalled
+~15s and the fresh-path nudge brought it up in under a second - hidden-pane
+throttling may have caused the stall); `?relay=only` with no relay -> THE CALL
+DIDN'T CONNECT, 390x844 fits with 0 sideways, 52px buttons. Typecheck, lint,
+25 pure suites, build. **NOT verified**: a real network drop recovering (the
+restart path is proven, a real blip is not), two real devices, the relay.
 
 ## Environment traps
 

@@ -193,6 +193,41 @@ const ICE_SERVERS: RTCIceServer[] = [
 
 const RELAYING = /^turns?:/i;
 
+/**
+ * Why a call gave up, as `onError` hands it to the room. Short on purpose: the
+ * room shows them only in its faintest line, and chooses its words by these.
+ */
+export const LINE_FAILED = 'ice failed';
+export const ROOM_FULL = 'room full';
+
+/**
+ * WHEN A LINE IS WORTH ANOTHER TRY, AND WHEN IT IS NOT (18 September).
+ *
+ * Until then the first `failed` ended the call: the room put up "could not
+ * open a line" for good, the microphone stayed on behind it, and a phone
+ * that moved from wifi to mobile data, or a line that dropped for a moment,
+ * was treated exactly like two networks that can never reach each other. It
+ * asks for a fresh path now (`restartIce`, carried by the same perfect
+ * negotiation as everything else) before it gives up:
+ *
+ * - a line that DROPPED usually heals itself inside a few seconds, so a fresh
+ *   path is asked for only after `RESTART_AFTER_MS` of `disconnected`, and on
+ *   each `failed` - up to `TRIES_AFTER_DROP` - with the room saying
+ *   RECONNECTING, and given up after `DROP_GIVE_UP_MS` without a line;
+ * - a line that NEVER OPENED gets one fresh try (`TRIES_BEFORE_LINE`): a
+ *   `failed`, or `FIRST_NUDGE_MS` with nothing, which also covers a first
+ *   offer lost in transit - and is given up after `FIRST_GIVE_UP_MS`.
+ *
+ * A partner who actually left is not this: presence says so within seconds
+ * and the connection is rebuilt for whoever comes next, timers and all.
+ */
+const RESTART_AFTER_MS = 4_000;
+const TRIES_AFTER_DROP = 3;
+const DROP_GIVE_UP_MS = 60_000;
+const TRIES_BEFORE_LINE = 1;
+const FIRST_NUDGE_MS = 20_000;
+const FIRST_GIVE_UP_MS = 45_000;
+
 export interface PeerOptions {
   /**
    * The relay servers for this sitting (`relayServers` in `relays.ts`). Asked
@@ -245,6 +280,17 @@ export class PeerSession {
   private carrying: { wall: string; want: string } | null = null;
   /** STUN, plus this sitting's relay once it arrives. Rebuilt connections reuse it. */
   private servers: RTCIceServer[] = ICE_SERVERS;
+
+  // Getting a line back (see RESTART_AFTER_MS). Per connection: one rebuilt
+  // for the next partner starts with none of it.
+  /** This connection has carried a call at least once, so losing it is a drop. */
+  private hadLine = false;
+  /** Fresh paths asked for since the line was last up. */
+  private tries = 0;
+  /** Asks for a fresh path if the line has not come (back) by then. */
+  private nudgeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Gives the call up if the line has not come (back) by then. */
+  private giveUpTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private signaling: Signaling,
@@ -318,6 +364,7 @@ export class PeerSession {
   /** Hang up and release the microphone and screen. */
   close() {
     this.closed = true;
+    this.stopWatching();
     if (this.statsTimer) clearInterval(this.statsTimer);
     this.statsTimer = null;
     this.localStream?.getTracks().forEach((t) => t.stop());
@@ -448,7 +495,9 @@ export class PeerSession {
         await pc.setLocalDescription();
         this.signaling.signal({ description: pc.localDescription });
       } catch {
-        this.handlers.onError('Could not start the connection handshake.');
+        // Only for the connection still in use: one closed underneath its own
+        // offer (the partner left mid-negotiation) is not a failed call.
+        if (pc === this.pc && !this.closed) this.handlers.onError('offer failed');
       } finally {
         this.makingOffer = false;
       }
@@ -483,10 +532,91 @@ export class PeerSession {
       track.onmute = drop;
     };
 
-    pc.onconnectionstatechange = () => void this.reportDiagnostics();
+    pc.onconnectionstatechange = () => {
+      this.watchLine(pc);
+      void this.reportDiagnostics();
+    };
     pc.oniceconnectionstatechange = () => void this.reportDiagnostics();
 
     return pc;
+  }
+
+  /**
+   * What a change in the line means. See RESTART_AFTER_MS for the rules; the
+   * room only ever hears the end of it - the line back, or `LINE_FAILED`.
+   */
+  private watchLine(pc: RTCPeerConnection) {
+    if (pc !== this.pc || this.closed) return;
+    const state = pc.connectionState;
+    if (state === 'connected') {
+      this.hadLine = true;
+      this.tries = 0;
+      this.stopWatching();
+    } else if (state === 'disconnected') {
+      this.awaitLine(RESTART_AFTER_MS, DROP_GIVE_UP_MS);
+    } else if (state === 'failed') {
+      if (this.tries < this.triesAllowed) {
+        this.freshPath();
+        this.awaitLine(null, this.hadLine ? DROP_GIVE_UP_MS : FIRST_GIVE_UP_MS);
+      } else {
+        this.giveUp();
+      }
+    }
+  }
+
+  private get triesAllowed(): number {
+    return this.hadLine ? TRIES_AFTER_DROP : TRIES_BEFORE_LINE;
+  }
+
+  /**
+   * Wait for the line, with a nudge (a fresh path) after `nudgeMs` and the end
+   * after `giveUpMs`. Neither is restarted while it is already running, so a
+   * line flickering between states cannot keep putting its own end off.
+   */
+  private awaitLine(nudgeMs: number | null, giveUpMs: number) {
+    const pc = this.pc;
+    if (nudgeMs !== null && !this.nudgeTimer) {
+      this.nudgeTimer = setTimeout(() => {
+        this.nudgeTimer = null;
+        if (pc !== this.pc || this.closed || pc.connectionState === 'connected') return;
+        if (this.tries < this.triesAllowed) this.freshPath();
+      }, nudgeMs);
+    }
+    if (!this.giveUpTimer) {
+      this.giveUpTimer = setTimeout(() => {
+        this.giveUpTimer = null;
+        if (pc !== this.pc || this.closed || pc.connectionState === 'connected') return;
+        this.giveUp();
+      }, giveUpMs);
+    }
+  }
+
+  /**
+   * Ask both browsers to look for a path again. `restartIce` marks the next
+   * offer as a restart and fires `onnegotiationneeded`, so it goes through the
+   * same perfect negotiation as a screen share: if both sides ask at once, the
+   * polite one yields, and the answer to the other's restart is its own.
+   */
+  private freshPath() {
+    this.tries += 1;
+    try {
+      this.pc.restartIce();
+    } catch {
+      // A browser without restartIce (Safari before 14.1): the line will be
+      // given up on its clock, and the room offers to try again from scratch.
+    }
+  }
+
+  private giveUp() {
+    this.stopWatching();
+    if (!this.closed) this.handlers.onError(LINE_FAILED);
+  }
+
+  private stopWatching() {
+    if (this.nudgeTimer) clearTimeout(this.nudgeTimer);
+    if (this.giveUpTimer) clearTimeout(this.giveUpTimer);
+    this.nudgeTimer = null;
+    this.giveUpTimer = null;
   }
 
   /**
@@ -499,6 +629,9 @@ export class PeerSession {
   private attachLocalMedia() {
     if (this.mediaAttached || this.closed) return;
     this.mediaAttached = true;
+    // Somebody is here, so from now on there should be a line. If there is
+    // none by FIRST_NUDGE_MS, ask again; by FIRST_GIVE_UP_MS, say so.
+    if (!this.hadLine) this.awaitLine(FIRST_NUDGE_MS, FIRST_GIVE_UP_MS);
 
     // The notes channel opens whether or not there is a microphone. It used to
     // sit behind the same guard as the audio, so somebody whose browser refused
@@ -590,6 +723,9 @@ export class PeerSession {
    * new actually arrives, so we never negotiate with an empty room.
    */
   private resetPeerConnection() {
+    this.stopWatching();
+    this.hadLine = false;
+    this.tries = 0;
     this.pc.close();
     this.makingOffer = false;
     this.ignoreOffer = false;
@@ -612,7 +748,15 @@ export class PeerSession {
         case 'joined':
           this.polite = msg.polite;
           // Only negotiate if somebody is actually here to negotiate with.
-          if (msg.peerPresent) this.attachLocalMedia();
+          if (msg.peerPresent) {
+            // They were here first. The room has to know that as much as when
+            // somebody arrives after: until 18 September it did not, so
+            // whoever joined second read "nobody else is in here yet" while
+            // the line opened - and sat on the no-show clock, which must only
+            // ever run against somebody who never arrived.
+            this.handlers.onPeerJoined();
+            this.attachLocalMedia();
+          }
           return;
 
         case 'peer-joined':
@@ -627,7 +771,7 @@ export class PeerSession {
           return;
 
         case 'room-full':
-          this.handlers.onError('That room already has two people in it.');
+          this.handlers.onError(ROOM_FULL);
           return;
 
         case 'signal':
@@ -645,6 +789,7 @@ export class PeerSession {
    */
   private async handleSignal(payload: SignalPayload) {
     if (this.closed || this.pc.signalingState === 'closed') return;
+    const pc = this.pc;
 
     try {
       if (payload.description) {
@@ -674,7 +819,14 @@ export class PeerSession {
         }
       }
     } catch {
-      this.handlers.onError('The connection handshake failed. Try rejoining.');
+      // NOT the end of the call, since 18 September. A step of the handshake
+      // that fails for the connection in use - a stale answer after two
+      // restarts crossed, a screen share's renegotiation - used to put up the
+      // could-not-connect screen over a call that was often still working.
+      // A working line carries on; one that is not up yet is nudged, and
+      // given up on its clock like any other.
+      if (pc !== this.pc || this.closed || pc.connectionState === 'connected') return;
+      this.awaitLine(RESTART_AFTER_MS, this.hadLine ? DROP_GIVE_UP_MS : FIRST_GIVE_UP_MS);
     }
   }
 

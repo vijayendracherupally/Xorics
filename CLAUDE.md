@@ -69,9 +69,13 @@ your initials, ChatGPT's sidebar toggle. See "14 September, later still".
 **DEPLOYED 15 Sep 00:13: a relay for calls** (`/api/relay`, Cloudflare's
 TURN). Switched off until `TURN_KEY_ID` + `TURN_KEY_API_TOKEN` are in Vercel -
 his. Until then calls are exactly what they were. See "14 September, last".
-**18 SEP, NOT DEPLOYED: a call that drops reconnects instead of ending, and
-the failure screen was rewritten** - he hit COULD NOT OPEN A LINE live. The
-relay key is still missing and is the other half. See "18 September".
+**18 SEP, DEPLOYED 16:45 IST (`dpl_AxvLcvnUhoZCC9b6KatWixWEbcWR`, aliased to
+xorics.com and www): a call that drops reconnects instead of ending, the
+failure screen was rewritten, and the debrief no longer says "twenty
+seconds"** - he hit COULD NOT OPEN A LINE live. Checked live: two tabs on a
+xorics.com room LIVE, DIRECT 1ms; `?relay=only` shows THE CALL DIDN'T CONNECT
+with Try again; no console errors. The relay key is still missing (his, "later")
+and is the other half; adding it needs one more deploy. See "18 September".
 **AND THE ADVISOR'S FIXES, LIVE**: anybody with the public key could read
 `writeups.author` (probed, 200). **`supabase/advisor.sql` WAS RUN by him 15 Sep
 and probed anonymously**: `author`, the moderation columns and `select=*` on
@@ -1631,7 +1635,7 @@ the reveal. **Found, NOT this change:** the room's Leave button overflows a
 nothing here signs in), the 8s fallback against a tab without puzzles, a real
 microphone.
 
-## 18 September — a call that drops reconnects, and the failure screen tells the truth (NOT DEPLOYED; relay still OFF)
+## 18 September — a call that drops reconnects, and the failure screen tells the truth (DEPLOYED 16:45 IST, `dpl_AxvLcvnUhoZCC9b6KatWixWEbcWR`, checked live; relay still OFF)
 
 He hit COULD NOT OPEN A LINE on xorics.com (Brave on a laptop, a matched
 room) with the detail `ice failed disconnected - - unknown`, and asked for it
@@ -1683,7 +1687,7 @@ DIDN'T CONNECT, 390x844 fits with 0 sideways, 52px buttons. Typecheck, lint,
 25 pure suites, build. **NOT verified**: a real network drop recovering (the
 restart path is proven, a real blip is not), two real devices, the relay.
 
-**Same day, also NOT DEPLOYED: "twenty seconds" is an idea, never a limit**
+**Same day, DEPLOYED with it: "twenty seconds" is an idea, never a limit**
 (his words). The debrief said "Twenty seconds." as its instruction; it says
 "Say as much as you like." now, and the room's two lines no longer say twenty
 seconds. `/api/debrief` read at most 6,000 characters, silently cutting

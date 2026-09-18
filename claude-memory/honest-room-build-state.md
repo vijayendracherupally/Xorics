@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-18T07:43:10.569Z
+  modified: 2026-09-18T11:17:01.112Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,7 +16,13 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
-- **18 SEP - CALLS RECONNECT; FAILURE SCREEN REWRITTEN; NOT DEPLOYED.** He
+- **18 SEP 16:45 IST - LATEST DEPLOY `dpl_AxvLcvnUhoZCC9b6KatWixWEbcWR`**
+  (xorics.com + www), on his "deploy it, publish, back it up": reconnect fix,
+  new failure screen, debrief "say as much as you like" + 12,000 chars.
+  Checked live (two tabs LIVE DIRECT 1ms; relay=only -> THE CALL DIDN'T
+  CONNECT; no console errors). Cloudflare TURN key: he'll add it "later" ->
+  then one more deploy switches the relay on.
+- **18 SEP - CALLS RECONNECT; FAILURE SCREEN REWRITTEN.** He
   hit COULD NOT OPEN A LINE on xorics.com ("what the hell is this... fix it
   and any similar problem"). Causes: (1) NO RELAY in prod (`/api/relay` =
   available:false; Vercel has only the 2 Supabase vars) - HIS STEP: Cloudflare

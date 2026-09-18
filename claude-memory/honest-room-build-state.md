@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-18T07:12:18.345Z
+  modified: 2026-09-18T07:43:10.569Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -26,7 +26,14 @@ This file is long and mostly history. The current state is short:
   restartIce recovery (RECONNECTING), give-up closes the call (mic off), Try
   again rebuilds it, second joiner told the partner is there, no-show never
   recorded against somebody who came. Verified in two tabs; CLAUDE.md "18
-  September". Asked him: add the key, then say "deploy".
+  September". Asked him: add the key, then say "deploy". Cloudflare asked
+  for billing; he said "yeah we'll add that" (card on file, 1,000 GB/month
+  free, $0.05/GB after; ~25 MB a relayed 30-min voice call, 100-250 MB with
+  screen share, only calls that cannot go direct use it). He confused MB/GB
+  once (thought 1,000 GB = 100 sessions) - give units plainly.
+- 18 Sep: debrief no longer says "twenty seconds" and reads up to 12,000
+  chars (NOT DEPLOYED) - see [[no-doubt-left-hanging]]. Deck v4 reworked per
+  [[pitch-deck-rules]].
 - 18 Sep also: Google Cloud startup credits question answered (see
   vendors-and-credits).
 

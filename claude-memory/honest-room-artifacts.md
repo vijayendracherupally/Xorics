@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: reference
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-07T08:39:19.565Z
+  modified: 2026-09-18T11:05:47.839Z
 ---
 
 Published artifacts, newest first. The first one is the only live reference.
@@ -43,4 +43,5 @@ Published artifacts, newest first. The first one is the only live reference.
   matching section is superseded by [[matching-is-not-tags]] and its whole
   model by [[honest-room-model]].
 
+**Pitch deck, REWORKED 18 Sep (artifact version 5, "v4" in my notes)** after his critique ([[pitch-deck-rules]]): 14 slides - cover (no Reddit; "stays with every doubt until it is solved"), problem (no "half an hour"), insight with the thinking (blind spot / learn by explaining / a peer speaks your language + "every repeat is a new chance to explain"), how (step 4 "Say how it went... as long as you like"), NEW promise "No doubt left hanging" (solved / re-asked LIVE; answered / reality check NEXT), memory, compete as a Reddit/ChatGPT/Discord/Xorics grid on five things a stuck student needs, NEW "the hard question: what if Reddit adds live rooms?" (Reddit Talk shut Mar 2023, RPAN Nov 2022; a call button isn't the product; incentives; safety), market, status (live / on at launch / next), safety, plan, costs (relay row, ₹66,000 ask kept), team. "Making money" slide DELETED. Same URL. Earlier version below.
 **Pitch deck (17 Sep 2026)**: https://claude.ai/artifact/2dAXMvQWa3AJXdTDGrqxrA - 13 slides in Black and Paper (Bricolage Grotesque + JetBrains Mono, ink/paper/#ff4a1c, the mark as SVG) for grant, incubator and investor applications. Honest on purpose: no users yet, reading/checks/relay listed as "switching on at launch", money model marked "to test, not decided", costs about ₹66,000 for 6 months / 500 students (estimate, before GST), market = AICTE 12.53 lakh B.Tech enrolment 2024-25, competitor named = Exponent Practice (formerly Pramp). Placeholders he must fill: the ask line on costs slide, [you]@xorics.com on the team slide.

@@ -69,7 +69,7 @@ console.log('\nsomething the record has never said');
   const bare = changes(EMPTY, [noticed(CLICKED)], NOW);
   check(
     'with no detail it still says where it came from',
-    bare[0].because.includes('twenty seconds'),
+    bare[0].because.includes('what you just said'),
     bare[0].because,
   );
 }

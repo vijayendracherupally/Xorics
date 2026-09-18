@@ -1683,6 +1683,18 @@ DIDN'T CONNECT, 390x844 fits with 0 sideways, 52px buttons. Typecheck, lint,
 25 pure suites, build. **NOT verified**: a real network drop recovering (the
 restart path is proven, a real blip is not), two real devices, the relay.
 
+**Same day, also NOT DEPLOYED: "twenty seconds" is an idea, never a limit**
+(his words). The debrief said "Twenty seconds." as its instruction; it says
+"Say as much as you like." now, and the room's two lines no longer say twenty
+seconds. `/api/debrief` read at most 6,000 characters, silently cutting
+anybody past ~7 minutes of talking; it reads 12,000 like a doubt. The default
+receipt is "from what you just said" (check-debrief pinned the old words).
+Internal comments and the model prompt still call it "the twenty seconds".
+**And his promise, for the product: no doubt left hanging** - re-ask it,
+answer it, or give a reality check until it is solved. Re-ask exists (put it
+back up); a worked answer and a reality check do NOT - ask him before building
+them. See memory `no-doubt-left-hanging`.
+
 ## Environment traps
 
 **HIS OWN `npm run dev` MAY ALREADY HOLD 3000–3002.** `preview_start` by name

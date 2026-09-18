@@ -1486,7 +1486,7 @@ function HalfHour({
             Stop here
           </button>
           <p className="t-label mt-2 max-w-[44ch]" style={{ color: 'var(--on-ink-faint)' }}>
-            GOES TO THE TWENTY SECONDS AFTERWARDS.
+            THEN SAY HOW IT WENT.
           </p>
         </div>
       </div>
@@ -1643,7 +1643,7 @@ function TheyWent({
             <p className="t-label mt-6 max-w-[52ch]" style={{ color: 'var(--on-ink-faint)' }}>
               {seconds < TOO_SHORT_TO_ASK
                 ? 'TWO TAPS ON HOW IT WENT, THEN YOU ARE FREE.'
-                : 'TWO TAPS, AND TWENTY SECONDS ON WHAT YOU UNDERSTOOD.'}
+                : 'TWO TAPS, THEN SAY WHAT YOU UNDERSTOOD.'}
             </p>
           )}
 

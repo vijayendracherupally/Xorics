@@ -194,7 +194,7 @@ export function changes(
  */
 function because(notice: Notice, held: Belief | undefined): string {
   if (!held) {
-    return notice.detail?.trim() || 'from the twenty seconds you just gave us';
+    return notice.detail?.trim() || 'from what you just said';
   }
 
   const times = held.times + 1;

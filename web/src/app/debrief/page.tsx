@@ -301,7 +301,7 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
                 What did you understand?
               </h1>
               <p className="t-read mt-3 max-w-[46ch]">
-                Twenty seconds. What landed, and is the doubt finished or are you coming back to it.
+                What landed, and is the doubt finished or are you coming back to it? Say as much as you like.
               </p>
 
               <div className="mt-8">

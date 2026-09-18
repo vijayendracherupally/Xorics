@@ -23,8 +23,14 @@ import { ENOUGH_WORDS } from '@/lib/debrief';
 import { wordCount } from '@/lib/reading';
 import { admit } from '@/lib/gate';
 
-/** Twenty seconds of talking. Anything past this is not the twenty seconds. */
-const TOO_LONG = 6_000;
+/**
+ * What they said after the room, as long as they like. "Twenty seconds" was
+ * only ever the idea, never a limit (his words, 18 September): this used to
+ * be 6,000 characters, so anything past about seven minutes of talking was
+ * cut off the reading without a word. It now bounds one request the same as
+ * the doubt itself.
+ */
+const TOO_LONG = 12_000;
 
 /** Their intake sentence, which can be as long as they like. */
 const DOUBT_TOO_LONG = 12_000;

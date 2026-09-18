@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: 9a58b423-a52b-4c86-8a8e-be6560a72e64
-  modified: 2026-09-18T07:42:57.143Z
+  modified: 2026-09-18T14:41:43.324Z
 ---
 
 He called deck v3 (https://claude.ai/artifact/2dAXMvQWa3AJXdTDGrqxrA) "seriously not up to the mark" and said it misread the idea. His points, 18 Sep 2026:
@@ -16,6 +16,7 @@ He called deck v3 (https://claude.ai/artifact/2dAXMvQWa3AJXdTDGrqxrA) "seriously
 - **Show the thinking.** The insight slide was "way too minimal"; he wants the thought process behind it on the slide.
 - **The comparison must genuinely stand out.** Reddit / ChatGPT / Discord rows where Xorics merely "is live" did not convince him.
 - "Twenty seconds after a room" is an idea, never a limit - see [[no-doubt-left-hanging]].
+- **18 Sep evening: highlight "skill assessment" and "encouragement even with few sessions".** His "skill assessment" means the QUIET, continuous understanding (day-one story, every doubt, every room, feedback -> hidden per-topic level), NEVER a test or a score (his 17 Sep "we don't do skill assessment" was about tests). Built as slide 7 `assess` ("Understood without a test. Encouraged from the first room."), after `memory`; notes explain Glicko's fast early moves (why few sessions are enough) and the care rules; footer marks the day-one read as on at launch. Same day the `copy` slide now says what Reddit Talk was (broadcast) and its notes carry the honest follow-up "if Reddit couldn't, why can you?" ([[prior-art-graveyard]]). Deck is 13 slides, footers renumbered. Team slide shows vijayendra@xorics.com - unverified that this inbox exists.
 
 **Why:** a deck is judged on its hardest question; every one of these is a place an investor would push and the deck gave way.
 

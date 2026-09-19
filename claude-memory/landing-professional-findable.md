@@ -1,27 +1,37 @@
 ---
 name: landing-professional-findable
-description: 19 Sep evening - he called the landing's message "very poor", wanted it professional; example must be everyday/relatable, not a standard DSA problem; site must be readable by Google and AI assistants
-metadata:
+description: "19 Sep - the front page must be professional, specific and coding-related, sit at the bare domain for everybody, show the intelligence built, and be readable by Google/assistants"
+metadata: 
+  node_type: memory
   type: feedback
+  originSessionId: c26e557c-f643-4063-97b7-07483a509880
+  modified: 2026-09-19T15:06:22.528Z
 ---
 
-His words, 19 Sep 2026: "be more professional on home page, the way you
-convey our message right now is very poor"; the example should be "more
-intuitive, everyone can relate to it, not the standard"; and "if I ask
-ChatGPT or Claude to visit xorics.com they can't, and when I google xorics I
-can't see our site at all".
+His words, 19 Sep 2026, over three rounds: "be more professional on home
+page, the way you convey our message is very poor"; then, much sharper:
+xorics.com must show the front page EVEN WHEN SIGNED IN ("whenever I click
+the URL I need to get it... the rest should be slash route anything" -
+burying About under profile -> account was "not professional"); the Goa-trip
+example was "really ugly... not at all related to coding" (I had read his
+"everyone can relate, not the standard" as NON-coding - wrong: he meant a
+coding example every coder relates to, not a textbook LeetCode one);
+"Thinking alone cancels out" was "way too vague"; question-style cards like
+"TOP RATED AND STILL STUCK?" are "not good at all"; and the page must
+represent "the amount of intelligence we are building" - not undersell it.
+Plus: ChatGPT/Claude/Google could not see the site at all (empty HTML).
 
-**Why:** a clever hero (`a ^ a = 0`) with the one concrete sentence in small
-print left strangers unable to say what Xorics IS; a defensive "what we
-can't do" section read as unprofessional; a grid-DP example is the standard
-thing every platform shows. And the page was empty HTML until JS ran, so
-assistants saw one word.
+**Why:** he is proud of the depth built (reading, engine, puzzles, ladder,
+record, spoken check) and the front page is where strangers judge it. Vague
+wit, a non-coding example and buried navigation read as amateur.
 
-**How to apply:** the landing must say what it is in one sentence up top,
-then how / why / private / FAQ / sign-up, like a real product page; keep his
-picked lines ([[bold-not-plain-copy]]) but never let wit replace clarity.
-Examples come from everyday life (the Goa-trip UPI split), and must be TRUE
-(brute-force any maths). Anything public must be in the server's HTML - test
-with WebFetch, which sees what an assistant sees. Search-console
-verification and submission are his (his Google account). Don't state a
-price. Iterate "as many times as it takes".
+**How to apply:** `/` = front page for everybody, app Home at `/home` (built
+19 Sep). Headlines make the product's actual claim, specifically ("Your blind
+spot is someone else's first question."), never an abstract motto; his `a ^ a
+= 0` lives where it explains the name. Examples are CODING and universally
+lived (the int-overflow contest bug), and must be TRUE. Show real features as
+small pieces of the real screen, not adjectives. No question-style teaser
+labels. Everything public must be in server HTML (test with WebFetch). Don't
+state a price. When his words are ambiguous ("not the standard"), the domain
+is coding unless he says otherwise - [[why-xorics-exists]]. Iterate "as many
+times as it takes"; see [[bold-not-plain-copy]].

@@ -133,10 +133,9 @@ function Account({ userId, username }: { userId: string; username: string }) {
             </div>
           )}
 
-          {/* The landing, which signed-in people could never reach again
-              (his report, 19 September). About sits in settings in every
-              product he named. */}
-          <Link href="/about" className="card flex items-center justify-between gap-4 p-5 md:p-6">
+          {/* The front page - since 19 September it is `/` for everybody, so
+              this is one more way to it, not the only one. */}
+          <Link href="/" className="card flex items-center justify-between gap-4 p-5 md:p-6">
             <span className="t-lede" style={{ fontWeight: 600 }}>
               About Xorics
             </span>

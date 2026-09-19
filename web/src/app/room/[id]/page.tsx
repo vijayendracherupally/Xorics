@@ -617,7 +617,7 @@ export default function RoomPage() {
         router.push('/lobby');
         return;
       }
-      router.push('/');
+      router.push('/home');
     },
     [router, roomId, partnerId, stopClock, sat, user, about, spoken, waiting],
   );
@@ -632,7 +632,7 @@ export default function RoomPage() {
     sessionRef.current?.close();
     sessionRef.current = null;
     if (!sat) {
-      router.push('/');
+      router.push('/home');
       return;
     }
     if (user) void tickSitting(user.id, roomId, seconds);
@@ -652,7 +652,7 @@ export default function RoomPage() {
           asks: row?.asks.length ? row.asks : (spoken?.asks ?? []),
         });
       }
-      router.push('/');
+      router.push('/home');
     });
   }, [stopClock, sat, user, roomId, partnerId, router, about, spoken]);
 
@@ -1384,7 +1384,7 @@ function ChecksFirst({ why, back }: { why: 'sign-in' | 'checks'; back: string })
         </p>
       </div>
       <div className="action-bar">
-        <Link href="/" className="btn btn-secondary">
+        <Link href="/home" className="btn btn-secondary">
           Not now
         </Link>
         <Link

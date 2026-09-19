@@ -123,7 +123,7 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
 
   const close = useCallback(() => {
     letGo(userId, key);
-    router.push('/');
+    router.push('/home');
   }, [userId, key, router]);
 
   // Solved is a moment the engine may want to build on (checkin.ts): it is
@@ -269,7 +269,7 @@ function NothingOpen() {
       </div>
       <div className="flex-1" />
       <footer className="action-bar">
-        <Link href="/" className="btn btn-primary">
+        <Link href="/home" className="btn btn-primary">
           Home
         </Link>
       </footer>

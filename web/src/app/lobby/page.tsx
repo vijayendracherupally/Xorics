@@ -71,7 +71,7 @@ export default function LobbyPage() {
 
   if (loading) return <main className="min-h-screen" />;
 
-  if (!user) return <Gate reason="You need to be signed in to open a room." href="/" cta="Sign in" />;
+  if (!user) return <Gate reason="You need to be signed in to open a room." href="/#get-in" cta="Sign in" />;
   if (!isSupabaseConfigured) {
     return <Gate reason="The lobby needs a Supabase project configured." href="/speak" cta="Back" />;
   }
@@ -209,7 +209,7 @@ export default function LobbyPage() {
         }}
         onSolved={() => {
           waiting.takeDown('solved');
-          router.push('/');
+          router.push('/home');
         }}
       />
     </main>
@@ -377,7 +377,7 @@ function Empty({
   );
 }
 
-function Gate({ reason, href, cta }: { reason: string; href: '/' | '/speak'; cta: string }) {
+function Gate({ reason, href, cta }: { reason: string; href: '/#get-in' | '/speak'; cta: string }) {
   return (
     <main className="flex min-h-screen flex-col justify-between">
       <p className="t-label px-5 pt-11 md:px-16">XORICS</p>

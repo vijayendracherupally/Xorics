@@ -42,7 +42,7 @@ import { initials } from '@/lib/initials';
 import { useUser } from '@/lib/use-user';
 
 type Tab = {
-  href: '/' | '/lobby' | '/speak' | '/experiences' | '/record';
+  href: '/home' | '/lobby' | '/speak' | '/experiences' | '/record';
   label: string;
   icon: IconName;
   /** Which paths light this tab up. A write-up in progress is under Write-ups. */
@@ -52,7 +52,7 @@ type Tab = {
 
 const TABS: Tab[] = [
   // A doubt still open lives on Home, so its screens light Home.
-  { href: '/', label: 'Home', icon: 'home', owns: (p) => p === '/' || p === '/doubt' || p === '/answer' },
+  { href: '/home', label: 'Home', icon: 'home', owns: (p) => p === '/home' || p === '/doubt' || p === '/answer' },
   { href: '/lobby', label: 'Rooms', icon: 'rooms', owns: (p) => p.startsWith('/lobby') },
   {
     href: '/speak',
@@ -132,7 +132,7 @@ function useRailSize(): [RailSize, () => void] {
 function placeOf(path: string): Place {
   // /stats is his own page with its own login, not part of the product.
   if (path.startsWith('/room/') || path === '/stats') return 'bare';
-  if (path === '/' || path === '/lobby' || path === '/record' || path.startsWith('/experiences')) {
+  if (path === '/home' || path === '/lobby' || path === '/record' || path.startsWith('/experiences')) {
     return 'tab';
   }
   return 'flow';
@@ -155,16 +155,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
   // more than a reminder: nothing about it outlives the answer. Home and Rooms
   // already lead with it, in these same words; this covers the other two, so
   // there is no tab where it is out of sight.
-  const remind = Boolean(people.owed) && place === 'tab' && path !== '/' && path !== '/lobby';
+  const remind = Boolean(people.owed) && place === 'tab' && path !== '/home' && path !== '/lobby';
 
   useEffect(() => {
     if (place === 'tab') noteTab(path);
   }, [place, path]);
 
-  // The landing page is a pitch, not an app, and while we do not know yet who
-  // is here `/` renders nothing either - so the frame arrives with the screen.
-  // `/about` is the same page for everybody, signed in or not (19 September).
-  if ((path === '/' && (loading || !user)) || path === '/about') {
+  // The front page is a pitch, not an app, for everybody (19 September: `/`
+  // is the front page signed in too, and Home lives at `/home`).
+  if (path === '/') {
     return <div className="shell">{children}</div>;
   }
 
@@ -279,7 +278,7 @@ function Rail({
           product about interviews it reads as the HR round. Xorics since 13 Sep.
           From 1200px the rail is a sidebar and this is a row, top left. */}
       <div className="rail-head">
-        <Link href="/" className="rail-mark" aria-label="Xorics, home">
+        <Link href="/home" className="rail-mark" aria-label="Xorics, home">
           <Mark size={30} motion="meet" />
           <span>Xorics</span>
         </Link>
@@ -324,10 +323,10 @@ function Rail({
  */
 function AppTop({ path }: { path: string }) {
   const tab = TABS.find((t) => t.owns(path));
-  const home = path === '/';
+  const home = path === '/home';
   return (
     <header className="app-top">
-      <Link href="/" className="brand" aria-label="Xorics, home">
+      <Link href="/home" className="brand" aria-label="Xorics, home">
         <Mark size={24} />
         {home ? <span>Xorics</span> : null}
       </Link>

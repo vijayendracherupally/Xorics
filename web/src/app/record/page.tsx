@@ -84,7 +84,7 @@ export default function RecordPage() {
           <h1 className="t-display max-w-[18ch]">Sign in to see what we have written down.</h1>
         </div>
         <div className="action-bar">
-          <Link href="/" className="btn btn-primary">
+          <Link href="/#get-in" className="btn btn-primary">
             Sign in
           </Link>
         </div>

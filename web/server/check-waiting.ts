@@ -41,6 +41,7 @@ const keyAt = (path: string, roomUp: boolean, said = SAID, notes = NOTES) => {
 // Every screen somebody can be on while their room is up, bar the room itself.
 const EVERYWHERE = [
   '/',
+  '/home',
   '/lobby',
   '/speak',
   '/understood',
@@ -58,7 +59,7 @@ ok(
   'every screen is WAITING',
   EVERYWHERE.every((p) => modeFor(facts(p, true)) === 'waiting'),
 );
-const home = keyAt('/', true);
+const home = keyAt('/home', true);
 ok('and the connection is the SAME one on every screen', EVERYWHERE.every((p) => keyAt(p, true) === home));
 ok('which is a real connection, not the empty key', home !== '');
 
@@ -67,9 +68,10 @@ ok('inside a room it is OFF even with a room up', modeFor(facts('/room/ABC', tru
 ok('and there is no connection to keep', keyAt('/room/ABC', true) === '');
 
 section('without a room up you watch, and only where there is something to watch');
-ok('Home watches', modeFor(facts('/', false)) === 'watching');
+ok('Home watches', modeFor(facts('/home', false)) === 'watching');
+ok('the front page does not (it is for strangers too)', modeFor(facts('/', false)) === 'off');
 ok('Rooms watches', modeFor(facts('/lobby', false)) === 'watching');
-ok('Home and Rooms share one connection', keyAt('/', false) === keyAt('/lobby', false));
+ok('Home and Rooms share one connection', keyAt('/home', false) === keyAt('/lobby', false));
 ok(
   'everywhere else is OFF - nobody is counted for reading a write-up',
   ['/speak', '/experiences', '/record', '/write-up'].every((p) => modeFor(facts(p, false)) === 'off'),
@@ -78,10 +80,10 @@ ok('a watcher carries no sentence', !keyAt('/lobby', false).includes(SAID));
 
 section('what changes the connection, and what must not');
 ok('putting a room up changes it (watching becomes waiting)', keyAt('/lobby', false) !== keyAt('/lobby', true));
-ok('revising the sentence changes it', keyAt('/', true, `${SAID} and the base case`) !== home);
-ok('trailing space from a save does not', keyAt('/', true, `${SAID}  `) === home);
-ok('the same notices after a save do not', keyAt('/', true, SAID, [...NOTES]) === home);
-ok('different notices do', keyAt('/', true, SAID, ['sounds like it happens under pressure']) !== home);
+ok('revising the sentence changes it', keyAt('/home', true, `${SAID} and the base case`) !== home);
+ok('trailing space from a save does not', keyAt('/home', true, `${SAID}  `) === home);
+ok('the same notices after a save do not', keyAt('/home', true, SAID, [...NOTES]) === home);
+ok('different notices do', keyAt('/home', true, SAID, ['sounds like it happens under pressure']) !== home);
 
 section('owing an answer about the last room takes you out of the lobby, not off the screen');
 // His rule, 12 September: feedback after every room is not optional, and the
@@ -91,7 +93,7 @@ ok(
   EVERYWHERE.every((p) => modeFor(facts(p, true, { owed: true })) !== 'waiting'),
 );
 ok('you can still read who is here on Rooms', modeFor(facts('/lobby', true, { owed: true })) === 'watching');
-ok('and on Home', modeFor(facts('/', true, { owed: true })) === 'watching');
+ok('and on Home', modeFor(facts('/home', true, { owed: true })) === 'watching');
 ok('answering puts you straight back to waiting', modeFor(facts('/lobby', true, { owed: false })) === 'waiting');
 ok('not knowing yet is not owing - a slow read never takes a room down', modeFor(facts('/lobby', true)) === 'waiting');
 

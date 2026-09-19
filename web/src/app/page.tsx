@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import HomePage from './home-page';
+import { FrontDoor } from '@/components/Landing';
 
 /**
- * `/` - the landing signed out, Home signed in (all of it in home-page.tsx).
+ * `/` - the front page, for everybody (19 September). Home is /home.
  *
- * This file exists only so the front door can carry its own title and
- * canonical address, which a client page cannot export (19 September: Google
- * had never shown xorics.com, and every tab's title was one word).
+ * A server file so the front door carries its own title and canonical
+ * address, which a client page cannot export.
  */
 export const metadata: Metadata = {
   title: { absolute: 'Xorics — Talk your coding doubt through, live' },
@@ -14,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <HomePage />;
+  return <FrontDoor />;
 }

@@ -28,14 +28,14 @@ const DESCRIPTION =
   "Say your coding doubt out loud. Xorics turns it into a clear problem and puts you in a live voice room, with screen sharing, with someone who thinks differently. Calls are never recorded.";
 
 /**
- * Before the first paint: is there a stored session? `/` draws the landing
- * while that is unknown, so the HTML says what Xorics is to anything that
- * reads it without running it (ChatGPT, Claude, link previews, a search
- * engine's first pass). Somebody signed in must not see it flash on their way
- * to Home, so this marks the page and `.landing-guess` stays hidden under the
- * mark until the session is read. Only the key's presence is looked at, never
- * its contents. A stale key costs a signed-out visitor nothing but the moment
- * the session read takes.
+ * Before the first paint: is there a stored session? `/` is drawn by the
+ * server before anybody is known, so the HTML says what Xorics is to anything
+ * that reads it without running it (ChatGPT, Claude, link previews, search
+ * engines). The way in differs - SIGN IN and the sign-up form for a stranger,
+ * OPEN XORICS for somebody signed in - so this marks the page and those parts
+ * (`.who` inside `.landing-guess`) stay hidden until the session is read,
+ * instead of flashing the wrong one. Only the key's presence is looked at,
+ * never its contents.
  */
 const SIGNED_IN_GUESS = `try{for(var i=0;i<localStorage.length;i++){if(/^sb-.+-auth-token$/.test(localStorage.key(i)||'')){document.documentElement.setAttribute('data-signed-in','');break}}}catch(e){}`;
 

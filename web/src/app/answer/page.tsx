@@ -333,9 +333,9 @@ function Foot({
   // builds on first is not done - it stays open, and on Home, until it is.
   const solved = useCallback(() => {
     if (key) letGo(userId, key);
-    router.push('/');
+    router.push('/home');
   }, [key, userId, router]);
-  const later = useCallback(() => router.push('/'), [router]);
+  const later = useCallback(() => router.push('/home'), [router]);
 
   // Before a room: back to what they said, to put it up or say it again.
   if (!open) {
@@ -385,7 +385,7 @@ function Gone() {
       </div>
       <div className="flex-1" />
       <footer className="action-bar">
-        <Link href="/" className="btn btn-primary">
+        <Link href="/home" className="btn btn-primary">
           Home
         </Link>
       </footer>

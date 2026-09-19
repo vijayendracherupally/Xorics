@@ -34,7 +34,7 @@ export default function Broken({
         </p>
       </div>
       <div className="action-bar">
-        <Link href="/" className="btn btn-secondary">
+        <Link href="/home" className="btn btn-secondary">
           Go home
         </Link>
         <button type="button" onClick={() => retry()} className="btn btn-primary act-accent">

@@ -616,7 +616,7 @@ function Watched({
         supported={speech.supported}
         onMic={speech.listening ? speech.stop : listen}
         left={
-          <Link href={picked ? '/' : '/record'} className="btn-quiet">
+          <Link href={picked ? '/home' : '/record'} className="btn-quiet">
             {picked ? 'STOP HERE' : 'KEEP NONE OF IT'}
           </Link>
         }
@@ -1051,7 +1051,7 @@ function PickedCheck({ userId, id, sessions }: { userId: string; id: string; ses
         }}
         onNotNow={() => {
           dismiss(userId);
-          router.push('/');
+          router.push('/home');
         }}
       />
     );
@@ -1217,7 +1217,7 @@ function PickedResult({
       )}
 
       <div className="action-bar mt-auto pt-12">
-        <Link href="/" className="btn btn-primary">
+        <Link href="/home" className="btn btn-primary">
           Back home
         </Link>
       </div>
@@ -1366,7 +1366,7 @@ function NoLongerOffered() {
         </p>
       </div>
       <div className="action-bar">
-        <Link href="/" className="btn btn-primary">
+        <Link href="/home" className="btn btn-primary">
           Back home
         </Link>
       </div>
@@ -1412,7 +1412,7 @@ function SignedOut() {
         <h1 className="t-display max-w-[18ch]">Sign in first &mdash; this one is about your record.</h1>
       </div>
       <div className="action-bar">
-        <Link href="/" className="btn btn-primary">
+        <Link href="/home" className="btn btn-primary">
           Sign in
         </Link>
       </div>

@@ -54,6 +54,15 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
+**19 SEP, LATE EVENING, DEPLOYED ~20:30 IST (`dpl_BBC5mfMW3kMJgJMbUAH6kC4U649D`;
+first try "fetch failed", plain retry; checked live: WebFetch reads the new
+headline, the C++ example, the duck section and 8 FAQs; /about redirects to
+/; /home titled and noindex; manifest start_url /home; no console errors):
+`/` IS THE FRONT PAGE FOR EVERYBODY,
+HOME MOVED TO `/home`, AND THE FRONT PAGE REBUILT A THIRD TIME** (his:
+"whenever I click the URL I need to get it"; the Goa example "not at all
+related to coding"; "thinking alone cancels out is way too vague"). See
+"19 September, late evening".
 **19 SEP EVENING, DEPLOYED 18:31 IST (`dpl_51ECNJqFEzEUxUXAYigu8NS5y57G`; first
 try "Not authorized", GIT_DIR route "fetch failed", plain retry of that went
 through): THE LANDING REWRITTEN + FINDABLE, WRITE-UPS SERVER-DRAWN.** Checked
@@ -61,9 +70,11 @@ live with WebFetch (what an assistant sees): xorics.com is described
 correctly (was the one word "Xorics"), a write-up gives its title, rounds and
 the unchecked line, sitemap lists the write-up, robots.txt served; raw HTML
 has the description, canonical and JSON-LD; honest-room.vercel.app answers
-`X-Robots-Tag: noindex`; a made-up write-up says noindex + not here. HIS
-NEXT STEP: Google Search Console (Domain property, TXT at Hostinger), submit
-the sitemap, request indexing; Bing Webmaster Tools (import) for ChatGPT. His
+`X-Robots-Tag: noindex`; a made-up write-up says noindex + not here.
+**GOOGLE SEARCH CONSOLE VERIFIED BY HIM, 19 Sep ~19:46** (Domain property;
+TXT `google-site-verification=...` at `@` on Hostinger, beside his Zoho mail
+records - SPF, zoho-verification, three MX - which must stay). Left for him:
+submit the sitemap, request indexing of `/`, Bing Webmaster Tools (import). His
 report: "if I ask ChatGPT or Claude to visit xorics.com they can't, and when I
 google xorics I can't see our site at all"; and "be more professional on home
 page, the way you convey our message is very poor"; and an example "everyone
@@ -2083,6 +2094,58 @@ hero fits (card bottom 730px); 375x812 no sideways scroll, nothing
 overflowing in any section. The pane would not screenshot below the fold
 (timeouts / black frames while hidden) - lower sections checked by
 measurement, not by eye.
+
+## 19 September, late evening — `/` for everybody, Home at `/home`, the front page a third time (DEPLOYED `dpl_BBC5mfMW…`)
+
+**Routing.** `/` is the front page signed in or out (`FrontDoor` in
+Landing.tsx: one `Landing` element throughout, so nothing re-animates when
+the session is read; a stranger's page opens `useCrowd`, a signed-in one
+reads `useWaiting`). **Home moved to `/home`** (`app/home/page.tsx`, server,
+title "Home - Xorics", noindex; `app/home/view.tsx` is the old
+home-page.tsx; signed out it `replace`s to `/`). `/about` is gone: a
+permanent redirect to `/` in next.config. Every "back to Home" went to
+`/home`: the Home tab, the rail mark, the phone top, answer, assessment (x5),
+doubt, hello, lobby (solved), return, room (x3 + Not now), error.tsx,
+`/verify?next=/home`, the PWA `start_url`; `chrome.ts`'s default last tab;
+`waiting.ts` watches on `/home` (check-waiting updated: `/` alone is 'off',
+it is for strangers too). Sign-in "Sign in" links go to `/#get-in`.
+**AuthForm now pushes `/home` on success** (it used to rely on `/` turning
+into Home). Account's About row points at `/`. The layout's guess script now
+hides only `.who` (the way in, the sign-up form) under `.landing-guess`, not
+the whole page. Checked: signed out, `/about` 308 -> `/`, `/home` -> `/`;
+with a temporary `useUser` stub (restored from git, identical): `/` shows
+OPEN XORICS -> /home, no sign-up form, no rail; Open Xorics -> /home with
+the sidebar, Home tab current, rail mark /home; Account's About -> `/`.
+**The page.** Headline "Your blind spot is someone else's first question."
+(the last two words accent), eyebrow LIVE 1:1 DOUBT ROOMS FOR CODERS. The
+example is a C++ contest bug: max product of two numbers, negatives handled,
+wrong answer on test 9 - said back as PROBLEM / TRIED / STUCK AT - and the
+partner asks "10^9 x 10^9. Does that fit in an int?" / THE LOGIC WAS RIGHT.
+THE TYPE WASN'T. (true: 10^18 > 2^31-1, and int*int is computed as int).
+Powers are real `<sup>` (`.landing sup`), never Unicode superscripts the fonts
+lack. FEATURES "A lot happens while you just talk." - six tiles, each a small
+drawing of the real screen (`.mini`, 228px from 1024 so titles line up;
+paper where the system speaks): the problem said back + what a partner will
+want to know; matched on how you're stuck (YOU - THEM, same kind of problem,
+a different way of being stuck = the engine's choice 3); the warm-up puzzle
+(B VS A); the worked-answer ladder; the record (a guess, your words,
+correctable); PICKED FOR YOU in Home's own wording. WHY XORICS "Named after
+the one operator that rewards difference." with `a ^ a = 0` / `a ^ b = 1` as
+two cards (`.hero-xor`, now used here, not the hero). Before it, his idea
+mid-build: WHY IT WORKS "Rubber duck debugging, with a duck that asks back."
+- two cards, each with a line-drawn rubber duck (`Duck` in Landing.tsx: cream
+stroke, accent beak; the one that asks has an accent "?"): saying it out loud
+finds the bug in your LOGIC; a person finds the one in your ASSUMPTIONS (the
+example's int). FAQ gained "Is this just rubber duck debugging?". Powers sit
+in `whitespace-nowrap` so "10^9 x 10^9" never breaks across lines. Private by design and
+FAQ kept (+ "Do I need to be good at DSA?"); closing "Bring the bug that ate
+your evening." Gone: "Thinking alone cancels out", TOP-RATED AND STILL
+STUCK?, THE MOST UNDERRATED MOVE, the Goa trip. **Most tiles describe
+features that need the model key, which production still lacks** - the
+keys are what make this page true on xorics.com.
+Verified: typecheck, lint, all pure + SQL suites, check-copy, build; 1440x900
+hero fits (card ends 727px), minis all 228px, 0 sideways at 1440 and 375,
+the XOR cards fit a phone (285px); server HTML carries every section.
 
 ## Environment traps
 

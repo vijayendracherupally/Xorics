@@ -127,13 +127,13 @@ function Hello({ userId }: { userId: string }) {
         ledger,
       ),
     );
-    router.push('/');
+    router.push('/home');
   }, [enough, saving, speech, lines, userId, text, router, intro.source, intro.start]);
 
   const later = useCallback(() => {
     defer(userId);
     speech.stop();
-    router.push('/');
+    router.push('/home');
   }, [userId, speech, router]);
 
   return (

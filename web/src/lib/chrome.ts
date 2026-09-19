@@ -77,7 +77,7 @@ export function useClaims(): Claims {
  * asked for. Browser history cannot say this - the flow may have been three
  * screens deep - so the shell writes it down on every tab it renders.
  */
-let tab = '/';
+let tab = '/home';
 
 export function noteTab(path: string) {
   tab = path;

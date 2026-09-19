@@ -1,10 +1,13 @@
 'use client';
 
 /**
- * The front door.
+ * Home - the first of the five tabs, at `/home`.
  *
- * Signed out it is the pitch. Signed in it is Home - the first of the five tabs -
- * and since 10 September it is YOUR status rather than a menu.
+ * Since 10 September it is YOUR status rather than a menu. Since 19 September
+ * it has its own address: `/` is the front page for everybody, signed in or
+ * not - his words: "whenever I click the URL, I need to get it... the rest
+ * should be slash route anything". Every product he named keeps its pitch at
+ * the bare domain with a way into the app on it (Open Xorics).
  *
  * WHAT IT USED TO BE, AND WHY IT CHANGED. Home was the hub: a live count and
  * then four blocks up to 175px tall pointing at the rest of the product, the
@@ -35,7 +38,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Crowd, SignedOutLanding } from '@/components/Landing';
+import { Crowd } from '@/components/Landing';
 import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
 import { Presence } from '@/components/Presence';
@@ -74,18 +77,19 @@ function generateRoomCode(length = 6): string {
   return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
 }
 
-export default function HomePage() {
+export function HomeView() {
   const { user, loading } = useUser();
+  const router = useRouter();
+  const out = !loading && !user && isSupabaseConfigured;
+
+  // Signed out, Home is nobody's: the front page is where the way in is.
+  useEffect(() => {
+    if (out) router.replace('/');
+  }, [out, router]);
 
   if (user) return <SignedIn userId={user.id} username={user.username} />;
-  // Not known yet (the server's render, and the moment before the stored
-  // session is read): draw the landing, so the HTML says what Xorics is to
-  // anything that reads it without running it. The same element as the
-  // signed-out one below, so React keeps it rather than replaying it; a script
-  // in the root layout hides it for somebody with a stored session.
-  if (loading) return <SignedOutLanding pending />;
-  if (!isSupabaseConfigured) return <LocalDevNotice />;
-  return <SignedOutLanding />;
+  if (!loading && !isSupabaseConfigured) return <LocalDevNotice />;
+  return <main className="min-h-screen" />;
 }
 
 
@@ -464,7 +468,7 @@ function ChecksCard() {
       <p className="t-lede mt-3 max-w-[38ch]">
         Check your number and email &mdash; nobody you meet ever sees them.
       </p>
-      <Link href="/verify?next=/" className="btn btn-secondary mt-6">
+      <Link href="/verify?next=/home" className="btn btn-secondary mt-6">
         Do the checks
       </Link>
     </section>

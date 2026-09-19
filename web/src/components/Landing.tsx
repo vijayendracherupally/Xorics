@@ -1,38 +1,36 @@
 'use client';
 
 /**
- * The landing: what Xorics is, for somebody who has never seen it.
+ * The front page: what Xorics is, at `/`, for everybody.
  *
- * Signed out it is the front door (`/`). Since 19 September it is also
- * `/about`, for everybody - his report: "once I entered the platform... only
- * the new and the first time users can see that. That shouldn't be the case."
- * Signed in, `/` is Home and always will be (the tabs' first place), so the
- * pitch lives at its own address and Account links to it, where every product
- * he named keeps its About.
+ * 19 SEPTEMBER, THIRD PASS - his words, and every one of them was right:
  *
- * Signed in, the way in becomes the way back (Open Xorics) and the sign-up
- * form is not drawn. And the live count comes from the lobby the app already
- * holds, never from `useCrowd`: that opens its own channel on the lobby's
- * topic, and two owners of one topic tear each other down (see crowd.ts and
- * Waiting.tsx).
+ * - "Whenever I click the URL I need to get it." Signed in, `/` used to be
+ *   Home and the pitch hid at /about behind Account. Now `/` is this page for
+ *   everybody; Home lives at /home and the way in from here is Open Xorics.
+ * - "Thinking alone cancels out is way too vague." The headline says the
+ *   product's actual claim now - the thing you cannot see, somebody else asks
+ *   first - and `a ^ a = 0` moved to where it explains itself: why the name.
+ * - "The example is really ugly... not at all related to coding." A trip bill
+ *   was the wrong kind of relatable. Every coder has had a contest solution
+ *   with the right logic fail a hidden test on overflow. The example shows
+ *   that, and the partner's one question that finds it.
+ * - "The amount of intelligence we are building... represented in an
+ *   unprofessional way." So the page shows what is built: the problem said
+ *   back, matching on how you are stuck, the warm-up puzzle, worked answers,
+ *   the record of how you think, the check the engine picks. Each tile draws
+ *   a small piece of the real screen instead of describing it.
  *
- * REWRITTEN 19 SEPTEMBER, EVENING - his words: "be more professional on home
- * page, the way you convey our message right now is very poor". What it did
- * wrong: a visitor could not tell what Xorics IS from the first screen (the
- * one concrete sentence was small print under a code joke), the second button
- * pointed at interview write-ups, the one section about trust was a list of
- * what we cannot do, and the footer said "YOU TALK FIRST, ALONE. THEN YOU
- * DECIDE.", which nobody outside this repository can parse. Now it runs the
- * way a product page does: what it is in one sentence, how it works, why it
- * works, what stays private, the questions people actually ask, then the way
- * in. Every claim on it is something the build does today.
+ * IN THE SERVER'S HTML, so ChatGPT, Claude, link previews and search engines
+ * read it (they do not run it). While the browser has not yet read who is
+ * signed in, only the parts that differ - the way in, the sign-up form - are
+ * hidden for somebody the root layout guessed is signed in, so nobody sees
+ * SIGN IN flash to OPEN XORICS. One `Landing` element throughout, so nothing
+ * re-animates when the answer lands.
  *
- * AND IT IS IN THE SERVER'S HTML. It used to render only once the browser knew
- * nobody was signed in, so anything that reads a page without running it -
- * ChatGPT, Claude, a link preview, a search engine's first pass - got an empty
- * page with one word on it. `pending` draws it while we do not know yet; a
- * script in the root layout hides it before paint for somebody with a stored
- * session, so they never see it flash on their way to Home.
+ * The live count: a stranger's page counts the lobby by watching it
+ * (`useCrowd`); somebody signed in reads the lobby the frame already holds,
+ * never a second channel on the same topic (see crowd.ts and Waiting.tsx).
  */
 
 import Link from 'next/link';
@@ -46,38 +44,24 @@ import { useUser } from '@/lib/use-user';
 /** How many rooms are open: a number, or null for "we do not know yet". */
 type CrowdCount = { count: number | null; live: boolean };
 
-/**
- * The front door, signed out. Counts the lobby by watching it, never joining.
- *
- * `pending`: we do not know yet whether anybody is signed in - the server's
- * render, and the moment before the stored session is read. The page is drawn
- * (so it is in the HTML), but no lobby channel opens, because if they ARE
- * signed in the frame's own lobby is about to open on the same topic.
- */
-export function SignedOutLanding({ pending = false }: { pending?: boolean }) {
-  const crowd = useCrowd(!pending);
-  return <Landing signedIn={false} crowd={crowd} guess={pending} />;
-}
-
-/** `/about`: the same page for whoever asks, signed in or not. */
-export function About() {
+/** `/`, for whoever asks. */
+export function FrontDoor() {
   const { user, loading } = useUser();
-  if (loading || !user) return <SignedOutLanding pending={loading} />;
-  return <SignedInLanding userId={user.id} />;
-}
-
-function SignedInLanding({ userId }: { userId: string }) {
+  const stranger = !loading && !user;
+  // Only a stranger's page opens its own channel on the lobby's topic.
+  const watched = useCrowd(stranger);
   const waiting = useWaiting();
-  // The lobby the frame already holds - watching on Home and Rooms, waiting
-  // anywhere while their room is up, off otherwise (and then no number).
-  const crowd: CrowdCount = {
-    count: waiting.mode !== 'off' && waiting.settled ? waiting.peers.filter((p) => p.id !== userId).length : null,
-    live: waiting.mode !== 'off',
-  };
-  return <Landing signedIn crowd={crowd} />;
+  const crowd: CrowdCount = user
+    ? {
+        count:
+          waiting.mode !== 'off' && waiting.settled ? waiting.peers.filter((p) => p.id !== user.id).length : null,
+        live: waiting.mode !== 'off',
+      }
+    : watched;
+  return <Landing signedIn={Boolean(user)} guess={loading} crowd={crowd} />;
 }
 
-function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd: CrowdCount; guess?: boolean }) {
+function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCount; guess: boolean }) {
   // On a page for strangers the count shows only when there is somebody to
   // count. Home, signed in, still says "no rooms open" in those words.
   const busy = crowd.live && crowd.count !== null && crowd.count > 0;
@@ -96,6 +80,9 @@ function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd:
             <a href="#how" className="btn-quiet">
               HOW IT WORKS
             </a>
+            <a href="#inside" className="btn-quiet">
+              FEATURES
+            </a>
             <a href="#faq" className="btn-quiet">
               FAQ
             </a>
@@ -109,15 +96,17 @@ function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd:
               <Crowd crowd={crowd} />
             </span>
           )}
-          {signedIn ? (
-            <Link href="/" className="btn-quiet" style={{ color: 'var(--accent)' }}>
-              OPEN XORICS
-            </Link>
-          ) : (
-            <a href="#get-in" className="btn-quiet" style={{ color: 'var(--accent)' }}>
-              SIGN IN
-            </a>
-          )}
+          <span className="who">
+            {signedIn ? (
+              <Link href="/home" className="btn-quiet" style={{ color: 'var(--accent)' }}>
+                OPEN XORICS
+              </Link>
+            ) : (
+              <a href="#get-in" className="btn-quiet" style={{ color: 'var(--accent)' }}>
+                SIGN IN
+              </a>
+            )}
+          </span>
         </nav>
       </header>
 
@@ -125,32 +114,24 @@ function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd:
       <section className="grid items-center gap-14 px-5 pt-12 md:px-16 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
         <div>
           <p className="rise t-label" style={{ color: 'var(--accent)' }}>
-            ONE-ON-ONE DOUBT ROOMS FOR CODERS
+            LIVE 1:1 DOUBT ROOMS FOR CODERS
           </p>
-          {/*
-            THE NAME'S OWN STORY (his pick, 19 September). XOR is 1 only when
-            two bits differ, and every DSA student has met a ^ a = 0: the same
-            mind twice cancels out. The 0 is the accent. The sentence under it
-            says what the product IS - the thing the first version left to
-            small print.
-          */}
-          <h1 className="rise t-display mt-5" style={{ animationDelay: '40ms' }}>
-            <span className="hero-xor" aria-label="a XOR a equals 0.">
-              <span>a</span> <span className="hero-op">^</span> <span>a</span>{' '}
-              <span className="hero-op">=</span> <span style={{ color: 'var(--accent)' }}>0</span>
-            </span>
-            <span className="t-head mt-3 block max-w-[20ch]">Thinking alone cancels out.</span>
+          {/* The product's claim in one line: the bug you cannot see is the
+              first thing a different mind asks about. The example beside it is
+              exactly that. */}
+          <h1 className="rise t-display mt-5 max-w-[16ch] text-balance" style={{ animationDelay: '40ms', lineHeight: 1.04 }}>
+            Your blind spot is someone else&rsquo;s <span style={{ color: 'var(--accent)' }}>first question.</span>
           </h1>
           <p
-            className="rise t-lede mt-6 max-w-[40ch]"
+            className="rise t-lede mt-6 max-w-[42ch]"
             style={{ animationDelay: '90ms', color: 'var(--on-ink-read)', lineHeight: 1.4 }}
           >
-            Say your coding doubt out loud. Xorics turns it into a clear problem and puts you in a live
-            voice room with someone who thinks differently.
+            Say your coding doubt out loud. Xorics turns it into a clear problem and pairs you &mdash; live,
+            voice and screen &mdash; with a coder who sees it from another angle.
           </p>
-          <div className="rise actions mt-8" style={{ animationDelay: '140ms' }}>
+          <div className="rise actions who mt-8" style={{ animationDelay: '140ms' }}>
             {signedIn ? (
-              <Link href="/" className="btn btn-primary">
+              <Link href="/home" className="btn btn-primary">
                 Open Xorics
               </Link>
             ) : (
@@ -188,51 +169,147 @@ function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd:
         <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
           Say it. We say it back. Talk it through.
         </h2>
-        <div className="mt-10 grid gap-3 md:grid-cols-3">
+        <ol className="mt-10 grid gap-3 md:grid-cols-3">
           <Step
             n="01"
             title="Say it out loud"
-            body="Explain your doubt the way you would to a friend: the problem, what you tried, where it breaks. Typing works too."
+            body="The way it is in your head, half-formed is fine: the problem, what you tried, where it breaks. Typing works too."
           />
           <Step
             n="02"
-            title="We say it back"
-            body="Your words become a clear problem statement. You check it and fix it before anybody else reads it."
+            title="Check what we heard"
+            body="It comes back as a clear problem statement. Fix anything before anybody else reads it."
           />
           <Step
             n="03"
             title="Talk it through, live"
-            body="One person joins you by voice, with screen sharing, straight between your two browsers."
+            body="A coder joins you by voice, with screen sharing, straight between your two browsers."
           />
+        </ol>
+      </section>
+
+      {/* ---- what is built ------------------------------------------------- */}
+      <section id="inside" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
+        <p className="t-label" style={{ color: 'var(--accent)' }}>
+          FEATURES
+        </p>
+        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
+          A lot happens while you just talk.
+        </h2>
+        <div className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <Feature
+            title="It hears the problem, not just the words"
+            body="However it comes out, you get it back as a problem statement, and the first thing a partner will ask that you didn't say."
+          >
+            <SaidBackMini />
+          </Feature>
+          <Feature
+            title="Matched on how you're stuck"
+            body="No tags, no levels to pick. You're paired with someone who knows that kind of problem from a different side. New here? Someone steady."
+          >
+            <MatchMini />
+          </Feature>
+          <Feature
+            title="A minute to warm up"
+            body="Every room opens on one short puzzle, the same on both screens. Lock in, see where you split, then watch the code run line by line."
+          >
+            <PuzzleMini />
+          </Feature>
+          <Feature
+            title="No doubt left hanging"
+            body="Room didn't crack it? Put it back up for someone new, climb a worked answer one rung at a time, or see what to learn first."
+          >
+            <LadderMini />
+          </Feature>
+          <Feature
+            title="It learns how you think"
+            body="After a room, say how it went. A private record of patterns in your thinking builds up, each backed by your own words, and yours to correct or delete."
+          >
+            <RecordMini />
+          </Feature>
+          <Feature
+            title="A check that finds you"
+            body="Now and then the engine picks a fresh problem close to what you've been stuck on, talks it through with you, and shows the idea underneath."
+          >
+            <PickedMini />
+          </Feature>
         </div>
       </section>
 
-      {/* ---- why it works: his two points, and his promise ----------------- */}
+      {/* ---- why it works: his rubber duck (19 September) -------------------
+          Every programmer knows the trick: explain the code to a rubber duck
+          and the bug in your LOGIC shows itself. What a duck cannot do is ask
+          back - and in the example above the logic was right; the bug was an
+          assumption (the type), and a person asked about it. */}
       <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
         <p className="t-label" style={{ color: 'var(--accent)' }}>
           WHY IT WORKS
         </p>
-        <h2 className="t-statement mt-3" style={{ fontWeight: 700 }}>
-          <span className="hero-xor-small">
-            a ^ <span style={{ color: 'var(--accent)' }}>b</span> = 1
-          </span>
+        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
+          Rubber duck debugging, with a duck that asks back.
         </h2>
-        <p className="t-read mt-3 max-w-[52ch]">
-          XOR is 1 only when the two inputs differ. Stuck problems work the same way.
+        <div className="mt-10 grid gap-3 md:grid-cols-2">
+          <div className="card flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8">
+            <Duck />
+            <div>
+              <h3 className="t-label" style={{ color: 'var(--on-ink-label)' }}>
+                THE RUBBER DUCK
+              </h3>
+              <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
+                Say the bug out loud, line by line, and the mistake in your logic often shows itself. Every
+                room starts there.
+              </p>
+            </div>
+          </div>
+          <div
+            className="card flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8"
+            style={{ borderColor: 'rgba(255, 74, 28, 0.4)' }}
+          >
+            <Duck asks />
+            <div>
+              <h3 className="t-label" style={{ color: 'var(--accent)' }}>
+                THE DUCK THAT ASKS BACK
+              </h3>
+              <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
+                A duck can&rsquo;t ask whether{" "}
+                <span className="whitespace-nowrap">
+                  10<sup>9</sup> &times; 10<sup>9</sup>
+                </span>{" "}
+                fits in an int. A coder who
+                sees it differently can. That&rsquo;s the bug in your assumptions.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---- the name: his a ^ a = 0, where it explains itself -------------- */}
+      <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
+        <p className="t-label" style={{ color: 'var(--accent)' }}>
+          WHY XORICS
         </p>
-        <div className="mt-10 grid gap-3 md:grid-cols-3">
-          <Why
-            label="TOP-RATED AND STILL STUCK?"
-            line="You don’t need someone better. You need someone different — the question you never asked, the edge case you skipped."
-          />
-          <Why
-            label="THE MOST UNDERRATED MOVE IN CODING"
-            line="Explaining. Sit with someone else’s doubt and watch the holes in your own light up."
-          />
-          <Why
-            label="NO DOUBT LEFT HANGING"
-            line="Room didn’t crack it? Put it back up for someone new, take a worked answer one step at a time, or see what to learn first."
-          />
+        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
+          Named after the one operator that rewards difference.
+        </h2>
+        <div className="mt-10 grid gap-3 md:grid-cols-2">
+          <div className="card p-6 md:p-8">
+            <p className="hero-xor" aria-label="a XOR a equals 0.">
+              a <span className="hero-op">^</span> a <span className="hero-op">=</span>{' '}
+              <span style={{ color: 'var(--on-ink-faint)' }}>0</span>
+            </p>
+            <p className="t-lede mt-6 max-w-[30ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
+              The same mind twice. Same assumptions, same blind spots. It cancels out.
+            </p>
+          </div>
+          <div className="card p-6 md:p-8" style={{ borderColor: 'rgba(255, 74, 28, 0.4)' }}>
+            <p className="hero-xor" aria-label="a XOR b equals 1.">
+              a <span className="hero-op">^</span> <span style={{ color: 'var(--accent)' }}>b</span>{' '}
+              <span className="hero-op">=</span> <span style={{ color: 'var(--accent)' }}>1</span>
+            </p>
+            <p className="t-lede mt-6 max-w-[30ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
+              Two minds that differ. That&rsquo;s where the answer turns up.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -249,10 +326,7 @@ function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd:
             title="Never recorded"
             body="Voice, screen and chat are encrypted from one browser to the other. We never hear them, so there is nothing to record."
           />
-          <Private
-            title="No real names"
-            body="You pick a username. Nobody is asked for a name, a college or a face."
-          />
+          <Private title="No real names" body="You pick a username. Nobody is asked for a name, a college or a face." />
           <Private
             title="In your control"
             body="A shared screen stays hidden until you choose to see it. Silence, block or report at any moment."
@@ -294,20 +368,21 @@ function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd:
         </div>
       </section>
 
-      {/* Signed in there is nothing to sign up for. */}
-      {signedIn ? (
-        <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-          <h2 className="t-statement" style={{ fontWeight: 700 }}>
-            Stuck on something right now?
-          </h2>
-          <div className="actions mt-6">
+      {/* ---- the way in ---------------------------------------------------- */}
+      <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
+        <h2 className="t-statement max-w-[24ch] text-balance" style={{ fontWeight: 700 }}>
+          Bring the bug that ate your evening.
+        </h2>
+        {signedIn && (
+          <div className="actions who mt-6">
             <Link href="/speak" className="btn btn-primary">
               Say it out loud
             </Link>
           </div>
-        </section>
-      ) : (
-        <div id="get-in" className="mt-24 md:mt-32" style={{ scrollMarginTop: 72 }}>
+        )}
+      </section>
+      {!signedIn && (
+        <div id="get-in" className="who mt-10" style={{ scrollMarginTop: 72 }}>
           <AuthForm />
         </div>
       )}
@@ -321,7 +396,7 @@ function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd:
           <span>Xorics</span>
         </Link>
         <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          &copy; 2026 XORICS &nbsp;&middot;&nbsp; THINKING ALONE CANCELS OUT
+          &copy; 2026 XORICS
         </p>
         <div className="flex flex-wrap gap-x-6">
           <Link href="/experiences" className="btn-quiet">
@@ -338,17 +413,25 @@ function Landing({ signedIn, crowd, guess = false }: { signedIn: boolean; crowd:
 
 /**
  * The questions a stranger asks before trying it - each answer is something
- * the build does today. Plain text on purpose: search engines and assistants
- * lift these whole.
+ * the build does. Plain text on purpose: search engines and assistants lift
+ * these whole.
  */
 const FAQ: [string, string][] = [
   [
     'What is Xorics?',
-    'A place to talk a coding doubt through, live, with one other person. You say what you’re stuck on, we turn it into a clear problem, and someone on the same path joins you by voice, with screen sharing.',
+    'A place to talk a coding doubt through, live, with one other coder. You say what you’re stuck on, Xorics turns it into a clear problem, and someone who knows that kind of problem joins you by voice, with screen sharing.',
   ],
   [
     'Who is it for?',
-    'Anyone learning DSA and coding who would rather think out loud with someone than stay stuck alone — a contest problem, a concept that won’t click, or something in your own project.',
+    'Anyone learning DSA and coding who would rather think out loud with someone than stay stuck alone: a contest problem, a concept that won’t click, or a bug in your own project.',
+  ],
+  [
+    'Do I need to be good at DSA?',
+    'No. Nobody is asked for a rating or a rank, and nobody sees one. You’re paired on how you’re stuck, and someone new is paired with someone steady.',
+  ],
+  [
+    'Is this just rubber duck debugging?',
+    'It starts that way: saying a bug out loud is the oldest trick for finding it, and every room begins with you explaining. The difference is the duck. Here it’s a coder who can ask the question you didn’t.',
   ],
   [
     'Is the call recorded?',
@@ -356,7 +439,7 @@ const FAQ: [string, string][] = [
   ],
   [
     'What if nobody is online?',
-    'Your doubt stays up until you close it. Keep the tab open and we’ll let you know the moment someone comes in — with a puzzle to pass the time.',
+    'Your doubt stays up until you close it. Keep the tab open and we’ll let you know the moment someone comes in, with a puzzle to pass the time.',
   ],
   [
     'What if the room doesn’t solve it?',
@@ -368,39 +451,52 @@ const FAQ: [string, string][] = [
   ],
 ];
 
-/**
- * The product, shown rather than described, in three beats that match the
- * three steps under it: somebody says it, we say it back, the other person
- * asks the one thing they had not.
+/* ---- the example ------------------------------------------------------------
  *
- * AN EVERYDAY PROBLEM, NOT A STANDARD ONE (his ask, 19 September: "more
- * intuitive, everyone can relate to it, not the standard"). Every student has
- * split a trip on UPI. The greedy way really does lose: balances of +500,
- * -500, -400, -200, -300 and +900 take five transfers biggest-to-biggest and
- * four once the +500 and -500 settle each other - checked by brute force - and
- * "cancel each other out" is the hero's own a ^ a = 0.
+ * A bug every coder has met, told the way people actually tell it: a contest
+ * solution whose logic is right (it even handles the negatives) and still fails
+ * test 9, because 10^9 x 10^9 does not fit in an int. The person who wrote it
+ * cannot see it - they have dry-run the LOGIC five times. The first question a
+ * different mind asks is about the TYPE. That is the whole product in one
+ * exchange, and it is true: 10^18 is past 2^31 - 1 (and an int times an int is
+ * computed as an int in C++, whatever it is stored in).
  *
  * Marked AN EXAMPLE, because a made-up doubt presented as somebody's live one
- * would be exactly the lie the rest of this page refuses to tell. The words are
- * set at one weight: `weigh()` knows DSA vocabulary, and lighting everyday words
- * it would leave dark would show a meter the product does not have.
- *
- * It plays once and stays - the motion rule lets only waiting loop.
+ * would be exactly the lie the rest of this page refuses to tell. The words
+ * settle in one weight: `weigh()` knows too little of this vocabulary to light
+ * it well, and a meter we do not have is not one to show.
  */
 const SAID =
-  'So after our Goa trip, six of us paid for different things. I want to settle up in the fewest UPI transfers. I keep making whoever owes the most pay whoever’s owed the most, but my friend did it in one fewer. What am I missing?';
+  'Yesterday’s contest, in C++: max product of any two numbers. n up to 10^5, values up to 10^9, negatives too. I sort, then compare the two smallest multiplied with the two largest. Samples pass, but wrong answer on test 9, and I’ve dry-run it five times. What am I missing?';
 
-const SAID_BACK: [string, string][] = [
-  ['PROBLEM', 'Six friends paid different amounts on a trip. Settle everyone up in as few transfers as possible.'],
-  ['TRIED', 'Whoever owes the most pays whoever is owed the most, again and again.'],
-  ['STUCK AT', 'A friend found a way with one transfer fewer.'],
+const SAID_BACK: [string, React.ReactNode][] = [
+  [
+    'PROBLEM',
+    <>
+      Given up to 10<sup>5</sup> integers between &minus;10<sup>9</sup> and 10<sup>9</sup>, find the largest product of
+      any two.
+    </>,
+  ],
+  ['TRIED', 'Sort, then take the larger of the two smallest multiplied and the two largest multiplied.'],
+  ['STUCK AT', 'Samples pass; wrong answer on test 9.'],
 ];
 
-const ASKED = 'What if two of you already cancel each other out?';
-
-const WORD_STEP = 40;
+const WORD_STEP = 36;
 const WORDS = SAID.split(/(\s+)/).map((part) => ({ part, gap: /^\s+$/.test(part) }));
 const SAID_DONE = 220 + WORDS.filter((w) => !w.gap).length * WORD_STEP;
+
+/** "10^9," as it is said, drawn as 10 with a raised 9 and its comma after. */
+function Spoken({ part }: { part: string }) {
+  const power = /^(\d+)\^(\d+)(.*)$/.exec(part);
+  if (!power) return <>{part}</>;
+  return (
+    <>
+      {power[1]}
+      <sup>{power[2]}</sup>
+      {power[3]}
+    </>
+  );
+}
 
 function Example() {
   let word = 0;
@@ -409,7 +505,7 @@ function Example() {
       <div className="card w-full max-w-[560px] p-6 md:p-8">
         <div className="flex items-center justify-between gap-4">
           <p className="t-label" style={{ color: 'var(--accent)' }}>
-            01&nbsp; SAID OUT LOUD
+            01&nbsp; YOU SAY IT
           </p>
           <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
             AN EXAMPLE
@@ -422,7 +518,7 @@ function Example() {
               <span key={i}>{part}</span>
             ) : (
               <span key={i} className="settling" style={{ animationDelay: `${220 + word++ * WORD_STEP}ms` }}>
-                {part}
+                <Spoken part={part} />
               </span>
             ),
           )}
@@ -431,7 +527,7 @@ function Example() {
 
         <div className="settle rule-top mt-6 pt-5" style={{ animationDelay: `${SAID_DONE + 200}ms` }}>
           <p className="t-label" style={{ color: 'var(--accent)' }}>
-            02&nbsp; SAID BACK, FOR WHOEVER JOINS
+            02&nbsp; WE SAY IT BACK
           </p>
           <dl className="example-brief mt-3">
             {SAID_BACK.map(([label, line]) => (
@@ -455,10 +551,10 @@ function Example() {
             </p>
           </div>
           <p className="t-lede mt-3" style={{ fontWeight: 650, lineHeight: 1.3 }}>
-            &ldquo;{ASKED}&rdquo;
+            &ldquo;<span className="whitespace-nowrap">10<sup>9</sup> &times; 10<sup>9</sup>.</span> Does that fit in an int?&rdquo;
           </p>
           <p className="t-label mt-2" style={{ color: 'var(--on-ink-label)' }}>
-            ONE QUESTION. NOT THE ANSWER.
+            THE LOGIC WAS RIGHT. THE TYPE WASN&rsquo;T.
           </p>
         </div>
       </div>
@@ -466,9 +562,11 @@ function Example() {
   );
 }
 
+/* ---- the pieces ------------------------------------------------------------ */
+
 function Step({ n, title, body }: { n: string; title: string; body: string }) {
   return (
-    <div className="card p-6 md:p-7">
+    <li className="card list-none p-6 md:p-7">
       <p className="t-label" style={{ color: 'var(--accent)' }}>
         {n}
       </p>
@@ -476,19 +574,19 @@ function Step({ n, title, body }: { n: string; title: string; body: string }) {
         {title}
       </h3>
       <p className="t-read mt-2 max-w-[38ch]">{body}</p>
-    </div>
+    </li>
   );
 }
 
-function Why({ label, line }: { label: string; line: string }) {
+function Feature({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
-    <div className="card p-6 md:p-8">
-      <h3 className="t-label" style={{ color: 'var(--accent)' }}>
-        {label}
+    <div className="card flex flex-col p-5 md:p-6">
+      {/* A small piece of the real screen, not an illustration of an idea. */}
+      <div aria-hidden="true">{children}</div>
+      <h3 className="t-lede mt-5" style={{ fontWeight: 600, lineHeight: 1.25 }}>
+        {title}
       </h3>
-      <p className="t-lede mt-3 max-w-[34ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-        {line}
-      </p>
+      <p className="t-read mt-2">{body}</p>
     </div>
   );
 }
@@ -500,6 +598,178 @@ function Private({ title, body }: { title: string; body: string }) {
         {title}
       </h3>
       <p className="t-read mt-2 max-w-[40ch]">{body}</p>
+    </div>
+  );
+}
+
+/**
+ * A rubber duck, drawn in the mark's line: cream body, accent beak. The one
+ * that `asks` has a question mark rising off its beak - the whole difference.
+ */
+function Duck({ asks = false }: { asks?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 72 64"
+      width={88}
+      height={78}
+      className="shrink-0"
+      aria-hidden="true"
+      fill="none"
+      stroke="var(--on-ink)"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {/* body, tail up on the left */}
+      <path d="M30 31 C22 33 13 31 7 25 C6 36 9 46 19 52 C27 57 44 57 52 51 C58 46 58 37 52 33 C49 31 46 30 43 30" />
+      {/* head */}
+      <circle cx="37" cy="20" r="10.5" />
+      {/* eye */}
+      <circle cx="40" cy="17" r="1.8" fill="var(--on-ink)" stroke="none" />
+      {/* wing */}
+      <path d="M21 41 C27 46 36 46 41 39" />
+      {/* beak */}
+      <path d="M47 19 L56 21.5 L47 25" stroke="var(--accent)" />
+      {asks && (
+        <text
+          x="60"
+          y="14"
+          fill="var(--accent)"
+          stroke="none"
+          fontSize="17"
+          fontWeight="700"
+          fontFamily="var(--font-jetbrains), ui-monospace, monospace"
+        >
+          ?
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/* ---- each feature, drawn the way the product draws it -----------------------
+ * Paper where the system is speaking (the said-back problem, the engine's
+ * pick), ink where it is you and the other person - the design's one rule. */
+
+/** The read-back's own words: the problem, and what a partner will want to know. */
+function SaidBackMini() {
+  return (
+    <div className="mini on-paper">
+      <p className="mini-label">THE PROBLEM, AS YOUR PARTNER WILL READ IT</p>
+      <p className="mini-line">
+        Largest product of any two of up to 10<sup>5</sup> integers.
+      </p>
+      <p className="mini-label mt-3">A PARTNER WILL WANT TO KNOW</p>
+      <p className="mini-line" style={{ color: 'var(--accent)' }}>
+        Which language, and how big the values get
+      </p>
+    </div>
+  );
+}
+
+/** Two dots, the mark's two people: same kind of problem, a different way of being stuck. */
+function MatchMini() {
+  return (
+    <div className="mini">
+      <div className="mini-match">
+        <span className="mini-who">
+          <i className="mini-dot" style={{ background: 'var(--on-ink)' }} />
+          YOU
+        </span>
+        <span className="mini-wire" />
+        <span className="mini-who">
+          THEM
+          <i className="mini-dot" style={{ background: 'var(--accent)' }} />
+        </span>
+      </div>
+      <p className="mini-label mt-4 text-center">SAME KIND OF PROBLEM</p>
+      <p className="mini-label text-center" style={{ color: 'var(--accent)' }}>
+        A DIFFERENT WAY OF BEING STUCK
+      </p>
+    </div>
+  );
+}
+
+/** The room's first minute: you on B, them on A. */
+function PuzzleMini() {
+  const options: [string, string, 'you' | 'them' | null][] = [
+    ['A', 'It prints 6', 'them'],
+    ['B', 'It prints 5', 'you'],
+    ['C', 'It never stops', null],
+  ];
+  return (
+    <div className="mini">
+      <p className="mini-label">CODE &middot; LOOPS &nbsp;&nbsp; B VS A</p>
+      <ul className="mt-2 flex flex-col gap-1.5">
+        {options.map(([letter, text, who]) => (
+          <li key={letter} className="mini-option">
+            <span style={{ color: 'var(--on-ink-faint)' }}>{letter}</span>
+            <span className="min-w-0 flex-1">{text}</span>
+            {who && (
+              <i
+                className="mini-dot"
+                style={{ background: who === 'you' ? 'var(--on-ink)' : 'var(--accent)' }}
+                title={who === 'you' ? 'you' : 'them'}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The worked answer's three rungs, the first one taken. */
+function LadderMini() {
+  const rungs = ['A nudge', 'The approach', 'The full solution'];
+  return (
+    <div className="mini">
+      <p className="mini-label">A WORKED ANSWER</p>
+      <ol className="mt-2 flex flex-col gap-1.5">
+        {rungs.map((rung, i) => (
+          <li
+            key={rung}
+            className="mini-option"
+            style={i === 0 ? { borderColor: 'rgba(255, 74, 28, 0.5)', color: 'var(--on-ink)' } : undefined}
+          >
+            <span style={{ color: i === 0 ? 'var(--accent)' : 'var(--on-ink-faint)' }}>{i + 1}</span>
+            <span className="min-w-0 flex-1" style={i === 0 ? undefined : { color: 'var(--on-ink-faint)' }}>
+              {rung}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="mini-label mt-2">THE NEXT RUNG ONLY WHEN YOU ASK</p>
+    </div>
+  );
+}
+
+/** One line of the record: a guess, and the person's own words under it. */
+function RecordMini() {
+  return (
+    <div className="mini">
+      <p className="mini-label">YOUR RECORD &middot; ONLY YOU SEE IT</p>
+      <p className="mini-line mt-2" style={{ color: 'var(--on-ink)' }}>
+        Starts typing before the approach is settled
+      </p>
+      <p className="mini-quote mt-2">&ldquo;I just started coding and figured I&rsquo;d fix it later&rdquo;</p>
+      <p className="mini-label mt-2">A GUESS &middot; 3 TIMES, IN YOUR WORDS &middot; CHANGE IT</p>
+    </div>
+  );
+}
+
+/** The engine's pick, as Home draws it - the system speaking, so paper. */
+function PickedMini() {
+  return (
+    <div className="mini on-paper">
+      <p className="mini-label" style={{ color: 'var(--accent)' }}>
+        PICKED FOR YOU
+      </p>
+      <p className="mini-line mt-2">Close to the one you solved on Tuesday, with a twist.</p>
+      <p className="mini-line mt-1" style={{ fontWeight: 700 }}>
+        The shortest stretch that reaches a target
+      </p>
+      <p className="mini-label mt-2">OUT LOUD, NO CODE, NO MARKS</p>
     </div>
   );
 }

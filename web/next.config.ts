@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   // honest-room.vercel.app serves the same deployment as xorics.com and has
   // to keep resolving (every login is username@ that domain), so it stays up -
   // but out of search results, where it would be a second copy of every page.
+  // /about was the front page's second address while `/` showed Home to
+  // anybody signed in. `/` is the front page for everybody now (19 September).
+  async redirects() {
+    return [{ source: '/about', destination: '/', permanent: true }];
+  },
   async headers() {
     return [
       {

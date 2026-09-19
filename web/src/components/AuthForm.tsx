@@ -28,6 +28,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { signIn, signUp, PASSWORD_MIN, USERNAME_MAX, validatePassword } from '@/lib/auth';
 import { looksLikeCode } from '@/lib/code';
 import { resetWithCode, type Reset } from '@/lib/recovery';
@@ -46,6 +47,7 @@ const RESET_SAYS: Record<Exclude<Reset, 'ok'>, string> = {
 };
 
 export function AuthForm() {
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>('signup');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -82,8 +84,10 @@ export function AuthForm() {
       if (said !== 'ok') {
         setError(RESET_SAYS[said]);
         setBusy(false);
+        return;
       }
-      // On 'ok' it has signed in, and the auth listener swaps this screen out.
+      // Signed in: into the app. The front page stays the front page.
+      router.push('/home');
       return;
     }
 
@@ -94,8 +98,10 @@ export function AuthForm() {
       setBusy(false);
       return;
     }
-    // On success the auth listener swaps this screen out, so there is nothing
-    // to do here and deliberately no redirect to race with it.
+    // Into the app. Since 19 September `/` is the front page for everybody, so
+    // signing in no longer changes what it shows - Home is at /home, and it
+    // sends a new account on to /hello by itself.
+    router.push('/home');
   };
 
   return (

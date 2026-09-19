@@ -89,7 +89,7 @@ export default function ReturnPage() {
 
   if (loading || !ready) return <main className="min-h-screen" />;
   if (!user) {
-    router.replace('/');
+    router.replace('/home');
     return <main className="min-h-screen" />;
   }
 

@@ -13,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Xorics',
     short_name: 'Xorics',
     description: 'Say out loud where you are stuck on a coding problem, and get matched live.',
-    start_url: '/',
+    start_url: '/home',
     display: 'standalone',
     background_color: '#0b0b0c',
     theme_color: '#0b0b0c',

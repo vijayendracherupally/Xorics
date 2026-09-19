@@ -25,7 +25,7 @@ const jetbrains = JetBrains_Mono({
 // 19 September: rewritten to say what Xorics is in the words the landing uses
 // - this is the line under the name in a search result.
 const DESCRIPTION =
-  "Say your coding doubt out loud. Xorics turns it into a clear problem and puts you in a live voice room, with screen sharing, with someone who thinks differently. Calls are never recorded.";
+  "Say your coding doubt the way you'd tell a friend. Xorics turns it into a clear problem and puts you in a live voice room, with screen sharing, with someone who thinks about it differently.";
 
 /**
  * Before the first paint: is there a stored session? `/` is drawn by the
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
   applicationName: "Xorics",
   openGraph: {
     siteName: "Xorics",
-    title: "Xorics — Thinking alone cancels out",
+    title: "Xorics — Talk it through till it clicks",
     description: DESCRIPTION,
     url: "/",
     type: "website",
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
   // The picture itself is `opengraph-image.tsx`; this asks for it large.
   twitter: {
     card: "summary_large_image",
-    title: "Xorics — Thinking alone cancels out",
+    title: "Xorics — Talk it through till it clicks",
     description: DESCRIPTION,
   },
 };

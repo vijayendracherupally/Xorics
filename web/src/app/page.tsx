@@ -8,7 +8,7 @@ import { FrontDoor } from '@/components/Landing';
  * address, which a client page cannot export.
  */
 export const metadata: Metadata = {
-  title: { absolute: 'Xorics — Talk your coding doubt through, live' },
+  title: { absolute: 'Xorics — Talk it through till it clicks' },
   alternates: { canonical: '/' },
 };
 

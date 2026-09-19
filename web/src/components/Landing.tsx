@@ -3,6 +3,19 @@
 /**
  * The front page: what Xorics is, at `/`, for everybody.
  *
+ * 19 SEPTEMBER, FOURTH PASS - he chose the headline and the example from three
+ * of each (https://claude.ai/artifact/CLeDhP2cedUbVZCBxFXq3n):
+ *
+ * - "Talk it through till it clicks." What you do and what you get, in the
+ *   words people already use; it stands alone in a search result, a link
+ *   preview and the deck's cover.
+ * - Never "coder", never one language. The example is the commonest doubt in
+ *   DSA - "I know the code, I don't know why" - said the way people say it.
+ * - Nothing is scripted inside the room. A conversation that ended in "...oh."
+ *   after two questions was, in his words, a realization "out of nowhere" -
+ *   and we never hear a room, so the page must not pretend to know what gets
+ *   said in one. The example stops at the door.
+ *
  * 19 SEPTEMBER, THIRD PASS - his words, and every one of them was right:
  *
  * - "Whenever I click the URL I need to get it." Signed in, `/` used to be
@@ -114,20 +127,19 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
       <section className="grid items-center gap-14 px-5 pt-12 md:px-16 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
         <div>
           <p className="rise t-label" style={{ color: 'var(--accent)' }}>
-            LIVE 1:1 DOUBT ROOMS FOR CODERS
+            LIVE ONE-ON-ONE DOUBT ROOMS
           </p>
-          {/* The product's claim in one line: the bug you cannot see is the
-              first thing a different mind asks about. The example beside it is
-              exactly that. */}
+          {/* What you do and what you get. The click is yours; we only get you
+              to the room (the example beside it stops at the door). */}
           <h1 className="rise t-display mt-5 max-w-[16ch] text-balance" style={{ animationDelay: '40ms', lineHeight: 1.04 }}>
-            Your blind spot is someone else&rsquo;s <span style={{ color: 'var(--accent)' }}>first question.</span>
+            Talk it through till it <span style={{ color: 'var(--accent)' }}>clicks.</span>
           </h1>
           <p
             className="rise t-lede mt-6 max-w-[42ch]"
             style={{ animationDelay: '90ms', color: 'var(--on-ink-read)', lineHeight: 1.4 }}
           >
-            Say your coding doubt out loud. Xorics turns it into a clear problem and pairs you &mdash; live,
-            voice and screen &mdash; with a coder who sees it from another angle.
+            Say your doubt the way you&rsquo;d tell a friend. Messy is fine. Xorics works out exactly what
+            you&rsquo;re asking, then puts you in a live room with someone who sees it from another angle.
           </p>
           <div className="rise actions who mt-8" style={{ animationDelay: '140ms' }}>
             {signedIn ? (
@@ -143,13 +155,18 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
               See how it works
             </a>
           </div>
+          {/* What the room is, at a glance. NOT "never recorded" here (his
+              call, 19 Sep): true, but on the first screen it starts the
+              second thought - then who is watching? - before the first one
+              has landed. It is said where people look for it: PRIVATE BY
+              DESIGN and the questions. */}
           <p
             className="rise t-label mt-6 flex flex-wrap gap-x-6 gap-y-1"
             style={{ animationDelay: '180ms', color: 'var(--on-ink-label)' }}
           >
+            <span>VOICE AND SCREEN</span>
             <span>NO CAMERA</span>
             <span>NO REAL NAMES</span>
-            <span>NEVER RECORDED</span>
           </p>
           {busy && (
             <p className="t-label mt-6 flex items-center gap-3 md:hidden" style={{ color: 'var(--on-ink-faint)' }}>
@@ -183,7 +200,7 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
           <Step
             n="03"
             title="Talk it through, live"
-            body="A coder joins you by voice, with screen sharing, straight between your two browsers."
+            body="Someone joins you by voice, with screen sharing, straight between your two browsers."
           />
         </ol>
       </section>
@@ -237,10 +254,10 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
       </section>
 
       {/* ---- why it works: his rubber duck (19 September) -------------------
-          Every programmer knows the trick: explain the code to a rubber duck
-          and the bug in your LOGIC shows itself. What a duck cannot do is ask
-          back - and in the example above the logic was right; the bug was an
-          assumption (the type), and a person asked about it. */}
+          Every programmer knows the trick: explain it to a rubber duck and the
+          gap in your LOGIC shows itself. What a duck cannot do is ask back -
+          and the gaps in your ASSUMPTIONS only show up to a question you would
+          never have asked yourself. */}
       <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
         <p className="t-label" style={{ color: 'var(--accent)' }}>
           WHY IT WORKS
@@ -256,8 +273,8 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
                 THE RUBBER DUCK
               </h3>
               <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-                Say the bug out loud, line by line, and the mistake in your logic often shows itself. Every
-                room starts there.
+                Say it out loud, step by step, and the gap in your logic often shows itself. Every room
+                starts there.
               </p>
             </div>
           </div>
@@ -271,12 +288,8 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
                 THE DUCK THAT ASKS BACK
               </h3>
               <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-                A duck can&rsquo;t ask whether{" "}
-                <span className="whitespace-nowrap">
-                  10<sup>9</sup> &times; 10<sup>9</sup>
-                </span>{" "}
-                fits in an int. A coder who
-                sees it differently can. That&rsquo;s the bug in your assumptions.
+                A duck can&rsquo;t ask you anything. A person who sees it differently asks what you&rsquo;d
+                never think to ask yourself.
               </p>
             </div>
           </div>
@@ -419,11 +432,11 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 const FAQ: [string, string][] = [
   [
     'What is Xorics?',
-    'A place to talk a coding doubt through, live, with one other coder. You say what you’re stuck on, Xorics turns it into a clear problem, and someone who knows that kind of problem joins you by voice, with screen sharing.',
+    'A place to talk a doubt through, live, with one other person. You say what you’re stuck on, Xorics turns it into a clear problem, and someone who knows that kind of problem joins you by voice, with screen sharing.',
   ],
   [
     'Who is it for?',
-    'Anyone learning DSA and coding who would rather think out loud with someone than stay stuck alone: a contest problem, a concept that won’t click, or a bug in your own project.',
+    'Anyone learning DSA and programming, in any language, who would rather think out loud with someone than stay stuck alone: a concept that won’t click, a problem you can’t find a way into, or a bug in your own project.',
   ],
   [
     'Do I need to be good at DSA?',
@@ -431,7 +444,7 @@ const FAQ: [string, string][] = [
   ],
   [
     'Is this just rubber duck debugging?',
-    'It starts that way: saying a bug out loud is the oldest trick for finding it, and every room begins with you explaining. The difference is the duck. Here it’s a coder who can ask the question you didn’t.',
+    'It starts that way: saying it out loud is the oldest trick there is, and every room begins with you explaining. The difference is the duck. Here it’s a person who can ask the question you didn’t.',
   ],
   [
     'Is the call recorded?',
@@ -453,13 +466,16 @@ const FAQ: [string, string][] = [
 
 /* ---- the example ------------------------------------------------------------
  *
- * A bug every coder has met, told the way people actually tell it: a contest
- * solution whose logic is right (it even handles the negatives) and still fails
- * test 9, because 10^9 x 10^9 does not fit in an int. The person who wrote it
- * cannot see it - they have dry-run the LOGIC five times. The first question a
- * different mind asks is about the TYPE. That is the whole product in one
- * exchange, and it is true: 10^18 is past 2^31 - 1 (and an int times an int is
- * computed as an int in C++, whatever it is stored in).
+ * The commonest doubt in DSA, from the first month to the last: "I know the
+ * code, I don't know why it works." Here, the slow and fast pointers that find
+ * a loop in a linked list - said the way people say it (no language, no
+ * problem-statement voice), then said back the way Xorics does, naming the
+ * technique they never named. It is also the kind of doubt a fourth written
+ * explanation does not fix, which is the point of a person.
+ *
+ * The third beat stops at the door, on purpose (his call, 19 Sep): who you
+ * meet, and that they have read your problem before you say hello. What is
+ * said in a room is theirs; we never hear it, so we never script it.
  *
  * Marked AN EXAMPLE, because a made-up doubt presented as somebody's live one
  * would be exactly the lie the rest of this page refuses to tell. The words
@@ -467,36 +483,21 @@ const FAQ: [string, string][] = [
  * it well, and a meter we do not have is not one to show.
  */
 const SAID =
-  'Yesterday’s contest, in C++: max product of any two numbers. n up to 10^5, values up to 10^9, negatives too. I sort, then compare the two smallest multiplied with the two largest. Samples pass, but wrong answer on test 9, and I’ve dry-run it five times. What am I missing?';
+  'Okay so, the slow and fast pointer thing, for finding a loop in a linked list. I know the code, I’ve literally written it like ten times. But why do they have to meet? Why can’t the fast one just keep jumping over the slow one forever? Every explanation just says they meet and moves on.';
 
 const SAID_BACK: [string, React.ReactNode][] = [
   [
     'PROBLEM',
-    <>
-      Given up to 10<sup>5</sup> integers between &minus;10<sup>9</sup> and 10<sup>9</sup>, find the largest product of
-      any two.
-    </>,
+    'In a linked list with a loop, one pointer moves a step at a time and the other two. Why must they end up on the same node?',
   ],
-  ['TRIED', 'Sort, then take the larger of the two smallest multiplied and the two largest multiplied.'],
-  ['STUCK AT', 'Samples pass; wrong answer on test 9.'],
+  ['TRIED', 'Writing it (it works), and explanations that say they meet but not why.'],
+  ['STUCK AT', 'Why the fast one can never jump over the slow one.'],
+  ['LOOKS LIKE', <strong key="known">Floyd&rsquo;s cycle detection</strong>],
 ];
 
 const WORD_STEP = 36;
 const WORDS = SAID.split(/(\s+)/).map((part) => ({ part, gap: /^\s+$/.test(part) }));
 const SAID_DONE = 220 + WORDS.filter((w) => !w.gap).length * WORD_STEP;
-
-/** "10^9," as it is said, drawn as 10 with a raised 9 and its comma after. */
-function Spoken({ part }: { part: string }) {
-  const power = /^(\d+)\^(\d+)(.*)$/.exec(part);
-  if (!power) return <>{part}</>;
-  return (
-    <>
-      {power[1]}
-      <sup>{power[2]}</sup>
-      {power[3]}
-    </>
-  );
-}
 
 function Example() {
   let word = 0;
@@ -518,7 +519,7 @@ function Example() {
               <span key={i}>{part}</span>
             ) : (
               <span key={i} className="settling" style={{ animationDelay: `${220 + word++ * WORD_STEP}ms` }}>
-                <Spoken part={part} />
+                {part}
               </span>
             ),
           )}
@@ -547,14 +548,15 @@ function Example() {
           <div className="flex items-center gap-3">
             <Mark size={22} />
             <p className="t-label" style={{ color: 'var(--accent)' }}>
-              03&nbsp; IN THE ROOM, THEY ASK
+              03&nbsp; WHO YOU MEET
             </p>
           </div>
           <p className="t-lede mt-3" style={{ fontWeight: 650, lineHeight: 1.3 }}>
-            &ldquo;<span className="whitespace-nowrap">10<sup>9</sup> &times; 10<sup>9</sup>.</span> Does that fit in an int?&rdquo;
+            Someone who knows linked lists and thinks about them differently.
           </p>
-          <p className="t-label mt-2" style={{ color: 'var(--on-ink-label)' }}>
-            THE LOGIC WAS RIGHT. THE TYPE WASN&rsquo;T.
+          <p className="t-read mt-2" style={{ color: 'var(--on-ink-read)' }}>
+            They&rsquo;ve read your problem before you say hello. Then it&rsquo;s the two of you, voice and
+            screen, until it clicks.
           </p>
         </div>
       </div>
@@ -656,12 +658,10 @@ function SaidBackMini() {
   return (
     <div className="mini on-paper">
       <p className="mini-label">THE PROBLEM, AS YOUR PARTNER WILL READ IT</p>
-      <p className="mini-line">
-        Largest product of any two of up to 10<sup>5</sup> integers.
-      </p>
+      <p className="mini-line">Merge overlapping time slots into as few blocks as possible.</p>
       <p className="mini-label mt-3">A PARTNER WILL WANT TO KNOW</p>
       <p className="mini-line" style={{ color: 'var(--accent)' }}>
-        Which language, and how big the values get
+        Whether the slots come sorted, and if touching ones count as overlapping
       </p>
     </div>
   );

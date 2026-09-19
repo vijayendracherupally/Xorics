@@ -54,6 +54,10 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
+**19 SEP, NIGHT, NOT DEPLOYED: THE HEADLINE AND THE EXAMPLE, HIS PICK (A + 1).**
+"Talk it through till it clicks." and the linked-list "why do they have to
+meet?" example; no "coder", no language, nothing scripted in the room, and
+"never recorded" off the first screen. See "19 September, night".
 **19 SEP, LATE EVENING, DEPLOYED ~20:30 IST (`dpl_BBC5mfMW3kMJgJMbUAH6kC4U649D`;
 first try "fetch failed", plain retry; checked live: WebFetch reads the new
 headline, the C++ example, the duck section and 8 FAQs; /about redirects to
@@ -2146,6 +2150,45 @@ keys are what make this page true on xorics.com.
 Verified: typecheck, lint, all pure + SQL suites, check-copy, build; 1440x900
 hero fits (card ends 727px), minis all 228px, 0 sideways at 1440 and 375,
 the XOR cards fit a phone (285px); server HTML carries every section.
+
+## 19 September, night - the headline and the example, his pick (NOT DEPLOYED)
+
+He liked the visuals, the duck and the flow ("keep that up") but the
+headline and the example were "still not up to the mark". Round 4 was three
+headlines and three examples on one page
+(https://claude.ai/artifact/CLeDhP2cedUbVZCBxFXq3n). **He chose A + 1.**
+- **Headline:** "Talk it through till it clicks." (`clicks.` in the accent).
+  The eyebrow is LIVE ONE-ON-ONE DOUBT ROOMS. The sub-line: "Say your doubt the
+  way you'd tell a friend. Messy is fine..."
+- **The example: the commonest doubt in DSA**, "I know the code, I don't know
+  why". The slow and fast pointers finding a loop in a linked list, said the
+  way people talk ("Okay so... I've literally written it like ten times").
+  - It is said back as PROBLEM / TRIED / STUCK AT / LOOKS LIKE, and LOOKS LIKE
+    names Floyd's cycle detection, which the speaker never did.
+  - The label column is `max-content` now, to fit LOOKS LIKE.
+  - The old int-overflow bug was dropped because an AI finds it in two
+    seconds, so it argued for ChatGPT.
+- **The third beat is WHO YOU MEET, not a conversation.** A scripted "...oh."
+  after two questions was his objection ("sudden realization out of nowhere...
+  ridiculous"). We never hear a room, so the page must not script one.
+  - The beat reads: someone who knows linked lists and thinks about them
+    differently; they have read your problem before you say hello; then the
+    two of you, voice and screen, until it clicks.
+- **Never "coder"; never name one language** (his, and in memory). The FAQ,
+  step 03, the duck cards (logic vs assumptions, with no example-specific
+  question), and the said-back feature tile all changed. The tile is now
+  "Merge overlapping time slots..." / "whether the slots come sorted, and if
+  touching ones count as overlapping".
+- **"Never recorded" is off the first screen** (his: it starts the "then what
+  about moderation?" thought at once).
+  - The row under the buttons is VOICE AND SCREEN / NO CAMERA / NO REAL NAMES.
+  - The meta description no longer ends "Calls are never recorded."
+  - It is still said in PRIVATE BY DESIGN and in the FAQ, where people look.
+- Title, og/twitter title and the preview image all say the headline.
+Verified (dev): typecheck, lint, check-copy. At 1440x900 the card runs from
+136 to 873px. At 375 there is no sideways scroll, and the whole card was
+checked by eye. The server HTML carries the headline and the example.
+The pitch deck's cover should take the same headline; that is not done.
 
 ## Environment traps
 

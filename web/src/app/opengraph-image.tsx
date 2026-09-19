@@ -10,7 +10,7 @@ import { ACCENT, BRACKETS, CREAM, INK, STROKE, THEM, TIGHT, YOU } from '@/lib/ma
  * sentence the product is.
  */
 
-export const alt = 'Xorics — stuck on a problem? Say it out loud.';
+export const alt = 'Xorics — talk it through till it clicks.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -38,10 +38,10 @@ export default function Image() {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'flex', fontSize: 60, fontWeight: 700, color: CREAM, letterSpacing: -1.5, lineHeight: 1.1 }}>
-            Stuck on a problem? Say it out loud.
+            Talk it through till it clicks.
           </div>
           <div style={{ display: 'flex', fontSize: 36, color: ACCENT }}>
-            Get matched live with somebody stuck on the same kind of thing.
+            Say your doubt out loud. Meet someone who sees it differently, live.
           </div>
         </div>
       </div>

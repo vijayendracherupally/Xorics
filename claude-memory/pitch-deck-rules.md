@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: 9a58b423-a52b-4c86-8a8e-be6560a72e64
-  modified: 2026-09-19T17:12:55.120Z
+  modified: 2026-09-19T17:15:17.775Z
 ---
 
 He called deck v3 (https://claude.ai/artifact/2dAXMvQWa3AJXdTDGrqxrA) "seriously not up to the mark" and said it misread the idea. His points, 18 Sep 2026:
@@ -35,13 +35,20 @@ He called deck v3 (https://claude.ai/artifact/2dAXMvQWa3AJXdTDGrqxrA) "seriously
     it says "Before the room", "Both talk", "By the engine".
   - Same rules as the site: [[landing-professional-findable]].
 
-- **19 Sep night, v15: HE PRESENTS THIS DECK HIMSELF, SO WRITE IT IN HIS
-  VOICE.** "Started Xorics after finding that thinking alone kept him stuck,
-  while talking it through with peers changed his mind" read as AI-generated:
-  third person about him, on his own slide ("I would be simply out of gate").
-  - Never "the founder's", "him" or "his" about him, on slides, in speaker
-    notes or in the outline. Use "I" and "my", or neutral wording.
-  - Avoid the tidy "X kept him stuck, while Y changed his mind" antithesis.
+- **19 Sep night, v15-v16: HOW TO WRITE ABOUT HIM ON HIS OWN DECK.**
+  - The v14 line read as AI-generated ("I would be simply out of gate"):
+    "Started Xorics after finding that thinking alone kept him stuck, while
+    talking it through with peers changed his mind" narrated him in the third
+    person, with a tidy antithesis.
+  - My v15 fix used "I" and "my". He rejected that too: "don't use I... way
+    too simple".
+  - **What works:** CV-style fragments with no pronoun at all. v16:
+    "Final-year engineering student. Started Xorics after seeing first-hand
+    how much faster a doubt moves once it's talked through with another
+    student."
+  - Never "the founder's", "him", "his", "I", "my" or "me" about him on
+    slides, in speaker notes or in the outline. The status line reads "Users
+    so far: test accounts only. No outside users yet."
   - Sweep every slide for this class of mistake before handing a deck back;
     he should not have to catch it.
 

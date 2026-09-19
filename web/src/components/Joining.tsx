@@ -56,7 +56,7 @@ export function Knocking({ peer, onStop }: { peer: WaitingPeer; onStop: () => vo
           THEIR ROOM
         </p>
         <div className="mt-3 max-w-[60ch]">
-          <DoubtCard asks={peer.asks} said={peer.said} paper />
+          <DoubtCard asks={peer.asks} said={peer.said} brief={peer.brief} paper />
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export default function Joining({
               WHAT THEY&rsquo;RE STUCK ON
             </p>
             <div className="mt-3 max-w-[60ch]">
-              <DoubtCard asks={peer.asks} said={peer.said} paper />
+              <DoubtCard asks={peer.asks} said={peer.said} brief={peer.brief} paper />
             </div>
           </>
         ) : (

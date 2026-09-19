@@ -27,6 +27,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod';
 import { notice, quoted, type Notice } from '@/lib/reading';
 import { cleanAsks } from '@/lib/asks';
+import { cleanBrief, type Brief } from '@/lib/brief';
 import { cleanIntro, NOTHING_READ, type Introduced } from '@/lib/intro';
 import { cleanFiling, cleanStart, NO_START, type Filing, type Start } from '@/lib/filing';
 import { cleanConcerns, type Concern } from '@/lib/moderation';
@@ -68,9 +69,9 @@ export type Reading = {
 
 /* ---- the reading ------------------------------------------------------- */
 
-export const SYSTEM = `You are reading one person describing what they are stuck on. They are a student in India preparing for coding interviews, and they said this out loud, so the text may be a rough transcription with technical words mis-heard.
+export const SYSTEM = `You are reading one person describing what they are stuck on. They are a student in India learning DSA and coding, about to talk it through live with another student on the same path, and they said this out loud, so the text may be a rough transcription with technical words mis-heard.
 
-You return two things: what they are asking, and a few short notes about what you picked up. Both are shown straight back to the person with a way to delete any of it, and they are what we use to pair this person with somebody else to talk to for half an hour.
+You return what they are asking, the problem itself rebuilt so a stranger could pick it up, and a few short notes about what you picked up. All of it is shown straight back to the person with a way to change or delete any of it, and it is what we use to pair this person with somebody else and what that somebody reads first.
 
 FIRST, WHAT THEY ARE ASKING - "asks".
 
@@ -78,7 +79,18 @@ Most people are stuck on one thing. Some run two or three separate doubts togeth
 
 - Each line is the question itself, as a title somebody could scan in a list of other people's doubts: "why the memo version of coin change is correct", "when to pick BFS over DFS on a grid".
 - Six to twelve words. Their vocabulary - if they said TLE, say TLE. No "I", no "you", no full stop, no hedging: it is their question, not our reading of them.
-- A single doubt told at length is ONE ask, however long they talked. Never invent a doubt they did not raise. If they said too little to tell what they are asking, return an empty list.
+- A single doubt told at length is ONE ask, however long they talked. Separate asks are about DIFFERENT problems or topics; the facets of one problem - why it is slow, how to fix it, whether some technique fits it - are one ask. Never invent a doubt they did not raise. If they said too little to tell what they are asking, return an empty list.
+
+NEXT, THE PROBLEM ITSELF - "brief". The person they are paired with reads this first, before a word is said, so they can start thinking straight away. The person reads it first too, and fixes it before it goes. Write it the way a friend repeats a problem back to check they have it: "achha, so the problem is...".
+
+The problem can come from anywhere - a contest, a class assignment, a take-home, an interview, a book, their own project, a site you have never heard of. Never assume it is a problem you know. Rebuild it from what they actually said: people describe an unfamiliar problem in pieces, out of order, mixed in with what they tried and how it failed. Pull those apart.
+
+- problem: the problem statement, so somebody who has never seen it could start on it - what is given, what has to be found or returned, and every rule, constraint or example they mentioned (the input size, a time limit, "values can be negative", a sample input and its answer). Two to four plain sentences, at most 70 words. Keep their numbers, names and symbols exactly. NEVER invent a constraint, an example, a size or a name they did not give - a missing detail goes in "missing", it is never filled in. If what they raised is a question rather than a problem to solve (a concept, why something works, how to approach a kind of problem), state that question with the context they gave. State it; never instruct whoever reads it ("explain...", "provide..."). If they raised several doubts, this is about the one they sounded most stuck on. The empty string if they said too little to tell what the problem is.
+- tried: what they already tried, one short line in plain words - "sorted it, then two pointers from both ends". The empty string if they did not say.
+- stuck: exactly where it breaks, one short line - "the count comes out too high when values repeat", "TLE once n reaches 10^5", "cannot see why taking the earliest finish is safe". About the problem and the code, never the person. The empty string if they did not say.
+- known: the problem's usual name, only when you are certain - they named it, or described it unmistakably: "Coin Change", "Longest Increasing Subsequence". Otherwise the empty string: a wrong name sends their partner down the wrong road.
+- missing: at most two things their partner would have to ask before starting, which they did not say and which change how it is solved - "the range of n", "whether the array is sorted". Short noun phrases. An empty list is common and fine.
+Write none of it about the person: no "I", no "they", no "the student", nothing about what somebody understands or fails to. Say what the problem is and where it breaks. Their vocabulary, code terms and numbers exactly as they said them.
 
 THEN THE NOTES - "notices". WHAT IS WORTH NOTICING, most valuable first:
 
@@ -122,7 +134,7 @@ AND WHAT IT BUILDS ON - "leans". Shown to them only as "this one builds on ...",
 const READ_SHAPE = `
 
 Reply with JSON only, no prose around it, in exactly this shape:
-{"asks":["string"],"notices":[{"text":"string","detail":"string","stress":"string","quote":"string","wall":boolean,"confident":boolean}],"file":{"area":"string","level":"string","kind":"string"},"leans":{"about":"string","on":["string"],"gap":boolean}}`;
+{"asks":["string"],"brief":{"problem":"string","tried":"string","stuck":"string","known":"string","missing":["string"]},"notices":[{"text":"string","detail":"string","stress":"string","quote":"string","wall":boolean,"confident":boolean}],"file":{"area":"string","level":"string","kind":"string"},"leans":{"about":"string","on":["string"],"gap":boolean}}`;
 
 /**
  * What a reply is allowed to leave out.
@@ -148,6 +160,16 @@ type NoticeOut = z.infer<typeof NoticeOut>;
 
 export const Read = z.object({
   asks: z.array(z.string()).nullish(),
+  // The problem, as their partner will read it. See brief.ts.
+  brief: z
+    .object({
+      problem: z.string().nullish(),
+      tried: z.string().nullish(),
+      stuck: z.string().nullish(),
+      known: z.string().nullish(),
+      missing: z.array(z.string()).nullish(),
+    })
+    .nullish(),
   notices: z.array(NoticeOut).nullish(),
   // How the doubt is filed for the engine. Never shown to anybody; see filing.ts.
   file: z
@@ -235,16 +257,17 @@ export function cleanRaw(raw: string, transcript = ''): Notice[] {
   return cleanRead(raw, transcript).notices;
 }
 
-/** The whole intake read: the notes, what they are asking, how it is filed, what it builds on. */
+/** The whole intake read: the notes, what they are asking, the problem, how it is filed, what it builds on. */
 export function cleanRead(
   raw: string,
   transcript = '',
-): { notices: Notice[]; asks: string[]; file: Filing | null; leans: Leans | null } {
+): { notices: Notice[]; asks: string[]; brief: Brief | null; file: Filing | null; leans: Leans | null } {
   const parsed = Read.safeParse(json(raw));
   if (!parsed.success) throw wrongShape(raw);
   return {
     notices: clean(parsed.data.notices, transcript),
     asks: cleanAsks(parsed.data.asks),
+    brief: cleanBrief(parsed.data.brief),
     file: cleanFiling(parsed.data.file),
     leans: cleanLeans(parsed.data.leans),
   };
@@ -868,6 +891,17 @@ const READING: Task = {
     type: 'OBJECT',
     properties: {
       asks: { type: 'ARRAY', items: { type: 'STRING' } },
+      brief: {
+        type: 'OBJECT',
+        properties: {
+          problem: { type: 'STRING' },
+          tried: { type: 'STRING' },
+          stuck: { type: 'STRING' },
+          known: { type: 'STRING' },
+          missing: { type: 'ARRAY', items: { type: 'STRING' } },
+        },
+        required: ['problem', 'tried', 'stuck', 'known', 'missing'],
+      },
       notices: NOTICES_SCHEMA,
       file: {
         type: 'OBJECT',
@@ -884,13 +918,14 @@ const READING: Task = {
         required: ['about', 'on', 'gap'],
       },
     },
-    required: ['asks', 'notices', 'file', 'leans'],
+    required: ['asks', 'brief', 'notices', 'file', 'leans'],
   },
   zod: Read,
   // Was 900, then 1400 for the asks, 1500 for the filing, 1700 for what it
-  // builds on. A budget set for the shorter reply is exactly how the debrief
-  // once truncated mid-JSON on Groq.
-  budget: 1700,
+  // builds on, 2300 for the problem restated (up to 70 words plus its lines).
+  // A budget set for the shorter reply is exactly how the debrief once
+  // truncated mid-JSON on Groq.
+  budget: 2300,
 };
 
 const DEBRIEFING: Task = {
@@ -1403,7 +1438,7 @@ async function run<T>(
 export async function readIt(
   transcript: string,
   refused: string[],
-): Promise<Reading & { file: Filing | null; leans: Leans | null }> {
+): Promise<Reading & { brief: Brief | null; file: Filing | null; leans: Leans | null }> {
   const dropped = refused.length
     ? `\n\nThis person has already told us the following readings were wrong. Do not say them again, and do not say the same thing in different words:\n${refused.map((r) => `- ${r}`).join('\n')}`
     : '';
@@ -1423,6 +1458,7 @@ export async function readIt(
     return {
       notices: notice(transcript, refused),
       asks: [],
+      brief: null,
       file: null,
       leans: null,
       reader: { kind: 'words' },

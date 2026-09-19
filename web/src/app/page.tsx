@@ -116,14 +116,32 @@ function Landing() {
 
       <section className="grid items-center gap-14 px-5 pt-12 md:px-16 md:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
         <div>
-          <h1 className="rise t-display max-w-[14ch]">
-            Everything else in your prep is{' '}
-            <span style={{ color: 'var(--accent)' }}>flattering you.</span>
+          {/*
+            THE NAME'S OWN STORY, 19 SEPTEMBER. He asked for a line bold enough
+            that people want to speak up, and turned down three plain ones ("use
+            more interesting terms"). XOR is 1 only when two bits differ, and
+            every DSA student has met a ^ a = 0 (the single-number trick): the
+            same mind twice cancels out. His motto - one different thought is
+            what cracks it - in the audience's own notation, and the only line
+            no other product can say. The two a's are cream, the colour of "you"
+            in the mark; the 0 is the accent.
+          */}
+          <h1 className="rise t-display">
+            <span className="hero-xor" aria-label="a XOR a equals 0.">
+              <span>a</span> <span className="hero-op">^</span> <span>a</span>{' '}
+              <span className="hero-op">=</span> <span style={{ color: 'var(--accent)' }}>0</span>
+            </span>
+            <span className="t-head mt-3 block max-w-[20ch]">Thinking alone cancels out.</span>
           </h1>
           <p className="rise t-read mt-8 max-w-[50ch]" style={{ animationDelay: '90ms' }}>
-            Green squares, streaks, tutorials you nod along to &mdash; all of it is built so the
-            hour feels like it counted. Half an hour explaining yourself out loud to one stranger
-            who is exactly as stuck as you does not do that.
+            Same mind, same blind spots. Say your doubt out loud to someone on your path who thinks
+            differently &mdash; live, voice and screen.
+          </p>
+          <p className="rise t-label mt-4" style={{ animationDelay: '140ms', color: 'var(--on-ink-label)' }}>
+            <span className="hero-xor-small">
+              a ^ <span style={{ color: 'var(--accent)' }}>b</span> = 1
+            </span>
+            {'  '}XOR IS 1 ONLY WHEN THE TWO DIFFER
           </p>
           <div className="rise actions mt-8" style={{ animationDelay: '180ms' }}>
             <a href="#get-in" className="btn btn-primary">
@@ -143,11 +161,26 @@ function Landing() {
         <Heard />
       </section>
 
-      <section className="mt-20 grid gap-3 px-5 md:mt-28 md:grid-cols-3 md:px-16">
+      {/* His two points, 19 September: the top-rated person with a hard doubt
+          wants a different mind, not a better one; and explaining is the part
+          people do not know is good for them - the reason to sit with somebody
+          else's doubt at all. */}
+      <section className="mt-20 grid gap-3 px-5 md:mt-28 md:grid-cols-2 md:px-16">
+        <Why
+          label="TOP RATED AND STILL STUCK?"
+          line="You don’t need someone better. You need someone different — the question you never asked, the edge case you skipped."
+        />
+        <Why
+          label="THE MOST UNDERRATED MOVE IN CODING"
+          line="Explaining. Sit with someone else’s doubt and watch the holes in your own light up."
+        />
+      </section>
+
+      <section className="mt-3 grid gap-3 px-5 md:grid-cols-3 md:px-16">
         <Step
           n="01"
           title="You say what you’re stuck on"
-          body="Out loud, for as long as it takes. No topic to pick, no level, no profile."
+          body="Out loud, for as long as it takes. We say the problem back, so whoever sits with you gets it at once."
         />
         <Step
           n="02"
@@ -307,6 +340,19 @@ function Step({ n, title, body }: { n: string; title: string; body: string }) {
         {title}
       </p>
       <p className="t-read mt-2 max-w-[38ch]">{body}</p>
+    </div>
+  );
+}
+
+function Why({ label, line }: { label: string; line: string }) {
+  return (
+    <div className="card p-6 md:p-8">
+      <p className="t-label" style={{ color: 'var(--accent)' }}>
+        {label}
+      </p>
+      <p className="t-lede mt-3 max-w-[34ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
+        {line}
+      </p>
     </div>
   );
 }
@@ -585,7 +631,7 @@ function YourRoom({ room, now }: { room: Doubt; now: number }) {
         UP {upFor(room.openedAt, now)}
       </p>
       <div className="mt-3">
-        <DoubtCard asks={room.asks} said={room.said} />
+        <DoubtCard asks={room.asks} said={room.said} brief={room.brief} />
       </div>
       <div className="actions mt-6">
         <Link href="/lobby" className="btn btn-primary">

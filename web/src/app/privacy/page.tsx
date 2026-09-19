@@ -69,8 +69,9 @@ export default function PrivacyPage() {
 
         <Part title="What gets read, and by what">
           The text of what you say on Speak, after a room, when you introduce yourself, and in a
-          write-up is sent to an AI model to be read: what you are asking, the lines on your
-          record, the shape of an interview. Your username is not sent with it. After a room, the
+          write-up is sent to an AI model to be read: what you are asking, the problem said back
+          so the person you sit with can follow it, the lines on your record, the shape of an
+          interview. Your username is not sent with it. After a room, the
           lines already on your record go too, as text, so the same thing comes back in the same
           words. When you ask for a worked answer or what to learn first, your doubt goes, with
           what you said after the room. Now and then, to decide whether a short spoken check would
@@ -84,7 +85,10 @@ export default function PrivacyPage() {
         <Part title="What we keep">
           <ul className="mt-1 flex flex-col gap-1.5">
             <li>Your checked mobile number and email, and that your birthday says 18 or over.</li>
-            <li>Your doubt, until you close it, sit with somebody, or take it down.</li>
+            <li>
+              Your doubt, and the problem as you let it stand, until you close it, sit with
+              somebody, or take it down.
+            </li>
             <li>
               A doubt a room did not solve, on your account, until you say it is solved or let it
               go.
@@ -129,7 +133,8 @@ export default function PrivacyPage() {
         </Part>
 
         <Part title="Who sees what">
-          The person you sit with sees your doubt and whatever you choose to say &mdash; never your
+          The person you sit with sees your doubt, the problem as you let it stand, and whatever
+          you choose to say &mdash; never your
           username, your number, your email, your record, or your college. Write-ups are open to anyone. Your record is yours
           alone.
         </Part>

@@ -260,7 +260,7 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
       // answer is owed until it re-reads.
       const backUp = Boolean(sat.putBack && user && spoken?.text && !pair && answers.solved !== true);
       if (backUp && user && spoken?.text) {
-        await postDoubt(user.id, spoken.text, spoken.notices ?? [], spoken.asks ?? []);
+        await postDoubt(user.id, spoken.text, spoken.notices ?? [], spoken.asks ?? [], null, spoken.brief ?? null);
       }
 
       // NO DOUBT LEFT HANGING (18 September). The room closed their doubt the

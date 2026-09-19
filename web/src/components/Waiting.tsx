@@ -68,6 +68,7 @@ import { Lobby, type TurnedAway } from '@/lib/lobby';
 import type { WaitingPeer } from '@/lib/matching';
 import type { Notice } from '@/lib/reading';
 import type { Filing } from '@/lib/filing';
+import { briefKey, type Brief } from '@/lib/brief';
 import {
   close as closeDoubt,
   mine as myDoubt,
@@ -144,7 +145,14 @@ export type Waiting = {
    * Put a room up, or revise the one that is up. Keeps the wait already had.
    * `filing` is how the model filed it for the engine, when a model read it.
    */
-  post: (said: string, notices: Notice[], asks?: string[], filing?: Filing | null) => Promise<void>;
+  post: (
+    said: string,
+    notices: Notice[],
+    asks?: string[],
+    filing?: Filing | null,
+    /** The problem as they let it stand on the read-back. See brief.ts. */
+    brief?: Brief | null,
+  ) => Promise<void>;
   /** Knock on somebody's room. */
   goIn: (peerId: string) => void;
   /** Ask for the notification, on the click that asked for it. */
@@ -250,17 +258,19 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
     mode,
     userId,
     said,
-    mine ? [...mine.notices.map((n) => n.text), ...mine.asks] : [],
+    mine ? [...mine.notices.map((n) => n.text), ...mine.asks, briefKey(mine.brief)] : [],
   );
   const c = connKey && conn.key === connKey ? conn : blank(connKey);
 
   // Read at join time rather than keyed on, for the reason above.
   const noticesRef = useRef<Notice[]>([]);
   const asksRef = useRef<string[]>([]);
+  const briefRef = useRef<Brief | null>(null);
   const openedRef = useRef(0);
   useEffect(() => {
     noticesRef.current = mine?.notices ?? [];
     asksRef.current = mine?.asks ?? [];
+    briefRef.current = mine?.brief ?? null;
     openedRef.current = mine?.openedAt ?? 0;
   }, [mine]);
 
@@ -345,6 +355,7 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
         said,
         notices: said ? noticesRef.current : [],
         asks: said ? asksRef.current : [],
+        brief: said ? briefRef.current : null,
         // The wait they already had. Rejoining - a new tab, tomorrow - must
         // not move anybody down a list that says "longest wait first".
         joinedAt: said && openedRef.current ? openedRef.current : undefined,
@@ -449,7 +460,13 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const post = useCallback(
-    async (text: string, notices: Notice[], asks: string[] = [], filing: Filing | null = null) => {
+    async (
+      text: string,
+      notices: Notice[],
+      asks: string[] = [],
+      filing: Filing | null = null,
+      brief: Brief | null = null,
+    ) => {
       const clean = text.trim();
       if (!userId || !clean) return;
       // The database refuses a suspended person's insert anyway - see
@@ -473,11 +490,12 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
           said: clean,
           notices,
           asks,
+          brief,
         },
       }));
       try {
         const saved =
-          (await postDoubt(userId, clean, notices, asks, filing)) ?? (await myDoubt(userId));
+          (await postDoubt(userId, clean, notices, asks, filing, brief)) ?? (await myDoubt(userId));
         setHeld({ userId, doubt: saved });
       } finally {
         inFlight.current -= 1;

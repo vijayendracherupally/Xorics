@@ -16,6 +16,16 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **19 SEP AFTERNOON - BUILT, NOT DEPLOYED: THE PROBLEM, SAID BACK + THE
+  `a ^ a = 0` LANDING.** The intake read rebuilds any problem (contest, class,
+  own project) for a stranger (lib/brief.ts): shown on /understood to fix or
+  leave off, then on the card, door and room (THEIR PROBLEM). Stored inside
+  `doubts.notices` (no SQL). Fixed two older room bugs: nothing carried had
+  reached the partner since 15 Sep (checks gate), and the first-open side's
+  first messages were dropped. Landing: his pick `a ^ a = 0` / Thinking alone
+  cancels out, + TOP RATED AND STILL STUCK? / THE MOST UNDERRATED MOVE IN
+  CODING. All suites, build, check-door pass. Needs the model key live to
+  make a brief. See CLAUDE.md "19 September, afternoon", [[bold-not-plain-copy]].
 - **18 SEP EVENING - LATEST DEPLOY `dpl_H1yES4yBZuMajQqZXBmvsB5LgeDQ`: NO DOUBT
   LEFT HANGING, BUILT** (his "all the features should be implemented"; he took
   all 4 recommended options). Debrief Solved/Not yet -> /doubt choices ->

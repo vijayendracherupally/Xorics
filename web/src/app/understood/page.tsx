@@ -35,6 +35,8 @@ import { update } from '@/lib/use-ledger';
 import { useUser } from '@/lib/use-user';
 import { useWaiting } from '@/components/Waiting';
 import { mustCheck, useChecks } from '@/lib/checks';
+import { briefHeld, briefKey, edited, stands, type Brief, type Part } from '@/lib/brief';
+import { DOUBT_HELD } from '@/lib/moderation';
 
 /**
  * The words inside a wall that carry it, so the vermilion lands on the part
@@ -73,6 +75,24 @@ function Understood({ spoken }: { spoken: Spoken }) {
 
   /** Asks they took out here. Not sent anywhere; they just do not go on the card. */
   const [gone, setGone] = useState<string[]>([]);
+
+  /**
+   * THE PROBLEM, AS THEIR PARTNER WILL READ IT (brief.ts, 19 September). Their
+   * corrections are kept against the reading they corrected, so a fresh read
+   * ("Read it again") starts clean instead of mixing two readings.
+   */
+  const [fixes, setFixes] = useState<{ for: string; brief: Brief | null } | null>(null);
+  const [fixing, setFixing] = useState(false);
+  const read = modelBrief(reading.source, reading.brief);
+  const fixed = fixes !== null && fixes.for === briefKey(read);
+  const brief = fixed ? fixes.brief : read;
+  const fix = useCallback(
+    (next: Brief | null) => setFixes({ for: briefKey(read), brief: next }),
+    [read],
+  );
+  // What they wrote themselves goes to a stranger, so it passes the same
+  // screens their doubt did on /speak.
+  const held = brief && stands(brief) ? briefHeld(brief) : null;
 
   /**
    * NOTHING BUT A MODEL'S READING IS SHOWN HERE AS ONE. When every key refuses,
@@ -125,7 +145,9 @@ function Understood({ spoken }: { spoken: Spoken }) {
    * card's title - and pressing this is the only way anything reaches the record.
    */
   const post = useCallback(() => {
-    keep({ ...spoken, notices: live, asks });
+    // Only a brief they let stand, and enough of one to be a problem.
+    const going = brief && stands(brief) ? brief : null;
+    keep({ ...spoken, notices: live, asks, brief: going ?? undefined });
 
     if (user) {
       update(user.id, (l) => {
@@ -151,9 +173,9 @@ function Understood({ spoken }: { spoken: Spoken }) {
 
     // The room goes up HERE, on the press that says so. See Waiting.tsx. The
     // filing goes with it for the engine, silently, and only a model's.
-    void waiting.post(spoken.text, live, asks, modelRead ? reading.file : null);
+    void waiting.post(spoken.text, live, asks, modelRead ? reading.file : null, going);
     router.push('/lobby');
-  }, [spoken, live, asks, router, user, waiting, modelRead, reading.file]);
+  }, [spoken, live, asks, router, user, waiting, modelRead, reading.file, brief]);
 
   return (
     // shrink-0 is load-bearing: the body is a column flex container with a
@@ -211,6 +233,17 @@ function Understood({ spoken }: { spoken: Spoken }) {
                 fallback={firstLine(spoken.text)}
                 onDrop={(a) => setGone((g) => [...g, a])}
               />
+              {read && (
+                <ProblemBrief
+                  brief={brief}
+                  touched={fixed}
+                  fixing={fixing}
+                  held={held}
+                  onFixing={setFixing}
+                  onChange={fix}
+                  onRestore={() => setFixes(null)}
+                />
+              )}
               {unread ? (
                 <div className="mt-12 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
                   <p className="t-label" style={{ color: 'var(--accent)' }}>
@@ -243,7 +276,9 @@ function Understood({ spoken }: { spoken: Spoken }) {
         )}
       </div>
 
-      <footer className="action-bar mt-10">
+      {/* Pinned since 19 September: the problem restated made this screen
+          taller than one screen, and the way on is the point of it. */}
+      <footer className="action-bar is-pinned mt-10">
         <button type="button" onClick={() => sayAgain()} className="btn btn-secondary">
           Let me say it again
         </button>
@@ -254,6 +289,12 @@ function Understood({ spoken }: { spoken: Spoken }) {
             className="btn btn-primary"
           >
             Do the checks first
+          </button>
+        ) : held ? (
+          // Their own edit carries something a stranger should not be handed.
+          // The warning sits on the summary; the button says where to go.
+          <button type="button" onClick={() => setFixing(true)} className="btn btn-primary">
+            Fix the summary first
           </button>
         ) : (
           <button type="button" onClick={post} className="btn btn-primary">
@@ -266,6 +307,169 @@ function Understood({ spoken }: { spoken: Spoken }) {
 }
 
 /* ---- pieces ------------------------------------------------------------ */
+
+/** Only a model rebuilds a problem. The word list cannot, and never pretends to. */
+function modelBrief(source: string, brief: Brief | null): Brief | null {
+  return source === 'model' && brief ? brief : null;
+}
+
+/**
+ * "Achha, so this is the problem." His words, 19 September: before anybody is
+ * put in a room, say the problem back - so the person knows we understood it,
+ * and so whoever sits with them "should really understand what exactly this
+ * user is trying to say". Every part can be fixed in place, and the whole of it
+ * can be left off; only what they let stand goes to anybody.
+ */
+function ProblemBrief({
+  brief,
+  touched,
+  fixing,
+  held,
+  onFixing,
+  onChange,
+  onRestore,
+}: {
+  brief: Brief | null;
+  /** They have changed it, or left it off. */
+  touched: boolean;
+  fixing: boolean;
+  held: ReturnType<typeof briefHeld>;
+  onFixing: (on: boolean) => void;
+  onChange: (next: Brief | null) => void;
+  onRestore: () => void;
+}) {
+  if (!brief) {
+    return (
+      <div className="mt-10 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
+        <p className="t-label" style={{ color: 'var(--on-paper-faint)' }}>
+          PROBLEM SUMMARY LEFT OFF &mdash; YOUR PARTNER SEES YOUR WORDS
+        </p>
+        <button type="button" onClick={onRestore} className="btn-quiet">
+          PUT IT BACK
+        </button>
+      </div>
+    );
+  }
+
+  const set = (part: Part) => (text: string) => onChange(edited(brief, part, text));
+
+  return (
+    <div className="settle mt-10 max-w-[64ch] pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
+      <p className="t-label" style={{ color: 'var(--on-paper-label)' }}>
+        THE PROBLEM, AS YOUR PARTNER WILL READ IT
+      </p>
+
+      {fixing ? (
+        <div className="mt-4 flex flex-col gap-5">
+          <Field label="THE PROBLEM" value={brief.problem} onChange={set('problem')} autoFocus big />
+          <Field label="TRIED" value={brief.tried} onChange={set('tried')} placeholder="What you already tried" />
+          <Field label="STUCK AT" value={brief.stuck} onChange={set('stuck')} placeholder="Exactly where it breaks" />
+        </div>
+      ) : (
+        <>
+          <p className="t-read mt-3" style={{ color: 'var(--on-paper)', fontSize: 'var(--fs-lede)', lineHeight: 1.4 }}>
+            {brief.problem}
+          </p>
+          <dl className="mt-5 flex flex-col gap-3">
+            {brief.known && <Row label="LOOKS LIKE — A GUESS" text={brief.known} />}
+            {brief.tried && <Row label="TRIED" text={brief.tried} />}
+            {brief.stuck && <Row label="STUCK AT" text={brief.stuck} />}
+          </dl>
+          {/* What a partner would ask first, and they did not say. For them
+              only - it never travels - and gone once they have edited. */}
+          {!touched && brief.missing.length > 0 && (
+            <p className="t-label mt-5" style={{ color: 'var(--accent)' }}>
+              A PARTNER WILL WANT TO KNOW: {brief.missing.join(' · ').toUpperCase()}
+            </p>
+          )}
+        </>
+      )}
+
+      {held && (
+        <p className="t-label mt-4" style={{ color: 'var(--accent)' }}>
+          {held === 'contact'
+            ? DOUBT_HELD
+            : held === 'mash'
+              ? 'THAT DOESN’T READ AS WORDS YET.'
+              : 'THAT WON’T GO TO A STRANGER. CHANGE THE WORDS.'}
+        </p>
+      )}
+
+      <div className="actions mt-5">
+        {fixing ? (
+          <button type="button" onClick={() => onFixing(false)} className="btn btn-secondary">
+            Done
+          </button>
+        ) : (
+          <button type="button" onClick={() => onFixing(true)} className="btn btn-secondary">
+            {!touched && brief.missing.length > 0 ? 'Add what’s missing' : 'Fix it'}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            onFixing(false);
+            onChange(null);
+          }}
+          className="btn-quiet"
+        >
+          LEAVE IT OFF
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Row({ label, text }: { label: string; text: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 md:flex-row md:gap-5">
+      <dt className="t-label shrink-0 md:w-[13ch]" style={{ color: 'var(--on-paper-label)' }}>
+        {label}
+      </dt>
+      <dd className="t-read" style={{ color: 'var(--on-paper-read)' }}>
+        {text}
+      </dd>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder,
+  autoFocus,
+  big,
+}: {
+  label: string;
+  value: string;
+  onChange: (text: string) => void;
+  placeholder?: string;
+  autoFocus?: boolean;
+  big?: boolean;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="t-label" style={{ color: 'var(--on-paper-label)' }}>
+        {label}
+      </span>
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        rows={Math.max(big ? 3 : 1, Math.ceil(value.length / 64))}
+        className="rule-field t-read w-full resize-none bg-transparent pb-1.5 placeholder:text-[color:var(--on-paper-faint)]"
+        style={{
+          color: 'var(--on-paper)',
+          caretColor: 'var(--accent)',
+          borderBottom: '1px solid var(--accent)',
+          lineHeight: 1.4,
+        }}
+      />
+    </label>
+  );
+}
 
 /**
  * What this doubt builds on, when the reading saw one of those as the real

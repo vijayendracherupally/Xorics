@@ -54,6 +54,7 @@ function asPeer(d: Doubt): WaitingPeer {
     id: d.userId,
     said: d.said,
     asks: d.asks,
+    brief: d.brief,
     notices: d.notices,
     joinedAt: d.openedAt,
     avoid: [],
@@ -250,7 +251,7 @@ function Room({
           {!here && '  /  NOT HERE NOW'}
         </p>
         <div className="mt-2">
-          <DoubtCard asks={peer.asks} said={peer.said} />
+          <DoubtCard asks={peer.asks} said={peer.said} brief={peer.brief} />
         </div>
       </div>
       {here && (
@@ -322,7 +323,7 @@ function Mine({
         YOURS &mdash; {ago(me.joinedAt, now)}
       </p>
       <div className="mt-3 pl-5" style={{ borderLeft: '2px solid var(--accent)' }}>
-        <DoubtCard asks={me.asks} said={me.said} />
+        <DoubtCard asks={me.asks} said={me.said} brief={me.brief} />
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
         <button type="button" onClick={onSolved} className="btn btn-secondary">

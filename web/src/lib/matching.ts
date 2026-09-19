@@ -16,6 +16,7 @@
 
 import { weigh } from './reading.ts';
 import type { Notice } from './reading.ts';
+import type { Brief } from './brief.ts';
 
 export type WaitingPeer = {
   /** The user's auth id. Never shown to anyone else. */
@@ -37,6 +38,11 @@ export type WaitingPeer = {
    * running an older build sends none, and the card falls back to their words.
    */
   asks?: string[];
+  /**
+   * The problem as they let it stand on the read-back - what whoever opens
+   * their card reads first. Optional for the same reason `asks` is.
+   */
+  brief?: Brief | null;
   /** What we read in it - the one line a browser shows under the wait. */
   notices: Notice[];
   /** Epoch milliseconds. Shared, so every browser computes the same waits. */

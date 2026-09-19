@@ -749,6 +749,15 @@ a:active,
 .btn[aria-disabled='true'] {
   cursor: default;
 }
+/* Three to a row on a phone - the room's controls. At 22px a side, three
+   icon-and-word buttons needed 373px of a 350px row and the page scrolled
+   sideways by 3px (measured 19 September). */
+@media (max-width: 767px) {
+  .btn.is-tight {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
 
 .btn-primary {
   background: var(--accent);
@@ -2259,4 +2268,30 @@ main.landing {
   .shell[data-rail-size='compact'] .rail {
     cursor: e-resize;
   }
+}
+
+/* The landing's line, 19 September: a ^ a = 0. Code, so it is set in the
+   code face. THE ONE PLACE ABOVE THE SCALE, ON PURPOSE: 1.6x the display rung
+   (69px on a laptop, 51px on a phone). He asked for a line bold enough that
+   people want to speak up; at the display rung, nine mono characters read
+   lighter than the sans sentence under them and the hero lost its weight.
+   Nothing else in the product may borrow this size. Ligatures off for the
+   reason the puzzles turn them off: a joined operator is a different one. */
+.hero-xor {
+  display: block;
+  font-size: calc(var(--fs-display) * 1.6);
+  line-height: 1;
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-ligatures: none;
+  color: var(--on-ink);
+}
+.hero-op {
+  color: var(--on-ink-faint);
+}
+.hero-xor-small {
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-variant-ligatures: none;
+  color: var(--on-ink);
 }

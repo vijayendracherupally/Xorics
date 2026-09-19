@@ -64,7 +64,7 @@ export interface PeerHandlers {
    * them learns about the other, and a version that fetched it from us would be
    * us telling one person about another.
    */
-  onCarried: (carried: { wall: string; want: string }) => void;
+  onCarried: (carried: Carrying) => void;
   /** Whether chat can currently be sent. */
   onChatReady: (ready: boolean) => void;
   onDiagnostics: (d: ConnectionDiagnostics) => void;
@@ -126,9 +126,16 @@ export const MAX_CHAT_LENGTH = 2000;
  * other end of this channel is a stranger's browser, and a message that fails
  * to parse is not something to render into a room.
  */
+/**
+ * What one side carries into the room. `brief` is the problem as they let it
+ * stand (brief.ts) and arrives as whatever the far end sent - the room cleans
+ * it with `received`, exactly as a model's reply is cleaned.
+ */
+export type Carrying = { wall: string; want: string; ask: string; brief: unknown };
+
 type Message =
   | { k: 'note'; text: string }
-  | { k: 'carried'; wall: string; want: string }
+  | ({ k: 'carried' } & Carrying)
   | { k: 'more' }
   | PuzzleMessage;
 
@@ -169,11 +176,13 @@ function envelope(raw: string): Message | null {
     }
     if (value.k === 'more') return { k: 'more' };
     if (value.k === 'carried') {
-      const v = value as { wall?: unknown; want?: unknown };
+      const v = value as { wall?: unknown; want?: unknown; ask?: unknown; brief?: unknown };
       return {
         k: 'carried',
         wall: String(v.wall ?? '').slice(0, 200),
         want: String(v.want ?? 'either').slice(0, 20),
+        ask: typeof v.ask === 'string' ? v.ask.slice(0, 140) : '',
+        brief: v.brief ?? null,
       };
     }
     return null;
@@ -277,7 +286,7 @@ export class PeerSession {
   private screenTrack: MediaStreamTrack | null = null;
   private chatChannel: RTCDataChannel | null = null;
   /** Held until there is a channel to send it down. See `carry`. */
-  private carrying: { wall: string; want: string } | null = null;
+  private carrying: Carrying | null = null;
   /** STUN, plus this sitting's relay once it arrives. Rebuilt connections reuse it. */
   private servers: RTCIceServer[] = ICE_SERVERS;
 
@@ -661,23 +670,45 @@ export class PeerSession {
     const channel = this.pc.createDataChannel('chat', { negotiated: true, id: 0 });
     this.chatChannel = channel;
 
-    channel.onopen = () => {
-      this.handlers.onChatReady(true);
-      // Whatever this side was told to carry goes over the moment there is
-      // somewhere to send it. Held until then, because the channel opening is
-      // the first moment there is another person at all.
+    // What this side says first: what it carries, and which puzzles it has had.
+    const greet = () => {
       if (this.carrying) this.send({ k: 'carried', ...this.carrying });
       const offer = this.options.puzzlesSeen?.();
       if (offer === null) this.send({ k: 'pz-over' });
       else if (offer) this.send({ k: 'pz-seen', seen: offer.seen.slice(-150), nonce: offer.nonce });
     };
+    /**
+     * SAID AGAIN, ONCE, WHEN THEY FIRST SAY ANYTHING (19 September). Each side
+     * makes this channel only when it learns the other is here, and presence
+     * tells the two sides seconds apart - so the side that opens first sends
+     * its greeting into a channel the other has not made yet, and a negotiated
+     * channel drops it without a word. Found with two tabs: one side never got
+     * the other's problem, and never its puzzle list either (the room only
+     * got a puzzle because the side that did hear chose it). The first message
+     * from them proves their end exists. Every handler for these ignores a
+     * repeat, so saying it twice costs nothing.
+     */
+    let heard = false;
+
+    channel.onopen = () => {
+      this.handlers.onChatReady(true);
+      // Whatever this side was told to carry goes over the moment there is
+      // somewhere to send it. Held until then, because the channel opening is
+      // the first moment there is another person at all.
+      greet();
+    };
     channel.onclose = () => this.handlers.onChatReady(false);
     channel.onmessage = (event) => {
+      if (!heard) {
+        heard = true;
+        greet();
+      }
       const message = envelope(String(event.data));
       if (!message) return;
       if (message.k === 'note') this.handlers.onChatMessage(message.text);
       else if (message.k === 'more') this.handlers.onMoreTime();
-      else if (message.k === 'carried') this.handlers.onCarried({ wall: message.wall, want: message.want });
+      else if (message.k === 'carried')
+        this.handlers.onCarried({ wall: message.wall, want: message.want, ask: message.ask, brief: message.brief });
       else this.handlers.onPuzzle?.(message);
     };
   }
@@ -694,7 +725,7 @@ export class PeerSession {
    * a version that only sent on connect would silently send nothing half the
    * time.
    */
-  carry(carried: { wall: string; want: string }) {
+  carry(carried: Carrying) {
     this.carrying = carried;
     if (this.chatChannel?.readyState === 'open') this.send({ k: 'carried', ...carried });
   }

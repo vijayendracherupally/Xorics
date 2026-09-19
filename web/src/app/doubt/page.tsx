@@ -117,7 +117,7 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
     setGoing(true);
     // Still held until it is solved: if the next room does not solve it either,
     // it comes back here. Home shows it as your room while it is up.
-    await waiting.post(said, row?.doubt?.notices ?? [], asks);
+    await waiting.post(said, row?.doubt?.notices ?? [], asks, null, row?.doubt?.brief ?? null);
     router.push('/lobby');
   }, [going, waiting, said, row, asks, router]);
 

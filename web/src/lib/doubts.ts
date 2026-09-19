@@ -31,6 +31,7 @@
 import { getSupabase } from '@/lib/supabase-client';
 import type { Notice } from '@/lib/reading';
 import type { Filing } from '@/lib/filing';
+import { fromStored, isBriefPart, toStored, type Brief } from '@/lib/brief';
 import { fileDoubt } from '@/lib/matchmaker';
 
 export type Kind = 'supabase' | 'local';
@@ -45,6 +46,8 @@ export type Doubt = {
   notices: Notice[];
   /** What they are asking - the card's title lines. See `asks.ts`. */
   asks: string[];
+  /** The problem as they let it stand, for whoever reads the card. See `brief.ts`. */
+  brief: Brief | null;
   /** Epoch ms, so it can be sorted and shown with the same clock as presence. */
   openedAt: number;
 };
@@ -69,15 +72,22 @@ type Row = {
  */
 type Stored = Notice & { ask?: true };
 
-function store(notices: Notice[], asks: string[]): Stored[] {
-  return [...notices, ...asks.map((text) => ({ text, ask: true as const, confident: true }))];
+function store(notices: Notice[], asks: string[], brief: Brief | null): (Stored | ReturnType<typeof toStored>[number])[] {
+  return [
+    ...notices,
+    ...asks.map((text) => ({ text, ask: true as const, confident: true })),
+    // The problem rides here too, one marked entry per part - see brief.ts.
+    ...toStored(brief),
+  ];
 }
 
-function unstore(raw: unknown): { notices: Notice[]; asks: string[] } {
-  const list = Array.isArray(raw) ? (raw as Stored[]) : [];
+function unstore(raw: unknown): { notices: Notice[]; asks: string[]; brief: Brief | null } {
+  const all = Array.isArray(raw) ? (raw as unknown[]) : [];
+  const list = all.filter((n) => !isBriefPart(n)) as Stored[];
   return {
     notices: list.filter((n) => !n.ask),
     asks: list.filter((n) => n.ask && typeof n.text === 'string').map((n) => n.text),
+    brief: fromStored(all),
   };
 }
 
@@ -126,7 +136,7 @@ function readLocal(): Doubt[] {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return [];
     const list = JSON.parse(raw) as Doubt[];
-    return Array.isArray(list) ? list.map((d) => ({ ...d, asks: d.asks ?? [] })) : [];
+    return Array.isArray(list) ? list.map((d) => ({ ...d, asks: d.asks ?? [], brief: d.brief ?? null })) : [];
   } catch {
     return [];
   }
@@ -186,6 +196,7 @@ export async function post(
   notices: Notice[],
   asks: string[] = [],
   filing: Filing | null = null,
+  brief: Brief | null = null,
 ): Promise<Doubt | null> {
   const trimmed = said.trim();
   if (!trimmed) return null;
@@ -199,6 +210,7 @@ export async function post(
       said: trimmed,
       notices,
       asks,
+      brief,
       openedAt: had?.openedAt ?? Date.now(),
     };
     writeLocal([...list.filter((d) => d.userId !== userId), mine]);
@@ -211,16 +223,16 @@ export async function post(
   if (existing) {
     const { error } = await client
       .from('doubts')
-      .update({ said: trimmed, notices: store(notices, asks) })
+      .update({ said: trimmed, notices: store(notices, asks, brief) })
       .eq('id', existing.id);
     if (error) return null;
     if (filing) await fileDoubt(client, existing.id, filing);
-    return { ...existing, said: trimmed, notices, asks };
+    return { ...existing, said: trimmed, notices, asks, brief };
   }
 
   const { data, error } = await client
     .from('doubts')
-    .insert({ user_id: userId, said: trimmed, notices: store(notices, asks) })
+    .insert({ user_id: userId, said: trimmed, notices: store(notices, asks, brief) })
     .select('id, user_id, said, notices, opened_at')
     .single();
 

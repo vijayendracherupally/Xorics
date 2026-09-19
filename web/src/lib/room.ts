@@ -19,6 +19,8 @@
  * and the screen says out loud that there is no right number.
  */
 
+import type { Brief } from './brief.ts';
+
 /* ---- who has been talking ----------------------------------------------- */
 
 /**
@@ -206,9 +208,16 @@ export type Carried = {
   wall: string;
   /** What they said they wanted out of it, when they said. */
   want: 'understand' | 'explain' | 'either';
+  /** What they are asking - their card's first title. Empty with no reading. */
+  ask: string;
+  /**
+   * The problem as they let it stand on the read-back (brief.ts), so whoever
+   * sits with them can start on it before a word is said. 19 September.
+   */
+  brief: Brief | null;
 };
 
-export const NOTHING_CARRIED: Carried = { wall: '', want: 'either' };
+export const NOTHING_CARRIED: Carried = { wall: '', want: 'either', ask: '', brief: null };
 
 /**
  * Read out of a `Notice[]` without needing the whole reading library.
@@ -218,8 +227,11 @@ export const NOTHING_CARRIED: Carried = { wall: '', want: 'either' };
  */
 export function carriedFrom(
   notices: { text: string; wall?: boolean }[] | undefined,
+  also: { asks?: string[]; brief?: Brief | null } = {},
 ): Carried {
-  if (!notices || notices.length === 0) return NOTHING_CARRIED;
+  const ask = also.asks?.find((a) => a.trim())?.trim() ?? '';
+  const brief = also.brief ?? null;
+  if (!notices || notices.length === 0) return { ...NOTHING_CARRIED, ask, brief };
   const wall = notices.find((n) => n.wall)?.text ?? '';
 
   // What they want out of it, if any of the notices said so. Deliberately
@@ -232,5 +244,7 @@ export function carriedFrom(
   return {
     wall,
     want: explain && !understand ? 'explain' : understand && !explain ? 'understand' : 'either',
+    ask,
+    brief,
   };
 }

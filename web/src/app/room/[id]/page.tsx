@@ -58,10 +58,13 @@ import {
   PeerSession,
   MAX_CHAT_LENGTH,
   ROOM_FULL,
+  type Carrying,
   type ConnectionDiagnostics,
 } from '@/lib/webrtc';
 import { relayServers } from '@/lib/relays';
 import { HELD_BACK, fitToShow, roomSendable, roomWhyNot } from '@/lib/moderation';
+import { outgoing, received, showable } from '@/lib/brief';
+import { DoubtCard } from '@/components/DoubtCard';
 import { Mark } from '@/components/Mark';
 import { ABORT_AFTER_MS } from '@/lib/standing';
 import { record as recordAbort } from '@/lib/use-standing';
@@ -107,6 +110,8 @@ export default function RoomPage() {
   const { user, loading: userLoading } = useUser();
   const waiting = useWaiting();
   const sessionRef = useRef<PeerSession | null>(null);
+  /** What this side carries in, for whichever call is built next. */
+  const carryRef = useRef<Carrying | null>(null);
 
   /**
    * NO CALL BEFORE THE CHECKS. His rule, 15 September: a username and a
@@ -264,8 +269,11 @@ export default function RoomPage() {
     return Math.round(together.current);
   }, []);
 
-  /** The one line this side carries in, from what they said and let stand. */
-  const mine = useMemo(() => carriedFrom(spoken?.notices), [spoken]);
+  /** What this side carries in, from what they said and let stand. */
+  const mine = useMemo(
+    () => carriedFrom(spoken?.notices, { asks: spoken?.asks, brief: spoken?.brief ?? null }),
+    [spoken],
+  );
 
   useEffect(() => {
     // Not a microphone, not a connection, until the checks say so.
@@ -299,11 +307,16 @@ export default function RoomPage() {
             ? { id: crypto.randomUUID(), mine: false, text }
             : { id: crypto.randomUUID(), mine: false, text: HELD_BACK, held: true },
         ]),
-      onCarried: (c) =>
+      onCarried: (c) => {
+        // A stranger's browser: the brief is cleaned as a model's reply is.
+        const brief = received(c.brief);
         setTheirs({
           wall: fitToShow(c.wall) ? c.wall : '',
           want: c.want === 'understand' || c.want === 'explain' ? c.want : 'either',
-        }),
+          ask: c.ask && fitToShow(c.ask) ? c.ask : '',
+          brief: showable(brief) ? brief : null,
+        });
+      },
       onDiagnostics: (d) => {
         setDiagnostics(d);
         if (d.connectionState === 'connected') {
@@ -405,6 +418,8 @@ export default function RoomPage() {
     });
 
     sessionRef.current = session;
+    // What this side carries, handed to every call as it is built. See carryRef.
+    if (carryRef.current) session.carry(carryRef.current);
     void session.start(roomId).then(() => {
       setLocalStream(session.localStream);
       setStatus((s) => (s === 'starting' ? 'waiting' : s));
@@ -440,9 +455,19 @@ export default function RoomPage() {
 
   // What this side carries goes over as soon as there is anybody to send it to.
   // It never touches a server: the same peer-to-peer channel as the notes.
+  //
+  // KEPT IN A REF AS WELL, AND HANDED TO EVERY CALL AS IT IS BUILT (19
+  // September). Since the checks were put in front of the call (15 September)
+  // the call is built a render or two AFTER this effect has run - `gate` starts
+  // at 'wait' - and this effect only runs again when `mine` changes. So nothing
+  // anybody carried ever reached the other side: no THEY CAME IN STUCK ON, and
+  // no problem. Try again (a new call) had the same hole. Found by two tabs in
+  // one room, one of them never shown the other's problem.
   useEffect(() => {
-    if (!mine.wall && mine.want === 'either') return;
-    sessionRef.current?.carry({ wall: mine.wall, want: mine.want });
+    if (!mine.wall && mine.want === 'either' && !mine.ask && !mine.brief) return;
+    const carrying = { wall: mine.wall, want: mine.want, ask: mine.ask, brief: outgoing(mine.brief) };
+    carryRef.current = carrying;
+    sessionRef.current?.carry(carrying);
   }, [mine]);
 
   /**
@@ -588,7 +613,7 @@ export default function RoomPage() {
         return;
       }
       if (putBack) {
-        if (spoken?.text) void waiting.post(spoken.text, spoken.notices ?? [], spoken.asks ?? []);
+        if (spoken?.text) void waiting.post(spoken.text, spoken.notices ?? [], spoken.asks ?? [], null, spoken.brief ?? null);
         router.push('/lobby');
         return;
       }
@@ -667,7 +692,7 @@ export default function RoomPage() {
       }
       setStatus((s) => (s === 'waiting' ? 'aborted' : s));
       if (partnerId) void recordAbort(roomId, partnerId);
-      if (user && spoken?.text) void postDoubt(user.id, spoken.text, spoken.notices ?? [], spoken.asks ?? []);
+      if (user && spoken?.text) void postDoubt(user.id, spoken.text, spoken.notices ?? [], spoken.asks ?? [], null, spoken.brief ?? null);
     }, ABORT_AFTER_MS);
     return () => clearTimeout(timer);
   }, [status, partnerId, roomId, user, spoken]);
@@ -995,21 +1020,37 @@ function Live({
   const note = split ? aboutShare(split.mine, mine.want === 'explain') : '';
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-between gap-8 pb-6">
+    <div className="flex flex-1 flex-col justify-between gap-8 pb-6">
+      {/* THEIR PROBLEM FIRST, whole (19 September): the other person "should
+          really understand what exactly this user is trying to say". A title
+          and a guess about somebody's wall was all this used to carry; a
+          problem from a class assignment or somebody's own project needs the
+          problem. Theirs leads because it is the one you cannot see. */}
       <div className="flex flex-col gap-8 md:flex-row md:gap-14">
-        {mine.wall && (
-          <div className="max-w-[34ch]">
-            <p className="t-label">YOU ARE BLOCKED ON</p>
-            <p className="t-read mt-1.5" style={{ color: 'var(--on-ink)' }}>
-              {mine.wall}
+        {theirs.ask || theirs.brief ? (
+          <div className="min-w-0 max-w-[60ch] flex-1">
+            <p className="t-label" style={{ color: 'var(--accent)' }}>
+              THEIR PROBLEM
             </p>
+            <div className="mt-2">
+              <DoubtCard asks={theirs.ask ? [theirs.ask] : []} said="" brief={theirs.brief} />
+            </div>
           </div>
+        ) : (
+          theirs.wall && (
+            <div className="max-w-[34ch]">
+              <p className="t-label">THEY CAME IN STUCK ON</p>
+              <p className="t-read mt-1.5" style={{ color: 'var(--on-ink)' }}>
+                {theirs.wall}
+              </p>
+            </div>
+          )
         )}
-        {theirs.wall && (
-          <div className="max-w-[34ch]">
-            <p className="t-label">THEY CAME IN STUCK ON</p>
+        {(mine.ask || mine.wall) && (
+          <div className="max-w-[34ch] shrink-0">
+            <p className="t-label">YOURS</p>
             <p className="t-read mt-1.5" style={{ color: 'var(--on-ink)' }}>
-              {theirs.wall}
+              {mine.ask || mine.wall}
             </p>
           </div>
         )}
@@ -1100,7 +1141,7 @@ function Quiet({
   onAnother: () => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-between gap-8 pb-6">
+    <div className="flex flex-1 flex-col justify-between gap-8 pb-6">
       <div>
         <p className="t-label" style={{ color: 'var(--accent)' }}>
           {inWords(seconds).toUpperCase()} SECONDS OF NOTHING
@@ -1162,7 +1203,7 @@ function Alone({
 }) {
   const waitingOnSomebody = status === 'waiting' || status === 'connecting';
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-between gap-8 pb-6">
+    <div className="flex flex-1 flex-col justify-between gap-8 pb-6">
       <div>
         {/* Two in a room, one seat still empty: their dot breathes until they
             arrive, and this whole panel goes when they do. Only while we are
@@ -1180,12 +1221,18 @@ function Alone({
           moment they arrive, and the shared puzzle takes its place. */}
       {waitingOnSomebody && <SoloPuzzle userId={userId} label="WHILE YOU WAIT" />}
 
-      {mine.wall && (
+      {(mine.brief || mine.wall) && (
         <div>
           <p className="t-label">WHAT THEY WILL SEE WHEN THEY ARRIVE</p>
-          <p className="t-read mt-1.5 max-w-[40ch]" style={{ color: 'var(--on-ink)' }}>
-            {mine.wall}
-          </p>
+          {mine.brief ? (
+            <div className="mt-2 max-w-[60ch]">
+              <DoubtCard asks={mine.ask ? [mine.ask] : []} said="" brief={mine.brief} />
+            </div>
+          ) : (
+            <p className="t-read mt-1.5 max-w-[40ch]" style={{ color: 'var(--on-ink)' }}>
+              {mine.wall}
+            </p>
+          )}
           <p className="t-label mt-3" style={{ color: 'var(--on-ink-faint)' }}>
             NO NAME. NO LEVEL. NO TOPIC LABEL. JUST WHAT YOU SAID.
           </p>
@@ -1415,7 +1462,7 @@ function Controls({
         onClick={onMute}
         disabled={noMic}
         aria-pressed={muted}
-        className="btn btn-secondary flex-1 md:flex-none"
+        className="btn btn-secondary is-tight flex-1 md:flex-none"
       >
         <Icon name={noMic || muted ? 'micOff' : 'mic'} size={20} />
         {noMic ? 'No mic' : muted ? 'Unmute' : 'Mute'}
@@ -1425,14 +1472,14 @@ function Controls({
         type="button"
         onClick={() => void onShare()}
         aria-pressed={sharing}
-        className="btn btn-secondary flex-1 md:flex-none"
+        className="btn btn-secondary is-tight flex-1 md:flex-none"
       >
         <Icon name="share" size={20} />
         <span className="md:hidden">{sharing ? 'Stop' : 'Share'}</span>
         <span className="hidden md:inline">{sharing ? 'Stop sharing' : 'Share screen'}</span>
       </button>
 
-      <button type="button" onClick={onLeave} className="btn btn-primary flex-1 md:flex-none">
+      <button type="button" onClick={onLeave} className="btn btn-primary is-tight flex-1 md:flex-none">
         <Icon name="leave" size={20} />
         Leave
       </button>
@@ -1468,7 +1515,7 @@ function HalfHour({
   onStop: () => void;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-between gap-8 pb-6">
+    <div className="flex flex-1 flex-col justify-between gap-8 pb-6">
       <div>
         <p className="t-label" style={{ color: 'var(--accent)' }}>
           THE CALL IS STILL OPEN &mdash; NOTHING HAS BEEN CUT OFF

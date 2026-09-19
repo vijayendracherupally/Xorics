@@ -57,6 +57,7 @@ import { refusalKey } from './joining.ts';
 import { partnerFor, roomIdFor, topical, type WaitingPeer } from './matching.ts';
 import { ask, stepOut, type Answer } from './matchmaker.ts';
 import type { Notice } from './reading.ts';
+import { received, type Brief } from './brief.ts';
 import { loadAvoidKeys } from './safety.ts';
 
 const LOBBY_CHANNEL = 'lobby';
@@ -129,6 +130,8 @@ export type QueueRequest = {
   notices: Notice[];
   /** The card's title lines. See `WaitingPeer.asks`. */
   asks?: string[];
+  /** The problem as they let it stand. See `WaitingPeer.brief`. */
+  brief?: Brief | null;
   /**
    * When this wait began, if it began before this join.
    *
@@ -230,6 +233,7 @@ export class Lobby {
       id: request.userId,
       said: request.said,
       asks: request.asks ?? [],
+      brief: request.brief ?? null,
       notices: request.notices,
       joinedAt: request.joinedAt ?? Date.now(),
       avoid,
@@ -553,7 +557,14 @@ export class Lobby {
   private card(): Omit<WaitingPeer, 'avoid'> | null {
     const me = this.me;
     if (!me) return null;
-    return { id: me.id, said: me.said, asks: me.asks ?? [], notices: me.notices, joinedAt: me.joinedAt };
+    return {
+      id: me.id,
+      said: me.said,
+      asks: me.asks ?? [],
+      brief: me.brief ?? null,
+      notices: me.notices,
+      joinedAt: me.joinedAt,
+    };
   }
 
   private avoidThem(peerId: string) {
@@ -724,6 +735,8 @@ export class Lobby {
         id: entry.id,
         said: entry.said,
         asks: asksOf(entry.asks),
+        // A stranger's browser: cleaned exactly as a model's reply is.
+        brief: received(entry.brief),
         notices: Array.isArray(entry.notices) ? entry.notices : [],
         joinedAt: entry.joinedAt,
         avoid: Array.isArray(entry.avoid) ? entry.avoid : [],
@@ -766,6 +779,7 @@ function cardOf(payload: unknown, from: string): WaitingPeer | null {
     id: from,
     said: typeof card.said === 'string' ? card.said.slice(0, 4000) : '',
     asks: asksOf(card.asks),
+    brief: received(card.brief),
     notices,
     joinedAt: typeof card.joinedAt === 'number' ? card.joinedAt : Date.now(),
     avoid: [],

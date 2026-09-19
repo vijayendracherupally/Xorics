@@ -54,6 +54,13 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
+**19 SEP AFTERNOON, NOT DEPLOYED: THE PROBLEM, SAID BACK + `a ^ a = 0`.** The
+intake read rebuilds the problem for a stranger (brief.ts), shown on the
+read-back to fix, carried to the card, the door and the room; the landing leads
+with `a ^ a = 0` (his pick). Two older room bugs fixed on the way: nothing a
+person carried had reached the other side since 15 Sep, and the side whose
+notes channel opened first lost its first messages. No SQL. See "19
+September, afternoon".
 **19 SEP, LATEST DEPLOY 10:04 IST, `dpl_3oR3ScpTXg9bJF7nGQ3eMLyWrFf6`** (xorics.com + www; first try "Not authorized", the GIT_DIR route went through): the new puzzles + Watch it run, and the engine-picked spoken check (off live: no model key - `/api/assess` says available:false, pick refuses signed-out 401). Checked live: two tabs in a room got the same puzzle over a direct line with the new card and topic chip, /privacy dated 19 Sep, 0 sideways. See "19 September".
 **EARLIER DEPLOY: 15 Sep 16:17 IST, `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis`** (aliased
 to xorics.com and www) - the checks before meeting anybody (switch OFF), their
@@ -128,6 +135,7 @@ D:\1New_Attempt\Claude1
 │  │                    engine/trust/filing (the engine's rules, pure,
 │  │                    13 Sep) + matchmaker (its browser half),
 │  │                    relay (pure) + relays (browser): a call's relay,
+│                    brief (pure): the problem said back (19 Sep),
 │                    contact (pure) + checks (browser): the checks
 │                    before meeting anybody (15 Sep)
 │  ├─ src/components/   Shell.tsx — the frame: five tabs, rail/bar/close,
@@ -217,6 +225,7 @@ node server/check-age.ts                                # the birthday: 18 to th
 node server/check-follow.ts                             # no doubt left hanging: what is held, the one reminder, two devices
 node server/check-answer.ts                             # the ladder, what to learn first, teaching vs judging
 node server/check-checkin.ts                            # the engine's spoken check: limits, what a model may put on screen
+node server/check-brief.ts                              # the problem said back: nothing about the person, what travels, storage
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -1824,6 +1833,92 @@ Rooms' `items-start` column and scrolled a phone 39px sideways - `w-full min-w-0
 **Verified in the browser**: solo on Rooms at phone width; two tabs in a room:
 LOCKED IN hidden from the other side, B VS A with both dots, the mark on
 agreement, the reveal reaching both, Watch it run in the room at 1440 and ~470px.
+
+## 19 September, afternoon — the problem, said back, and `a ^ a = 0` (NOT DEPLOYED)
+
+His words: somebody speaks a doubt "from a different platform... not a
+standard question at all", describes the problem, how they went at it and how
+it fails - the model must see that it IS a problem and, before the room, say
+"achha, this is the problem", so "the opposite person should really understand
+what exactly this user is trying to say". Then: a bold line that says what the
+platform is - the top-rated person with a hard doubt wants another mind's
+thinking or the edge case they missed, not the answer; and explaining is so
+good for you that people don't recognise it.
+
+**The problem, said back (`lib/brief.ts`, pure, `check-brief.ts`).** The
+intake read (`SYSTEM` in reader.ts, budget 1700 -> 2300) also returns `brief`:
+`problem` (given, asked, every constraint and example they said, at most 70
+words, rebuilt from pieces said out of order; never an invented constraint),
+`tried`, `stuck`, `known` (the usual name, only when certain) and `missing`
+(at most two things a partner would ask first that they did not say - FOR THEM
+ONLY, `outgoing()` drops it). The prompt's opening line no longer says
+"preparing for coding interviews" (his 17 Sep correction). `cleanBrief`: the
+problem goes whole if it judges the person (`judges` from answer.ts plus
+`THEM`, the same in third person - "you are given an array" is how problems
+are written and stays); the short lines hold the reading's strict rule; cut at
+a sentence, never mid-word; a capital at a sentence start only on a real word
+("n is up to 10^5" must not become N); "tried" under TRIED said once.
+**Where it goes**: /understood shows THE PROBLEM, AS YOUR PARTNER WILL READ IT
+under the asks, with A PARTNER WILL WANT TO KNOW, Fix it / Add what's missing
+(three fields in place) and LEAVE IT OFF; their own edits pass the /speak
+screens (`briefHeld`: abuse, a number or handle, mash) and the way on becomes
+"Fix the summary first" until they do. The action bar is pinned now (the screen
+is taller than one). Posted -> `Spoken.brief` -> the doubts row, **inside the
+`notices` jsonb as one marked entry per part** (like the asks), so
+moderation.sql's `doubts_guard` screens each part's `text` with NO SQL change
+-> presence and the knock (`WaitingPeer.brief`, `received()` on arrival, a
+stranger's browser) -> `DoubtCard` (title, then the problem in two lines; READ
+ALL adds LOOKS LIKE, TRIED, STUCK AT, IN THEIR WORDS) -> the room over the data
+channel (`Carrying` in webrtc.ts; THEIR PROBLEM first in the live room,
+YOURS as one line; the alone panel shows what they will see). Every re-post
+(debrief, room, /doubt) carries it. /privacy says it is read, kept with the
+doubt, and seen by the person you sit with. The asks prompt now says the facets
+of one problem are ONE ask (Groq split one doubt into three).
+**On the real models** (dev, a temporary dev-only probe route and a `fetch`
+patch in the browser, both removed): a college-contest problem (Gemini, 4.5s),
+a concept question and a canteen-app scheduling problem of somebody's own
+(Groq gpt-oss-120b, 5-6s) - each restated cleanly; the canteen one got
+"objective of scheduling" and "order arrival times" as what a partner would ask.
+FOUND and fixed: "Provide the reasoning..." (the prompt now says state it,
+never instruct the reader), a lower-case sentence start, "tried tried".
+**TWO OLDER ROOM BUGS, found by two tabs in one room:**
+1. **Nothing anybody carried had reached the other side since 15 September.**
+   The checks gate (`gate` starts at 'wait') builds the call a render AFTER the
+   carry effect ran, and that effect only re-runs when `mine` changes - so no
+   THEY CAME IN STUCK ON for anybody, and Try again had the same hole. Now
+   `carryRef` hands it to every call as it is built.
+2. **The side whose notes channel opened first lost its first messages.** Each
+   side creates the negotiated channel only when presence tells it the other
+   is here, 2-3s apart; the early side's greeting went into a channel the other
+   had not made yet and was dropped silently - its `carried` AND its `pz-seen`
+   (the room only got a puzzle because the side that did hear chose it). Now
+   each side says its greeting again, once, on the first message it receives
+   (every handler already ignores a repeat). Verified with an instrumented data
+   channel: both directions arrive; THEIR PROBLEM shows on both.
+Also fixed: four room panels (`min-h-0 flex-1`) shrank under their content and
+drew over the no-microphone notice once the top grew; and the room's three
+phone buttons overflowed 390px by 3px (`.btn.is-tight`, 12px sides under md).
+**The landing (his pick from two rounds - the first three were "so plain").**
+`a ^ a = 0` / "Thinking alone cancels out." XOR is 1 only when two bits differ
+and every DSA student knows `a ^ a = 0` (the single-number trick): the same
+mind twice cancels out. It is the name's own story and his motto. The code line
+is `.hero-xor` at 1.6x the display rung (69px laptop, 51px phone) - THE ONE
+PLACE ABOVE THE TYPE SCALE, said in globals.css; nothing else may borrow it.
+The sentence is at the head rung, then "Same mind, same blind spots..." and a
+mono line `a ^ b = 1 XOR IS 1 ONLY WHEN THE TWO DIFFER` (b in the accent). Under
+the hero, two cards: TOP RATED AND STILL STUCK? / THE MOST UNDERRATED MOVE IN
+CODING (at lede size - "You don't need..." matches the verdict pattern and
+check-copy scans only the big rungs). Step 01 now says we say the problem back.
+Gone: "Everything else in your prep is flattering you" and "exactly as stuck as
+you", which contradicted his top-rated-user point.
+**Verified**: 29 pure suites (check-brief new), typecheck, lint, production
+build, check-moderation-sql, check-door (real network, all passed); /understood
+at 1440x900 and 390x844 (0 sideways, pinned bar), the edit path (a phone number
+caught, fixed, their edit is what is kept), the room with two tabs both ways,
+the landing at both sizes. **NOT verified**: a real account posting a brief
+through the table (RLS), two real people, a real microphone, production (no
+model key there, so no brief is made live until the key is added - the card
+then shows title + their words exactly as before).
 
 ## Environment traps
 

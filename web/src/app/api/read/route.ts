@@ -107,6 +107,8 @@ export async function POST(request: Request) {
   return Response.json({
     notices: reading.notices,
     asks: reading.asks,
+    // The problem restated for their partner. They see it first and fix it.
+    brief: reading.brief,
     file: reading.file,
     // What it builds on. Shown to them only when it looks like the real wall.
     leans: reading.leans,

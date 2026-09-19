@@ -177,6 +177,11 @@ export function rememberLeans(userId: string, key: string, leans: { on: string[]
   change(userId, (list) => withLeans(list, key, leans));
 }
 
+/** Every doubt still open, read once rather than subscribed to. */
+export function stillOpenNow(userId: string): Open[] {
+  return heldNow(userId).list;
+}
+
 /** One of them by key, from this device's copy. */
 export function openByKey(userId: string, key: string): Open | null {
   return heldNow(userId).list.find((o) => keyOf(o) === key) ?? null;

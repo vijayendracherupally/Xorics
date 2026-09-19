@@ -29,6 +29,7 @@ import { useWaiting } from '@/components/Waiting';
 import { byId, type Doubt } from '@/lib/doubts';
 import { keyOf, type Open } from '@/lib/follow';
 import { letGo, rememberLeans, useStillOpen } from '@/lib/following';
+import { consider } from '@/lib/use-checkin';
 import { useAnswersAvailable, useFirst } from '@/lib/answering';
 import { canNotify, mayAsk } from '@/lib/alarm';
 import { useUser } from '@/lib/use-user';
@@ -125,6 +126,13 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
     router.push('/');
   }, [userId, key, router]);
 
+  // Solved is a moment the engine may want to build on (checkin.ts): it is
+  // asked, within its limits, and an offer appears on Home if one comes.
+  const solved = useCallback(() => {
+    void consider(userId, 'solved');
+    close();
+  }, [userId, close]);
+
   // Asked on a real press, never on arrival. The answer is re-read on the
   // render the press causes: permission is an environment fact that only
   // changes when somebody answers the browser's box.
@@ -184,7 +192,7 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
             REMIND ME TOMORROW
           </button>
         ) : null}
-        <button type="button" onClick={close} className="btn btn-secondary">
+        <button type="button" onClick={solved} className="btn btn-secondary">
           It&rsquo;s solved
         </button>
       </footer>

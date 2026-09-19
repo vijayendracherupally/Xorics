@@ -53,6 +53,8 @@ import { useWaiting } from '@/components/Waiting';
 import { clear as clearNudge, useNudge } from '@/lib/nudge';
 import { keyOf, sameWords, type Open } from '@/lib/follow';
 import { useStillOpen } from '@/lib/following';
+import { live, type Picked } from '@/lib/checkin';
+import { consider, dismiss, useCheckin } from '@/lib/use-checkin';
 import { type Ledger } from '@/lib/ledger';
 import { useLedger } from '@/lib/use-ledger';
 import { weigh, type Weight } from '@/lib/reading';
@@ -386,6 +388,18 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
   // switch is on - a card asking for something nothing needs yet is noise.
   const checks = useChecks(userId);
 
+  /**
+   * A SPOKEN CHECK, WHEN THE ENGINE THINKS THE MOMENT IS RIGHT (19 September,
+   * checkin.ts). Opening Home is one of the two moments it is asked - within
+   * limits code keeps, at most once a day - and an offer, if one comes, is a
+   * paper card here. Never while an answer about a room is owed.
+   */
+  const checkin = useCheckin(userId);
+  const picked = checkin && !owed ? live(checkin, now) : null;
+  useEffect(() => {
+    if (ready && !owed) void consider(userId, 'home');
+  }, [userId, ready, owed]);
+
   const enter = (roomCode: string) => {
     const clean = roomCode.trim().toUpperCase();
     if (!clean) return;
@@ -436,6 +450,8 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
           ) : (
             <NoRoom />
           )}
+
+          {picked && <PickedForYou picked={picked} onNotNow={() => dismiss(userId)} />}
 
           {!owed && stillOpen.map((o) => <StillOpen key={keyOf(o)} open={o} />)}
 
@@ -595,6 +611,39 @@ function NoRoom() {
         </Link>
         <Link href="/lobby" className="btn btn-secondary">
           See the rooms
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The engine's offer: one problem, written for them, to talk through out loud.
+ * On paper, because it is the system speaking. The technique it teaches is not
+ * named here - finding it is the point - only why this one, for them.
+ */
+function PickedForYou({ picked, onNotNow }: { picked: Picked; onNotNow: () => void }) {
+  return (
+    <section className="settle card on-paper max-w-[64ch] p-6 md:p-7">
+      <p className="t-label" style={{ color: 'var(--accent)' }}>
+        PICKED FOR YOU
+      </p>
+      {picked.hook && (
+        <p className="t-read mt-3" style={{ color: 'var(--on-paper-read)' }}>
+          {picked.hook}
+        </p>
+      )}
+      <p className="t-head mt-3" style={{ fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+        {picked.name.charAt(0).toUpperCase() + picked.name.slice(1)}
+      </p>
+      <p className="t-label mt-3">OUT LOUD, NO CODE, NO MARKS. YOU LEAVE WITH THE IDEA.</p>
+      <div className="actions mt-6">
+        <button type="button" onClick={onNotNow} className="btn-quiet">
+          NOT NOW
+        </button>
+        <Link href={`/assessment?picked=${encodeURIComponent(picked.id)}`} className="btn btn-primary">
+          Think it through
+          <Icon name="arrow" size={18} />
         </Link>
       </div>
     </section>

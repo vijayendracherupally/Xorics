@@ -32,6 +32,7 @@ import { cleanFiling, cleanStart, NO_START, type Filing, type Start } from '@/li
 import { cleanConcerns, type Concern } from '@/lib/moderation';
 import { cleanLeans } from '@/lib/follow';
 import { cleanFirst, cleanLadder, type First, type Ladder } from '@/lib/answer';
+import { cleanPicked, cleanWrap, type Picked, type Wrap } from '@/lib/checkin';
 
 /** What a doubt builds on, and whether that looks like the real wall. */
 export type Leans = { on: string[]; gap: boolean };
@@ -736,6 +737,85 @@ export const Firsted = z.object({
     .nullish(),
 });
 
+/* ---- a check at the right moment (19 September) ------------------------ */
+
+/**
+ * Whether now is a moment for a spoken check, and if so the problem - written
+ * for this one person. See checkin.ts: the engine decides WHEN, code only sets
+ * the limits, and `cleanPicked` decides what may be put in front of anybody.
+ */
+export const PICK_SYSTEM = `You are the part of Xorics that gets to know each student over time. Xorics is where students in India who are learning DSA and coding talk their doubts through with each other, live. You get what one student has been doing: their recent doubts in their own words, what a room did or did not solve, and their record.
+
+You make two decisions.
+
+FIRST, whether now is a good moment to offer them a short spoken check: about ten minutes where they talk one fresh problem through out loud and a few questions are asked back. It is never a test and never scored. It is how Xorics gets to know how they think, and it must leave them knowing something they did not.
+- Offer when there is something real to build on: a doubt they have just solved, a topic they keep coming back to, an idea they are plainly in the middle of learning.
+- Do not offer when there is too little to go on, when everything they asked is about something no problem could exercise (an interview date, a job offer, a college rule), or when nothing is new since the ideas earlier checks covered.
+- The timing is yours to judge. Two doubts can be enough; so can ten.
+
+SECOND, when you offer, write ONE problem for this person.
+- About what they have been working on, one step on from where they are: the same idea in a new setting, or the next idea that builds on it. Never the exact problem they asked about, and never an idea earlier checks covered.
+- level: where they are, or one notch above - "easy", "medium" or "hard".
+- It must be a well-known kind of problem with a clear, correct solution, dressed in plain words. Name the problem it is in "classic" (never shown).
+- statement: two or three sentences somebody could read aloud. Plain English. No technique names, no code, no function signatures, no constraints, no examples in brackets. Like: "A row of houses with some money in each. You cannot take from two houses next to each other. What is the most you can take?"
+- name: a short title in plain words, lowercase, three to five words - "a row of houses", "the longest calm stretch". Never the technique's name.
+- idea: the technique it teaches, the way a textbook names it - "Sliding window", "Prefix sums". Shown to them only at the end.
+- crux: the one thing the whole problem turns on, in one sentence. Never shown to them.
+- ask: three or four questions, in the order they become useful, that lead towards the crux without giving it away - the questions a good teacher asks. Short spoken English: "What would you keep track of as you move along?" Never a question that contains the answer.
+- hook: one line to them on why this one, from what they have been doing. It may mention what they asked about; it must NOT name the technique this problem needs or hint at how to solve it - no "shrinking", "two pointers", "sorting first" - because working that out is the whole point. About the work, never about them as a person or how good they are: "You cracked a doubt about overlapping meetings yesterday. This one looks different on the surface." Never the words "you are", "you have", "you always", "you never".
+
+When you do not offer, set offer to false and leave everything else empty.
+
+Write British English and plain words: a student reads every line of this.`;
+
+const PICK_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"offer":boolean,"classic":"string","level":"string","name":"string","idea":"string","statement":"string","crux":"string","ask":["string"],"hook":"string"}`;
+
+export const PickedOut = z.object({
+  offer: z.boolean().nullish(),
+  classic: z.string().nullish(),
+  level: z.string().nullish(),
+  name: z.string().nullish(),
+  idea: z.string().nullish(),
+  statement: z.string().nullish(),
+  crux: z.string().nullish(),
+  ask: z.array(z.string()).nullish(),
+  hook: z.string().nullish(),
+});
+
+/**
+ * How a check ends. Unlike the older ten minutes, which ends on one guess to
+ * be tested, this ends on what they DID well and on the idea itself - his rule
+ * that somebody must come away having learned something, not simply spoken.
+ */
+export const WRAP_SYSTEM = `You have just sat with one student while they talked a problem through out loud. It was never a test and nothing is scored. The point was to get to know how they think, and to make sure they leave knowing something they did not. Now you write how it ends.
+
+You get the problem, what it turns on, what was noticed while they talked (with times), and the whole conversation. Their words are rough transcriptions of speech, so technical words may be mis-heard.
+
+- well: one to three things they actually DID that worked, each specific enough that they would recognise the moment: "You said what each box in the table stands for before choosing a loop." Past tense, about what they did. Each with "quote": their own words from the conversation, copied character for character, four to twenty words - it is checked, and dropped if it is not literally there. No empty praise: never "great job", "brilliant", "well done", "excellent". If they said too little for anything real, return an empty list rather than invent.
+- next: ONE thing to try next time, small and concrete, drawn from where they got stuck or went round in circles: "Before any code, say out loud what one box of your table means." Never about their ability.
+- idea: "name" is the technique underneath, the way a textbook names it; "explain" is three to five plain sentences on that idea told through THIS problem, so it lands.
+- steps: how this problem is usually cracked, two to six short steps in words, no code - enough that somebody could now write it themselves.
+- note: one hedged line about how they went at it, for their record, which they can keep or refuse: "reads like the table's meaning came before the loop". Never a verdict and never about their level. Empty when nothing is worth keeping.
+- In well, next and note, never the words "you are", "you have", "you always", "you never", "you cannot", "you can't", "you don't".
+
+Write British English and plain words.`;
+
+const WRAP_SHAPE = `
+
+Reply with JSON only, no prose around it, in exactly this shape:
+{"well":[{"text":"string","quote":"string"}],"next":"string","idea":{"name":"string","explain":"string"},"steps":["string"],"note":"string"}`;
+
+export const WrappedOut = z.object({
+  well: z.array(z.object({ text: z.string().nullish(), quote: z.string().nullish() })).nullish(),
+  next: z.string().nullish(),
+  idea: z.object({ name: z.string().nullish(), explain: z.string().nullish() }).nullish(),
+  steps: z.array(z.string()).nullish(),
+  note: z.string().nullish(),
+});
+
 /* ---- who is configured ------------------------------------------------- */
 
 /**
@@ -1019,6 +1099,58 @@ const FIRSTING: Task = {
   },
   zod: Firsted,
   budget: 2400,
+};
+
+const PICKING: Task = {
+  system: PICK_SYSTEM,
+  shape: PICK_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      offer: { type: 'BOOLEAN' },
+      classic: { type: 'STRING' },
+      level: { type: 'STRING' },
+      name: { type: 'STRING' },
+      idea: { type: 'STRING' },
+      statement: { type: 'STRING' },
+      crux: { type: 'STRING' },
+      ask: { type: 'ARRAY', items: { type: 'STRING' } },
+      hook: { type: 'STRING' },
+    },
+    required: ['offer', 'classic', 'level', 'name', 'idea', 'statement', 'crux', 'ask', 'hook'],
+  },
+  zod: PickedOut,
+  // A whole person to read and a problem to write, from models that think first.
+  budget: 2600,
+};
+
+const WRAPPING: Task = {
+  system: WRAP_SYSTEM,
+  shape: WRAP_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: {
+      well: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: { text: { type: 'STRING' }, quote: { type: 'STRING' } },
+          required: ['text', 'quote'],
+        },
+      },
+      next: { type: 'STRING' },
+      idea: {
+        type: 'OBJECT',
+        properties: { name: { type: 'STRING' }, explain: { type: 'STRING' } },
+        required: ['name', 'explain'],
+      },
+      steps: { type: 'ARRAY', items: { type: 'STRING' } },
+      note: { type: 'STRING' },
+    },
+    required: ['well', 'next', 'idea', 'steps', 'note'],
+  },
+  zod: WrappedOut,
+  budget: 3000,
 };
 
 type Provider = {
@@ -1662,4 +1794,60 @@ export async function firstIt(a: Asking): Promise<{ first: First | null; reader:
   });
   if (!value) return { first: null, reader: { kind: 'words' } };
   return { first: value, reader: { kind: 'model', by: by ?? undefined } };
+}
+
+/* ---- a check at the right moment (19 September) ------------------------ */
+
+/**
+ * Whether now is the moment, and the problem if it is. `offer: false` is a real
+ * answer and comes back as `picked: null` with `decided: true`; a reply that
+ * offers something unusable counts as that key not answering, so the next key
+ * is asked rather than somebody getting half a problem.
+ */
+export async function pickIt(
+  context: string,
+  id: string,
+  now: number,
+): Promise<{ picked: Picked | null; decided: boolean; reader: Reader }> {
+  const { value, by } = await run(PICKING, context, (raw) => {
+    const parsed = PickedOut.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    if (parsed.data.offer !== true) return { picked: null };
+    const picked = cleanPicked(parsed.data, id, now);
+    if (!picked) throw wrongShape(raw);
+    return { picked };
+  });
+  if (!value) return { picked: null, decided: false, reader: { kind: 'words' } };
+  return { picked: value.picked, decided: true, reader: { kind: 'model', by: by ?? undefined } };
+}
+
+/**
+ * How a check ends: what they did well, one thing to try, the idea and how
+ * it is usually cracked. No word-list floor - only a model can write this, and
+ * a canned ending would be the product pretending it had listened.
+ */
+export async function wrapIt(w: {
+  statement: string;
+  crux: string;
+  seen: { at: string; text: string }[];
+  turns: { mine: boolean; text: string }[];
+}): Promise<{ wrap: Wrap | null; reader: Reader }> {
+  const said = [
+    `THE PROBLEM:\n${w.statement}`,
+    `WHAT IT TURNS ON:\n${w.crux}`,
+    `WHAT WAS NOTICED, with times:\n${w.seen.map((s) => `${s.at}  ${s.text}`).join('\n') || '(nothing was written down)'}`,
+    `THE CONVERSATION:\n${w.turns.map((t) => `${t.mine ? 'YOU' : 'THEM'}: ${t.text}`).join('\n')}`,
+  ].join('\n\n');
+  // Quotes are checked against what THEY said, never against our questions.
+  const theySaid = w.turns.filter((t) => !t.mine).map((t) => t.text).join(' ');
+
+  const { value, by } = await run(WRAPPING, said, (raw) => {
+    const parsed = WrappedOut.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    const wrap = cleanWrap(parsed.data, theySaid);
+    if (!wrap) throw wrongShape(raw);
+    return wrap;
+  });
+  if (!value) return { wrap: null, reader: { kind: 'words' } };
+  return { wrap: value, reader: { kind: 'model', by: by ?? undefined } };
 }

@@ -57,6 +57,7 @@ import { useSpoken } from '@/lib/session';
 import { named, wordCount } from '@/lib/reading';
 import { useDebrief } from '@/lib/understand';
 import { useUser } from '@/lib/use-user';
+import { consider } from '@/lib/use-checkin';
 
 /** Past this the surface scrolls rather than pushing the paper band off the page. */
 const SURFACE_MAX = 'min(34vh, 300px)';
@@ -245,6 +246,11 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
       }
 
       const { pair } = await answerSitting(sat.room, answers, partner);
+
+      // Solved is a moment the engine may want to build on (checkin.ts). Asked
+      // within its limits and never waited for: an offer, if one comes, is a
+      // card on Home.
+      if (user && answers.solved === true) void consider(user.id, 'solved');
       people.settle();
       if (pair) people.refresh();
 

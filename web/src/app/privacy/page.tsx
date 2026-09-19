@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       <header className="page-head">
         <p className="t-label">PRIVACY</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          18 SEPTEMBER 2026
+          19 SEPTEMBER 2026
         </p>
       </header>
 
@@ -73,7 +73,10 @@ export default function PrivacyPage() {
           record, the shape of an interview. Your username is not sent with it. After a room, the
           lines already on your record go too, as text, so the same thing comes back in the same
           words. When you ask for a worked answer or what to learn first, your doubt goes, with
-          what you said after the room. Some AI services have free plans whose terms let the
+          what you said after the room. Now and then, to decide whether a short spoken check would
+          help and to write one for you, your recent doubts and the lines on your record go as
+          text; when you talk a check through, what you say goes too, so it can end on what you did
+          well and the idea underneath. Some AI services have free plans whose terms let the
           provider use what is sent to improve their models; while we use a free plan, that
           applies.
         </Part>
@@ -101,6 +104,10 @@ export default function PrivacyPage() {
             <li>
               Which puzzles you have had, so the same one doesn&rsquo;t come round again &mdash;
               never your answers.
+            </li>
+            <li>
+              Spoken checks: whether one is waiting for you, when you last did one, and which ideas
+              they covered &mdash; never what you said, unless you keep its one line on your record.
             </li>
             <li>
               Numbers about how you get on with kinds of problems, and how people you sat with

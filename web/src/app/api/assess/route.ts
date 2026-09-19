@@ -18,9 +18,30 @@
  * produce a plausible number.
  */
 
-import { concludeIt, providers, watchIt } from '@/lib/reader';
+import { concludeIt, pickIt, providers, watchIt, wrapIt } from '@/lib/reader';
 import { PROBLEMS } from '@/lib/assessment';
 import { admit } from '@/lib/gate';
+
+/** What somebody's history may run to, sent to the engine. describe() caps it lower. */
+const CONTEXT_MAX = 8_000;
+
+/**
+ * A problem the engine wrote, as the browser sends it back to be watched.
+ * Bounded rather than trusted: whatever arrives here only ever goes into a
+ * prompt about this same person's own ten minutes, and counts against their
+ * own daily reads.
+ */
+function pickedFrom(value: unknown): { statement: string; crux: string; ask: string[] } | null {
+  if (!value || typeof value !== 'object') return null;
+  const p = value as Record<string, unknown>;
+  const statement = typeof p.statement === 'string' ? p.statement.trim().slice(0, 700) : '';
+  const crux = typeof p.crux === 'string' ? p.crux.trim().slice(0, 300) : '';
+  const ask = Array.isArray(p.ask)
+    ? p.ask.filter((a): a is string => typeof a === 'string').map((a) => a.slice(0, 180)).slice(0, 6)
+    : [];
+  if (!statement || !crux) return null;
+  return { statement, crux, ask };
+}
 
 /** Anybody talking for ten minutes, with room to spare. */
 const TOO_LONG = 20_000;
@@ -75,19 +96,45 @@ export async function POST(request: Request) {
     return Response.json({ error: 'unreadable' }, { status: 400 });
   }
 
-  const problem = PROBLEMS.find((p) => p.id === body.problem);
+  // THE ENGINE, deciding whether now is the moment - and writing the problem
+  // if it is. Nothing about who they are is sent: describe() builds the text
+  // from their doubts and record, with no username and no id.
+  if (body.mode === 'pick') {
+    const context = typeof body.context === 'string' ? body.context.slice(0, CONTEXT_MAX) : '';
+    if (!context.trim()) return Response.json({ error: 'nothing to go on' }, { status: 400 });
+    const now = Date.now();
+    const id = `pk-${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const result = await pickIt(context, id, now);
+    return Response.json({
+      picked: result.picked,
+      decided: result.decided,
+      source: result.reader.kind === 'model' ? 'model' : 'none',
+    });
+  }
+
+  const known = PROBLEMS.find((p) => p.id === body.problem);
+  const problem = known ?? pickedFrom(body.picked);
   if (!problem) return Response.json({ error: 'no such problem' }, { status: 400 });
 
   const turns = turnsFrom(body.turns);
   if (turns.length === 0) return Response.json({ error: 'nothing said' }, { status: 400 });
 
-  if (body.mode === 'conclude') {
-    const seen = Array.isArray(body.seen)
-      ? (body.seen as { at?: unknown; text?: unknown }[])
+  const seenFrom = (value: unknown) =>
+    Array.isArray(value)
+      ? (value as { at?: unknown; text?: unknown }[])
           .filter((s) => typeof s?.text === 'string')
           .slice(0, 40)
           .map((s) => ({ at: String(s.at ?? ''), text: String(s.text) }))
       : [];
+
+  // How a picked check ends: what they did well, and what to take away.
+  if (body.mode === 'wrap') {
+    const result = await wrapIt({ statement: problem.statement, crux: problem.crux, seen: seenFrom(body.seen), turns });
+    return Response.json({ wrap: result.wrap, source: result.reader.kind === 'model' ? 'model' : 'none' });
+  }
+
+  if (body.mode === 'conclude') {
+    const seen = seenFrom(body.seen);
 
     const result = await concludeIt({
       statement: problem.statement,

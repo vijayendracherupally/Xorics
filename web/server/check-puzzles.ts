@@ -25,6 +25,7 @@ import {
   seedOf,
   type Together,
 } from '../src/lib/puzzles.ts';
+import { MAX_STEPS, format, instrument, names, trace } from '../src/lib/trace.ts';
 
 let failed = 0;
 function ok(name: string, pass: boolean, detail = '') {
@@ -78,6 +79,45 @@ for (const p of PUZZLES.filter((x) => x.kind === 'code')) {
   }
   const matches = p.options.filter((o) => o === printed).length;
   ok(`${p.id} prints ${JSON.stringify(printed)}`, p.options[p.answer] === printed && matches === 1, `marked ${JSON.stringify(p.options[p.answer])}`);
+}
+
+/* ---- code puzzles: watch them run (19 September) ------------------------ */
+
+// "Watch it run" rewrites a puzzle's code with a snapshot after every
+// statement. It may only ever be the same program: traced, every puzzle must
+// print exactly what it prints untouched, finish well inside the cap, and point
+// only at lines that exist.
+console.log('\ncode puzzles, traced');
+for (const p of PUZZLES.filter((x) => x.kind === 'code')) {
+  const code = p.code as string;
+  const plain: string[] = [];
+  (new Function('print', code) as (print: (...v: unknown[]) => void) => void)((...v) => plain.push(v.map(String).join(' ')));
+  const t = trace(code);
+  const lines = code.split('\n').length;
+  const inRange = t.steps.every((s) => s.line >= 0 && s.line < lines);
+  const grows = t.steps.every((s, i) => i === 0 || s.printed >= t.steps[i - 1].printed);
+  ok(
+    `${p.id} traces in ${t.steps.length} steps`,
+    t.error === null && !t.cut && t.out.join('\n') === plain.join('\n') && t.steps.length >= 1 && t.steps.length < MAX_STEPS && inRange && grows,
+    t.error ?? (t.cut ? 'cut' : `printed ${JSON.stringify(t.out)} vs ${JSON.stringify(plain)}`),
+  );
+}
+{
+  ok('names: a comma list and a loop variable', names('let a = 0, b = 1;\nfor (let i = 0; i < 3; i++) {').join() === 'a,b,i');
+  ok('names: a function parameter, not the function', names('function f(n) {\n  return n;\n}').join() === 'n');
+  ok('names: an array literal is not a list of names', names('let a = [3, 1, 2], c = 0;').join() === 'a,c');
+  const split = instrument('if (a) x = 1;\nelse x = 2;');
+  ok('never splits an if from its else', split.split('\n')[0] === 'if (a) x = 1;' && split.includes('else x = 2; __s(1'));
+  const loop = trace('let s = 0;\nfor (let i = 1; i <= 3; i++) {\n  s += i;\n}\nprint(s);');
+  ok('a loop shows its variable only inside the loop', loop.steps[0].vars.map((v) => v[0]).join() === 's' && loop.steps[1].vars.some((v) => v[0] === 'i'));
+  ok('the last step has seen the print', loop.steps[loop.steps.length - 1].printed === 1 && loop.out[0] === '6');
+  const forever = trace('let x = 0;\nwhile (true) {\n  x++;\n}');
+  ok('a runaway loop is cut, never hung', forever.cut && forever.steps.length === MAX_STEPS);
+  ok('values read the way they would be written', format([1, 'a', true]) === '[1, "a", true]' && format(new Map([[2, 0]])) === '{2 → 0}' && format(new Set([3, 1])) === '{3, 1}');
+  const holes: number[] = [];
+  holes[2] = 1;
+  ok('an empty slot is a blank, not nothing', format(holes) === '[_, _, 1]');
+  ok('a long value is cut, not wrapped sideways', format('x'.repeat(200)).length <= 48);
 }
 
 /* ---- thinking puzzles: prove them --------------------------------------- */

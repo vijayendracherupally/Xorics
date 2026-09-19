@@ -41,6 +41,8 @@ export type Puzzle = {
   /** Stable for ever: it lives in people's seen-lists. Never reuse one. */
   id: string;
   kind: PuzzleKind;
+  /** The idea it exercises, shown on the card so somebody knows what they are practising. */
+  topic: string;
   ask: string;
   /** Code puzzles only. Run by the check with `print` capturing output. */
   code?: string;
@@ -58,6 +60,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-sum',
     kind: 'code',
+    topic: 'Loops',
     ask: 'What does this print?',
     code: 'let s = 0;\nfor (let i = 1; i <= 5; i++) {\n  s += i;\n}\nprint(s);',
     options: ['10', '15', '5', '14'],
@@ -68,6 +71,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-halve',
     kind: 'code',
+    topic: 'Loops',
     ask: 'What does this print? Math.floor rounds down.',
     code: 'let x = 10;\nwhile (x > 1) {\n  x = Math.floor(x / 2);\n}\nprint(x);',
     options: ['0', '2', '1', '5'],
@@ -78,6 +82,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-double',
     kind: 'code',
+    topic: 'Loops',
     ask: 'What does this print?',
     code: 'let c = 0;\nfor (let i = 1; i < 100; i *= 2) {\n  c++;\n}\nprint(c);',
     options: ['7', '6', '50', '8'],
@@ -88,6 +93,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-triangle',
     kind: 'code',
+    topic: 'Nested loops',
     ask: 'How many times does c go up?',
     code: 'let c = 0;\nfor (let i = 0; i < 4; i++) {\n  for (let j = 0; j < i; j++) {\n    c++;\n  }\n}\nprint(c);',
     options: ['16', '10', '4', '6'],
@@ -98,6 +104,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-fib',
     kind: 'code',
+    topic: 'Dynamic programming',
     ask: 'What does this print?',
     code: 'let a = 0, b = 1;\nfor (let i = 0; i < 6; i++) {\n  const t = a + b;\n  a = b;\n  b = t;\n}\nprint(a);',
     options: ['13', '5', '8', '6'],
@@ -108,6 +115,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-reverse',
     kind: 'code',
+    topic: 'Two pointers',
     ask: 'What does this print?',
     code: 'let a = [1, 2, 3, 4, 5];\nlet i = 0, j = 4;\nwhile (i < j) {\n  const t = a[i];\n  a[i] = a[j];\n  a[j] = t;\n  i++;\n  j--;\n}\nprint(a[1]);',
     options: ['2', '4', '5', '3'],
@@ -118,6 +126,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-window',
     kind: 'code',
+    topic: 'Sliding window',
     ask: 'What does this print?',
     code: 'let a = [2, 1, 5, 1, 3, 2];\nlet best = 0;\nfor (let i = 0; i < 5; i++) {\n  const s = a[i] + a[i + 1];\n  best = Math.max(best, s);\n}\nprint(best);',
     options: ['5', '8', '7', '6'],
@@ -128,6 +137,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-stack',
     kind: 'code',
+    topic: 'Stacks',
     ask: 'What does this print? pop takes from the end.',
     code: 'let st = [];\nst.push(1);\nst.push(2);\nst.pop();\nst.push(3);\nst.push(4);\nst.pop();\nprint(st.join(","));',
     options: ['1,3', '1,2', '3,4', '1'],
@@ -138,6 +148,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-queue',
     kind: 'code',
+    topic: 'Queues',
     ask: 'What does this print? shift takes from the front.',
     code: 'let q = [1, 2, 3];\nq.shift();\nq.push(4);\nq.shift();\nprint(q[0]);',
     options: ['2', '4', '3', '1'],
@@ -148,6 +159,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-xor',
     kind: 'code',
+    topic: 'Bits',
     ask: 'What does this print? ^ is XOR.',
     code: 'let a = [4, 1, 2, 1, 2];\nlet x = 0;\nfor (const v of a) {\n  x ^= v;\n}\nprint(x);',
     options: ['0', '1', '4', '2'],
@@ -158,6 +170,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-and',
     kind: 'code',
+    topic: 'Bits',
     ask: 'What does this print? & is bitwise AND.',
     code: 'print(6 & 3);',
     options: ['2', '9', '7', '1'],
@@ -168,6 +181,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-shift',
     kind: 'code',
+    topic: 'Bits',
     ask: 'What does this print? << shifts bits left.',
     code: 'print(1 << 5);',
     options: ['6', '10', '32', '15'],
@@ -178,6 +192,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-bits',
     kind: 'code',
+    topic: 'Bits',
     ask: 'What does this print?',
     code: 'let n = 13, c = 0;\nwhile (n > 0) {\n  c += n & 1;\n  n >>= 1;\n}\nprint(c);',
     options: ['4', '3', '2', '13'],
@@ -188,6 +203,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-gcd',
     kind: 'code',
+    topic: 'Maths',
     ask: 'What does this print? % is the remainder.',
     code: 'let a = 48, b = 18;\nwhile (b !== 0) {\n  const t = a % b;\n  a = b;\n  b = t;\n}\nprint(a);',
     options: ['6', '3', '18', '2'],
@@ -198,6 +214,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-recurse',
     kind: 'code',
+    topic: 'Recursion',
     ask: 'What does this print?',
     code: 'function f(n) {\n  if (n <= 1) return 1;\n  return f(n - 1) + f(n - 2);\n}\nprint(f(5));',
     options: ['5', '13', '8', '10'],
@@ -208,6 +225,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-calls',
     kind: 'code',
+    topic: 'Recursion',
     ask: 'How many times is f called?',
     code: 'let calls = 0;\nfunction f(n) {\n  calls++;\n  if (n <= 1) return n;\n  return f(n - 1) + f(n - 2);\n}\nf(4);\nprint(calls);',
     options: ['4', '5', '16', '9'],
@@ -218,6 +236,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-palindrome',
     kind: 'code',
+    topic: 'Two pointers',
     ask: 'What does this print?',
     code: 'let s = "racecar";\nlet ok = true;\nlet i = 0, j = s.length - 1;\nwhile (i < j) {\n  if (s[i] !== s[j]) ok = false;\n  i++;\n  j--;\n}\nprint(ok);',
     options: ['false', 'true', 'undefined'],
@@ -228,6 +247,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-pairsum',
     kind: 'code',
+    topic: 'Hashing',
     ask: 'What does this print?',
     code: 'let a = [2, 7, 11, 15];\nlet seen = new Map();\nfor (let i = 0; i < a.length; i++) {\n  const need = 9 - a[i];\n  if (seen.has(need)) {\n    print(seen.get(need) + "," + i);\n  }\n  seen.set(a[i], i);\n}',
     options: ['1,2', '0,1', '2,7', '0,3'],
@@ -238,6 +258,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-count',
     kind: 'code',
+    topic: 'Hashing',
     ask: 'What does this print?',
     code: 'let count = {};\nfor (const ch of "banana") {\n  count[ch] = (count[ch] || 0) + 1;\n}\nprint(count["a"]);',
     options: ['2', '6', '1', '3'],
@@ -248,6 +269,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-offbyone',
     kind: 'code',
+    topic: 'Loops',
     ask: 'How many times does the loop run?',
     code: 'let c = 0;\nfor (let i = 0; i <= 3; i++) {\n  c++;\n}\nprint(c);',
     options: ['3', '5', '4', '0'],
@@ -258,6 +280,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-min',
     kind: 'code',
+    topic: 'Arrays',
     ask: 'What does this print?',
     code: 'let a = [5, 3, 8, 1, 9];\nlet m = a[0];\nfor (const x of a) {\n  if (x < m) m = x;\n}\nprint(m);',
     options: ['5', '9', '1', '3'],
@@ -268,6 +291,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-bubble',
     kind: 'code',
+    topic: 'Sorting',
     ask: 'What does this print after one pass?',
     code: 'let a = [4, 3, 2, 1];\nfor (let i = 0; i < 3; i++) {\n  if (a[i] > a[i + 1]) {\n    const t = a[i];\n    a[i] = a[i + 1];\n    a[i + 1] = t;\n  }\n}\nprint(a.join(","));',
     options: ['1,2,3,4', '3,2,1,4', '4,3,2,1', '3,4,2,1'],
@@ -278,6 +302,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-diagonal',
     kind: 'code',
+    topic: 'Matrices',
     ask: 'What does this print?',
     code: 'let m = [\n  [1, 2, 3],\n  [4, 5, 6],\n  [7, 8, 9],\n];\nlet s = 0;\nfor (let i = 0; i < 3; i++) {\n  s += m[i][i];\n}\nprint(s);',
     options: ['15', '12', '45', '24'],
@@ -288,6 +313,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-compress',
     kind: 'code',
+    topic: 'Strings',
     ask: 'What does this print?',
     code: 'let s = "aaabcc", out = "";\nlet i = 0;\nwhile (i < s.length) {\n  let j = i;\n  while (s[j] === s[i]) j++;\n  out += s[i] + (j - i);\n  i = j;\n}\nprint(out);',
     options: ['a3bc2', '3a1b2c', 'a3b1c2', 'abc'],
@@ -298,6 +324,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-linked',
     kind: 'code',
+    topic: 'Linked lists',
     ask: 'What does this print?',
     code: 'let next = [3, 0, -1, 2];\nlet node = 0, steps = 0;\nwhile (node !== -1) {\n  steps++;\n  node = next[node];\n}\nprint(steps);',
     options: ['4', '2', '3', '1'],
@@ -308,6 +335,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-firstdup',
     kind: 'code',
+    topic: 'Hashing',
     ask: 'What does this print?',
     code: 'let seen = new Set();\nfor (const x of [3, 1, 4, 1, 5, 3]) {\n  if (seen.has(x)) {\n    print(x);\n    break;\n  }\n  seen.add(x);\n}',
     options: ['3', '1', '5', '4'],
@@ -318,6 +346,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-kadane',
     kind: 'code',
+    topic: 'Dynamic programming',
     ask: 'What does this print?',
     code: 'let a = [-2, 1, -3, 4, -1, 2, 1, -5, 4];\nlet best = a[0], cur = a[0];\nfor (let i = 1; i < a.length; i++) {\n  cur = Math.max(a[i], cur + a[i]);\n  best = Math.max(best, cur);\n}\nprint(best);',
     options: ['4', '7', '5', '6'],
@@ -328,6 +357,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-vowels',
     kind: 'code',
+    topic: 'Strings',
     ask: 'What does this print?',
     code: 'let c = 0;\nfor (const ch of "algorithm") {\n  if ("aeiou".includes(ch)) c++;\n}\nprint(c);',
     options: ['2', '4', '9', '3'],
@@ -338,6 +368,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-alternate',
     kind: 'code',
+    topic: 'Loops',
     ask: 'What does this print? % is the remainder.',
     code: 'let s = "";\nfor (let i = 0; s.length < 4; i++) {\n  s += i % 2;\n}\nprint(s);',
     options: ['0123', '1010', '0101', '0000'],
@@ -348,6 +379,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-bsearch',
     kind: 'code',
+    topic: 'Binary search',
     ask: 'How many steps to find 11?',
     code: 'let a = [1, 3, 5, 7, 9, 11, 13];\nlet lo = 0, hi = 6, steps = 0;\nwhile (lo <= hi) {\n  steps++;\n  const mid = Math.floor((lo + hi) / 2);\n  if (a[mid] === 11) break;\n  if (a[mid] < 11) lo = mid + 1;\n  else hi = mid - 1;\n}\nprint(steps);',
     options: ['2', '3', '6', '1'],
@@ -358,6 +390,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-prefix',
     kind: 'code',
+    topic: 'Prefix sums',
     ask: 'What does this print?',
     code: 'let a = [3, 1, 4, 1, 5];\nlet pre = [0];\nfor (const x of a) {\n  pre.push(pre[pre.length - 1] + x);\n}\nprint(pre[4] - pre[1]);',
     options: ['9', '6', '5', '8'],
@@ -368,6 +401,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-strrev',
     kind: 'code',
+    topic: 'Strings',
     ask: 'What does this print?',
     code: 'let s = "code", r = "";\nfor (const ch of s) {\n  r = ch + r;\n}\nprint(r);',
     options: ['code', 'ecod', 'edoc', 'doce'],
@@ -378,6 +412,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-inversions',
     kind: 'code',
+    topic: 'Nested loops',
     ask: 'What does this print?',
     code: 'let a = [3, 1, 2], c = 0;\nfor (let i = 0; i < 3; i++) {\n  for (let j = i + 1; j < 3; j++) {\n    if (a[i] > a[j]) c++;\n  }\n}\nprint(c);',
     options: ['2', '1', '3', '0'],
@@ -388,6 +423,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-digits',
     kind: 'code',
+    topic: 'Maths',
     ask: 'What does this print?',
     code: 'let n = 1234, s = 0;\nwhile (n > 0) {\n  s += n % 10;\n  n = Math.floor(n / 10);\n}\nprint(s);',
     options: ['4', '10', '1234', '24'],
@@ -398,6 +434,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-power',
     kind: 'code',
+    topic: 'Maths',
     ask: 'What does this print?',
     code: 'let result = 1, base = 3, exp = 4;\nwhile (exp > 0) {\n  if (exp % 2 === 1) result *= base;\n  base *= base;\n  exp = Math.floor(exp / 2);\n}\nprint(result);',
     options: ['12', '27', '64', '81'],
@@ -408,6 +445,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 'c-rotate',
     kind: 'code',
+    topic: 'Arrays',
     ask: 'What does this print?',
     code: 'let a = [1, 2, 3, 4, 5];\nlet r = [];\nfor (let i = 0; i < 5; i++) {\n  r[(i + 2) % 5] = a[i];\n}\nprint(r[0]);',
     options: ['1', '3', '5', '4'],
@@ -420,6 +458,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-batball',
     kind: 'think',
+    topic: 'Algebra',
     ask: 'A bat and a ball cost ₹110 together. The bat costs ₹100 more than the ball. How much is the ball?',
     options: ['₹10', '₹5', '₹1', '₹55'],
     answer: 1,
@@ -429,6 +468,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-machines',
     kind: 'think',
+    topic: 'Rates',
     ask: '5 machines make 5 bolts in 5 minutes. How long do 100 machines take to make 100 bolts?',
     options: ['100 minutes', '20 minutes', '5 minutes', '1 minute'],
     answer: 2,
@@ -438,6 +478,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-lilies',
     kind: 'think',
+    topic: 'Doubling',
     ask: 'A patch of lilies doubles in size every day. It covers the whole lake on day 48. On which day did it cover half?',
     options: ['Day 24', 'Day 47', 'Day 46', 'Day 36'],
     answer: 1,
@@ -447,6 +488,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-socks',
     kind: 'think',
+    topic: 'Pigeonhole',
     ask: 'A drawer has only black and white socks. In the dark, how many must be taken out to be sure of a matching pair?',
     options: ['2', '4', '3', 'Half the drawer'],
     answer: 2,
@@ -456,6 +498,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-race',
     kind: 'think',
+    topic: 'Logic',
     ask: 'In a race, somebody overtakes the runner in second place. What place are they in now?',
     options: ['First', 'Second', 'Third'],
     answer: 1,
@@ -465,6 +508,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-handshakes',
     kind: 'think',
+    topic: 'Counting',
     ask: '10 people meet, and every pair shakes hands exactly once. How many handshakes?',
     options: ['100', '90', '45', '50'],
     answer: 2,
@@ -474,6 +518,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-knockout',
     kind: 'think',
+    topic: 'Counting',
     ask: '64 players enter a knockout tournament. How many matches until there is one winner?',
     options: ['63', '32', '64', '6'],
     answer: 0,
@@ -483,6 +528,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-snail',
     kind: 'think',
+    topic: 'Logic',
     ask: 'A snail climbs 3 m up a 10 m wall each day and slides 2 m down each night. On which day does it reach the top?',
     options: ['Day 10', 'Day 7', 'Day 5', 'Day 8'],
     answer: 3,
@@ -492,6 +538,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-stairs',
     kind: 'think',
+    topic: 'Counting',
     ask: 'Climbing 1 or 2 steps at a time, how many different ways are there to climb 4 steps?',
     options: ['4', '6', '5', '8'],
     answer: 2,
@@ -501,6 +548,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-coins',
     kind: 'think',
+    topic: 'Logic',
     ask: '9 coins look the same, but one is heavier. With a balance scale, what is the fewest weighings that always finds it?',
     options: ['2', '1', '3', '4'],
     answer: 0,
@@ -510,6 +558,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-lockers',
     kind: 'think',
+    topic: 'Maths',
     ask: '100 lockers start closed. Person 1 flips every locker, person 2 every 2nd, person 3 every 3rd, up to person 100. How many are open at the end?',
     options: ['50', '0', '10', '25'],
     answer: 2,
@@ -519,6 +568,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-months',
     kind: 'think',
+    topic: 'Pigeonhole',
     ask: 'How many people must be in a room to be sure that two were born in the same month?',
     options: ['12', '13', '24', '7'],
     answer: 1,
@@ -528,6 +578,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-birthday',
     kind: 'think',
+    topic: 'Probability',
     ask: 'Roughly how many people need to be in a room for a better than even chance that two share a birthday?',
     options: ['183', '23', '365', '60'],
     answer: 1,
@@ -537,6 +588,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-guesses',
     kind: 'think',
+    topic: 'Binary search',
     ask: 'Somebody picks a number from 1 to 100 and says "higher" or "lower" after each guess. What is the fewest guesses that always finds it?',
     options: ['10', '6', '50', '7'],
     answer: 3,
@@ -546,6 +598,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-montyhall',
     kind: 'think',
+    topic: 'Probability',
     ask: 'Three doors, a prize behind one. You pick a door. The host, who knows where the prize is, opens another door with nothing behind it and offers a switch. Switch or stay?',
     options: ['Stay', 'Switch', 'It makes no difference'],
     answer: 1,
@@ -555,6 +608,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-clock',
     kind: 'think',
+    topic: 'Maths',
     ask: 'What is the angle between the hour hand and the minute hand at 3:15?',
     options: ['0°', '7.5°', '15°', '90°'],
     answer: 1,
@@ -564,6 +618,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-overlap',
     kind: 'think',
+    topic: 'Maths',
     ask: 'In 12 hours, how many times do the hour and minute hands point in exactly the same direction?',
     options: ['12', '24', '11', '22'],
     answer: 2,
@@ -573,6 +628,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-weekday',
     kind: 'think',
+    topic: 'Maths',
     ask: 'Today is Monday. What day is it 100 days from now?',
     options: ['Tuesday', 'Thursday', 'Monday', 'Wednesday'],
     answer: 3,
@@ -582,6 +638,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-sheep',
     kind: 'think',
+    topic: 'Logic',
     ask: 'A farmer has 17 sheep. All but 9 run away. How many are left?',
     options: ['8', '9', '17', '0'],
     answer: 1,
@@ -591,6 +648,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-sequence',
     kind: 'think',
+    topic: 'Patterns',
     ask: 'What comes next: 2, 6, 12, 20, 30, ?',
     options: ['40', '42', '36', '44'],
     answer: 1,
@@ -600,6 +658,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-chessboard',
     kind: 'think',
+    topic: 'Counting',
     ask: 'How many squares of any size are on an 8 × 8 chessboard?',
     options: ['64', '204', '256', '100'],
     answer: 1,
@@ -609,6 +668,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-twoflips',
     kind: 'think',
+    topic: 'Probability',
     ask: 'A fair coin is flipped twice. What is the chance of at least one heads?',
     options: ['1/2', '1/4', '3/4', '2/3'],
     answer: 2,
@@ -618,6 +678,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-missing',
     kind: 'think',
+    topic: 'Maths',
     ask: 'The numbers 1 to 10 are written down, but one is missing. The rest add up to 50. Which one is missing?',
     options: ['4', '6', '10', '5'],
     answer: 3,
@@ -627,6 +688,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-cake',
     kind: 'think',
+    topic: 'Logic',
     ask: 'What is the fewest straight cuts that split a round cake into 8 equal pieces, without moving the pieces?',
     options: ['4', '3', '8', '2'],
     answer: 1,
@@ -636,6 +698,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-ages',
     kind: 'think',
+    topic: 'Algebra',
     ask: 'A father is 4 times as old as his son. In 20 years he will be twice as old. How old is the son now?',
     options: ['5', '15', '10', '20'],
     answer: 2,
@@ -645,6 +708,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-train',
     kind: 'think',
+    topic: 'Rates',
     ask: 'A 100 m train moving at 10 m per second crosses a 400 m bridge. How long from the front entering to the back leaving?',
     options: ['40 seconds', '50 seconds', '10 seconds', '45 seconds'],
     answer: 1,
@@ -654,6 +718,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-pages',
     kind: 'think',
+    topic: 'Counting',
     ask: 'How many digits does it take to number the pages of a 100-page book?',
     options: ['192', '200', '189', '300'],
     answer: 0,
@@ -663,6 +728,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-weights',
     kind: 'think',
+    topic: 'Logic',
     ask: 'With weights of 1, 3 and 9 kg and a two-pan balance, weights may go on either pan. What is the heaviest whole-kg load that can be weighed?',
     options: ['12', '13', '9', '27'],
     answer: 1,
@@ -672,6 +738,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-avgspeed',
     kind: 'think',
+    topic: 'Rates',
     ask: 'A trip to a town is driven at 30 km/h, and the same road back at 60 km/h. What is the average speed for the whole trip?',
     options: ['45 km/h', '50 km/h', '35 km/h', '40 km/h'],
     answer: 3,
@@ -681,6 +748,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-oddone',
     kind: 'think',
+    topic: 'Patterns',
     ask: 'Which number does not belong: 2, 3, 5, 9, 11?',
     options: ['2', '11', '9', '5'],
     answer: 2,
@@ -690,6 +758,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-overathousand',
     kind: 'think',
+    topic: 'Doubling',
     ask: 'A number starts at 1 and doubles every step. After how many steps is it first over 1,000?',
     options: ['9', '10', '100', '11'],
     answer: 1,
@@ -699,6 +768,7 @@ export const PUZZLES: Puzzle[] = [
   {
     id: 't-dice',
     kind: 'think',
+    topic: 'Probability',
     ask: 'Two dice are rolled. Which total is most likely?',
     options: ['6', '8', '12', '7'],
     answer: 3,

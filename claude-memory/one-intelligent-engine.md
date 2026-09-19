@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: 49481557-69ca-43bc-b9ae-f545452fca85
-  modified: 2026-09-19T03:41:28.888Z
+  modified: 2026-09-19T04:29:23.259Z
 ---
 
 His words, 19 Sep 2026, after I turned his "skill assessment" into a fixed rule
@@ -28,6 +28,9 @@ numbers (like `PATTERN_TIMES = 3` in assessment.ts); let the model decide from
 the person's whole history, with code holding only the guardrails (the humility
 filter, no nagging, "not now" always works, a no-key fallback). Never call it a
 test or a score in product copy. Deck slide 7 says it this way ("We learn how
-you think. You feel understood."). Building "the engine chooses the moment +
-ends on a win" was proposed 19 Sep; it needs the model key in production.
-See [[pitch-deck-rules]], [[launch-focus-pmf]].
+you think. You feel understood."). BUILT 19 Sep, NOT DEPLOYED ("we'll build
+that"): lib/checkin.ts + use-checkin.ts, pickIt/wrapIt, Home PICKED FOR YOU
+card, /assessment?picked=, an ending that teaches - verified on the real models
+in dev. Needs the model key in production to run at all; details in CLAUDE.md
+"19 September". See [[pitch-deck-rules]], [[launch-focus-pmf]],
+[[playful-and-teaching]].

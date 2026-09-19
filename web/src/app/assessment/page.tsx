@@ -32,8 +32,11 @@ import { DENIED } from '@/lib/api';
  * the record and we stop bringing it up. Every button says what it does.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { live, type Picked, type Wrap } from '@/lib/checkin';
+import { complete, dismiss, useCheckin } from '@/lib/use-checkin';
 import { fitBeside, MicNotes, Surface, useSaying } from '@/components/Saying';
 import { Dock } from '@/components/Dock';
 import { Icon } from '@/components/Icons';
@@ -56,7 +59,15 @@ import { update, useLedger } from '@/lib/use-ledger';
 import { named } from '@/lib/reading';
 import { useSpoken } from '@/lib/session';
 import { useUser } from '@/lib/use-user';
-import { askAbout, concludeAbout, stamp, type Verdict } from '@/lib/watching';
+import { askAbout, concludeAbout, stamp, wrapAbout, type Ending, type Verdict } from '@/lib/watching';
+
+const never = () => () => {};
+
+/** One query parameter, read without asking the page to suspend. */
+function useQuery(name: string): string | null {
+  const search = useSyncExternalStore(never, () => window.location.search, () => '');
+  return useMemo(() => new URLSearchParams(search).get(name), [search, name]);
+}
 
 /** Past this the surface scrolls rather than pushing the panel off the page. */
 const SURFACE_MAX = 'min(38vh, 340px)';
@@ -99,9 +110,13 @@ export default function AssessmentPage() {
   const problem = useMemo(() => pickProblem(avoid, seed), [avoid, seed]);
 
   const [phase, setPhase] = useState<'invite' | 'talking' | 'done'>('invite');
+  // An offer from the engine (checkin.ts) rather than a pattern on the record.
+  const pickedId = useQuery('picked');
 
   if (loading || !ready) return <main className="min-h-screen" />;
   if (!user) return <SignedOut />;
+
+  if (pickedId) return <PickedCheck userId={user.id} id={pickedId} sessions={ledger.sessions} />;
 
   if (phase === 'invite') {
     if (!theory || !canShowEvidence(theory)) return <NothingToAsk held={ledger.beliefs.length} />;
@@ -277,6 +292,7 @@ function Invite({
 function Watched({
   problem,
   theory,
+  picked = null,
   userId,
   sessions,
   done,
@@ -284,6 +300,8 @@ function Watched({
 }: {
   problem: Problem;
   theory: Belief | null;
+  /** Set for a problem the engine wrote: it ends on what they learned, not a guess. */
+  picked?: Picked | null;
   userId: string;
   sessions: number;
   done: boolean;
@@ -302,7 +320,12 @@ function Watched({
   const [worthSaying, setWorthSaying] = useState('');
   const [watching, setWatching] = useState(true);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [ending, setEnding] = useState<Ending | null>(null);
   const [concluding, setConcluding] = useState(false);
+  const written = useMemo(
+    () => (picked ? { statement: picked.statement, crux: picked.crux, ask: picked.ask } : undefined),
+    [picked],
+  );
 
   /** How much of the text has already gone off as a turn. */
   const sentUpTo = useRef(0);
@@ -358,6 +381,7 @@ function Watched({
 
       void askAbout({
         problem: problem.id,
+        picked: written,
         ask: problem.ask.filter((a) => !asked.includes(a)),
         turns: all,
         marks,
@@ -389,7 +413,7 @@ function Watched({
     return () => clearTimeout(timer);
     // `turns` is here so a turn is built on the real conversation. It changing
     // re-runs this, which is harmless: `fresh` is empty by then and it returns.
-  }, [text, done, began, problem, asked, marks, turns]);
+  }, [text, done, began, problem, written, asked, marks, turns]);
 
   const listen = useCallback(() => {
     speech.start();
@@ -439,11 +463,37 @@ function Watched({
     return tail ? [...turns, { mine: false, text: tail }] : turns;
   }, [text, turns]);
 
+  /** How a picked check ends: what they did well, and what to take away. */
+  const wrapUp = useCallback(
+    (all: { mine: boolean; text: string }[]) => {
+      if (!written) return;
+      setConcluding(true);
+      void wrapAbout({ picked: written, seen, turns: all, clockOf: clock })
+        .then(setEnding)
+        .finally(() => setConcluding(false));
+    },
+    [written, seen],
+  );
+
   const finish = useCallback(() => {
     speech.stop();
     onDone();
-    conclude(everything());
-  }, [speech, onDone, conclude, everything]);
+    if (picked) wrapUp(everything());
+    else conclude(everything());
+  }, [speech, onDone, picked, wrapUp, conclude, everything]);
+
+  if (done && picked) {
+    return (
+      <PickedResult
+        picked={picked}
+        seconds={seconds}
+        ending={ending}
+        thinking={concluding}
+        onAgain={() => wrapUp(everything())}
+        userId={userId}
+      />
+    );
+  }
 
   if (done) {
     return (
@@ -526,7 +576,9 @@ function Watched({
         >
           <Notebook marks={marks} watching={watching} said={turns.length > 0} />
 
-          {still.length > 0 && (
+          {/* Not for a problem written for them: those questions lead to the
+              idea, and reading them ahead would do the thinking for them. */}
+          {!picked && still.length > 0 && (
             <div className="mt-9">
               <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
                 STILL TO ASK
@@ -563,13 +615,13 @@ function Watched({
         supported={speech.supported}
         onMic={speech.listening ? speech.stop : listen}
         left={
-          <Link href="/record" className="btn-quiet">
-            KEEP NONE OF IT
+          <Link href={picked ? '/' : '/record'} className="btn-quiet">
+            {picked ? 'STOP HERE' : 'KEEP NONE OF IT'}
           </Link>
         }
         right={
           <button type="button" onClick={finish} disabled={turns.length === 0} className="btn btn-primary">
-            What did you see?
+            {picked ? 'That’s my answer' : 'What did you see?'}
             <Icon name="arrow" size={18} />
           </button>
         }
@@ -961,6 +1013,361 @@ function Holes({ sessions }: { sessions: number }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/* ---- a check the engine picked (19 September) --------------------------- */
+
+/**
+ * The same ten minutes, for a problem the engine wrote for this person
+ * (checkin.ts). His rules for it: the timing is the engine's, the problem is
+ * personal, and they must come away having LEARNED something - so it starts
+ * with why this one, not with evidence, and it ends on what they did well and
+ * the idea underneath, not on a guess to be tested.
+ */
+function PickedCheck({ userId, id, sessions }: { userId: string; id: string; sessions: number }) {
+  const router = useRouter();
+  const checkin = useCheckin(userId);
+  const [now] = useState(() => Date.now());
+  const [phase, setPhase] = useState<'intro' | 'talking' | 'done'>('intro');
+  // Held once started, so finishing - which takes the offer off the store -
+  // never pulls the problem out from under the ending.
+  const [held, setHeld] = useState<Picked | null>(null);
+
+  if (checkin === null) return <main className="min-h-screen" />;
+  const offer = live(checkin, now);
+  const picked = held ?? (offer && offer.id === id ? offer : null);
+  if (!picked) return <NoLongerOffered />;
+
+  if (phase === 'intro') {
+    return (
+      <PickedIntro
+        picked={picked}
+        onStart={() => {
+          setHeld(picked);
+          setPhase('talking');
+        }}
+        onNotNow={() => {
+          dismiss(userId);
+          router.push('/');
+        }}
+      />
+    );
+  }
+
+  return (
+    <Watched
+      problem={{ id: picked.id, name: picked.name, statement: picked.statement, crux: picked.crux, ask: picked.ask }}
+      theory={null}
+      picked={picked}
+      userId={userId}
+      sessions={sessions}
+      done={phase === 'done'}
+      onDone={() => {
+        // The quiet days start the moment they finish, whatever the ending says.
+        complete(userId, picked.idea);
+        setPhase('done');
+      }}
+    />
+  );
+}
+
+function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function PickedIntro({
+  picked,
+  onStart,
+  onNotNow,
+}: {
+  picked: Picked;
+  onStart: () => void;
+  onNotNow: () => void;
+}) {
+  return (
+    <main className="flex min-h-screen shrink-0 flex-col">
+      <header className="page-head">
+        <p className="t-label">
+          PICKED FOR YOU{'  /  '}
+          <span style={{ color: 'var(--accent)' }}>NOT A TEST</span>
+        </p>
+        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
+          NO CODE{'  /  '}NO MARKS{'  /  '}STOP WHENEVER YOU LIKE
+        </p>
+      </header>
+
+      <div className="flex flex-1 flex-col gap-12 px-5 pt-12 md:flex-row md:gap-14 md:px-16">
+        <section className="min-w-0 flex-1">
+          {picked.hook && <p className="t-read max-w-[46ch]">{picked.hook}</p>}
+          <h1 className="t-display mt-4 max-w-[16ch]">{capital(picked.name)}.</h1>
+          <p className="t-label mt-10">THE PROBLEM</p>
+          <p className="t-lede mt-3 max-w-[40ch]" style={{ color: 'var(--on-ink)', lineHeight: 1.35 }}>
+            {picked.statement}
+          </p>
+        </section>
+
+        <aside
+          className="w-full shrink-0 border-t pt-9 md:w-[452px] md:border-t-0 md:border-l md:pt-0 md:pl-10"
+          style={{ borderColor: 'var(--ink-rule)' }}
+        >
+          <p className="t-label" style={{ color: 'var(--on-ink)' }}>
+            HOW IT GOES
+          </p>
+          <ol className="mt-5 flex flex-col">
+            {[
+              ['Talk it through, out loud.', 'False starts count. Thinking aloud is the point.'],
+              ['A few questions come back.', 'Only when they help you think, never to mark you.'],
+              ['You leave with the idea.', 'What you did well, one thing to try, and how this one is usually cracked.'],
+            ].map(([head, sub], i) => (
+              <li key={head} className="rule-top flex gap-5 py-4">
+                <span className="t-label shrink-0" style={{ color: 'var(--accent)' }}>
+                  0{i + 1}
+                </span>
+                <span>
+                  <span className="block" style={{ fontSize: 'var(--fs-read)', fontWeight: 600, color: 'var(--on-ink)' }}>
+                    {head}
+                  </span>
+                  <span className="t-label mt-1 block" style={{ color: 'var(--on-ink-label)' }}>
+                    {sub}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      </div>
+
+      <footer className="action-bar is-pinned mt-12">
+        <button type="button" onClick={onNotNow} className="btn-quiet action-note">
+          NOT NOW
+        </button>
+        <button type="button" onClick={onStart} className="btn btn-primary">
+          Let&rsquo;s go
+          <Icon name="arrow" size={18} />
+        </button>
+      </footer>
+    </main>
+  );
+}
+
+/**
+ * How a picked check ends. What they did well, with their own words under it;
+ * one thing to try next; then, on paper because the system is teaching, the
+ * idea underneath and how this one is usually cracked - a step at a time, so
+ * somebody can stop the moment it clicks. And one line for their record, only
+ * if they keep it.
+ */
+function PickedResult({
+  picked,
+  seconds,
+  ending,
+  thinking,
+  onAgain,
+  userId,
+}: {
+  picked: Picked;
+  seconds: number;
+  ending: Ending | null;
+  thinking: boolean;
+  onAgain: () => void;
+  userId: string;
+}) {
+  const wrap = ending?.wrap ?? null;
+
+  return (
+    <main className="flex min-h-screen shrink-0 flex-col">
+      <header className="page-head">
+        <p className="t-label">
+          {clock(seconds)}
+          {'  /  '}
+          {picked.name.toUpperCase()}
+        </p>
+        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
+          NOTHING YOU SAID WAS RECORDED
+        </p>
+      </header>
+
+      {thinking || !ending ? (
+        <div className="px-5 pt-12 md:px-16">
+          <p className="t-label" style={{ color: 'var(--accent)' }}>
+            <span className="breathe">●</span>
+            {'  '}GOING BACK THROUGH IT
+          </p>
+          <p className="t-label mt-3" style={{ color: 'var(--on-ink-faint)' }}>
+            {clock(seconds)} OF YOU THINKING OUT LOUD
+          </p>
+        </div>
+      ) : !wrap ? (
+        <div className="px-5 pt-12 md:px-16">
+          <p className="t-label" style={{ color: 'var(--accent)' }}>
+            {ending.denied ? DENIED[ending.denied] : 'THAT ONE IS ON US'}
+          </p>
+          <p className="t-head mt-4 max-w-[24ch]">We did not get back through it.</p>
+          <p className="t-read mt-6 max-w-[44ch]">None of what you said is lost.</p>
+          <button type="button" onClick={onAgain} className="btn btn-secondary mt-8">
+            Go through it again
+          </button>
+        </div>
+      ) : (
+        <Learned wrap={wrap} userId={userId} picked={picked} />
+      )}
+
+      <div className="action-bar mt-auto pt-12">
+        <Link href="/" className="btn btn-primary">
+          Back home
+        </Link>
+      </div>
+    </main>
+  );
+}
+
+function Learned({ wrap, userId, picked }: { wrap: Wrap; userId: string; picked: Picked }) {
+  const [shown, setShown] = useState(1);
+  const [kept, setKept] = useState<'yes' | 'no' | null>(null);
+  const [at] = useState(() => Date.now());
+
+  const keep = (which: 'yes' | 'no') => {
+    setKept(which);
+    if (which === 'no' || !wrap.note) return;
+    const quote = wrap.well.find((w) => w.quote)?.quote;
+    update(userId, (l) =>
+      note(
+        l,
+        {
+          text: wrap.note,
+          source: 'agreed',
+          // A few minutes of one problem: a guess, like everything we notice.
+          confident: false,
+          quote: quote ? { text: quote, at, about: picked.name } : undefined,
+        },
+        at,
+      ),
+    );
+  };
+
+  return (
+    <>
+      <div className="flex flex-col gap-12 px-5 pt-12 md:flex-row md:gap-14 md:px-16">
+        <section className="min-w-0 flex-1">
+          <h1 className="t-display rise">What you did well.</h1>
+          {wrap.well.length === 0 ? (
+            <p className="t-read mt-8 max-w-[46ch]">
+              Not much was said this time, so there is nothing to point at. The idea is below either way.
+            </p>
+          ) : (
+            <ul className="mt-8 flex flex-col">
+              {wrap.well.map((w, i) => (
+                <li key={w.text} className="settle rule-top py-5" style={{ animationDelay: `${i * 90}ms` }}>
+                  <p className="t-lede" style={{ color: 'var(--on-ink)', lineHeight: 1.3 }}>
+                    {sentence(w.text)}
+                  </p>
+                  {w.quote && (
+                    <p className="t-read mt-2" style={{ color: 'var(--on-ink-label)' }}>
+                      &ldquo;{w.quote}&rdquo;
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <aside
+          className="w-full shrink-0 border-t pt-9 md:w-[452px] md:border-t-0 md:border-l md:pt-0 md:pl-10"
+          style={{ borderColor: 'var(--ink-rule)' }}
+        >
+          {wrap.next && (
+            <>
+              <p className="t-label" style={{ color: 'var(--accent)' }}>
+                ONE THING TO TRY NEXT TIME
+              </p>
+              <p className="t-lede mt-3" style={{ color: 'var(--on-ink)', lineHeight: 1.3 }}>
+                {sentence(wrap.next)}
+              </p>
+            </>
+          )}
+
+          {wrap.note && (
+            <div className={wrap.next ? 'mt-10' : ''}>
+              <p className="t-label" style={{ color: 'var(--on-ink-label)' }}>
+                FOR YOUR RECORD, IF YOU AGREE &mdash; A GUESS
+              </p>
+              <p className="t-read mt-3" style={{ color: 'var(--on-ink)' }}>
+                {sentence(wrap.note)}
+              </p>
+              {kept ? (
+                <p className="t-label mt-4" style={{ color: 'var(--accent)' }}>
+                  {kept === 'yes' ? 'ON YOUR RECORD. YOU CAN DELETE IT THERE.' : 'LEFT OFF.'}
+                </p>
+              ) : (
+                <div className="actions mt-5">
+                  <button type="button" onClick={() => keep('no')} className="btn-quiet">
+                    LEAVE IT OFF
+                  </button>
+                  <button type="button" onClick={() => keep('yes')} className="btn btn-secondary">
+                    Keep it
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </aside>
+      </div>
+
+      <section className="on-paper mt-12 px-5 py-10 md:px-16">
+        <p className="t-label">THE IDEA UNDERNEATH</p>
+        <h2 className="t-head mt-3" style={{ fontWeight: 700, letterSpacing: '-0.02em' }}>
+          {wrap.idea.name}
+        </h2>
+        <p className="t-read mt-4 max-w-[62ch]">{wrap.idea.explain}</p>
+
+        <p className="t-label mt-10">HOW THIS ONE IS USUALLY CRACKED</p>
+        <ol className="mt-4 flex max-w-[62ch] flex-col">
+          {wrap.steps.slice(0, shown).map((s, i) => (
+            <li key={s} className="settle rule-top flex gap-5 py-4">
+              <span className="t-label shrink-0" style={{ color: 'var(--accent)' }}>
+                {i + 1}
+              </span>
+              <span className="t-read" style={{ color: 'var(--on-paper)' }}>
+                {s}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {shown < wrap.steps.length && (
+          <div className="actions mt-4">
+            <button type="button" onClick={() => setShown(wrap.steps.length)} className="btn-quiet">
+              SHOW ALL
+            </button>
+            <button type="button" onClick={() => setShown((n) => n + 1)} className="btn btn-secondary">
+              Next step
+            </button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+function NoLongerOffered() {
+  return (
+    <main className="flex min-h-screen shrink-0 flex-col justify-between gap-16">
+      <header className="page-head">
+        <p className="t-label">PICKED FOR YOU</p>
+      </header>
+      <div className="px-5 md:px-16">
+        <h1 className="t-display max-w-[18ch]">This one is not waiting any more.</h1>
+        <p className="t-read mt-8 max-w-[48ch]">
+          It was set aside, or it has already been talked through. Another comes along when the moment is right.
+        </p>
+      </div>
+      <div className="action-bar">
+        <Link href="/" className="btn btn-primary">
+          Back home
+        </Link>
+      </div>
+    </main>
   );
 }
 

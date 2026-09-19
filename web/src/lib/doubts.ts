@@ -270,6 +270,39 @@ export async function latest(userId: string): Promise<Doubt | null> {
   return shape(data as Row);
 }
 
+/**
+ * This person's last few doubts, open or closed, newest first, with how each
+ * one ended - what the engine reads to decide whether a check would help now
+ * (checkin.ts). Owners can read their own closed rows, so nothing new is asked
+ * of the table.
+ */
+export async function recent(
+  userId: string,
+  limit = 6,
+): Promise<{ said: string; asks: string[]; at: number; closed: Closed | null }[]> {
+  if ((await which()) === 'local') {
+    return readLocal()
+      .filter((d) => d.userId === userId)
+      .map((d) => ({ said: d.said, asks: d.asks, at: d.openedAt, closed: null }));
+  }
+  const client = getSupabase();
+  const { data, error } = await client!
+    .from('doubts')
+    .select('said, notices, opened_at, closed_why')
+    .eq('user_id', userId)
+    .order('opened_at', { ascending: false })
+    .limit(limit);
+  if (error || !data) return [];
+  return (data as { said: string | null; notices: unknown; opened_at: string; closed_why: string | null }[]).map(
+    (row) => ({
+      said: typeof row.said === 'string' ? row.said : '',
+      asks: unstore(row.notices).asks,
+      at: Date.parse(row.opened_at) || 0,
+      closed: row.closed_why === 'solved' || row.closed_why === 'sat' || row.closed_why === 'withdrew' ? row.closed_why : null,
+    }),
+  );
+}
+
 /** One doubt by its row, when it is readable to whoever asks - its owner, always. */
 export async function byId(id: string): Promise<Doubt | null> {
   if ((await which()) === 'local') {

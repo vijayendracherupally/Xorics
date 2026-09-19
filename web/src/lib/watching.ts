@@ -15,6 +15,7 @@
  */
 
 import type { Marks, Seen } from '@/lib/assessment';
+import type { Wrap } from '@/lib/checkin';
 import { GIVE_UP_MS } from '@/lib/understand';
 import { authHeaders, refusalOf, type Refusal } from '@/lib/api';
 
@@ -48,8 +49,13 @@ export type Turn = {
 
 const NOTHING: Turn = { ask: '', seen: [], marks: {}, now: '', watched: false };
 
+/** A problem the engine wrote, sent along with every turn about it. */
+export type PickedProblem = { statement: string; crux: string; ask: string[] };
+
 export async function askAbout(input: {
   problem: string;
+  /** Set when the problem is one the engine wrote rather than one of the six. */
+  picked?: PickedProblem;
   /** Questions not yet asked, so the same one is never put twice. */
   ask: string[];
   turns: { mine: boolean; text: string }[];
@@ -65,6 +71,7 @@ export async function askAbout(input: {
       headers: await authHeaders(),
       body: JSON.stringify({
         problem: input.problem,
+        picked: input.picked,
         ask: input.ask,
         turns: input.turns,
         already: {
@@ -202,6 +209,48 @@ export async function concludeAbout(input: {
     };
   } catch {
     return { ...nothing, failed: true };
+  } finally {
+    deadline.done();
+  }
+}
+
+/* ---- a check at the right moment (19 September) ------------------------ */
+
+export type Ending = {
+  wrap: Wrap | null;
+  /** The call did not come back - ours to own, and to offer again. */
+  failed: boolean;
+  denied?: Refusal | null;
+};
+
+/** How a picked check ends. Same deadline as every other call here. */
+export async function wrapAbout(input: {
+  picked: PickedProblem;
+  seen: Seen[];
+  turns: { mine: boolean; text: string }[];
+  clockOf: (seconds: number) => string;
+}): Promise<Ending> {
+  const deadline = withDeadline();
+  try {
+    const response = await fetch('/api/assess', {
+      signal: deadline.signal,
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({
+        mode: 'wrap',
+        problem: 'picked',
+        picked: input.picked,
+        seen: input.seen.map((s) => ({ at: input.clockOf(s.at), text: s.text })),
+        turns: input.turns,
+      }),
+    });
+    if (!response.ok) return { wrap: null, failed: true, denied: refusalOf(response.status) };
+    const data = (await response.json()) as { wrap?: Wrap | null };
+    // Nothing usable from every key is ours too: the ending always has
+    // something to teach, so an empty one is a failure, not an answer.
+    return data.wrap ? { wrap: data.wrap, failed: false } : { wrap: null, failed: true };
+  } catch {
+    return { wrap: null, failed: true };
   } finally {
     deadline.done();
   }

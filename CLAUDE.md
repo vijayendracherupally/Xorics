@@ -215,6 +215,7 @@ node server/check-puzzles.ts                            # every puzzle answer RU
 node server/check-age.ts                                # the birthday: 18 to the day, leap days, future dates
 node server/check-follow.ts                             # no doubt left hanging: what is held, the one reminder, two devices
 node server/check-answer.ts                             # the ladder, what to learn first, teaching vs judging
+node server/check-checkin.ts                            # the engine's spoken check: limits, what a model may put on screen
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -1765,6 +1766,63 @@ band and learn-first; 390x844 fits, 0 sideways. Live: `/api/answer` says
 `available:false` (no key), signed-out POST 401, /doubt sends a signed-out
 visitor home. **NOT verified**: a real account's metadata round trip, a real
 notification, two devices.
+
+## 19 September — the engine picks the moment, and puzzles that teach (BUILT, NOT DEPLOYED)
+
+His words: "skill assessment is just a technical word" - inside Xorics it means
+KNOWING THE PERSON (how they think, how far they have come, how well they
+explain), for us and for them; WHEN is the AI engine's call ("after two doubts,
+three, or ten"), never a number in code; and people must come away having
+LEARNED something. Same day: the puzzles were "not attractive... not
+professional", the playfulness far too low - "be more creative".
+
+**The spoken check, picked by the engine.** `lib/checkin.ts` (pure,
+`check-checkin.ts`, 57 checks) holds only the LIMITS: the engine is asked at
+most every 20h from Home (2h after a solved doubt), never while an offer waits,
+3 quiet days after a check, 2 after "not now", offers go stale after 7 days,
+nobody is asked about with nothing known. `describe()` turns their recent
+doubts (`recent()` in doubts.ts), open doubts and record into text - no
+username, no id. `cleanPicked` / `cleanWrap` check everything a model writes
+(no verdicts, no empty praise, quotes that are really theirs, no code in a
+problem, an ending must teach: idea + 2 steps or it is refused).
+`pickIt` / `wrapIt` in reader.ts (PICK_SYSTEM, WRAP_SYSTEM); `/api/assess`
+takes `mode: 'pick'`, `mode: 'wrap'` and a `picked` problem for watched turns.
+`lib/use-checkin.ts`: localStorage `honest-room.checkin.<uid>` + account
+metadata `checkin` (no table, no SQL), `consider(userId, 'home'|'solved')`
+called from Home, the debrief's Solved and /doubt's It's solved - it asks
+`GET /api/assess` first and spends nothing where there is no key.
+**Screens**: Home's PICKED FOR YOU paper card (`.card.on-paper`), then
+`/assessment?picked=<id>`: intro (hook, the problem, how it goes), the same
+ten minutes (STILL TO ASK hidden - those questions lead to the idea), and an
+ending: WHAT YOU DID WELL (their quotes), ONE THING TO TRY NEXT, an optional
+record line (Keep it / Leave it off, a guess), and on paper THE IDEA UNDERNEATH
+plus HOW THIS ONE IS USUALLY CRACKED a step at a time. The older pattern-based
+check stays as the no-key fallback. /privacy dated 19 Sep says what goes.
+**Verified on the real models** (dev, a temporary probe and `useUser` stub,
+both removed; use-user.ts byte-identical): pick 8.9s (Gemini) wrote a fresh
+"shortest stretch reaching a target" problem from a solved sliding-window doubt;
+wrap 3.6s (Groq) with two verified quotes; Home consider -> offer card; intro ->
+a real watched turn asked the engine's first question -> ending; Next step; Keep
+it wrote a guess with their quote; Not now; 0 sideways. FOUND: the hook hinted
+at the method ("shrinking at the right moment") - the prompt now forbids it.
+**NOT verified**: a real account's metadata round trip; production (no key).
+
+**Puzzles that play and teach.** Every puzzle has a `topic` (CODE · LOOPS),
+shown as a chip. `Puzzle.tsx` rewritten: your cream dot drops onto your pick;
+their orange dot breathes beside THEM until they lock in, then FLIES (measured,
+Web Animations) onto their answer once both are in; the same letter draws the
+mark ("YOU BOTH SAID C"), two letters make "B VS A"; a minute bar runs along
+the top; the answer draws its tick; alone, each puzzle is dealt in. **Watch it
+run** (`lib/trace.ts` + `components/Run.tsx`): after the answer, a code puzzle
+runs line by line - the line lit, every variable (a change flashes), what it
+printed, play/pause/step/scrub. The code is instrumented (a snapshot after each
+statement, never between an if and its else) and run with `new Function` (no
+CSP here); `check-puzzles.ts` traces all 36 and requires the same output as
+running them untouched. **Trap found**: the solo card sized to max-content in
+Rooms' `items-start` column and scrolled a phone 39px sideways - `w-full min-w-0`.
+**Verified in the browser**: solo on Rooms at phone width; two tabs in a room:
+LOCKED IN hidden from the other side, B VS A with both dots, the mark on
+agreement, the reveal reaching both, Watch it run in the room at 1440 and ~470px.
 
 ## Environment traps
 

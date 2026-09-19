@@ -54,7 +54,7 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
-**19 SEP, NIGHT, NOT DEPLOYED: THE HEADLINE AND THE EXAMPLE, HIS PICK (A + 1).**
+**19 SEP, NIGHT, DEPLOYED (`dpl_TL69BxfWcGyz9VxYEipJjdcfrzpG`, first try; checked live: title, h1, og title, the example, the new third beat, no old claims, no console errors): THE HEADLINE AND THE EXAMPLE, HIS PICK (A + 1).**
 "Talk it through till it clicks." and the linked-list "why do they have to
 meet?" example; no "coder", no language, nothing scripted in the room, and
 "never recorded" off the first screen. See "19 September, night".
@@ -2151,7 +2151,7 @@ Verified: typecheck, lint, all pure + SQL suites, check-copy, build; 1440x900
 hero fits (card ends 727px), minis all 228px, 0 sideways at 1440 and 375,
 the XOR cards fit a phone (285px); server HTML carries every section.
 
-## 19 September, night - the headline and the example, his pick (NOT DEPLOYED)
+## 19 September, night - the headline and the example, his pick (DEPLOYED `dpl_TL69BxfW…`)
 
 He liked the visuals, the duck and the flow ("keep that up") but the
 headline and the example were "still not up to the mark". Round 4 was three

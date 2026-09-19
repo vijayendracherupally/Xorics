@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: 9a58b423-a52b-4c86-8a8e-be6560a72e64
-  modified: 2026-09-19T16:59:53.399Z
+  modified: 2026-09-19T17:12:55.120Z
 ---
 
 He called deck v3 (https://claude.ai/artifact/2dAXMvQWa3AJXdTDGrqxrA) "seriously not up to the mark" and said it misread the idea. His points, 18 Sep 2026:
@@ -34,6 +34,16 @@ He called deck v3 (https://claude.ai/artifact/2dAXMvQWa3AJXdTDGrqxrA) "seriously
   - Compete/copy: no "Matched"/"Every room"/"knows how you think" promises;
     it says "Before the room", "Both talk", "By the engine".
   - Same rules as the site: [[landing-professional-findable]].
+
+- **19 Sep night, v15: HE PRESENTS THIS DECK HIMSELF, SO WRITE IT IN HIS
+  VOICE.** "Started Xorics after finding that thinking alone kept him stuck,
+  while talking it through with peers changed his mind" read as AI-generated:
+  third person about him, on his own slide ("I would be simply out of gate").
+  - Never "the founder's", "him" or "his" about him, on slides, in speaker
+    notes or in the outline. Use "I" and "my", or neutral wording.
+  - Avoid the tidy "X kept him stuck, while Y changed his mind" antithesis.
+  - Sweep every slide for this class of mistake before handing a deck back;
+    he should not have to catch it.
 
 **Why:** a deck is judged on its hardest question; every one of these is a place an investor would push and the deck gave way.
 

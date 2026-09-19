@@ -27,6 +27,8 @@ import {
   missing,
   newestFirst,
   readPackage,
+  SHARE_LENGTH,
+  shareOf,
   shortOf,
   summary,
   type Writeup,
@@ -273,6 +275,52 @@ console.log('what is actually standing in the way');
   check(
     'it agrees with enough(), always',
     [BLANK, named, one({ company: 'Zoho' })].every((w) => (shortOf(w) === null) === enough(w)),
+  );
+}
+
+console.log('\nin a search result: the company and role, unchecked, never the package');
+{
+  const full = shareOf(one());
+  check('the title is the company and the role', full.title === 'Hyland Software — SDE interview write-up — Xorics', full.title);
+  check(
+    'no role, no dangling dash',
+    shareOf(one({ role: '  ' })).title === 'Hyland Software interview write-up — Xorics',
+    shareOf(one({ role: '  ' })).title,
+  );
+  check('it leads with the shape', full.description.startsWith('2 rounds, offered — '), full.description);
+  check(
+    'it says unchecked before a word of theirs',
+    full.description.indexOf('unchecked') < full.description.indexOf('graph'),
+  );
+  check('then their own words', full.description.includes('a graph problem dressed up as a grid'));
+  check('never the package', !full.description.includes('14') && !full.title.includes('14'), full.description);
+  check(
+    'a rejection reads the same way as an offer',
+    shareOf(one({ outcome: 'rejected' })).description.startsWith('2 rounds, rejected — '),
+  );
+
+  const advised = shareOf(one({ rounds: [], outcome: null }));
+  check(
+    'no rounds: their advice instead',
+    advised.description === 'Told by someone who sat it, unchecked. Practise saying the approach before you type it.',
+    advised.description,
+  );
+  check(
+    'nothing at all: still says what it is',
+    shareOf(one({ rounds: [], advice: '', outcome: null })).description === 'Told by someone who sat it, unchecked.',
+  );
+
+  const long =
+    'they asked me to design a parking lot and then kept changing the constraints every few minutes until the whole thing was a different problem entirely and I ran out of time';
+  const cut = shareOf(one({ rounds: [{ what: 'design', howLong: '', said: long }] })).description;
+  check('a long one fits a search result', cut.length <= SHARE_LENGTH, `${cut.length}`);
+  check('and is marked as cut', cut.endsWith('…'), cut);
+  const kept = cut.slice(0, -1);
+  const whole = `1 round, offered — told by someone who sat it, unchecked. ${long}`;
+  check('at a word, never mid-word', whole.startsWith(kept) && /[\s,]/.test(whole[kept.length] ?? ' '), cut);
+  check(
+    'spaces and line breaks collapse',
+    !shareOf(one({ rounds: [{ what: '', howLong: '', said: 'two\n\n  lines' }] })).description.includes('\n'),
   );
 }
 

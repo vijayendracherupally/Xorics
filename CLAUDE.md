@@ -54,6 +54,20 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
+**19 SEP EVENING, DEPLOYED 18:31 IST (`dpl_51ECNJqFEzEUxUXAYigu8NS5y57G`; first
+try "Not authorized", GIT_DIR route "fetch failed", plain retry of that went
+through): THE LANDING REWRITTEN + FINDABLE, WRITE-UPS SERVER-DRAWN.** Checked
+live with WebFetch (what an assistant sees): xorics.com is described
+correctly (was the one word "Xorics"), a write-up gives its title, rounds and
+the unchecked line, sitemap lists the write-up, robots.txt served; raw HTML
+has the description, canonical and JSON-LD; honest-room.vercel.app answers
+`X-Robots-Tag: noindex`; a made-up write-up says noindex + not here. HIS
+NEXT STEP: Google Search Console (Domain property, TXT at Hostinger), submit
+the sitemap, request indexing; Bing Webmaster Tools (import) for ChatGPT. His
+report: "if I ask ChatGPT or Claude to visit xorics.com they can't, and when I
+google xorics I can't see our site at all"; and "be more professional on home
+page, the way you convey our message is very poor"; and an example "everyone
+can relate to, not the standard". See "19 September, evening".
 **19 SEP AFTERNOON, DEPLOYED 15:01 IST (`dpl_AXvtwWS7GYKSm4JUQutJUXzD9cVU`, first
 try "fetch failed", plain retry) and again ~15:25 with the off states
 (`dpl_7kfamvKoSQGxMgBaFmok92A2AYpC`), both on xorics.com + www, checked live:
@@ -1976,6 +1990,99 @@ Verified /understood in dev with a fetch patch (no key -> the off line, and
 posting still works). NOT reachable without a key, by design: Home's PICKED FOR
 YOU (the engine decides when, from recent doubts) and "What to learn first"
 (only when a gap is seen).
+
+## 19 September, evening — findable, and a landing that says what it is (DEPLOYED 18:31 IST, `dpl_51ECNJqF…`)
+
+**Why nobody could find it.** Fetched the way an assistant does, xorics.com
+was the one word "Xorics": `/` rendered `<main/>` until the browser knew who
+was signed in, so the server's HTML was empty - ChatGPT, Claude, link
+previews and a search engine's first pass got nothing. There was no
+robots.txt and no sitemap, and "xorics" on a search engine returned a
+climbing route in Mallorca (the domain is six days old and was never
+submitted). **Fixed:** `/` and `/about` draw the landing while the session
+is unknown (`SignedOutLanding pending`, the same element as signed-out so
+React keeps it; `useCrowd(false)` opens no lobby channel, because a
+signed-in person's frame is about to own that topic). A tiny script first in
+`<body>` (`SIGNED_IN_GUESS` in layout.tsx) marks `<html data-signed-in>` when
+a `sb-*-auth-token` key is in localStorage, and `.landing-guess` is hidden
+under it, so somebody signed in never sees the pitch flash on the way to
+Home; the class goes the moment the session is read. `suppressHydrationWarning`
+on `<html>` for that attribute. **The home page moved to `app/home-page.tsx`**;
+`app/page.tsx` is a server wrapper so `/` can carry its own title ("Xorics -
+Talk your coding doubt through, live") and canonical. New: `app/robots.ts`
+(all crawlers, not /api, /stats, /room), `app/sitemap.ts` (/, /experiences,
+/privacy), WebSite JSON-LD in the layout, `/about` canonical to `/`,
+`experiences/layout.tsx` for its title, a new description, and
+`X-Robots-Tag: noindex` on honest-room.vercel.app (next.config `headers`,
+`has: host`) so the old address is not a second copy in search results - it
+still serves and must keep resolving (auth domain). Checked: the prerendered
+`index.html` holds the whole landing, title, description, canonical, JSON-LD;
+a stored fake key marks the page and the landing reappears once the session
+reads empty; no React warnings in dev across / -> /about -> /experiences -> /.
+**His part, after deploy**: Google Search Console (Domain property, TXT record
+at Hostinger), submit `https://xorics.com/sitemap.xml`, request indexing of
+`/`; Bing Webmaster Tools (import from Search Console) - ChatGPT's search
+runs on Bing. Indexing takes days, not minutes.
+**The write-ups too, same evening (deployed with it).** `/experiences` and
+`/experiences/[id]` were client pages - empty HTML, one shared title. Now each
+is a server `page.tsx` that reads the public view with the anon key
+(`lib/writeups-public.ts`: plain `fetch` so Next caches it, 8s ceiling, ids
+must be UUIDs, `publishable` on the way out, three answers found / gone /
+unreached) and hands it to the unchanged screen in `view.tsx` as `initial`;
+the browser's shelf still loads and takes over. The row parser moved to
+`lib/writeup-row.ts` so both sides read a row one way. `shareOf` in
+writeup.ts makes each title ("<Company> - <role> interview write-up -
+Xorics") and description (the shape, "told by someone who sat it,
+unchecked", then their words; NEVER the package), pinned by 13 new checks in
+check-writeup.ts. Gone or unpublishable -> `noindex` and "That one is not
+here." in the HTML; unreached -> nothing claimed, the browser reads as
+before. ISR: each write-up drawn on its first visit and kept 5 minutes
+(`generateStaticParams` returns []), the shelf 5 minutes, the sitemap (now
+listing every publishable write-up) an hour - so a write-up taken down can
+be served for up to 5 more minutes. The site's preview picture is set
+explicitly (a page's own `openGraph` drops the inherited one). "3D AGO" is
+drawn only in the browser (the cached HTML would otherwise be stale and
+mismatch). Checked on the production build: Jetta Global's page carries its
+title, description, canonical, og tags, the unchecked line and all three
+rounds; a made-up id and a malformed one say noindex + not here; "Tomato"
+(in the view, fails the mash filter) is noindex, none of its words in the
+HTML, and not in the sitemap; the report control appears only once the
+browser knows who is looking; dev shows no React errors; 0 sideways at 375
+and 1440. The payload carries `authorDays` / `authorWriteups` - already
+public in the view, never who.
+
+**The landing, rewritten** (`components/Landing.tsx`). What was wrong: the
+first screen never said what Xorics IS (the one concrete sentence was small
+print under a code joke), the second button pointed at interview write-ups,
+the only trust section was "what we can't do" ("promising moderation would
+be a lie"), and the footer said "YOU TALK FIRST, ALONE. THEN YOU DECIDE."
+Now, top to bottom: eyebrow ONE-ON-ONE DOUBT ROOMS FOR CODERS; `a ^ a = 0` /
+"Thinking alone cancels out." (kept - his pick); one sentence at lede size
+saying what it is; Get started / See how it works; NO CAMERA - NO REAL NAMES
+- NEVER RECORDED; the example. HOW IT WORKS "Say it. We say it back. Talk it
+through." (three steps matching the example's three beats). WHY IT WORKS
+`a ^ b = 1` + his two cards + NO DOUBT LEFT HANGING. PRIVATE BY DESIGN
+(never recorded, no real names, in your control, leave any time) with READ
+WHAT WE KEEP. QUESTIONS: six `<details>` (what, who, recorded, nobody
+online, room didn't solve it, why the name) - in the HTML even closed, for
+search engines and assistants. Then the sign-up form; footer (c) 2026. Header
+gets HOW IT WORKS / FAQ / WRITE-UPS from 1024px (wrapped in a span: TRAP
+again - `.btn-quiet` is unlayered, so `hidden` on the link itself lost and
+the links pushed SIGN IN off a phone). The room count shows only when
+somebody is there (a page for strangers); signed-in Home still says NO ROOMS
+OPEN in those words. Price is deliberately NOT stated anywhere.
+**The example is a Goa trip split six ways in the fewest UPI transfers** -
+said out loud, said back (PROBLEM / TRIED / STUCK AT), then IN THE ROOM, THEY
+ASK "What if two of you already cancel each other out?" / ONE QUESTION. NOT
+THE ANSWER. True: balances +500, -500, -400, -200, -300, +900 take five
+transfers biggest-to-biggest and four once the two 500s settle each other
+(brute-forced). The words are one weight, NOT `weigh()`: it knows DSA
+vocabulary only and left every everyday word dark but "Why".
+Verified: typecheck, lint, all pure + SQL suites, check-copy, build; 1440x900
+hero fits (card bottom 730px); 375x812 no sideways scroll, nothing
+overflowing in any section. The pane would not screenshot below the fold
+(timeouts / black frames while hidden) - lower sections checked by
+measurement, not by eye.
 
 ## Environment traps
 

@@ -2,6 +2,8 @@ import { About } from '@/components/Landing';
 
 export const metadata = {
   title: 'About — Xorics',
+  // The same page as the signed-out front door: one address for search engines.
+  alternates: { canonical: '/' },
 };
 
 /**

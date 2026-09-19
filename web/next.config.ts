@@ -7,6 +7,18 @@ const nextConfig: NextConfig = {
   // broken in the one corner nobody else would ever see. Off. Compile and
   // runtime errors still surface exactly as before; this only hides the badge.
   devIndicators: false,
+  // honest-room.vercel.app serves the same deployment as xorics.com and has
+  // to keep resolving (every login is username@ that domain), so it stays up -
+  // but out of search results, where it would be a second copy of every page.
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'honest-room.vercel.app' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

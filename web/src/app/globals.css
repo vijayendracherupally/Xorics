@@ -2295,3 +2295,73 @@ main.landing {
   font-variant-ligatures: none;
   color: var(--on-ink);
 }
+
+/* ---- the landing, 19 September evening ----------------------------------
+ * It is drawn before we know whether anybody is signed in, so the server's
+ * HTML says what Xorics is. The root layout's first script marks the page
+ * when a session is stored; under that mark the guess stays hidden, so
+ * somebody signed in never sees the pitch flash on the way to Home. The class
+ * is gone the moment the session is read, whichever way it goes. */
+html[data-signed-in] .landing-guess {
+  visibility: hidden;
+}
+/* Sections an anchor in the header jumps to land under the sticky header. */
+.landing-part {
+  scroll-margin-top: 88px;
+}
+/* The example's said-back problem: a label column and the line beside it. */
+.example-brief {
+  display: grid;
+  grid-template-columns: 9ch minmax(0, 1fr);
+  column-gap: 14px;
+  row-gap: 10px;
+  align-items: baseline;
+}
+/* A phone: the label over its line, or the lines are three words wide. */
+@media (max-width: 767px) {
+  .example-brief {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .example-brief dd {
+    margin-bottom: 10px;
+  }
+}
+/* Questions: a rule between each, the question as the press, a plus that
+   turns when it is open. Content in a closed <details> is still in the HTML,
+   which is the point for search engines and assistants. */
+.faq summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary:hover {
+  color: var(--accent-lit);
+}
+.faq-plus {
+  flex-shrink: 0;
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-lede);
+  line-height: 1;
+  color: var(--accent);
+  transition: transform 200ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.faq[open] .faq-plus {
+  transform: rotate(45deg);
+}
+.faq:last-child {
+  border-bottom: 1px solid var(--ink-rule);
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-plus {
+    transition: none;
+  }
+}

@@ -22,7 +22,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase-client';
-import { BLANK, type Writeup } from '@/lib/writeup';
+import { type Writeup } from '@/lib/writeup';
+import { fromRow, type Row } from '@/lib/writeup-row';
 import { publishable, refusal, type WriteupReport } from '@/lib/moderation';
 
 export type Kind = 'supabase' | 'local';
@@ -31,65 +32,7 @@ const KEY = 'honest-room.writeups';
 
 /* ---- reading them back ---------------------------------------------------- */
 
-type Row = {
-  id: string;
-  company: string | null;
-  role: string | null;
-  package: string | null;
-  outcome: string | null;
-  how: string | null;
-  happened: string | null;
-  rounds: unknown;
-  advice: string | null;
-  created_at: string;
-  author_days: number | null;
-  author_writeups: number | null;
-};
-
-/**
- * One row into one write-up, defensively.
- *
- * Everything except the id and the company is allowed to be missing, because
- * everything except those is allowed to be missing - see `writeup.ts`. A field
- * that came back as null is a field somebody did not remember, not an error.
- */
-function fromRow(row: Row): Writeup {
-  const rounds = Array.isArray(row.rounds) ? row.rounds : [];
-  return {
-    ...BLANK,
-    id: String(row.id),
-    company: String(row.company ?? ''),
-    role: String(row.role ?? ''),
-    package: String(row.package ?? ''),
-    outcome: outcomeOf(row.outcome),
-    how: howOf(row.how),
-    happened: String(row.happened ?? ''),
-    rounds: rounds
-      .filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object')
-      .map((r) => ({
-        what: String(r.what ?? ''),
-        howLong: String(r.howLong ?? ''),
-        said: String(r.said ?? ''),
-      }))
-      .filter((r) => r.what || r.said),
-    advice: String(row.advice ?? ''),
-    postedAt: Date.parse(row.created_at) || 0,
-    authorDays: typeof row.author_days === 'number' ? row.author_days : 0,
-    authorWriteups: typeof row.author_writeups === 'number' ? row.author_writeups : 1,
-  };
-}
-
-function outcomeOf(value: unknown): Writeup['outcome'] {
-  const v = String(value ?? '');
-  return v === 'offered' || v === 'rejected' || v === 'ghosted' || v === 'withdrew' || v === 'waiting'
-    ? v
-    : null;
-}
-
-function howOf(value: unknown): Writeup['how'] {
-  const v = String(value ?? '');
-  return v === 'on-campus' || v === 'off-campus' || v === 'referral' ? v : null;
-}
+// One reading of a row, shared with the server since 19 September - see writeup-row.ts.
 
 /* ---- the local one -------------------------------------------------------- */
 

@@ -364,3 +364,43 @@ export function summary(w: Writeup): string[] {
   if (w.outcome) bits.push(w.outcome);
   return bits;
 }
+
+/* ---- in a search result ---------------------------------------------------- */
+
+/** Where a search engine cuts a description off. */
+export const SHARE_LENGTH = 160;
+
+/**
+ * How one reads in a search result, a link preview or an assistant's answer
+ * (19 September: until then every write-up was titled "Write-ups" and its HTML
+ * was empty). The title is the thing somebody searches for the night before -
+ * the company and the role. The description leads with the shape of it and
+ * says, before a word of theirs, that it is one person's account and unchecked:
+ * rule one, carried into the snippet.
+ *
+ * NEVER THE PACKAGE. The most-exaggerated number in Indian placements does not
+ * go into a line a search engine shows without the warning beside it. And
+ * nothing here knows who wrote it, because a Writeup does not.
+ */
+export function shareOf(w: Writeup): { title: string; description: string } {
+  const company = w.company.trim();
+  const role = w.role.trim();
+  const title = role ? `${company} — ${role} interview write-up — Xorics` : `${company} interview write-up — Xorics`;
+
+  const lead: string[] = [];
+  if (w.rounds.length) lead.push(`${w.rounds.length} round${w.rounds.length === 1 ? '' : 's'}`);
+  if (w.outcome) lead.push(w.outcome);
+  const head = lead.length
+    ? `${lead.join(', ')} — told by someone who sat it, unchecked.`
+    : 'Told by someone who sat it, unchecked.';
+  const body = (w.rounds.find((r) => r.said.trim())?.said ?? w.advice).replace(/\s+/g, ' ').trim();
+  return { title, description: clip(body ? `${head} ${body}` : head, SHARE_LENGTH) };
+}
+
+/** At most `max` characters, cut at a word and marked as cut. */
+function clip(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const room = text.slice(0, max - 1);
+  const at = room.lastIndexOf(' ');
+  return `${(at > max / 2 ? room.slice(0, at) : room).replace(/[\s,;:.—-]+$/, '')}…`;
+}

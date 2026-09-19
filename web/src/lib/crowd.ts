@@ -44,7 +44,12 @@ export type Crowd = {
   live: boolean;
 };
 
-export function useCrowd(): Crowd {
+/**
+ * `enabled` false opens nothing: the landing is drawn before we know whether
+ * anybody is signed in (so it is in the server's HTML), and if they are, the
+ * frame's own lobby is about to own this topic.
+ */
+export function useCrowd(enabled = true): Crowd {
   // Whether there is anything to count at all is an environment fact, known
   // before the first paint. Writing it from an effect would be a render
   // triggered by something that never changes.
@@ -54,6 +59,7 @@ export function useCrowd(): Crowd {
   }));
 
   useEffect(() => {
+    if (!enabled) return;
     const client = getSupabase();
     if (!client) return;
 
@@ -94,7 +100,7 @@ export function useCrowd(): Crowd {
       clearTimeout(grace);
       void client.removeChannel(channel);
     };
-  }, []);
+  }, [enabled]);
 
   return crowd;
 }

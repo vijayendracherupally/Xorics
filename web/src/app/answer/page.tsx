@@ -32,7 +32,7 @@ import { Settling } from '@/components/Settling';
 import { byId, type Doubt } from '@/lib/doubts';
 import { keyOf, type Open } from '@/lib/follow';
 import { letGo, rememberLeans, useStillOpen } from '@/lib/following';
-import { useFirst, useLadder, type Asked, type Asking } from '@/lib/answering';
+import { READING_OFF, useFirst, useLadder, useReadingOn, type Asked, type Asking } from '@/lib/answering';
 import { nextRung, showing, type First, type Ladder, type Rung } from '@/lib/answer';
 import { DENIED } from '@/lib/api';
 import { useSpoken } from '@/lib/session';
@@ -276,6 +276,18 @@ function Underneath({ first }: { first: First }) {
 /* ---- states and the foot -------------------------------------------------- */
 
 function Failed({ denied, onAgain }: { denied: Asked<Ladder>['denied']; onAgain: () => void }) {
+  const on = useReadingOn();
+  // No key at all: off, not failed - no apology, no "try again".
+  if (on === false) {
+    return (
+      <>
+        <p className="t-label" style={{ color: 'var(--accent)' }}>
+          {READING_OFF}
+        </p>
+        <h1 className="t-display mt-6">Worked answers come on with it.</h1>
+      </>
+    );
+  }
   if (denied) {
     return (
       <>

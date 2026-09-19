@@ -33,6 +33,7 @@ import { note } from '@/lib/ledger';
 import { update } from '@/lib/use-ledger';
 import { wordCount } from '@/lib/reading';
 import { useIntro } from '@/lib/understand';
+import { READING_OFF, useReadingOn } from '@/lib/answering';
 import { useUser } from '@/lib/use-user';
 import { getSupabase } from '@/lib/supabase-client';
 import { seed } from '@/lib/matchmaker';
@@ -56,6 +57,7 @@ function Hello({ userId }: { userId: string }) {
   const saying = useSaying();
   const { text, speech, focus } = saying;
   const intro = useIntro(text);
+  const readingOn = useReadingOn();
 
   // Read once: whether "later" has already been spent on this device.
   const [spent] = useState(() => deferred(userId));
@@ -213,11 +215,15 @@ function Hello({ userId }: { userId: string }) {
               <p className="t-label max-w-[52ch]" style={{ color: 'var(--accent)' }}>
                 {intro.denied
                   ? `${DENIED[intro.denied]} YOUR WORDS ARE KEPT AS THEY ARE.`
-                  : 'WE COULDN’T READ THAT INTO LINES — YOUR WORDS ARE KEPT AS THEY ARE.'}
+                  : readingOn === false
+                    ? `${READING_OFF} — YOUR WORDS ARE KEPT AS THEY ARE.`
+                    : 'WE COULDN’T READ THAT INTO LINES — YOUR WORDS ARE KEPT AS THEY ARE.'}
               </p>
-              <button type="button" onClick={intro.again} className="btn-quiet mt-1">
-                READ IT AGAIN
-              </button>
+              {readingOn !== false && (
+                <button type="button" onClick={intro.again} className="btn-quiet mt-1">
+                  READ IT AGAIN
+                </button>
+              )}
             </div>
           )}
 

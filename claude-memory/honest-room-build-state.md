@@ -16,7 +16,11 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
-- **19 SEP AFTERNOON - BUILT, NOT DEPLOYED: THE PROBLEM, SAID BACK + THE
+- **19 SEP ~15:25 IST - DEPLOYED `dpl_7kfamvKoSQGxMgBaFmok92A2AYpC` (after
+  `dpl_AXvtwWS7…` at 15:01).** Next: he adds the free GEMINI_API_KEY + GROQ_API_KEY
+  in Vercel (his pick) -> I redeploy and check every model feature live. No key
+  now means a feature says THE READING ISN'T SWITCHED ON YET, never vanishes.
+- **19 SEP AFTERNOON - THE PROBLEM, SAID BACK + THE
   `a ^ a = 0` LANDING.** The intake read rebuilds any problem (contest, class,
   own project) for a stranger (lib/brief.ts): shown on /understood to fix or
   leave off, then on the card, door and room (THEIR PROBLEM). Stored inside

@@ -54,7 +54,13 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
-**19 SEP AFTERNOON, NOT DEPLOYED: THE PROBLEM, SAID BACK + `a ^ a = 0`.** The
+**19 SEP AFTERNOON, DEPLOYED 15:01 IST (`dpl_AXvtwWS7GYKSm4JUQutJUXzD9cVU`, first
+try "fetch failed", plain retry) and again ~15:25 with the off states
+(`dpl_7kfamvKoSQGxMgBaFmok92A2AYpC`), both on xorics.com + www, checked live:
+the hero, /about 200, /privacy lines, /api/read 401 signed out, two tabs in a
+xorics.com room each saw THEIR PROBLEM over a direct line. HE IS ADDING THE FREE
+GEMINI + GROQ KEYS TO VERCEL (his choice, 19 Sep); after he does, REDEPLOY and
+check every model feature live. THE PROBLEM, SAID BACK + `a ^ a = 0`.** The
 intake read rebuilds the problem for a stranger (brief.ts), shown on the
 read-back to fix, carried to the card, the door and the room; the landing leads
 with `a ^ a = 0` (his pick), and is reachable signed in at `/about` (Account ->
@@ -1955,6 +1961,21 @@ it came true):
   HEAD): /about both ways, Account -> About, the debrief question changing with
   each tap. He also said the landing must be iterated "as many times as it
   takes" - it is not finished.
+
+**Every feature visible with no key (his ask, 19 Sep, same deploy).** "Make
+sure all features are visible - they may not work because we haven't added any
+keys yet, but I need to see them in the live." He chose: add the free keys he
+already has AND stop hiding features when a key is missing. `useReadingOn` /
+`READING_OFF` in answering.ts (every model route shares `providers()`, so one
+answer from GET /api/answer). With no key: /doubt keeps "Show me a worked
+answer" on screen, not pressable, marked THE READING ISN'T SWITCHED ON YET
+(it used to vanish); /understood, /debrief's record panel, /hello, /write-up,
+/answer and both /assessment endings say it is off instead of "that one is on
+us" / "read it again" - which was untrue when nothing was ever going to answer.
+Verified /understood in dev with a fetch patch (no key -> the off line, and
+posting still works). NOT reachable without a key, by design: Home's PICKED FOR
+YOU (the engine decides when, from recent doubts) and "What to learn first"
+(only when a gap is seen).
 
 ## Environment traps
 

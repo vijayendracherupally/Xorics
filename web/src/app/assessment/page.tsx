@@ -1,6 +1,7 @@
 'use client';
 
 import { DENIED } from '@/lib/api';
+import { READING_OFF, useReadingOn } from '@/lib/answering';
 
 /**
  * The ten minutes.
@@ -727,6 +728,7 @@ function Result({
   onAgain: () => void;
   userId: string;
 }) {
+  const readingOn = useReadingOn();
   const [answered, setAnswered] = useState<Answer | null>(null);
   const [at] = useState(() => Date.now());
 
@@ -850,7 +852,7 @@ function Result({
                 and this one is ours to own, in the same words the intake uses.
               */}
               <p className="t-label" style={{ color: 'var(--accent)' }}>
-                {verdict.denied ? DENIED[verdict.denied] : 'THAT ONE IS ON US'}
+                {verdict.denied ? DENIED[verdict.denied] : readingOn === false ? READING_OFF : 'THAT ONE IS ON US'}
               </p>
               <p className="t-statement mt-4 max-w-[24ch] t-head">
                 We did not get back through it.
@@ -1173,6 +1175,7 @@ function PickedResult({
   onAgain: () => void;
   userId: string;
 }) {
+  const readingOn = useReadingOn();
   const wrap = ending?.wrap ?? null;
 
   return (
@@ -1201,7 +1204,7 @@ function PickedResult({
       ) : !wrap ? (
         <div className="px-5 pt-12 md:px-16">
           <p className="t-label" style={{ color: 'var(--accent)' }}>
-            {ending.denied ? DENIED[ending.denied] : 'THAT ONE IS ON US'}
+            {ending.denied ? DENIED[ending.denied] : readingOn === false ? READING_OFF : 'THAT ONE IS ON US'}
           </p>
           <p className="t-head mt-4 max-w-[24ch]">We did not get back through it.</p>
           <p className="t-read mt-6 max-w-[44ch]">None of what you said is lost.</p>

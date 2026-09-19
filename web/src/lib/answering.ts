@@ -103,6 +103,21 @@ export function useAnswersAvailable(): boolean | null {
   return useSyncExternalStore(subscribeAvailable, () => available, () => null);
 }
 
+/**
+ * Whether the reading is on at all: every model route shares one set of keys
+ * (`providers()` in reader.ts), so this is the same answer for all of them.
+ *
+ * SHOWN, NEVER HIDDEN (19 September). His words: "make sure all features are
+ * visible... they may not work because we haven't added any keys yet but... I
+ * need to see those". With no key, a screen keeps its feature on screen and
+ * says it is off - it neither vanishes nor blames a failure ("that one is on
+ * us" was untrue when nothing was ever going to answer).
+ */
+export const useReadingOn = useAnswersAvailable;
+
+/** What a screen says in place of a reading when no key is configured. */
+export const READING_OFF = 'THE READING ISN’T SWITCHED ON YET';
+
 /* ---- asking ----------------------------------------------------------------- */
 
 export type Asked<T> = {

@@ -30,7 +30,7 @@ import { byId, type Doubt } from '@/lib/doubts';
 import { keyOf, type Open } from '@/lib/follow';
 import { letGo, rememberLeans, useStillOpen } from '@/lib/following';
 import { consider } from '@/lib/use-checkin';
-import { useAnswersAvailable, useFirst } from '@/lib/answering';
+import { READING_OFF, useAnswersAvailable, useFirst } from '@/lib/answering';
 import { canNotify, mayAsk } from '@/lib/alarm';
 import { useUser } from '@/lib/use-user';
 
@@ -163,13 +163,14 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
           onPick={() => void backUp()}
           busy={going}
         />
-        {available && (
-          <Option
-            title="Show me a worked answer"
-            line="A nudge first, then the approach, then the solution. Stop when it clicks."
-            href={`/answer?key=${encodeURIComponent(key)}`}
-          />
-        )}
+        {/* Shown whether or not the reading is on (19 September): with no key
+            it says so instead of vanishing. */}
+        <Option
+          title="Show me a worked answer"
+          line="A nudge first, then the approach, then the solution. Stop when it clicks."
+          href={`/answer?key=${encodeURIComponent(key)}`}
+          off={available === false}
+        />
         {leans?.gap && (
           <Option
             title="What to learn first"
@@ -206,12 +207,15 @@ function Option({
   href,
   onPick,
   busy,
+  off,
 }: {
   title: string;
   line: string;
   href?: string;
   onPick?: () => void;
   busy?: boolean;
+  /** The reading it needs is not switched on: on screen, not pressable. */
+  off?: boolean;
 }) {
   const inner = (
     <>
@@ -225,6 +229,21 @@ function Option({
     </>
   );
   const className = 'settle rule-top flex w-full items-center justify-between gap-6 py-5 text-left';
+  if (off) {
+    return (
+      <div className={className} aria-disabled="true">
+        <span className="min-w-0" style={{ opacity: 0.55 }}>
+          <span className="t-lede block" style={{ fontWeight: 650 }}>
+            {title}
+          </span>
+          <span className="t-read mt-1 block">{line}</span>
+        </span>
+        <span className="t-label shrink-0 text-right" style={{ color: 'var(--accent)', maxWidth: '16ch' }}>
+          {READING_OFF}
+        </span>
+      </div>
+    );
+  }
   if (href) {
     return (
       <Link href={href} className={className}>

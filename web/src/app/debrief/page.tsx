@@ -56,6 +56,7 @@ import { answer as answerSitting } from '@/lib/sittings';
 import { useSpoken } from '@/lib/session';
 import { named, wordCount } from '@/lib/reading';
 import { useDebrief } from '@/lib/understand';
+import { READING_OFF, useReadingOn } from '@/lib/answering';
 import { useUser } from '@/lib/use-user';
 import { consider } from '@/lib/use-checkin';
 
@@ -616,6 +617,7 @@ function Record({
   unread: boolean;
   onTakeOut: (change: Change) => void;
 }) {
+  const on = useReadingOn();
   return (
     <div>
       <p className="t-label" style={{ color: 'var(--on-ink)' }}>
@@ -638,7 +640,7 @@ function Record({
 
       {unread && (
         <p className="t-label mt-5 max-w-[52ch]" style={{ color: 'var(--accent)' }}>
-          WE COULD NOT READ THAT BACK.
+          {on === false ? `${READING_OFF}.` : 'WE COULD NOT READ THAT BACK.'}
         </p>
       )}
 

@@ -37,6 +37,7 @@ import { useWaiting } from '@/components/Waiting';
 import { mustCheck, useChecks } from '@/lib/checks';
 import { briefHeld, briefKey, edited, stands, type Brief, type Part } from '@/lib/brief';
 import { DOUBT_HELD } from '@/lib/moderation';
+import { READING_OFF, useReadingOn } from '@/lib/answering';
 
 /**
  * The words inside a wall that carry it, so the vermilion lands on the part
@@ -70,6 +71,8 @@ function Understood({ spoken }: { spoken: Spoken }) {
 
   // No debounce: they pressed the button, so the read starts as the screen turns.
   const reading = useReading(spoken.text, spoken.takenOut, 0);
+  /** False only when no key is configured at all - the live site until they go in. */
+  const readingOn = useReadingOn();
   /** They said they are fine with what it builds on. For this screen only. */
   const [fine, setFine] = useState(false);
 
@@ -244,7 +247,19 @@ function Understood({ spoken }: { spoken: Spoken }) {
                   onRestore={() => setFixes(null)}
                 />
               )}
-              {unread ? (
+              {unread && readingOn === false ? (
+                // Off, not failed: nothing was ever going to answer, so no
+                // apology and no "read it again". The place stays visible.
+                <div className="mt-12 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
+                  <p className="t-label" style={{ color: 'var(--accent)' }}>
+                    {READING_OFF}
+                  </p>
+                  <p className="t-read mt-2 max-w-[52ch]" style={{ color: 'var(--on-paper-read)' }}>
+                    When it is, your problem is said back here for you to check before anybody else
+                    reads it.
+                  </p>
+                </div>
+              ) : unread ? (
                 <div className="mt-12 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
                   <p className="t-label" style={{ color: 'var(--accent)' }}>
                     WE COULDN&rsquo;T READ THIS PROPERLY &mdash; THAT&rsquo;S ON US

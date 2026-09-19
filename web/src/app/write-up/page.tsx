@@ -54,6 +54,7 @@ import {
   type Concern,
 } from '@/lib/moderation';
 import { GIVE_UP_MS, TRIES } from '@/lib/understand';
+import { READING_OFF, useReadingOn } from '@/lib/answering';
 import { authHeaders, DENIED, Denied, refusalOf, type Refusal } from '@/lib/api';
 
 /** Past this the surface scrolls rather than pushing the panel off the page. */
@@ -93,6 +94,7 @@ export default function WriteUpPage() {
    * has told us everything and is waiting on us.
    */
   const [failed, setFailed] = useState(false);
+  const readingOn = useReadingOn();
   /** Why, when it was refused rather than lost - signed out, or today's reading used. */
   const [denied, setDenied] = useState<Refusal | null>(null);
   /** Bumped by `again()`, which is the only way a failed read is retried. */
@@ -323,10 +325,15 @@ export default function WriteUpPage() {
           {failed ? (
             <div className="mt-5">
               <p className="t-label max-w-[46ch]" style={{ color: 'var(--accent)' }}>
-                {denied ? DENIED[denied] : 'THAT ONE IS ON US — NOTHING FORMED.'}
+                {denied
+                  ? DENIED[denied]
+                  : readingOn === false
+                    ? `${READING_OFF} — FILL IT IN BELOW.`
+                    : 'THAT ONE IS ON US — NOTHING FORMED.'}
               </p>
-              {/* Refused, a second try would only be refused again. */}
-              {!denied && (
+              {/* Refused, a second try would only be refused again - and with
+                  no reading at all, there is nothing to try. */}
+              {!denied && readingOn !== false && (
                 <button
                   type="button"
                   onClick={again}

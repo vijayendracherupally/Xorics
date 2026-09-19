@@ -116,8 +116,33 @@ export function missing(
   if (ask.solved && a.solved === null) return 'Say whether your doubt is solved';
   if (ask.engaged && a.engaged === null) return 'Say whether they worked at it';
   if (ask.again && a.again === null) return 'Say whether you would sit again';
-  if (ask.speak && words < SAY_AT_LEAST) return 'Say what you understood';
+  if (ask.speak && words < SAY_AT_LEAST) return 'Talk it through';
   return null;
+}
+
+/**
+ * What the debrief asks them to talk about.
+ *
+ * NEVER A ROLE. His rule, 19 September: a room "might not be only the way that
+ * we think" - we never hear it, so we cannot know who explained and who
+ * listened, and the person who came with the doubt may well have done the
+ * explaining. The screen used to ask everybody "What did you understand?" in
+ * heading type, which is the listener's question put to whoever was there. So
+ * the question follows only what they have just TOLD us (how it went, whether
+ * their doubt is done) and asks about the two of them, the way a person
+ * would; the small print invites what one of them saw that the other did not,
+ * which is the mutual view without naming who gave it. Whatever they did get
+ * out of it - something clicking, or something getting clearer by putting it
+ * into words - comes out of their own answer, read afterwards (DEBRIEF_SYSTEM).
+ */
+export function talkAbout(how: How | null, solved: boolean | null): { lead: string; hint: string } {
+  const hint =
+    'What you two got into, anything one of you saw that the other didn\u2019t, anything you\u2019d do differently. Say as much as you like.';
+  if (solved === false) return { lead: 'Where did you two get to with it?', hint };
+  if (how === 'helped') return { lead: 'Good. Talk me through it \u2014 what did you two get into?', hint };
+  if (how === 'some') return { lead: 'What got through, and what\u2019s still fuzzy?', hint };
+  if (how === 'no') return { lead: 'What got in the way?', hint };
+  return { lead: 'Talk me through it \u2014 how did it go?', hint };
 }
 
 /** The answers as the database holds them. See `answer_sitting` in people.sql. */

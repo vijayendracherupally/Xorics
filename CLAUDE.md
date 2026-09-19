@@ -57,7 +57,8 @@ September, night" and "late night" below.
 **19 SEP AFTERNOON, NOT DEPLOYED: THE PROBLEM, SAID BACK + `a ^ a = 0`.** The
 intake read rebuilds the problem for a stranger (brief.ts), shown on the
 read-back to fix, carried to the card, the door and the room; the landing leads
-with `a ^ a = 0` (his pick). Two older room bugs fixed on the way: nothing a
+with `a ^ a = 0` (his pick), and is reachable signed in at `/about` (Account ->
+About Xorics); the after-room question never assumes who explained. Two older room bugs fixed on the way: nothing a
 person carried had reached the other side since 15 Sep, and the side whose
 notes channel opened first lost its first messages. No SQL. See "19
 September, afternoon".
@@ -150,7 +151,8 @@ D:\1New_Attempt\Claude1
 │  │                    doubt as a list shows one: title + two lines.
 │  │                    People.tsx — the room you owe an answer on and
 │  │                    the people you kept; root layout, wraps Waiting.
-│  ├─ src/app/          routes: / (landing + home), /speak, /understood, /lobby,
+│  ├─ src/app/          routes: / (landing + home), /about (the landing for
+│  │                    everybody, 19 Sep), /speak, /understood, /lobby,
 │  │                    /record, /return, /debrief, /assessment, /room/[id],
 │  │                    /experiences, /experiences/[id], /write-up,
 │  │                    /hello, /people/[id], /account, /recovery, /privacy,
@@ -1919,6 +1921,40 @@ the landing at both sizes. **NOT verified**: a real account posting a brief
 through the table (RLS), two real people, a real microphone, production (no
 model key there, so no brief is made live until the key is added - the card
 then shows title + their words exactly as before).
+
+**Later the same afternoon, from his reply to my warning** (that the landing
+now promises something to whoever explains, and nothing in the product shows
+it came true):
+- **Never assign a role after a room.** His words: a room "might not be only
+  the way that we think... the opposite person might have explained it
+  completely and he might have just kept on listening, so we can't simply
+  judge"; ask for the mutual view with appropriate questions, not "so standard
+  and bold". The debrief asked EVERYBODY "What did you understand?" in heading
+  type - the listener's question. Now `talkAbout(how, solved)` in after.ts,
+  set at lede size: "Talk me through it - how did it go?", "Good. Talk me
+  through it - what did you two get into?", "What got through, and what's still
+  fuzzy?", "What got in the way?", or, with their doubt still open, "Where did
+  you two get to with it?" - following only their taps. The small print:
+  "What you two got into, anything one of you saw that the other didn't,
+  anything you'd do differently. Say as much as you like." The button reads
+  "Talk it through" (was "Say what you understood"). DEBRIEF_SYSTEM no longer
+  says they "were stuck on" it or were "preparing for coding interviews", says
+  we never heard the room so no role may be assumed or named, and counts what
+  got clearer by putting it into words as "what moved". Whatever the person who
+  explained got out of it now reaches their record from THEIR OWN words, never
+  from a label. `check-after.ts` fails if a question names a role (explain,
+  teach, understand, listen, learn, mentor), sets a limit, or holds a verdict.
+- **The landing is reachable signed in** (his report: once inside, only new
+  people can see it). `components/Landing.tsx` holds it; `/` signed out renders
+  `SignedOutLanding`, and `/about` renders it for everybody (frameless in
+  Shell.tsx, title "About — Xorics"). Signed in: OPEN XORICS / Open Xorics
+  instead of sign-in, no sign-up form, and the room count from the lobby the
+  app already holds (`useWaiting`), NEVER `useCrowd` - its own channel on the
+  lobby topic would fight the frame's. Account has an "About Xorics" row.
+  Verified with a temporary `useUser` stub (restored from git, identical to
+  HEAD): /about both ways, Account -> About, the debrief question changing with
+  each tap. He also said the landing must be iterated "as many times as it
+  takes" - it is not finished.
 
 ## Environment traps
 

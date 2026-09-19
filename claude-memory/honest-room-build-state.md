@@ -26,6 +26,8 @@ This file is long and mostly history. The current state is short:
   cancels out, + TOP RATED AND STILL STUCK? / THE MOST UNDERRATED MOVE IN
   CODING. All suites, build, check-door pass. Needs the model key live to
   make a brief. See CLAUDE.md "19 September, afternoon", [[bold-not-plain-copy]].
+  Later: /about (landing reachable signed in; Account -> About Xorics) and the
+  debrief asks role-free, tap-fitted questions ([[no-roles-after-a-room]]).
 - **18 SEP EVENING - LATEST DEPLOY `dpl_H1yES4yBZuMajQqZXBmvsB5LgeDQ`: NO DOUBT
   LEFT HANGING, BUILT** (his "all the features should be implemented"; he took
   all 4 recommended options). Debrief Solved/Not yet -> /doubt choices ->

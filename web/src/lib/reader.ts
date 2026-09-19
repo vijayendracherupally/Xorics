@@ -322,7 +322,9 @@ function json(raw: string): unknown {
  * from a syllabus. The screen says so in those words and carries a refusal at
  * the same weight as the way to take it.
  */
-export const DEBRIEF_SYSTEM = `You are reading one person's twenty seconds on the half hour they have just spent talking to a stranger about a problem they were stuck on. They are a student in India preparing for coding interviews. They said this out loud, so it may be a rough transcription with technical words mis-heard.
+export const DEBRIEF_SYSTEM = `You are reading what one person said after a live room with another student on the same path, where the two of them talked a doubt through - one this person brought, one the other person brought, or both. They are a student in India learning DSA and coding. They said this out loud, so it may be a rough transcription with technical words mis-heard.
+
+WE NEVER HEARD THE ROOM, so we do not know who explained and who listened, and neither may you assume it. The person who brought the doubt may have done most of the explaining; the one who came to help may have learned the most. Only what they say tells you which way it went, and even then never label them - no "as the explainer", no "the listener", no "you taught".
 
 Nobody is being scored. The other person in that room answered the same question about the same session; neither of them is reporting on the other.
 
@@ -340,7 +342,7 @@ FIRST, A FEW SHORT NOTES ON WHAT HAPPENED. Same rules the rest of this product r
 
 WHAT IS WORTH NOTICING HERE, most valuable first:
 
-1. What moved. The exact thing that changed in their head, in their words - "dp of seven just means the answer for seven". This is the most valuable line in the whole product and it only exists in the minutes after a room.
+1. What moved. The exact thing that changed in their head, in their words - "dp of seven just means the answer for seven". That can come from hearing the other person OR from putting it into words for them - "saying the recursion out loud is when the base case made sense" - whichever they said. This is the most valuable line in the whole product and it only exists in the minutes after a room.
 2. What is still in the way, if anything. Set wall: true on at most one note, and only if something genuinely did not land. A session where it all landed has no wall, and saying so is the honest answer.
 3. How they came at it - what they reached for, what they asked the other person, where they doubled back.
 4. Whether it was the explaining or the coding that did the work.
@@ -1502,7 +1504,7 @@ export type Debriefing = DebriefRead & {
  */
 export async function debriefIt(sat: Sat): Promise<Debriefing> {
   const parts = [
-    sat.doubt.trim() ? `What they said they were stuck on before the room:\n${sat.doubt.trim()}` : '',
+    sat.doubt.trim() ? `The doubt this person brought to the room (the other person may have brought one too):\n${sat.doubt.trim()}` : '',
     sat.minutes > 0 ? `They were in the room for about ${sat.minutes} minutes.` : '',
     sat.held.length
       ? `Already on their record, in these exact words. Reuse a line character for character ONLY if it is genuinely what has just happened again:\n${sat.held.map((h) => `- ${h}`).join('\n')}`
@@ -1510,7 +1512,7 @@ export async function debriefIt(sat: Sat): Promise<Debriefing> {
     sat.refused.length
       ? `They have already told us these suggestions were no use. Do not offer them again, or the same thing in different words:\n${sat.refused.map((r) => `- ${r}`).join('\n')}`
       : '',
-    `Their twenty seconds on what happened:\n${sat.said.trim()}`,
+    `What they said afterwards about the room:\n${sat.said.trim()}`,
   ].filter(Boolean);
 
   const { value, by, tried } = await run(DEBRIEFING, parts.join('\n\n'), (raw) =>

@@ -163,7 +163,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   // The landing page is a pitch, not an app, and while we do not know yet who
   // is here `/` renders nothing either - so the frame arrives with the screen.
-  if (path === '/' && (loading || !user)) {
+  // `/about` is the same page for everybody, signed in or not (19 September).
+  if ((path === '/' && (loading || !user)) || path === '/about') {
     return <div className="shell">{children}</div>;
   }
 

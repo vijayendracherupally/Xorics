@@ -28,6 +28,7 @@ import {
   sendable,
   stillOpen,
   stored,
+  talkAbout,
   whyNot,
   type Answers,
 } from '../src/lib/after.ts';
@@ -68,15 +69,37 @@ ok(
   missing(a({ how: 'helped', engaged: 'yes' }), 0, LONG, true) === 'Say whether you would sit again',
 );
 ok(
-  'then the twenty seconds',
+  'then talking it through - never "what you understood", which assumes who listened',
   missing(a({ how: 'helped', engaged: 'yes', again: false }), SAY_AT_LEAST - 1, LONG, true) ===
-    'Say what you understood',
+    'Talk it through',
 );
 ok('a sentence opens it', missing(a({ how: 'helped', engaged: 'yes', again: true }), SAY_AT_LEAST, LONG, true) === null);
 ok('"no" to sitting again is an answer, not a gap', missing(a({ how: 'no', engaged: 'no', again: false }), 20, LONG, true) === null);
 ok('a short room is done after the taps', missing(a({ how: 'no', engaged: 'partly', again: false }), 0, 40, true) === null);
 ok('a dropped room with nobody to ask is done after one tap', missing(a({ how: 'dropped' }), 0, 1800, false) === null);
 ok('a dropped room still asks about sitting again when there was somebody', missing(a({ how: 'dropped' }), 0, LONG, true) === 'Say whether you would sit again');
+
+section('what the debrief asks: never a role (19 September)');
+{
+  // His rule: we never hear the room, so nobody is told they were the one who
+  // explained, or the one who listened. The question follows only their taps.
+  const all = [
+    talkAbout(null, null),
+    talkAbout('helped', null),
+    talkAbout('helped', true),
+    talkAbout('some', null),
+    talkAbout('no', null),
+    talkAbout('helped', false),
+  ];
+  const ROLE = /\b(explain\w*|taught|teach\w*|underst\w*|listen\w*|learn\w*|helped them|mentor\w*)\b/i;
+  ok('no question names a role', all.every((t) => !ROLE.test(t.lead) && !ROLE.test(t.hint)));
+  ok('it asks about the two of them', all.some((t) => /you two/.test(t.lead)) && all.every((t) => /you two/.test(t.hint)));
+  ok('the small print invites what one saw that the other did not - both ways', /one of you saw that the other/.test(all[0].hint));
+  ok('it follows how it went', new Set([all[0].lead, all[1].lead, all[3].lead, all[4].lead]).size === 4);
+  ok('a doubt still open is asked where they got to, not how it went', all[5].lead === 'Where did you two get to with it?');
+  ok('never a limit: say as much as you like', all.every((t) => /say as much as you like/i.test(t.hint)));
+  ok('never a verdict about a person', all.every((t) => !/\byou (are|have|always|never|cannot|can't|don't)\b/i.test(`${t.lead} ${t.hint}`)));
+}
 
 section('no doubt left hanging: is your doubt solved (18 September)');
 {

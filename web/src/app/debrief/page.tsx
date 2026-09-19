@@ -43,7 +43,7 @@ import { fitBeside, MicNotes, Surface, useSaying } from '@/components/Saying';
 import { Dock } from '@/components/Dock';
 import { usePeople } from '@/components/People';
 import { useAcross } from '@/lib/across';
-import { NOT_YET, asked, missing, stillOpen, type Answers, type Engaged, type How } from '@/lib/after';
+import { NOT_YET, asked, missing, stillOpen, talkAbout, type Answers, type Engaged, type How } from '@/lib/after';
 import { changes, howLong, type Change, type Step } from '@/lib/debrief';
 import { latest as latestDoubt, post as postDoubt } from '@/lib/doubts';
 import { holdOpen } from '@/lib/following';
@@ -129,6 +129,7 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
   const hasDoubt = Boolean(sat.about?.trim());
   const said = wordCount(text);
   const ask = asked(answers, sat.seconds, partner, hasDoubt);
+  const talk = talkAbout(answers.how, ask.solved ? answers.solved : null);
   const lacking = missing(answers, said, sat.seconds, partner, hasDoubt);
 
   /**
@@ -347,17 +348,20 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
 
           {ask.speak && (
             <div className="mt-12">
-              <h1 className="t-head" style={{ fontWeight: 700 }}>
-                What did you understand?
+              {/* Asked like a person would, and never about a role - see
+                  talkAbout in after.ts. It follows the taps above, so it
+                  changes as they answer. */}
+              <h1 className="t-lede max-w-[34ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
+                {talk.lead}
               </h1>
-              <p className="t-read mt-3 max-w-[46ch]">
-                What landed, and is the doubt finished or are you coming back to it? Say as much as you like.
+              <p className="t-read mt-2 max-w-[52ch]" style={{ color: 'var(--on-ink-label)' }}>
+                {talk.hint}
               </p>
 
               <div className="mt-8">
                 <Surface
                   saying={saying}
-                  label="What you understood in the room"
+                  label="How the room went"
                   placeholder={[
                     'Press the microphone and say it however it comes out.',
                     'Go on. What actually happened in there?',

@@ -133,6 +133,16 @@ function Account({ userId, username }: { userId: string; username: string }) {
             </div>
           )}
 
+          {/* The landing, which signed-in people could never reach again
+              (his report, 19 September). About sits in settings in every
+              product he named. */}
+          <Link href="/about" className="card flex items-center justify-between gap-4 p-5 md:p-6">
+            <span className="t-lede" style={{ fontWeight: 600 }}>
+              About Xorics
+            </span>
+            <Icon name="arrow" size={18} />
+          </Link>
+
           <Link href="/privacy" className="card flex items-center justify-between gap-4 p-5 md:p-6">
             <span className="t-lede" style={{ fontWeight: 600 }}>
               What we keep

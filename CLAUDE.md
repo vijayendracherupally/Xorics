@@ -54,7 +54,8 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
-**LATEST DEPLOY: 15 Sep 16:17 IST, `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis`** (aliased
+**19 SEP, LATEST DEPLOY 10:04 IST, `dpl_3oR3ScpTXg9bJF7nGQ3eMLyWrFf6`** (xorics.com + www; first try "Not authorized", the GIT_DIR route went through): the new puzzles + Watch it run, and the engine-picked spoken check (off live: no model key - `/api/assess` says available:false, pick refuses signed-out 401). Checked live: two tabs in a room got the same puzzle over a direct line with the new card and topic chip, /privacy dated 19 Sep, 0 sideways. See "19 September".
+**EARLIER DEPLOY: 15 Sep 16:17 IST, `dpl_E4WPvhHsEHp8uG2RyuBJkeGVAFis`** (aliased
 to xorics.com and www) - the checks before meeting anybody (switch OFF), their
 screen hidden until pressed, SILENCE THEM, 18+ at sign-up. Checked live:
 /privacy dated 15 Sep with the checks part, the landing's 18+ tick and the
@@ -1767,7 +1768,7 @@ band and learn-first; 390x844 fits, 0 sideways. Live: `/api/answer` says
 visitor home. **NOT verified**: a real account's metadata round trip, a real
 notification, two devices.
 
-## 19 September — the engine picks the moment, and puzzles that teach (BUILT, NOT DEPLOYED)
+## 19 September — the engine picks the moment, and puzzles that teach (DEPLOYED 10:04 IST, `dpl_3oR3ScpTXg9bJF7nGQ3eMLyWrFf6`, checked live)
 
 His words: "skill assessment is just a technical word" - inside Xorics it means
 KNOWING THE PERSON (how they think, how far they have come, how well they

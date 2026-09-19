@@ -28,7 +28,7 @@ numbers (like `PATTERN_TIMES = 3` in assessment.ts); let the model decide from
 the person's whole history, with code holding only the guardrails (the humility
 filter, no nagging, "not now" always works, a no-key fallback). Never call it a
 test or a score in product copy. Deck slide 7 says it this way ("We learn how
-you think. You feel understood."). BUILT 19 Sep, NOT DEPLOYED ("we'll build
+you think. You feel understood."). BUILT + DEPLOYED 19 Sep 10:04 IST, dpl_3oR3ScpT… ("we'll build
 that"): lib/checkin.ts + use-checkin.ts, pickIt/wrapIt, Home PICKED FOR YOU
 card, /assessment?picked=, an ending that teaches - verified on the real models
 in dev. Needs the model key in production to run at all; details in CLAUDE.md

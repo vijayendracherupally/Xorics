@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: c26e557c-f643-4063-97b7-07483a509880
-  modified: 2026-09-19T16:02:37.661Z
+  modified: 2026-09-19T16:52:35.485Z
 ---
 
 His words, 19 Sep 2026, over three rounds: "be more professional on home
@@ -55,6 +55,10 @@ Two more rules came with his pick:
 - **Never script what happens in a room.** A dialogue ending in "...oh."
   after two questions was "so ridiculous", a realization "out of nowhere".
   We also never hear a room. The example stops at the door, on who you meet.
+- **Never promise who the partner is.** "Someone who knows linked lists" was
+  "way too large" a promise: an expert for every doubt, while only a handful
+  of people are online. Promise only what happens every time (they see your
+  problem first). Matching "looks for" or "tries"; it never guarantees.
 - **Keep "never recorded" off the first glance.** It is true, but it starts
   the "what about moderation?" thought at once. Say it lower down (privacy
   section, FAQ).

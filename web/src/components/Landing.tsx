@@ -222,7 +222,7 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
           </Feature>
           <Feature
             title="Matched on how you're stuck"
-            body="No tags, no levels to pick. You're paired with someone who knows that kind of problem from a different side. New here? Someone steady."
+            body="No tags, no levels to pick. The engine reads how you're stuck and looks for someone who'll see it differently. New here? It looks for someone steady."
           >
             <MatchMini />
           </Feature>
@@ -288,7 +288,7 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
                 THE DUCK THAT ASKS BACK
               </h3>
               <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-                A duck can&rsquo;t ask you anything. A person who sees it differently asks what you&rsquo;d
+                A duck can&rsquo;t ask you anything. A person who sees it differently can ask what you&rsquo;d
                 never think to ask yourself.
               </p>
             </div>
@@ -432,7 +432,7 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 const FAQ: [string, string][] = [
   [
     'What is Xorics?',
-    'A place to talk a doubt through, live, with one other person. You say what you’re stuck on, Xorics turns it into a clear problem, and someone who knows that kind of problem joins you by voice, with screen sharing.',
+    'A place to talk a doubt through, live, with one other person. You say what you’re stuck on, Xorics turns it into a clear problem, and another person joins you by voice, with screen sharing.',
   ],
   [
     'Who is it for?',
@@ -440,7 +440,7 @@ const FAQ: [string, string][] = [
   ],
   [
     'Do I need to be good at DSA?',
-    'No. Nobody is asked for a rating or a rank, and nobody sees one. You’re paired on how you’re stuck, and someone new is paired with someone steady.',
+    'No. Nobody is asked for a rating or a rank, and nobody sees one. Pairing looks at how you’re stuck, never at a score, and tries to give someone new a steady partner.',
   ],
   [
     'Is this just rubber duck debugging?',
@@ -473,9 +473,12 @@ const FAQ: [string, string][] = [
  * technique they never named. It is also the kind of doubt a fourth written
  * explanation does not fix, which is the point of a person.
  *
- * The third beat stops at the door, on purpose (his call, 19 Sep): who you
- * meet, and that they have read your problem before you say hello. What is
- * said in a room is theirs; we never hear it, so we never script it.
+ * The third beat stops at the door, on purpose (his calls, 19 Sep): whoever
+ * you are paired with sees the problem before you say hello, which is true
+ * every time. Never WHO they are - "someone who knows linked lists" promised
+ * an expert for every doubt, and with a handful of people online we cannot.
+ * And what is said in a room is theirs; we never hear it, so we never script
+ * it.
  *
  * Marked AN EXAMPLE, because a made-up doubt presented as somebody's live one
  * would be exactly the lie the rest of this page refuses to tell. The words
@@ -548,15 +551,14 @@ function Example() {
           <div className="flex items-center gap-3">
             <Mark size={22} />
             <p className="t-label" style={{ color: 'var(--accent)' }}>
-              03&nbsp; WHO YOU MEET
+              03&nbsp; BEFORE YOU SAY HELLO
             </p>
           </div>
           <p className="t-lede mt-3" style={{ fontWeight: 650, lineHeight: 1.3 }}>
-            Someone who knows linked lists and thinks about them differently.
+            Whoever you&rsquo;re paired with sees this first.
           </p>
           <p className="t-read mt-2" style={{ color: 'var(--on-ink-read)' }}>
-            They&rsquo;ve read your problem before you say hello. Then it&rsquo;s the two of you, voice and
-            screen, until it clicks.
+            So nobody starts from zero. Then it&rsquo;s the two of you, voice and screen, talking it through.
           </p>
         </div>
       </div>

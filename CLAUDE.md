@@ -2168,12 +2168,21 @@ headlines and three examples on one page
   - The label column is `max-content` now, to fit LOOKS LIKE.
   - The old int-overflow bug was dropped because an AI finds it in two
     seconds, so it argued for ChatGPT.
-- **The third beat is WHO YOU MEET, not a conversation.** A scripted "...oh."
-  after two questions was his objection ("sudden realization out of nowhere...
-  ridiculous"). We never hear a room, so the page must not script one.
-  - The beat reads: someone who knows linked lists and thinks about them
-    differently; they have read your problem before you say hello; then the
-    two of you, voice and screen, until it clicks.
+- **The third beat is BEFORE YOU SAY HELLO, not a conversation.** A scripted
+  "...oh." after two questions was his objection ("sudden realization out of
+  nowhere... ridiculous"). We never hear a room, so the page must not script
+  one.
+  - It reads: "Whoever you're paired with sees this first. So nobody starts
+    from zero. Then it's the two of you, voice and screen, talking it
+    through."
+  - **Never promise WHO they are.** The first version said "someone who knows
+    linked lists and thinks about them differently". He called that far too
+    big a promise: it means an expert for every doubt, and with a handful of
+    people online we cannot deliver one.
+  - The same over-promise was also removed from the "Matched on how you're
+    stuck" tile (the engine now "looks for" someone) and from two FAQ answers
+    ("another person joins you"; pairing "tries to give someone new a steady
+    partner").
 - **Never "coder"; never name one language** (his, and in memory). The FAQ,
   step 03, the duck cards (logic vs assumptions, with no example-specific
   question), and the said-back feature tile all changed. The tile is now

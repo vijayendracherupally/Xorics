@@ -1405,3 +1405,53 @@ Four things kept being true on 9 September and are worth expecting again:
 - **He says "keep building" and means it.** Do the work, flag genuine forks in
   the report, do not stop for permission on things that are plainly his to
   decide later.
+
+## 21 Sep - END-TO-END TEST ON A REAL ACCOUNT (dev only; nothing deployed)
+
+He added a Groq key from a second account plus the existing Deepgram/Gemini
+keys **to `web/.env.local` ONLY**. `vercel env ls` still shows just the two
+Supabase values, so **production still has ZERO model keys** - he believed he
+had added it; he had not. Everything below is his laptop, not xorics.com.
+
+**THE BIG ONE: the `doubts` table round trip is PROVEN for the first time**
+(open since 9 Sep). Signed in as `new@honest-room.vercel.app` in the pane, a
+real doubt went /speak -> read-back -> /understood -> Put it in the lobby ->
+row in `doubts` -> rendered on /lobby AND /home ("Your room is open. UP 4 MIN")
+and it SURVIVED a full navigation, so it came from the database, not tab state.
+The brief travels with it. He was asked before posting (dev points at the
+PRODUCTION Supabase project, so a posted doubt is in the real lobby) and said
+post it, he would withdraw after - **check that he did**.
+
+**The model layer works.** `providers()` = gemini-3.6-flash then
+openai/gpt-oss-120b on Groq. Intake read 4.5-4.8s on Gemini; the answer ladder
+11.5s and it FELL THROUGH to Groq, which is how the new Groq key was confirmed
+live. `/api/read?check=1` returned **200 with his real bearer token**, so
+`admit()` + `spend()` + the readers all work together on a real account.
+Quality was genuinely good: two asks split correctly, the problem restated
+accurately, and it named "Meeting Rooms II" / "Maximum Subarray Sum with One
+Deletion" - problems the speaker never named. Quotes verified, walls marked
+`confident:false`, "that is not it" beside every guess. THIS ONE BUILDS ON
+(Min heap, Sorting) + What to learn first all rendered.
+
+**All green:** typecheck, lint, 28 pure suites, 5 SQL suites, check-lobby,
+**check-door (real network, all passed)**. check-supabase failed 3 the first
+run and passed clean on a rerun - the documented presence flake, rerun before
+believing it. check-reading.ts "fails" with a libuv
+`UV_HANDLE_CLOSING` assertion ONLY when run in a loop with the other 27; alone
+it is exit 0 "all good". Landing, /experiences, /privacy, /record, /account all
+200, 0 sideways, clean console.
+
+**TRAP THAT COST TIME, worth remembering:** an App Router folder starting with
+`_` (I wrote `api/_probe`) is a PRIVATE folder and is excluded from routing -
+it 404s. Renamed to `probe-tmp`. Also: Turbopack served a stale module after an
+edit and kept throwing the old error; a cache-busting query string fixed it.
+And **Bash cannot reach localhost here** (sandboxed), only Supabase - drive the
+dev server from the browser pane instead.
+
+**NOT tested and why:** the two-person room, the door between two real
+accounts, the debrief, /doubt and /answer in the UI - all need two people. The
+pane reports `visibilityState: hidden` even when the tab is fronted, which
+starves Realtime presence, so both sides read NOT HERE NOW; that is the pane,
+not the product (check-door proves the protocol). **The real two-account test
+is HIS to run**, two visible browsers side by side. The microphone cannot be
+tested here at all.

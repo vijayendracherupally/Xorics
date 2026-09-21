@@ -1,0 +1,72 @@
+---
+name: funding-pipeline
+description: "21 Sep 2026 - his goal shifted to getting into an accelerator/grant/funding programme; the complete ranked list, his eligibility profile, and the four dates that matter"
+metadata: 
+  node_type: memory
+  type: project
+  originSessionId: 55397292-c65c-463a-8e13-9a9e9b8d4d0e
+  modified: 2026-09-21T07:52:00.411Z
+---
+
+**21 Sep 2026, his direction:** the product still has technical and UX issues he can see,
+but "our main motto for now" is an accelerator, incubator, grant or investment - "the more
+days that we spend here, we just don't know what happens on the real launch". He asked for
+EVERY programme, India or global, ranked, so he never has to ask "what else is there"
+again, plus which ones he is actually eligible for. He does not care about the odds:
+"doesn't matter if I get selected or not but you need to list everything".
+
+**The deliverable**: https://claude.ai/artifact/AGgJ3Qo5LYFNV371URiRLY - 49 programmes
+ranked in six tiers, 10 more ruled out with reasons, a status selector on every row
+(db-backed: read `programs/<id>.status` with ArtifactData to see where each application
+stands). Offline copy at `applications/README.md` in the repo.
+
+**HIS ELIGIBILITY PROFILE, answered 21 Sep** (he picked all four fast, as usual):
+**22 or under** · **Telangana / Hyderabad** · **will register a Pvt Ltd now** · **can travel
+anywhere including the US**. Three of those are unusually strong - under-23 opens the
+age-gated fellowship tier (the biggest per-person cheques), student opens a whole category
+of funds, and Telangana domicile passes the filter most state-grant applicants fail.
+
+**THE FOUR DATES** (YC and Thiel read from their own pages; the rest need a source check):
+- **5 Oct 2026** - Entrepreneur First, Bangalore. **The best structural fit on the list**:
+  the only major programme that admits an INDIVIDUAL rather than a team, so being solo is
+  the entry condition instead of the objection. Caveat he must know: EF will try to pair
+  him with a co-founder and may push him off Xorics.
+- **31 Oct 2026** (opens 28 Sep) - WISE EdTech Accelerator, Qatar Foundation, international
+  track. Equity-free, education-specific, explicitly pre-seed.
+- **2 Nov 2026, 8pm PT** - YC W27. Also apply via **Early Decision**, the track for
+  final-year students: funded now, deferred to a batch after graduation, which removes the
+  drop-out question.
+- **18 Nov 2026** - Techstars Spring 2027 (needs a US flip before it can invest).
+
+**The fork only he can decide: the Thiel Fellowship.** $250,000, no equity, rolling - but
+22-or-under AND no degree, and **accepting means dropping out**. It closes permanently the
+day his degree is conferred. It is the largest cheque he is personally eligible for and the
+one item that trades away the placement runway that [[vijayendra-founder]] records as his
+actual safety net. Applying costs nothing; accepting is the decision.
+
+**What I told him is the binding constraint**: every one of the 49 asks a version of "who
+uses it and do they come back?", and the honest answer today is nobody. 20-30 real users
+for two weeks improves all 49 applications at once and costs under ₹5,000. Stated in two
+sentences, then the full list delivered anyway - he asked to apply regardless and that is
+his call. Same pattern as [[launch-focus-pmf]].
+
+**Six unlocks, in order**: @xorics.com email (published rejection reasons cite personal
+addresses - see [[vendors-and-credits]]) → register the Pvt Ltd (₹8-15k, 10-15 days, a
+one-person company is fine) → DPIIT recognition (free, gates the whole Indian government
+tier) → 20-30 users → one deck + a 60-second demo → one reusable answers file.
+
+**Best India-specific finds**: **CIE at IIIT Hyderabad** is the highest-value local move -
+his city, holds a ₹5 Cr SISFS pool, explicitly incubates EdTech, same campus as T-Hub, and
+SISFS (₹20 lakh grant + ₹50 lakh debt) is applied for THROUGH incubators, not the
+government. **The Campus Fund** is India's only student-founder VC ($50-100k). **MeitY TIDE
+2.0 names Education as a focus area.** NASSCOM 10,000 Startups remains the credits unlock.
+
+**Ruled out, so it is never re-checked**: NIDHI PRAYAS (physical prototype only), Neo
+Scholars (North America only), Hult Prize (teams of 2-4), T-Hub Lab32 (two full-time
+founders), BIRAC (biotech), Anthropic/OpenAI credits (need institutional equity),
+non-Telangana state schemes (domicile), Africa accelerators (residency).
+
+**GSEA becomes eligible the moment any grant lands** (needs ₹45,000 revenue or ₹85,000
+raised) - a concrete reason to send the small no-strings ones first: 1517 Medici (~$1,000,
+a 5-minute Loom), Roddenberry Catalyst ($2.5-15k, no entity needed), Emergent Ventures
+($5,000, draft already written and held for launch numbers).

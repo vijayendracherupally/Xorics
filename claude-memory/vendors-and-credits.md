@@ -216,3 +216,48 @@ Checked on Google's own pages (startup.google.com/cloud, ai.google.dev billing
   Groq for Startups; only worth it if Gemini reads well in the blind test.
   $2,000 ~ Rs 1.7 lakh ~ tens of thousands of doubts on Flash at today's price
   (halved from 1 Jan 2027 when 3.6 Flash doubles).
+
+## 20 Sep - EMERGENT VENTURES INDIA: DRAFTED, HELD UNTIL LAUNCH (his decision)
+
+He sent the form (https://mercatus.tfaforms.net/5099527) and said "we are gonna apply
+and select for it at any cost". Draft lives in `applications/emergent-ventures-india.md`
+(in the repo, so it backs up).
+
+**THE CONSTRAINT THAT DECIDED EVERYTHING: "only one application per applicant and
+project."** One shot with Xorics, ever. So the version Tyler reads must have real rooms
+behind it. **He chose: submit AFTER a real launch**, not now. Rolling admissions, so
+nothing is lost by waiting 2-4 weeks. **Ask: US$5,000** (he picked it over my
+recommended $10,000 - so it is inference + infrastructure + DLT/SMS + load testing, with
+NO personal runway line; EV's own words are "change the trajectory of your life", so if
+he ever wants a stronger story, moving ~$2,000 of it to runway is one number to change).
+**Consensus view he chose: "teaching is the best way to learn"** - a poster cliche he
+takes literally enough to have built on, with the twist that the explainer gets the
+better end, so peer help is not charity needing incentives.
+
+**Form facts (read off the live form, not guessed)**: "India" is its OWN region option -
+picking "Asia (outside of India)" routes out of the EV India pool. 1500 words, must
+stand alone. **NO PDFs** (doc/docx/png/jpg/xlsx only). There is a **Multimedia URL**
+field - a 60-90s unlisted recording of a real room is the strongest supplement and
+almost nobody does it. Four required parts: your story ("we probably don't care much
+about your formal education, credentials, or awards"), ONE consensus view you agree with
+(their reverse-contrarian trick question), the idea + what is new/unusual, then
+budget/timeline/supporters. Use the @xorics.com address (Email Type: Work) - a personal
+gmail is a published rejection reason.
+
+**Calibration from cohort 19 (Sep 2026)**: heavily deep tech (reusable rockets,
+lithography sensors, point-of-care diagnostics, Ramanujan-tau). Software DOES win
+though - Delhi courts tracker, AltShows ticketing, Flake AI (winner aged 14), Artemis,
+Sakshya. Many winners are 13-17 with prototypes; his edge over them is a SHIPPED live
+product, which is exactly why zero users had to be fixed first.
+
+**The positioning that works** (not "a study app"): content is infinite and free, AI
+answers anything instantly, so the scarce thing is a peer at your level to think out
+loud with - and that is a COORDINATION problem, which software solves. The four
+"unusual" points are all real code: the AI refuses to answer (it restates your problem
+for the stranger, then gets out of the way), rating against the PROBLEM not other
+people, matching on HOW you are stuck not the topic tag, and humility enforced in code
+(the "you are / you have" filter) rather than asked for in a prompt.
+
+**The launch gate blocking submission** (all already on the build list): model keys into
+Vercel + redeploy + verify live, TURN key, the two-network call test, launch to even
+30-50 people, record one room. See [[honest-room-build-state]] and [[cost-model]].

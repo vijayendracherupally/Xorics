@@ -1,0 +1,836 @@
+<title>Xorics Product Tour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400..700&display=swap">
+<style>
+/* ---------------------------------------------------------------------------
+ * Xorics — the product tour.
+ *
+ * A SaaS demo, not a brand film: the viewer sits inside one browser window for
+ * the whole journey and watches the real product get used. Sign up, who you
+ * are, say the doubt, it said back, matched, the room, afterwards.
+ *
+ * EVERY STRING ON EVERY SCREEN IS REAL. The asks, the restated problem, the
+ * guesses, the margin notes, Home's greeting and the lobby card were captured
+ * from a live signed-in session on 21 September 2026, not written for this.
+ *
+ * Tokens are verbatim from web/src/app/globals.css; the mark is the exact
+ * geometry from web/src/lib/mark.tsx. Single theme on purpose — a film commits
+ * to one world and this one is the product's own.
+ *
+ * Sized in cqw throughout, so the frame is identical at any capture size.
+ * ------------------------------------------------------------------------- */
+
+:root{
+  --ink:#0b0b0c; --on-ink:#efebe3; --on-ink-read:#c9c3b6; --on-ink-label:#8a8578;
+  --on-ink-faint:#5c5850; --on-ink-drop:#3e3c40; --ink-rule:#1e1e21;
+  --ink-card:#121114; --ink-card-edge:#242328; --ink-edge:#37363c;
+  --paper:#efebe3; --on-paper:#14130f; --on-paper-read:#3e3a32;
+  --on-paper-label:#6e675c; --paper-rule:#d6d0c3;
+  --accent:#ff4a1c; --accent-lit:#ff7a52; --glow:rgba(255,74,28,.55);
+  --ease:cubic-bezier(.2,.7,.3,1);
+  --sans:"Bricolage Grotesque","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--ink);color:var(--on-ink);font-family:var(--sans);
+  min-height:100%;padding-block:24px;padding-inline:16px;
+  display:flex;flex-direction:column;align-items:center;gap:18px;
+}
+.film{width:100%;max-width:1180px;display:flex;flex-direction:column;gap:14px}
+
+.stage{
+  position:relative;width:100%;aspect-ratio:16/9;container-type:size;
+  background:var(--ink);border:1px solid var(--ink-rule);overflow:hidden;isolation:isolate;
+}
+.stage::before{
+  content:"";position:absolute;inset:-25% -20% 35% -20%;z-index:0;pointer-events:none;
+  background:radial-gradient(55% 65% at 20% 0%,rgba(255,74,28,.12),transparent 70%);
+}
+.grain{
+  position:absolute;inset:0;z-index:60;pointer-events:none;opacity:.42;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.34'/></svg>");
+}
+
+/* ---- type ---------------------------------------------------------------- */
+.t-display{font-size:5.2cqw;font-weight:800;line-height:1.03;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.t-head{font-size:3.1cqw;font-weight:700;line-height:1.14;letter-spacing:-.015em;margin:0;text-wrap:balance}
+.t-lede{font-size:2.1cqw;font-weight:500;line-height:1.32;margin:0;color:var(--on-ink-read)}
+.t-read{font-size:1.62cqw;line-height:1.5;margin:0;color:var(--on-ink-read)}
+.t-label{font-family:var(--mono);font-size:1.18cqw;letter-spacing:.14em;text-transform:uppercase;margin:0;color:var(--on-ink-label)}
+.accent{color:var(--accent)}
+.bright{color:var(--on-ink)}
+
+/* ---- entrances ----------------------------------------------------------- */
+@keyframes rise{from{opacity:0;transform:translateY(1cqw)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes wipeIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.3);opacity:1}}
+@keyframes drawLine{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes drawDown{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
+.scene{
+  position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;
+  justify-content:center;padding:4.5cqw 5cqw 7.5cqw;
+  opacity:0;visibility:hidden;transition:opacity .34s var(--ease),visibility .34s;
+}
+.scene.on{opacity:1;visibility:visible}
+.scene .in{opacity:0}
+.scene.on .in{animation:rise .5s var(--ease) both;animation-delay:var(--d,0s)}
+.scene.on .in-fade{animation:fade .6s var(--ease) both;animation-delay:var(--d,0s)}
+.scene.on .in-pop{animation:pop .38s var(--ease) both;animation-delay:var(--d,0s)}
+
+/* ---- the browser window the whole tour lives in -------------------------- */
+.browser{
+  position:relative;width:100%;max-width:74cqw;margin:0 auto;
+  border:1px solid var(--ink-card-edge);background:var(--ink-card);
+  box-shadow:0 2cqw 5cqw rgba(0,0,0,.55);display:flex;flex-direction:column;
+}
+.chrome{
+  display:flex;align-items:center;gap:1.2cqw;padding:.95cqw 1.4cqw;
+  border-bottom:1px solid var(--ink-card-edge);background:#0e0d10;
+}
+.lights{display:flex;gap:.55cqw}
+.lights i{width:.75cqw;height:.75cqw;border-radius:50%;background:var(--ink-edge);display:block}
+.url{
+  flex:1;font-family:var(--mono);font-size:1.02cqw;letter-spacing:.06em;
+  color:var(--on-ink-faint);background:#141317;border:1px solid var(--ink-rule);
+  padding:.45cqw 1cqw;text-align:left;
+}
+.url b{color:var(--on-ink-read);font-weight:400}
+.screen{padding:2.4cqw 2.6cqw;display:flex;flex-direction:column;gap:1.3cqw;min-height:30cqw}
+.screen.paper{background:var(--paper);color:var(--on-paper)}
+.screen.paper .t-label{color:var(--on-paper-label)}
+
+/* ---- callouts: a hairline leader out to a label --------------------------- */
+.callout{
+  position:absolute;top:auto!important;left:5cqw!important;right:5cqw!important;bottom:6.6cqw;
+  display:flex;align-items:center;justify-content:center;gap:1.1cqw;z-index:30;
+}
+.callout .lead{height:1px;width:3.2cqw;background:var(--accent);transform-origin:left;transform:scaleX(0);flex:none}
+.scene.on .callout .lead{animation:drawLine .4s var(--ease) both;animation-delay:var(--d,0s)}
+.callout .say{
+  font-family:var(--mono);font-size:1.08cqw;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent);line-height:1.5;opacity:0;text-align:center;
+}
+.scene.on .callout .say{animation:fade .5s var(--ease) both;animation-delay:calc(var(--d,0s) + .28s)}
+.callout .lead:last-child{transform-origin:right}
+
+/* ---- the cursor ----------------------------------------------------------- */
+.cursor{position:absolute;width:2.1cqw;height:2.1cqw;z-index:40;opacity:0;pointer-events:none}
+.cursor svg{width:100%;height:100%;filter:drop-shadow(0 .2cqw .4cqw rgba(0,0,0,.6))}
+.scene.on .cursor{animation:var(--path) 1.5s var(--ease) both;animation-delay:var(--d,0s)}
+@keyframes clickAt{
+  0%{opacity:0;transform:translate(var(--fx),var(--fy)) scale(1)}
+  15%{opacity:1}
+  62%{opacity:1;transform:translate(var(--tx),var(--ty)) scale(1)}
+  72%{transform:translate(var(--tx),var(--ty)) scale(.78)}
+  82%{transform:translate(var(--tx),var(--ty)) scale(1)}
+  100%{opacity:1;transform:translate(var(--tx),var(--ty)) scale(1)}
+}
+
+/* ---- the step rail -------------------------------------------------------- */
+.steps{
+  position:absolute;left:5cqw;right:5cqw;bottom:3cqw;z-index:50;
+  display:flex;align-items:center;gap:.9cqw;
+}
+.steps i{
+  flex:1;height:2px;background:var(--ink-rule);display:block;position:relative;overflow:hidden;
+}
+.steps i.done{background:var(--ink-edge)}
+.steps i.now::after{content:"";position:absolute;inset:0;background:var(--accent)}
+.steps .who{
+  font-family:var(--mono);font-size:1.05cqw;letter-spacing:.16em;color:var(--on-ink-faint);
+  white-space:nowrap;min-width:16cqw;text-align:right;
+}
+.steps .who b{color:var(--accent);font-weight:400}
+
+/* ---- product furniture ---------------------------------------------------- */
+.field{border-bottom:1px solid var(--ink-edge);padding:.7cqw 0;display:flex;flex-direction:column;gap:.35cqw}
+.field span{font-family:var(--mono);font-size:1.02cqw;letter-spacing:.12em;color:var(--on-ink-faint);text-transform:uppercase}
+.field p{margin:0;font-size:1.5cqw;color:var(--on-ink)}
+.cta{background:var(--accent);color:var(--ink);font-weight:700;font-size:1.4cqw;padding:.95cqw 2.2cqw;align-self:flex-start}
+.cta.ghost{background:transparent;color:var(--on-ink-read);border:1px solid var(--ink-edge);font-weight:400}
+.prompts{display:flex;flex-direction:column;gap:.55cqw}
+.prompts li{list-style:none;font-size:1.42cqw;color:var(--on-ink-faint);display:flex;gap:.9cqw;align-items:baseline}
+.prompts li.done{color:var(--on-ink)}
+.prompts li.done em{color:var(--accent);font-style:normal}
+.said{font-size:1.58cqw;line-height:1.5;margin:0;color:var(--on-ink)}
+.said span{opacity:0}
+.scene.on .said span{animation:fade .26s linear both;animation-delay:var(--d)}
+.gutter{display:grid;grid-template-columns:1fr 15cqw;gap:2cqw;align-items:start}
+.notes{display:flex;flex-direction:column;gap:.8cqw;border-left:1px solid var(--ink-rule);padding-left:1.3cqw}
+.notes p{margin:0;font-size:1.12cqw;line-height:1.45;color:var(--on-ink-read)}
+.notes .no{font-family:var(--mono);font-size:.95cqw;letter-spacing:.1em;color:var(--on-ink-faint);text-transform:uppercase}
+.mic{width:3.4cqw;height:3.4cqw;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+.mic svg{width:1.6cqw;height:1.6cqw}
+.scene.on .mic{animation:pulseMic 2.1s var(--ease) infinite;animation-delay:.5s}
+@keyframes pulseMic{0%,100%{box-shadow:0 0 0 0 rgba(255,74,28,.4)}50%{box-shadow:0 0 0 1.2cqw rgba(255,74,28,0)}}
+
+.rows{display:flex;flex-direction:column;gap:.7cqw}
+.r{display:grid;grid-template-columns:max-content 1fr;gap:1.8cqw;align-items:baseline;
+   padding-bottom:.7cqw;border-bottom:1px solid var(--paper-rule)}
+.r:last-child{border-bottom:0}
+.r dt{font-family:var(--mono);font-size:1.02cqw;letter-spacing:.13em;color:var(--on-paper-label);white-space:nowrap}
+.r dd{margin:0;font-size:1.42cqw;line-height:1.4;color:var(--on-paper-read)}
+.r.key dd{color:var(--on-paper);font-weight:700}
+.r.key dd em{font-style:normal;color:var(--accent)}
+.asks{display:flex;flex-direction:column;gap:.5cqw}
+.asks div{display:flex;gap:1.1cqw;align-items:baseline}
+.asks b{font-family:var(--mono);font-size:1.02cqw;color:var(--accent);font-weight:400}
+.asks p{margin:0;font-size:1.75cqw;font-weight:700;color:var(--on-paper);line-height:1.2}
+.chip{display:inline-flex;gap:.7cqw;align-items:center;font-family:var(--mono);font-size:1cqw;
+  letter-spacing:.11em;text-transform:uppercase;border:1px solid var(--paper-rule);padding:.42cqw 1cqw;color:var(--on-paper-label)}
+
+.pair{position:relative;height:11cqw}
+.pd{position:absolute;top:50%;width:2.9cqw;height:2.9cqw;border-radius:50%;margin-top:-1.45cqw}
+.pd.you{left:16%;background:var(--on-ink)}
+.pd.them{left:78%;background:var(--accent)}
+.scene.on .pd.you{animation:meetL 1.6s var(--ease) both;animation-delay:.4s}
+.scene.on .pd.them{animation:meetR 1.6s var(--ease) both;animation-delay:.4s}
+@keyframes meetL{from{transform:translateX(0);opacity:0}25%{opacity:1}to{transform:translateX(8cqw);opacity:1}}
+@keyframes meetR{from{transform:translateX(0);opacity:0}25%{opacity:1}to{transform:translateX(-8cqw);opacity:1}}
+.pair .wire{position:absolute;top:50%;left:19%;width:59%;height:1px;background:var(--ink-edge);transform:scaleX(0)}
+.scene.on .pair .wire{animation:drawLine .5s var(--ease) both;animation-delay:1.95s}
+.pair .tg{position:absolute;top:calc(50% + 2.6cqw);font-family:var(--mono);font-size:1.02cqw;letter-spacing:.14em;color:var(--on-ink-faint)}
+.pair .tg.l{left:16%} .pair .tg.r{left:78%}
+
+.roomtop{display:flex;align-items:center;justify-content:space-between;gap:1.6cqw;
+  padding-bottom:1cqw;border-bottom:1px solid var(--ink-rule)}
+.live{display:flex;align-items:center;gap:.7cqw;font-family:var(--mono);font-size:1.05cqw;letter-spacing:.14em;color:var(--on-ink-label)}
+.live i{width:.7cqw;height:.7cqw;border-radius:50%;background:var(--accent);display:block}
+.scene.on .live i{animation:breathe 1.9s var(--ease) infinite}
+.their{border-left:2px solid var(--accent);padding-left:1.3cqw;display:flex;flex-direction:column;gap:.45cqw}
+.their p{margin:0;font-size:1.4cqw;line-height:1.42;color:var(--on-ink-read)}
+.quiz{display:flex;align-items:center;gap:1.1cqw;border-top:1px solid var(--ink-rule);padding-top:1.1cqw}
+.quiz .vs{font-family:var(--mono);font-size:1.5cqw;font-weight:700;letter-spacing:.09em;color:var(--on-ink)}
+.qd{width:1.25cqw;height:1.25cqw;border-radius:50%}
+.qd.a{background:var(--on-ink)} .qd.b{background:var(--accent)}
+
+.rungs{display:flex;flex-direction:column;gap:.65cqw}
+.rung{display:flex;align-items:center;gap:1.3cqw;border:1px solid var(--ink-card-edge);
+  background:#141317;padding:1.05cqw 1.5cqw}
+.rung b{font-family:var(--mono);font-size:1.02cqw;letter-spacing:.12em;color:var(--accent);font-weight:400}
+.rung span{font-size:1.4cqw;color:var(--on-ink-read)}
+.pillrow{display:flex;gap:.9cqw}
+.pill{border:1px solid var(--ink-edge);padding:.62cqw 1.5cqw;font-family:var(--mono);
+  font-size:1.02cqw;letter-spacing:.12em;color:var(--on-ink-label)}
+.pill.hot{border-color:var(--accent);color:var(--accent)}
+.recline{border-left:2px solid var(--ink-edge);padding-left:1.3cqw;display:flex;flex-direction:column;gap:.4cqw}
+.recline q{font-size:1.32cqw;color:var(--on-ink-read);font-style:italic}
+
+#close{align-items:center;text-align:center;justify-content:center;gap:2.2cqw;padding-bottom:4.5cqw}
+#close .mark{width:11cqw;height:11cqw}
+#close .brackets{stroke-dasharray:46;stroke-dashoffset:46}
+#close.on .brackets{animation:draw .85s var(--ease) both;animation-delay:.1s}
+@keyframes draw{to{stroke-dashoffset:0}}
+#close .d1,#close .d2{opacity:0}
+#close.on .d1{animation:pop .38s var(--ease) both;animation-delay:.75s}
+#close.on .d2{animation:pop .38s var(--ease) both;animation-delay:.95s}
+#close .url2{font-family:var(--mono);font-size:1.7cqw;letter-spacing:.2em;color:var(--accent)}
+.caret{display:inline-block;width:.5cqw;height:2.3cqw;background:var(--accent);vertical-align:-.3cqw;margin-left:.4cqw}
+#hook.on .caret{animation:blink 1.05s steps(1,end) infinite}
+#hook{align-items:flex-start;justify-content:center;padding-left:9cqw}
+
+/* ---- transport ------------------------------------------------------------ */
+.bar-ui{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  background:transparent;color:var(--on-ink-read);border:1px solid var(--ink-edge);
+  padding:0 15px;height:38px;cursor:pointer;transition:color .15s,border-color .15s}
+.btn:hover{color:var(--accent-lit);border-color:var(--accent-lit)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--ink);border-color:var(--accent);font-weight:700}
+.btn.primary:hover{background:var(--accent-lit);border-color:var(--accent-lit);color:var(--ink)}
+.btn.live{border-color:var(--accent);color:var(--accent)}
+.track{flex:1 1 220px;min-width:180px;display:flex;flex-direction:column;gap:7px}
+.marks{display:flex;gap:3px;height:5px}
+.mark-seg{flex:1 1 0;background:var(--ink-rule);position:relative;cursor:pointer;border:0;padding:0;overflow:hidden}
+.mark-seg:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.mark-seg i{position:absolute;inset:0;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+.labels{display:flex;gap:3px}
+.labels span{flex:1 1 0;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--on-ink-drop);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.labels span.now{color:var(--accent)}
+.time{font-family:var(--mono);font-size:12px;color:var(--on-ink-faint);font-variant-numeric:tabular-nums}
+.pace{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--on-ink-faint);
+  display:flex;align-items:center;gap:7px}
+.pace select{font-family:var(--mono);font-size:11px;background:transparent;color:var(--on-ink-read);
+  border:1px solid var(--ink-edge);padding:9px 8px;cursor:pointer}
+.pace select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cue{max-width:1180px;width:100%;display:grid;grid-template-columns:34px 1fr 62px;gap:14px;
+  align-items:baseline;border-left:2px solid var(--accent);padding:11px 0 11px 14px;background:#101013}
+.cue b{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent);font-weight:400}
+.cue span{font-size:16px;line-height:1.5;color:var(--on-ink)}
+.cue i{font-family:var(--mono);font-size:11px;color:var(--on-ink-faint);font-style:normal;
+  text-align:right;font-variant-numeric:tabular-nums}
+body.present .cue{display:none}
+.note{max-width:1180px;width:100%;font-family:var(--mono);font-size:11.5px;line-height:1.7;
+  letter-spacing:.06em;color:var(--on-ink-faint);margin:0}
+.note b{color:var(--on-ink-label);font-weight:500}
+details.vo{max-width:1180px;width:100%;border-top:1px solid var(--ink-rule);padding-top:14px}
+details.vo summary{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--on-ink-label);cursor:pointer}
+details.vo summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+details.vo ol{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+details.vo li{display:grid;grid-template-columns:58px 1fr;gap:16px;align-items:baseline}
+details.vo b{font-family:var(--mono);font-size:11.5px;color:var(--accent);font-weight:500;font-variant-numeric:tabular-nums}
+details.vo span{font-size:14.5px;line-height:1.55;color:var(--on-ink-read)}
+details.vo em{display:block;margin-top:3px;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--on-ink-drop);font-style:normal}
+
+body.present{padding:0;justify-content:center;gap:0}
+body.present .bar-ui,body.present .note,body.present details.vo{display:none}
+body.present .film{max-width:none;height:100%}
+body.present .stage{border:0;max-height:100vh;margin:auto}
+
+@media (max-width:640px){.labels{display:none}details.vo li{grid-template-columns:48px 1fr;gap:10px}}
+@media (prefers-reduced-motion:reduce){
+  .stage::before,.grain,.cursor{display:none}
+  .scene,.scene.on *{transition-duration:.01ms!important}
+  .scene.on .in,.scene.on .in-fade,.scene.on .in-pop,.scene.on .said span,
+  .scene.on .callout .lead,.scene.on .callout .say,.scene.on .pd.you,.scene.on .pd.them,
+  .scene.on .pair .wire,.scene.on .brackets,.scene.on .d1,.scene.on .d2
+  {animation-duration:.01ms!important;animation-delay:0s!important}
+  .scene.on .caret,.scene.on .mic,.scene.on .live i{animation:none!important}
+}
+</style>
+
+<main class="film">
+  <div class="stage" id="stage">
+
+    <!-- HOOK -->
+    <section class="scene" id="hook">
+      <p class="t-label in" style="--d:.06s">01:47</p>
+      <h2 class="t-display in" style="--d:.24s;margin-top:1.4cqw">Fourth explanation.<br>Still stuck.<span class="caret"></span></h2>
+      <p class="t-lede in" style="--d:.9s;margin-top:1.6cqw">Here is what happens next.</p>
+    </section>
+
+    <!-- 01 SIGN UP -->
+    <section class="scene" id="s1">
+      <div class="browser in" style="--d:.1s">
+        <div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="url">xorics.com<b>/</b></span></div>
+        <div class="screen">
+          <p class="t-label in" style="--d:.3s">MAKE AN ACCOUNT</p>
+          <div class="field in" style="--d:.5s"><span>Username</span><p>arjun_k</p></div>
+          <div class="field in" style="--d:.7s"><span>Password</span><p>••••••••••••</p></div>
+          <div class="field in" style="--d:.9s"><span>Recovery code</span><p style="font-family:var(--mono);font-size:1.3cqw">K7M2-PQ4X-9TRW-B6HJ</p></div>
+          <button class="cta in" style="--d:1.15s">Create account</button>
+        </div>
+      </div>
+      <div class="callout" style="--d:var(--cap,1s);right:5.5cqw;top:30%">
+        <span class="lead"></span><span class="say">No email. No real name. No college.</span><span class="lead"></span>
+      </div>
+      <span class="cursor" style="--d:1.5s;--path:clickAt;--fx:-6cqw;--fy:6cqw;--tx:-16cqw;--ty:11cqw;left:50%;top:38%">
+        <svg viewBox="0 0 24 24"><path d="M5 2l14 10-6 1.2 3.4 6.4-2.6 1.4L10.4 14 5 18z" fill="#efebe3" stroke="#0b0b0c" stroke-width="1.2" stroke-linejoin="round"/></svg>
+      </span>
+    </section>
+
+    <!-- 02 WHO YOU ARE -->
+    <section class="scene" id="s2">
+      <div class="browser in" style="--d:.1s">
+        <div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="url">xorics.com<b>/hello</b></span></div>
+        <div class="screen">
+          <p class="t-label in" style="--d:.3s">YOUR CODING INTERVIEW PREP</p>
+          <ul class="prompts" style="margin:0;padding:0">
+            <li class="done in" style="--d:.55s"><em>✓</em> Which companies or roles, and when</li>
+            <li class="done in" style="--d:.8s"><em>✓</em> How far your DSA prep has got</li>
+            <li class="done in" style="--d:1.05s"><em>✓</em> The last problem that really stumped you, and what you did</li>
+            <li class="in" style="--d:1.3s"><em>·</em> What you want to get better at</li>
+          </ul>
+          <p class="said in" style="--d:1.6s;margin-top:.6cqw;color:var(--on-ink-read);font-size:1.4cqw">
+            &ldquo;Product companies, hopefully by the summer. I got through arrays and strings but graphs are where I slow down. Last one that really got me was a DP problem on partitions &mdash; I stared at it for two hours and ended up reading the editorial.&rdquo;
+          </p>
+        </div>
+      </div>
+      <div class="callout left" style="--d:2.1s;left:5.5cqw;top:44%">
+        <span class="lead"></span><span class="say">We never ask how good you are. We ask what last stumped you.</span><span class="lead"></span>
+      </div>
+    </section>
+
+    <!-- 03 SAY THE DOUBT -->
+    <section class="scene" id="s3">
+      <div class="browser in" style="--d:.1s">
+        <div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="url">xorics.com<b>/speak</b></span></div>
+        <div class="screen">
+          <div class="gutter">
+            <div style="display:flex;flex-direction:column;gap:1.2cqw">
+              <p class="said" id="said"></p>
+              <div style="display:flex;align-items:center;gap:1.2cqw;margin-top:.4cqw">
+                <span class="mic"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z" fill="#0b0b0c"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" stroke="#0b0b0c" stroke-width="2" stroke-linecap="round"/></svg></span>
+                <span class="t-label" style="color:var(--on-ink-faint)">LISTENING</span>
+              </div>
+            </div>
+            <div class="notes">
+              <p class="no in-fade" style="--d:3.4s">WHAT WE ARE PICKING UP</p>
+              <p class="in" style="--d:3.7s">tried sorting by start time first</p>
+              <p class="in" style="--d:4.4s" >reads like tracking end times in state has not clicked
+                <span style="display:block;margin-top:.45cqw;font-family:var(--mono);font-size:.92cqw;letter-spacing:.1em;color:var(--accent)">THAT IS NOT IT</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="callout" style="--d:var(--cap,1s);right:5.5cqw;top:33%">
+        <span class="lead"></span><span class="say">Reading you while you talk</span><span class="lead"></span>
+      </div>
+    </section>
+
+    <!-- 04 SAID BACK — the paper turn -->
+    <section class="scene" id="s4">
+      <div class="browser in-fade" style="--d:0s">
+        <div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="url">xorics.com<b>/understood</b></span></div>
+        <div class="screen paper">
+          <p class="t-label in" style="--d:.3s">YOU&rsquo;RE ASKING 2 THINGS</p>
+          <div class="asks">
+            <div class="in" style="--d:.5s"><b>1</b><p>Where to update room count when meetings end</p></div>
+            <div class="in" style="--d:.72s"><b>2</b><p>What a heap stores in Meeting Rooms II</p></div>
+          </div>
+          <p class="t-label in" style="--d:1cqw;--d:1s;margin-top:.5cqw">THE PROBLEM, AS YOUR PARTNER WILL READ IT</p>
+          <dl class="rows" style="margin:0">
+            <div class="r in" style="--d:1.2s"><dt>PROBLEM</dt><dd>Given n meetings with start and end times, find the minimum number of rooms required to host all meetings without overlaps.</dd></div>
+            <div class="r in" style="--d:1.42s"><dt>TRIED</dt><dd>sorted all meetings by start time and looped through to count overlaps</dd></div>
+            <div class="r in" style="--d:1.64s"><dt>STUCK AT</dt><dd>count comes out too high because rooms are not freed when meetings end</dd></div>
+            <div class="r key in" style="--d:1.95s"><dt>LOOKS LIKE &mdash; A GUESS</dt><dd><em>Meeting Rooms II</em></dd></div>
+          </dl>
+          <span class="chip in" style="--d:2.35s">THIS ONE BUILDS ON &nbsp;·&nbsp; MIN HEAP &nbsp;·&nbsp; SORTING</span>
+        </div>
+      </div>
+      <div class="callout" style="--d:var(--cap,1s)">
+        <span class="lead"></span><span class="say">You never said Meeting Rooms II &nbsp;&middot;&nbsp; every guess is labelled, and refusable</span><span class="lead"></span>
+      </div>
+    </section>
+
+    <!-- 05 MATCHED -->
+    <section class="scene" id="s5">
+      <p class="t-label in" style="--d:.06s;text-align:center">MATCHING</p>
+      <div class="pair in-fade" style="--d:.2s;margin:1.5cqw auto 0;width:74cqw">
+        <span class="wire"></span>
+        <span class="pd you"></span><span class="pd them"></span>
+        <span class="tg l in-fade" style="--d:2.05s">YOU</span>
+        <span class="tg r in-fade" style="--d:2.05s">THEM</span>
+      </div>
+      <h2 class="t-head in" style="--d:2.4s;text-align:center;margin-top:1cqw">Same kind of problem.<br><span class="accent">Stuck in a different place.</span></h2>
+      <p class="t-read in" style="--d:2.9s;text-align:center;margin-top:.8cqw;color:var(--on-ink-faint)">
+        Not matched on the topic. There is a rating underneath &mdash; nobody is ever shown it, and nobody is ever asked for it.
+      </p>
+    </section>
+
+    <!-- 06 THE ROOM -->
+    <section class="scene" id="s6">
+      <div class="browser in" style="--d:.1s">
+        <div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="url">xorics.com<b>/room/4KQ2-M8</b></span></div>
+        <div class="screen">
+          <div class="roomtop in" style="--d:.35s">
+            <span class="live"><i></i> LIVE &middot; DIRECT</span>
+            <span class="t-label" id="clock" style="color:var(--on-ink-faint)">00:04 TOGETHER</span>
+          </div>
+          <div class="their in" style="--d:.6s">
+            <p class="t-label" style="color:var(--accent)">THEIR PROBLEM</p>
+            <p>Why a two-pointer sweep over sorted start and end times gives the room count directly.</p>
+          </div>
+          <div class="quiz">
+            <span class="qd a in-pop" style="--d:1.15s"></span>
+            <span class="vs in-fade" style="--d:1.3s">B VS A</span>
+            <span class="qd b in-pop" style="--d:1.45s"></span>
+            <span class="t-label in-fade" style="--d:1.6s;color:var(--on-ink-faint)">WARM-UP &middot; YOU DISAGREED</span>
+          </div>
+          <p class="t-read in" style="--d:1.9s">Voice and screen share. <span style="color:var(--on-ink-faint)">No camera, no real names.</span></p>
+        </div>
+      </div>
+      <div class="callout" style="--d:var(--cap,1s);right:4.5cqw;top:36%">
+        <span class="lead"></span><span class="say">Browser to browser. It never reaches a server, so we cannot record it.</span><span class="lead"></span>
+      </div>
+    </section>
+
+    <!-- 07 AFTERWARDS -->
+    <section class="scene" id="s7">
+      <div class="browser in" style="--d:.1s">
+        <div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="url">xorics.com<b>/doubt</b></span></div>
+        <div class="screen">
+          <p class="t-label in" style="--d:.3s">YOUR DOUBT</p>
+          <div class="pillrow in" style="--d:.5s"><span class="pill">SOLVED</span><span class="pill hot">NOT YET</span></div>
+          <div class="rungs" style="margin-top:.5cqw">
+            <div class="rung in" style="--d:.8s"><b>01</b><span>A nudge &mdash; one question to try first.</span></div>
+            <div class="rung in" style="--d:1.02s"><b>02</b><span>The approach, if the nudge didn&rsquo;t land.</span></div>
+            <div class="rung in" style="--d:1.24s"><b>03</b><span>The full worked answer.</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="callout left" style="--d:1.7s;left:4.5cqw;top:52%">
+        <span class="lead"></span><span class="say">No doubt left hanging</span><span class="lead"></span>
+      </div>
+    </section>
+
+    <!-- 08 IT LEARNS YOU -->
+    <section class="scene" id="s8">
+      <div class="browser in" style="--d:.1s">
+        <div class="chrome"><span class="lights"><i></i><i></i><i></i></span><span class="url">xorics.com<b>/home</b></span></div>
+        <div class="screen">
+          <p class="t-label in" style="--d:.3s">PICKED FOR YOU</p>
+          <p class="in" style="--d:.5s;margin:0;font-size:1.7cqw;font-weight:700;color:var(--on-ink)">
+            Shortest stretch of a list reaching a target &mdash; ten minutes, out loud.
+          </p>
+          <p class="t-read in" style="--d:.75s">The engine chose the moment, from what you have been stuck on lately.</p>
+          <div class="recline in" style="--d:1.15s;margin-top:.6cqw">
+            <span class="t-label">YOUR RECORD &mdash; A GUESS, IN YOUR WORDS</span>
+            <q>the moment I allow one removal I have no idea how to carry that state</q>
+          </div>
+        </div>
+      </div>
+      <div class="callout" style="--d:var(--cap,1s);right:4.5cqw;top:40%">
+        <span class="lead"></span><span class="say">It learns the person, not the score</span><span class="lead"></span>
+      </div>
+    </section>
+
+    <!-- CLOSE -->
+    <section class="scene" id="close">
+      <svg class="mark" viewBox="6 6 20 20" aria-label="Xorics">
+        <path class="brackets" d="M11.5 7.5H7.5V24.5H11.5M20.5 7.5H24.5V24.5H20.5" fill="none" stroke="#efebe3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle class="d1" cx="13" cy="16" r="2.8" fill="#efebe3"/>
+        <circle class="d2" cx="19" cy="16" r="2.8" fill="#ff4a1c"/>
+      </svg>
+      <h2 class="t-display in" style="--d:1.2s">Talk it through till it <span class="accent">clicks</span>.</h2>
+      <p class="url2 in-fade" style="--d:1.75s">xorics.com</p>
+    </section>
+
+    <div class="steps" id="steps" hidden>
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <span class="who" id="stepwho"></span>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+  </div>
+
+  <div class="bar-ui">
+    <button class="btn primary" id="play" type="button">Pause</button>
+    <button class="btn" id="restart" type="button">Restart</button>
+    <button class="btn" id="sound" type="button">Sound on</button>
+    <div class="track"><div class="marks" id="marks"></div><div class="labels" id="labels"></div></div>
+    <span class="time" id="time">0:00</span>
+    <label class="pace" for="pace">PACE
+      <select id="pace">
+        <option value="120">120 wpm — slow</option>
+        <option value="130">130 wpm — measured</option>
+        <option value="140" selected>140 wpm — natural</option>
+        <option value="155">155 wpm — brisk</option>
+      </select>
+    </label>
+    <button class="btn" id="present" type="button">Record mode</button>
+  </div>
+  <div class="cue" id="cue"><b id="cueno">01</b><span id="cuetext"></span><i id="cueleft"></i></div>
+
+  <p class="note">
+    <b>To get the MP4:</b> Sound on, then Record mode (or F), start your screen recorder, press R.
+    Space plays/pauses, Esc exits. <b>Every string on every screen is real</b> &mdash; the asks, the
+    restated problem, the guesses and the margin notes were captured from a live signed-in session
+    on 21 September 2026.
+  </p>
+
+  <details class="vo">
+    <summary>Voice-over script, with timecodes</summary>
+    <ol id="voscript"></ol>
+  </details>
+</main>
+
+<script>
+(function(){
+  /* ---- TIMING IS COMPUTED FROM THE NARRATION, NOT FROM THE ANIMATION -------
+   * The first cut set each scene's length from when its animation landed plus
+   * a guessed beat. With a voice over that is backwards, and it did not fit:
+   * scene 4 carried 36 words - about 15 seconds of speech - in a 6.4 second
+   * scene. Now a scene lasts exactly as long as its line takes to say:
+   *
+   *   lead-in  +  words / pace  +  a pause per sentence break  +  tail
+   *
+   * `anim` survives only as a floor, so a scene can never cut before it has
+   * finished drawing. Change the pace and the whole film re-times.
+   * ---------------------------------------------------------------------- */
+  var PACE = 140;   // words per minute
+  var LEAD = 700;   // ms after the cut before the narrator starts
+  var TAIL = 1200;  // ms after the last word before the cut
+  var SENT = 340;   // ms of breath at each sentence break
+
+  var SCENES = [
+    { id:'hook',  anim:1550, label:'Hook',      step:null,
+      vo:"Quarter to two in the morning. You have read the same explanation four times." },
+    { id:'s1',    anim:3000, label:'Sign up',   step:'01 &middot; <b>SIGN UP</b>',
+      vo:"Signing up takes a username and a password. No email, no real name, no college." },
+    { id:'s2',    anim:3100, label:'About you', step:'02 &middot; <b>WHO YOU ARE</b>',
+      vo:"You introduce yourself out loud. It never asks how good you are. It asks what last stumped you." },
+    { id:'s3',    anim:5500, label:'Say it',    step:'03 &middot; <b>SAY THE DOUBT</b>',
+      vo:"Then you say your doubt the way you would tell a friend. It reads you while you talk, and every guess it makes has a way to say no." },
+    { id:'s4',    anim:3550, label:'Said back', step:'04 &middot; <b>SAID BACK</b>',
+      vo:"And it says it back, clean enough for a stranger to read in ten seconds. It even named the problem. You never did." },
+    { id:'s5',    anim:3450, label:'Matched',   step:'05 &middot; <b>MATCHED</b>',
+      vo:"Then it finds one person on the same kind of problem, stuck in a different place. There is a rating underneath. Nobody is ever shown it." },
+    { id:'s6',    anim:2800, label:'The room',  step:'06 &middot; <b>THE ROOM</b>',
+      vo:"Voice and screen share, browser to browser. A warm up puzzle, so the first minute is not awkward. The call never reaches a server, so we cannot record it." },
+    { id:'s7',    anim:2200, label:'After',     step:'07 &middot; <b>AFTERWARDS</b>',
+      vo:"Afterwards, one question. Solved, or not yet. Not yet, and you get a ladder: a nudge, the approach, then the full answer." },
+    { id:'s8',    anim:2200, label:'Learns',    step:'08 &middot; <b>IT LEARNS YOU</b>',
+      vo:"And it keeps learning. It picks the moment to check in, from what you have actually been stuck on." },
+    { id:'close', anim:2450, label:'Close',     step:null,
+      vo:"Xorics. Talk it through till it clicks." }
+  ];
+
+  function countWords(v){ return v.trim().split(/\s+/).filter(Boolean).length; }
+  function countSentences(v){ return (v.match(/[.!?:](\s|$)/g) || []).length || 1; }
+
+  var TOTAL = 0;
+  function retime(){
+    var at = 0;
+    SCENES.forEach(function(s){
+      if (!s.el) s.el = document.getElementById(s.id);
+      s.words  = countWords(s.vo);
+      s.speech = s.words / PACE * 60000 + (countSentences(s.vo) - 1) * SENT;
+      s.say    = LEAD + s.speech + TAIL;
+      s.dur    = Math.max(s.anim + 900, s.say);
+      s.at     = at; at += s.dur;
+      // the caption lands just past the middle of the sentence it belongs to
+      s.el.style.setProperty('--cap', ((LEAD + s.speech * 0.55) / 1000).toFixed(2) + 's');
+    });
+    TOTAL = at;
+  }
+  retime();
+
+  /* the doubt, word by word — the same words that produced the read-back above */
+  var SAID = "okay so there's this problem where you have n meetings with start and end times and you need to find the minimum number of rooms you need. I sorted everything by start time and then I was trying to loop through and count overlaps but my count keeps coming out too high. Also I keep seeing people use a heap and I genuinely don't understand what the heap is holding";
+  var saidEl = document.getElementById('said');
+  SAID.split(' ').forEach(function(w,i){
+    var s=document.createElement('span'); s.textContent=w+' ';
+    s.style.setProperty('--d',(0.35+i*0.045).toFixed(3)+'s'); saidEl.appendChild(s);
+  });
+
+  /* voice-over list, built from the scene table so timecodes can never drift */
+  var vo = document.getElementById('voscript');
+  function drawScript(){
+    vo.innerHTML='';
+    SCENES.forEach(function(s){
+      var t=Math.floor(s.at/1000);
+      var li=document.createElement('li');
+      li.innerHTML='<b>'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'</b><span>'+s.vo+
+        '<em>'+s.words+' words &middot; '+(s.speech/1000).toFixed(1)+'s to say &middot; '+
+        (s.dur/1000).toFixed(1)+'s on screen</em></span>';
+      vo.appendChild(li);
+    });
+  }
+  drawScript();
+
+  /* ---- score: generated, so it can never drift against a screen recorder --- */
+  var Audio=(function(){
+    var ctx=null,master=null,pad=null,padGain=null,pulse=null,ready=false;
+    var Dm=[73.42,110.00,174.61], Dm7=[73.42,110.00,130.81], F=[87.31,130.81,174.61], Fa=[87.31,130.81,220.00];
+    function build(){
+      var C=window.AudioContext||window.webkitAudioContext; if(!C) return false;
+      ctx=new C();
+      master=ctx.createGain(); master.gain.value=0;
+      var lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=5000;
+      var dl=ctx.createDelay(1.0); dl.delayTime.value=0.36;
+      var fb=ctx.createGain(); fb.gain.value=0.27;
+      var wet=ctx.createGain(); wet.gain.value=0.19;
+      master.connect(lp); lp.connect(ctx.destination);
+      lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(ctx.destination);
+      padGain=ctx.createGain(); padGain.gain.value=0;
+      var plp=ctx.createBiquadFilter(); plp.type='lowpass'; plp.frequency.value=880;
+      padGain.connect(plp); plp.connect(master);
+      pad=Dm.map(function(f,i){
+        var o=ctx.createOscillator(); o.type=i===2?'sine':'triangle';
+        o.frequency.value=f; o.detune.value=i*4-4;
+        var g=ctx.createGain(); g.gain.value=i===2?0.17:0.29;
+        o.connect(g); g.connect(padGain); o.start(); return o;
+      });
+      ready=true; return true;
+    }
+    function chord(fs){ if(!ready)return; pad.forEach(function(o,i){ o.frequency.setTargetAtTime(fs[i],ctx.currentTime,0.45); }); }
+    function blip(f,inS,dur,type,vol){
+      if(!ready)return; var t0=ctx.currentTime+inS;
+      var o=ctx.createOscillator(); o.type=type||'sine'; o.frequency.value=f;
+      var g=ctx.createGain();
+      g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol||0.14,t0+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0+dur+0.05);
+    }
+    function converge(inS){
+      if(!ready)return; var t0=ctx.currentTime+inS, meet=261.63, d=1.6;
+      [[196.00,'sine'],[349.23,'triangle']].forEach(function(p,i){
+        var o=ctx.createOscillator(); o.type=p[1];
+        o.frequency.setValueAtTime(p[0],t0); o.frequency.exponentialRampToValueAtTime(meet,t0+d);
+        var g=ctx.createGain();
+        g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(i?0.065:0.095,t0+0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.7);
+        o.connect(g); g.connect(master); o.start(t0); o.stop(t0+d+0.8);
+      });
+    }
+    function sweep(inS){
+      if(!ready)return; var t0=ctx.currentTime+inS, d=0.65;
+      var len=Math.floor(ctx.sampleRate*(d+0.2)), buf=ctx.createBuffer(1,len,ctx.sampleRate), ch=buf.getChannelData(0);
+      for(var i=0;i<len;i++) ch[i]=(Math.random()*2-1)*0.5;
+      var src=ctx.createBufferSource(); src.buffer=buf;
+      var bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.1;
+      bp.frequency.setValueAtTime(320,t0); bp.frequency.exponentialRampToValueAtTime(4200,t0+d);
+      var g=ctx.createGain();
+      g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.095,t0+0.15);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.15);
+      src.connect(bp); bp.connect(g); g.connect(master); src.start(t0); src.stop(t0+d+0.2);
+    }
+    function thump(inS,vol){
+      if(!ready)return; var t0=ctx.currentTime+inS;
+      var o=ctx.createOscillator(); o.type='sine';
+      o.frequency.setValueAtTime(92,t0); o.frequency.exponentialRampToValueAtTime(38,t0+0.28);
+      var g=ctx.createGain();
+      g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol||0.27,t0+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+0.42);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0+0.5);
+    }
+    function beat(on){
+      if(pulse){clearInterval(pulse);pulse=null;}
+      if(!on||!ready)return;
+      pulse=setInterval(function(){ blip(880,0,0.1,'sine',0.02); },1080);
+    }
+    /* a soft tick as the cursor lands, on the two scenes that have one */
+    function cue(i){
+      if(!ready)return;
+      var id=SCENES[i].id;
+      if(id==='hook'){ chord(Dm); thump(0,0.25); beat(false); padGain.gain.setTargetAtTime(0.5,ctx.currentTime,0.9); }
+      if(id==='s1'){ chord(Dm7); thump(0,0.2); beat(true); blip(1318.5,2.0,0.1,'sine',0.045); }
+      if(id==='s2'){ chord(Dm); [523.25,659.25,783.99].forEach(function(f,k){ blip(f,0.5+k*0.24,0.32,'sine',0.045); }); }
+      if(id==='s3'){ chord(Dm); blip(440,0.25,0.3,'sine',0.045); }
+      if(id==='s4'){ sweep(0); chord(F); thump(0.08,0.24);
+                     [523.25,659.25,783.99].forEach(function(f,k){ blip(f,0.65+k*0.15,0.45,'sine',0.08); }); }
+      if(id==='s5'){ chord(F); converge(0.4); blip(523.25,2.0,0.5,'sine',0.09); }
+      if(id==='s6'){ chord(F); thump(0,0.2); blip(659.25,1.15,0.22,'sine',0.05); blip(523.25,1.45,0.22,'sine',0.05); }
+      if(id==='s7'){ chord(F); [440,523.25,659.25].forEach(function(f,k){ blip(f,0.8+k*0.22,0.38,'triangle',0.07); }); }
+      if(id==='s8'){ chord(F); blip(659.25,0.5,0.4,'sine',0.07); }
+      if(id==='close'){ chord(Fa); beat(false); thump(0.08,0.3);
+                        [523.25,659.25,880].forEach(function(f,k){ blip(f,0.7+k*0.2,1.0,'sine',0.095); });
+                        padGain.gain.setTargetAtTime(0,ctx.currentTime+3.0,0.9); }
+    }
+    return {
+      enable:function(){ if(!ready&&!build())return false; if(ctx.state==='suspended')ctx.resume();
+        master.gain.setTargetAtTime(0.85,ctx.currentTime,0.25); return true; },
+      disable:function(){ if(!ready)return; master.gain.setTargetAtTime(0,ctx.currentTime,0.15); beat(false); },
+      duck:function(d){ if(!ready)return; master.gain.setTargetAtTime(d?0.18:0.85,ctx.currentTime,0.12); },
+      cue:cue
+    };
+  })();
+
+  /* ---- transport ----------------------------------------------------------- */
+  var marks=document.getElementById('marks'), labels=document.getElementById('labels'), fills=[];
+  SCENES.forEach(function(s){
+    var b=document.createElement('button'); b.type='button'; b.className='mark-seg';
+    b.setAttribute('aria-label','Jump to '+s.label);
+    var f=document.createElement('i'); b.appendChild(f); fills.push(f);
+    b.addEventListener('click',function(){ seek(s.at+1); }); marks.appendChild(b);
+    var sp=document.createElement('span'); sp.textContent=s.label; labels.appendChild(sp);
+  });
+  var labelEls=labels.children;
+  var stepsEl=document.getElementById('steps'), stepWho=document.getElementById('stepwho');
+  var stepBars=stepsEl.querySelectorAll('i');
+
+  var playBtn=document.getElementById('play'), soundBtn=document.getElementById('sound');
+  var timeEl=document.getElementById('time'), clockEl=document.getElementById('clock');
+  var cueNo=document.getElementById('cueno'), cueText=document.getElementById('cuetext'),
+      cueLeft=document.getElementById('cueleft');
+  var t=0,last=null,playing=true,current=-1,sound=false;
+
+  function fmt(ms){ var s=Math.max(0,Math.floor(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+
+  function show(i){
+    if(i===current) return;
+    SCENES.forEach(function(s,k){
+      if(k===i){ s.el.classList.remove('on'); void s.el.offsetWidth; s.el.classList.add('on'); }
+      else s.el.classList.remove('on');
+    });
+    for(var k=0;k<labelEls.length;k++) labelEls[k].classList.toggle('now',k===i);
+    var step=SCENES[i].step;
+    stepsEl.hidden=!step;
+    if(step){
+      stepWho.innerHTML=step;
+      for(var b=0;b<stepBars.length;b++){
+        stepBars[b].className = b<i-1 ? 'done' : (b===i-1 ? 'now' : '');
+      }
+    }
+    current=i;
+    if(sound) Audio.cue(i);
+  }
+  function indexAt(ms){ for(var i=SCENES.length-1;i>=0;i--) if(ms>=SCENES[i].at) return i; return 0; }
+
+  function paint(){
+    var i=indexAt(t); show(i);
+    for(var k=0;k<SCENES.length;k++){
+      var p=(t-SCENES[k].at)/SCENES[k].dur;
+      fills[k].style.transform='scaleX('+Math.min(1,Math.max(0,p))+')';
+    }
+    timeEl.textContent=fmt(t)+' / '+fmt(TOTAL);
+    cueNo.textContent=String(i+1).padStart(2,'0');
+    cueText.textContent=SCENES[i].vo;
+    var into=t-SCENES[i].at, startAt=LEAD, endAt=LEAD+SCENES[i].speech;
+    cueLeft.textContent = into<startAt
+      ? 'in '+((startAt-into)/1000).toFixed(1)+'s'
+      : (into<endAt ? ((endAt-into)/1000).toFixed(1)+'s left' : 'hold');
+    if(SCENES[i].id==='s6'){
+      var el=4+Math.floor((t-SCENES[i].at)/1000);
+      clockEl.textContent='00:'+String(el).padStart(2,'0')+' TOGETHER';
+    }
+  }
+  function frame(now){
+    if(last===null) last=now;
+    var dt=now-last; last=now;
+    if(playing){
+      t+=dt;
+      if(t>=TOTAL){ t=TOTAL-1; playing=false; playBtn.textContent='Replay'; if(sound)Audio.duck(true); }
+      paint();
+    }
+    requestAnimationFrame(frame);
+  }
+  function seek(ms){ t=Math.min(TOTAL-1,Math.max(0,ms)); current=-1; paint(); }
+  function toggle(){
+    if(!playing&&t>=TOTAL-1) seek(0);
+    playing=!playing; playBtn.textContent=playing?'Pause':'Play';
+    if(sound) Audio.duck(!playing);
+  }
+  playBtn.addEventListener('click',toggle);
+  document.getElementById('restart').addEventListener('click',function(){
+    seek(0); playing=true; playBtn.textContent='Pause'; if(sound)Audio.duck(false);
+  });
+  soundBtn.addEventListener('click',function(){
+    if(!sound){
+      if(!Audio.enable()){ soundBtn.textContent='No audio here'; soundBtn.disabled=true; return; }
+      sound=true; soundBtn.textContent='Sound off'; soundBtn.classList.add('live');
+      Audio.cue(indexAt(t)); Audio.duck(!playing);
+    } else {
+      sound=false; soundBtn.textContent='Sound on'; soundBtn.classList.remove('live'); Audio.disable();
+    }
+  });
+  document.getElementById('pace').addEventListener('change',function(e){
+    var wasOn=indexAt(t), into=t-SCENES[wasOn].at;
+    PACE=Number(e.target.value);
+    retime(); drawScript();
+    t=Math.min(TOTAL-1, SCENES[wasOn].at+Math.min(into,SCENES[wasOn].dur-1));
+    current=-1; paint();
+  });
+
+  var presentBtn=document.getElementById('present');
+  function present(on){
+    document.body.classList.toggle('present',on);
+    presentBtn.textContent=on?'Exit record mode':'Record mode';
+    try{
+      if(on){ var f=document.querySelector('.film');
+        if(f.requestFullscreen){ var r=f.requestFullscreen(); if(r&&r.catch) r.catch(function(){}); } }
+      else if(document.fullscreenElement&&document.exitFullscreen) document.exitFullscreen();
+    }catch(e){}
+  }
+  presentBtn.addEventListener('click',function(){ present(!document.body.classList.contains('present')); });
+  document.addEventListener('fullscreenchange',function(){ if(!document.fullscreenElement) present(false); });
+  document.addEventListener('keydown',function(e){
+    if(e.target.tagName==='BUTTON'&&e.key===' ') return;
+    if(e.key===' '){ e.preventDefault(); toggle(); }
+    if(e.key==='r'||e.key==='R'){ seek(0); playing=true; playBtn.textContent='Pause'; if(sound)Audio.duck(false); }
+    if(e.key==='f'||e.key==='F') present(!document.body.classList.contains('present'));
+    if(e.key==='Escape') present(false);
+  });
+
+  paint();
+  requestAnimationFrame(frame);
+})();
+</script>

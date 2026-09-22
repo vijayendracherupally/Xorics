@@ -3,8 +3,8 @@
 Compiled 21 September 2026. Live, filterable, with a status tracker on every row:
 **https://claude.ai/artifact/AGgJ3Qo5LYFNV371URiRLY**
 
-This file is the offline copy so the list survives without the artifact. 49 programmes
-ranked, plus 10 ruled out with reasons.
+This file is the offline copy so the list survives without the artifact. 59 programmes
+ranked, plus 13 ruled out with reasons.
 
 ## The profile everything is filtered against
 
@@ -42,7 +42,9 @@ all 49 applications at once.
 |---|-----------|-------|--------|----------|
 | 1 | **Entrepreneur First**, Bangalore/SF/London | ₹2.3 Cr (~$250k) | ~10% | **5 Oct 2026** (first round, rolling after) |
 | 2 | **WISE EdTech Accelerator**, Qatar Foundation, International track | equity-free | none | opens **28 Sep**, closes **31 Oct 2026** |
-| 3 | **Y Combinator** W27 | $500,000 | 7% + MFN | **2 Nov 2026, 8pm PT** (verified at source) |
+| 3 | **PearX**, Pear VC, Palo Alto | $500k–$2M | pre-seed | **4 Oct 2026, 11:59pm PT** |
+| 4 | **a16z Speedrun** SR008, SF | $1,000,000 | 10% | **priority 12 Oct – 1 Nov 2026** (rolling after) |
+| 5 | **Y Combinator** W27 | $500,000 | 7% + MFN | **2 Nov 2026, 8pm PT** (verified at source) |
 | 4 | **Techstars** Spring 2027 | ~$120,000 | 6% | **18 Nov 2026** |
 | 5 | **Thiel Fellowship** | $250,000 | none | rolling — but only while you have no degree (verified at source) |
 | 6 | **Emergent Ventures India** | $5,000 | none | rolling; draft already written |
@@ -73,6 +75,10 @@ Notes:
 | **100X.VC** | ₹25 L – ₹1.25 Cr | iSAFE | Two classes a year. Needs the company. |
 | **Start-Up Chile** | $15k–$40k | none | Equity-free + 2-year visa — but the team leader must work from Chile, exclusively. |
 | **Accel Atoms** | up to $2M incl. $350k Google credits | pre-seed | Explicitly **pre-product and pre-revenue**. Next cohort late 2026 / early 2027. |
+| **Berkeley SkyDeck** | $200,000 | pre-seed | **A door held open for you**: no UC affiliation needed if you qualify as a "global" founder — born outside the US. Two-thirds of their teams are non-US. |
+| **MassChallenge** | $50k–$100k+ awards | **none** | Zero equity, no application fee, anywhere in the world. No version of this costs you anything. |
+| **Soma Fellows** | up to $2M | uncapped SAFE | Remote, global, **no relocation** — rare at this cheque size. Skews to founders in their early 20s. Last deadline 1 Apr 2026; watch the next cycle. |
+| **Transcend Network** | network + their fund | none | Edtech/future-of-learning specific, exact category fit — but **it is paid**. Ask about the low-and-middle-income-country scholarship before paying anything. |
 
 ## Tier 2 — Indian government money. Needs the company + DPIIT.
 
@@ -113,6 +119,14 @@ seed–Series A) · **Echoing Green Fellowship ($100k, deadline 1 Mar 2027 — d
 Reach Capital / Owl / GSV Ventures (edtech specialists, warm intros only) · Blume Founders
 Fund, Titan Capital, Venture Catalysts · Village Capital / Ashoka / Acumen (impact framing).
 
+Added in the second pass, all blocked on the same thing — users:
+**500 Global Flagship** ($150k/6%, SF — wants an MVP *and* active users; you have the first) ·
+**HF0 Residency** (~$1M for ~5%, live-in SF, 10 teams — unwritten bar is a repeat founder who
+shipped at scale) · **Dorm Room Fund** ($90k–$250k into student founders, but its deal flow runs
+through US campuses — The Campus Fund is the India-shaped version, in Tier 1) ·
+**Axilor Ventures** (Bengaluru, 100 days — focus is supply chain, enterprise, agri, health,
+climate, fintech; consumer education isn't on the list).
+
 ## Tier 5 — credits. Not funding, but the same as cash.
 
 Groq up to $10,000 (**apply ~2 weeks before launch — credits expire 90 days after award**) ·
@@ -136,6 +150,9 @@ affiliation — this is the NASSCOM argument**) · Sarvam ₹100 + Deepgram $200
 | **Interact Fellowship** | Ages 18–23, good fit, but the February window has passed this cycle. |
 | **State schemes outside Telangana** | Karnataka Elevate, Kerala Startup Mission etc. all require **domicile in that state**. |
 | **Africa-based accelerators** | Founders Factory Africa and peers require an **African entity or residency**. |
+| **Alliance (crypto & AI)** | $500k and a real programme, but **rooted in crypto** — Web3 infra, DeFi, stablecoins, DePIN. Xorics has no blockchain, and adding one to qualify would be the worst reason to change the product. Same for a16z CSX, Outlier Ventures. |
+| **Founder Institute** | Global and it will take you, because it's **pay to participate**: a fee plus a 2.5% warrant you must sign to graduate. Not a scam — but you'd be paying for what Conquest, MassChallenge and CIE give free. |
+| **Contrary Venture Partners / DRF student partners** | These come up under "student VC" and they are **roles as an investor**, not funding for your company. A different job from the one you're doing. |
 
 ---
 

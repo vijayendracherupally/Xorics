@@ -59,7 +59,12 @@ async function pulseToken(
  * weaker promise and a development path rather than the intended one.
  */
 function relay(): string | null {
-  return process.env.LISTEN_RELAY_URL || 'ws://localhost:3002';
+  // Only on a developer's own machine unless one is named. A deployed site
+  // pointing browsers at ws://localhost would be pointing at each visitor's
+  // own computer: the microphone would fail instead of falling back to the
+  // browser's engine (24 Sep, when a Deepgram key went into production).
+  if (process.env.LISTEN_RELAY_URL) return process.env.LISTEN_RELAY_URL;
+  return process.env.NODE_ENV === 'development' ? 'ws://localhost:3002' : null;
 }
 
 export async function GET(request: Request) {

@@ -27,9 +27,16 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
-**Production has NO reading or speech keys** (`vercel env ls`: only the two
-Supabase values), so the live site reads nobody - `/understood` says it could
-not read them. Adding keys is his, and should wait for sign-in on `/api/*`.
+**24 SEP 18:21 IST - DEPLOYED `dpl_BYN41714km35E8bbf1Csve9eADKS` WITH KEYS.**
+He added GEMINI, GROQ, OPENAI, SMALLEST and DEEPGRAM keys to Vercel
+(Production only, not Preview; `vercel env ls` checked, names only). The
+deploy carries the whole 24 Sep redesign and Pulse. Checked live (signed
+out): /api/listen available, /api/read, /api/assess, /api/intro,
+/api/writeup "available, keys 3", /api/answer available, the mint and
+`?check=1` still 401 signed-out, /pcm-capture.js served, /, /experiences,
+/privacy, /speak, /hello 200. **A signed-in read or a real microphone on
+xorics.com is NOT verified** (nothing here signs in) - his first check.
+(First upload "fetch failed", plain retry.)
 **The matching engine is live** (engine.sql run by him 14 Sep; client deployed
 14 Sep 00:08 IST, `dpl_FzNoq4MeZ7gSfbwESYkAVZoiJ1vR` - the first upload died
 with "fetch failed" halfway and a plain retry worked). With no reading key
@@ -54,18 +61,15 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
-**24 SEP - NOT DEPLOYED: EVERY SCREEN BROUGHT UP TO THE FRONT PAGE'S STANDARD,
+**24 SEP - DEPLOYED 18:21 (see above): EVERY SCREEN BROUGHT UP TO THE FRONT PAGE'S STANDARD,
 /hello REBUILT AS FOUR QUESTIONS, THE /understood SPACE BAR FIXED.** For his
-product-demo recording. Production still has NO model keys, so on xorics.com
-most of what the demo shows (the problem said back, /hello's lines, the
-ladder) says THE READING ISN'T SWITCHED ON YET - keys first, or record
-locally. See "24 September".
+product-demo recording. The keys are in production since 18:21. See "24
+September".
 **24 SEP, LATER - PULSE (smallest.ai) IS THE SPEECH ENGINE WHEN
 `SMALLEST_API_KEY` IS SET** (his: "why aren't we using it?"), Deepgram after
 it, the browser's own engine last. Verified here with a fake microphone
 playing real speech. OpenAI is already the 5th reader (all three free-tier
-reading keys answered 24 Sep). Production has none of these keys - they are
-his to add in Vercel. See "24 September, later - Pulse".
+reading keys answered 24 Sep). He added the keys and it is DEPLOYED (18:21). See "24 September, later - Pulse".
 **19 SEP, NIGHT, DEPLOYED (`dpl_TL69BxfWcGyz9VxYEipJjdcfrzpG`, first try; checked live: title, h1, og title, the example, the new third beat, no old claims, no console errors): THE HEADLINE AND THE EXAMPLE, HIS PICK (A + 1).**
 "Talk it through till it clicks." and the linked-list "why do they have to
 meet?" example; no "coder", no language, nothing scripted in the room, and
@@ -2321,7 +2325,7 @@ a fake user would show in the REAL lobby for a moment.
 **Not mine, in the tree:** reader.ts's NVIDIA and OpenAI providers (an earlier
 session, uncommitted before this one) ride along.
 
-## 24 September, later - Pulse for speech, and the keys (NOT DEPLOYED)
+## 24 September, later - Pulse for speech, and the keys (DEPLOYED 18:21 IST, `dpl_BYN41714km35E8bbf1Csve9eADKS`)
 
 His question: "Can we use the OpenAI key... and also the pulse? For speaking...
 why aren't we using it? They are free anyway, at least for testing."
@@ -2367,6 +2371,12 @@ the words and the final added only the new one. Typecheck, lint, every suite,
 build. **Not verified**: a real microphone, the 45s idle-off on this path
 (same code as Deepgram's), Safari, production. One early run lost the unfinished
 words on Read it back and did not reproduce in three tries.
+**Found at deploy time:** he also added `DEEPGRAM_API_KEY`. If Pulse refused a
+token, the route fell to Deepgram, whose key cannot mint, and then answered
+`relay` with the default `ws://localhost:3002` - on xorics.com that points
+each visitor's browser at THEIR OWN computer, and the microphone would have
+failed instead of falling back to the browser engine. `relay()` now returns
+the default only in development (or `LISTEN_RELAY_URL` when set).
 
 ## Environment traps
 

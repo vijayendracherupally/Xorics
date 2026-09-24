@@ -16,7 +16,12 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
-- **24 SEP LATER - NOT DEPLOYED: PULSE (smallest.ai) IS THE SPEECH ENGINE when
+- **24 SEP 18:21 IST - DEPLOYED dpl_BYN41714km35E8bbf1Csve9eADKS WITH KEYS**: he
+  added GEMINI/GROQ/OPENAI/SMALLEST/DEEPGRAM in Vercel (Production only). The
+  24 Sep redesign + Pulse are live; every model route says available (3 keys),
+  signed-out still 401. NOT verified live: a signed-in read, a real mic - his
+  first check. relay() no longer defaults to ws://localhost in production.
+- **24 SEP LATER - DEPLOYED 18:21: PULSE (smallest.ai) IS THE SPEECH ENGINE when
   SMALLEST_API_KEY is set** (Deepgram next, browser last; raw 16k PCM via
   public/pcm-capture.js, same voice.ts gate; verified with a fake mic playing
   real speech). OpenAI was already the 5th reader locally; Gemini/Groq/OpenAI

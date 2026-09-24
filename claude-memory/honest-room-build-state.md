@@ -16,6 +16,10 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **24 SEP ~19:10 - DEPLOYED dpl_FEMyjwy6by17QABKH8MuZxVucZdT**: his first live mic try
+  failed (Pulse socket closed after a good token; cause UNKNOWN). Now a dead Pulse
+  line falls back to the browser engine and logs why to Vercel ("[listen] a session
+  failed in the browser") - read vercel logs after he tries again. Headset 8 kHz fix.
 - **24 SEP 18:21 IST - DEPLOYED dpl_BYN41714km35E8bbf1Csve9eADKS WITH KEYS**: he
   added GEMINI/GROQ/OPENAI/SMALLEST/DEEPGRAM in Vercel (Production only). The
   24 Sep redesign + Pulse are live; every model route says available (3 keys),

@@ -197,7 +197,7 @@ type PulseMessage = {
 
 /* ---- the streaming model ----------------------------------------------- */
 
-function useModel(onPhrase: (phrase: string) => void) {
+function useModel(onPhrase: (phrase: string) => void, onGiveUp: () => void) {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
@@ -226,8 +226,10 @@ function useModel(onPhrase: (phrase: string) => void) {
   const claimed = useRef(0);
 
   const deliver = useRef(onPhrase);
+  const giveUp = useRef(onGiveUp);
   useEffect(() => {
     deliver.current = onPhrase;
+    giveUp.current = onGiveUp;
   });
 
   // Ask once whether the server has a model at all. Until this answers we do
@@ -337,11 +339,18 @@ function useModel(onPhrase: (phrase: string) => void) {
       const voice = newVoice();
       let speaking = true;
       let lastSent = performance.now();
+      // What the report says if this session dies (see onclose).
+      const began = performance.now();
+      let openedAt = 0;
+      let heard = 0;
+      let sentBytes = 0;
+      let other = '';
       const held: ArrayBuffer[] = [];
       const send = (data: ArrayBuffer | string) => {
         if (sock.readyState !== WebSocket.OPEN) return;
         sock.send(data);
         lastSent = performance.now();
+        if (typeof data !== 'string') sentBytes += data.byteLength;
       };
 
       // Every 100ms of audio. It goes up only while somebody is speaking, with
@@ -386,6 +395,7 @@ function useModel(onPhrase: (phrase: string) => void) {
         .catch(() => {});
 
       sock.onopen = () => {
+        openedAt = performance.now();
         if (!live()) return;
         setListening(true);
         setReconnecting(false);
@@ -401,9 +411,15 @@ function useModel(onPhrase: (phrase: string) => void) {
         try {
           msg = JSON.parse(String(event.data));
         } catch {
+          other = String(event.data).slice(0, 300);
           return;
         }
-        if (msg.type && msg.type !== 'transcription') return;
+        if (msg.type && msg.type !== 'transcription') {
+          // An error from the service arrives like this, before it closes.
+          other = String(event.data).slice(0, 300);
+          return;
+        }
+        heard += 1;
         const said = msg.transcript?.trim() ?? '';
 
         if (msg.is_final) {
@@ -426,16 +442,45 @@ function useModel(onPhrase: (phrase: string) => void) {
         if (live()) setReconnecting(true);
       };
 
-      sock.onclose = () => {
+      sock.onclose = (event) => {
         if (socket.current !== sock) return;
         setReconnecting(false);
         setListening(false);
         setInterim('');
         if (!wanted.current) return;
-        // The line went while somebody was still talking. Say so.
-        setFailure('network');
+        // The line went while somebody was still talking. FOUND LIVE, 24 Sep:
+        // on xorics.com a session died in his browser right after a good
+        // token, and nothing here can hold a real microphone to see why. So
+        // the numbers go to the server's log - never a word they said - and
+        // the press is handed to the browser's own engine, so the person
+        // keeps talking instead of reading that the service is unreachable.
+        const now = performance.now();
+        const report = {
+          service: 'pulse',
+          code: event.code,
+          reason: event.reason.slice(0, 200),
+          opened: openedAt > 0,
+          openMs: openedAt > 0 ? Math.round(openedAt - began) : null,
+          aliveMs: Math.round(now - (openedAt || began)),
+          heard,
+          sentKb: Math.round(sentBytes / 1024),
+          rate: ctx.sampleRate,
+          other,
+        };
+        void authHeaders()
+          .then((auth) =>
+            fetch('/api/listen', {
+              method: 'POST',
+              headers: { ...auth, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ report }),
+              keepalive: true,
+            }),
+          )
+          .catch(() => {});
         wanted.current = false;
         teardown();
+        setAvailable(false);
+        giveUp.current();
       };
 
       return true;
@@ -694,8 +739,14 @@ function useModel(onPhrase: (phrase: string) => void) {
 /* ---- picking one ------------------------------------------------------- */
 
 export function useListen(onPhrase: (phrase: string) => void): Listening {
-  const model = useModel(onPhrase);
+  // When the model's line dies mid-session, the browser's own engine takes
+  // the microphone over rather than leaving somebody at a dead end.
+  const fallTo = useRef<() => void>(() => {});
+  const model = useModel(onPhrase, () => fallTo.current());
   const browser = useSpeech(onPhrase);
+  useEffect(() => {
+    fallTo.current = () => browser.start();
+  });
 
   // Hooks cannot be called conditionally, so both exist and neither does
   // anything until started. Only one is ever started.

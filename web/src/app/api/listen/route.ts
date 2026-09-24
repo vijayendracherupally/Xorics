@@ -21,7 +21,7 @@
  * it is using.
  */
 
-import { admit } from '@/lib/gate';
+import { admit, signedIn } from '@/lib/gate';
 
 const DEEPGRAM = 'https://api.deepgram.com/v1';
 const PULSE_TOKEN = 'https://api.smallest.ai/waves/v1/auth/token';
@@ -121,6 +121,21 @@ export async function GET(request: Request) {
  * microphone still works; it just hears worse.
  */
 export async function POST(request: Request) {
+  // A session that died in somebody's browser, reported so it reaches the
+  // logs: nothing on this machine can hold a real microphone, and a failure
+  // nobody can see is one nobody fixes. Numbers and the service's own words
+  // only - never anything the person said. Costs nothing, so it is not counted.
+  const sent = (await request
+    .clone()
+    .json()
+    .catch(() => null)) as { report?: Record<string, unknown> } | null;
+  if (sent?.report) {
+    const out = await signedIn(request);
+    if (out) return out;
+    console.warn(`[listen] a session failed in the browser: ${JSON.stringify(sent.report).slice(0, 800)}`);
+    return new Response(null, { status: 204 });
+  }
+
   const no = await admit(request, 'listen');
   if (no) return no;
 

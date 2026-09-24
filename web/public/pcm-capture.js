@@ -26,20 +26,32 @@ class PcmCapture extends AudioWorkletProcessor {
       this.sum += input[i];
       this.count += 1;
       this.taken += 1;
-      if (this.taken < this.step) continue;
-      this.taken -= this.step;
-      const s = Math.max(-1, Math.min(1, this.sum / this.count));
-      this.out[this.at] = s < 0 ? s * 0x8000 : s * 0x7fff;
-      this.at += 1;
-      this.sum = 0;
-      this.count = 0;
-      if (this.at === CHUNK) {
-        this.port.postMessage(this.out.buffer, [this.out.buffer]);
-        this.out = new Int16Array(CHUNK);
-        this.at = 0;
+      // Usually once per few input samples. A microphone slower than 16 kHz
+      // (a headset in call mode runs at 8) gives more than one per sample -
+      // without this loop its audio went up at double speed.
+      let emitted = false;
+      while (this.taken >= this.step) {
+        this.taken -= this.step;
+        this.emit(this.sum / this.count);
+        emitted = true;
+      }
+      if (emitted) {
+        this.sum = 0;
+        this.count = 0;
       }
     }
     return true;
+  }
+
+  emit(level) {
+    const s = Math.max(-1, Math.min(1, level));
+    this.out[this.at] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    this.at += 1;
+    if (this.at === CHUNK) {
+      this.port.postMessage(this.out.buffer, [this.out.buffer]);
+      this.out = new Int16Array(CHUNK);
+      this.at = 0;
+    }
   }
 }
 

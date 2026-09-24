@@ -70,3 +70,8 @@ non-Telangana state schemes (domicile), Africa accelerators (residency).
 raised) - a concrete reason to send the small no-strings ones first: 1517 Medici (~$1,000,
 a 5-minute Loom), Roddenberry Catalyst ($2.5-15k, no entity needed), Emergent Ventures
 ($5,000, draft already written and held for launch numbers).
+
+**24 Sep - two claims I had drafted into his applications that must not stand:**
+- "I wrote every line" / "I built all of it alone" (500 Global team + "who writes the code", Alliance evidence, Z Fellows expertise, Thiel, Techstars video). In this project the CODE IS WRITTEN BY CLAUDE (an AI coding agent) at his direction; he owns every product decision and tests every build (his one-line bug reports found real bugs: screen share black for real users, Go in making a doubt vanish). Honest framing: "one founder making every product decision, with an AI coding agent doing the engineering" - a strength in 2026; a technical interview would expose the other version. Never claim he architected or hand-wrote it.
+- "The AI never answers" - see [[one-stop-positioning]].
+**PearX W27 drafted 24 Sep** (deadline 4 Oct 11:59pm PT). Market bottom-up used sourced counts: AICTE 12.53 lakh B.Tech admissions 2024-25; GitHub Octoverse 2025 180M+ devs, 36M new, India +5.2M. Assumptions stated: 40% practise, 3% pay, Rs 2,000/yr India, $80/yr global -> ~$23M/yr from one year's inflow.

@@ -37,6 +37,12 @@ out): /api/listen available, /api/read, /api/assess, /api/intro,
 /privacy, /speak, /hello 200. **A signed-in read or a real microphone on
 xorics.com is NOT verified** (nothing here signs in) - his first check.
 (First upload "fetch failed", plain retry.)
+**~18:45 HE REPORTED A FAILURE, and `dpl_FEMyjwy6by17QABKH8MuZxVucZdT` (~19:10,
+first try) answers it** - see "24 September, later - Pulse", "His first live
+try". A Pulse line that dies now falls back to the browser engine and REPORTS
+WHY to the Vercel log (`[listen] a session failed in the browser`): read
+that with `vercel logs --since 1h --environment production --json` after he
+tries again.
 **The matching engine is live** (engine.sql run by him 14 Sep; client deployed
 14 Sep 00:08 IST, `dpl_FzNoq4MeZ7gSfbwESYkAVZoiJ1vR` - the first upload died
 with "fetch failed" halfway and a plain retry worked). With no reading key
@@ -2377,6 +2383,23 @@ token, the route fell to Deepgram, whose key cannot mint, and then answered
 each visitor's browser at THEIR OWN computer, and the microphone would have
 failed instead of falling back to the browser engine. `relay()` now returns
 the default only in development (or `LISTEN_RELAY_URL` when set).
+**His first live try (~18:31 IST) failed.** He reported "reading service is
+not available"; the Vercel log showed NO read request at all - only two
+successful Pulse token mints 8s apart from /speak, so it was the MICROPHONE's
+"THE SPEECH SERVICE IS UNREACHABLE RIGHT NOW" (the socket closed after a good
+token). Ruled out from here: the free plan (sessions still open), the origin
+(an Origin: https://xorics.com session opened fine), IP-bound tokens (the docs:
+reusable until expiry, checked only on connect, no binding stated). The cause
+is NOT known. **Built and DEPLOYED (`dpl_FEMyjwy6by17QABKH8MuZxVucZdT`)**: when
+a Pulse socket closes while wanted, the browser POSTs `{report}` to
+/api/listen (signed in via `signedIn()`, not counted; code, reason, opened,
+openMs, aliveMs, heard, sentKb, sample rate, and any non-transcription
+message - never words) which logs `[listen] a session failed in the
+browser`, then `setAvailable(false)` and `useListen`'s `fallTo` starts the
+browser engine so the person keeps talking. Verified locally with the line
+cut on purpose: report logged, engine switched. Also fixed: `pcm-capture.js`
+under 16 kHz (a headset in call mode, 8 kHz) emitted one sample per input and
+sent audio at double speed; now 16000 samples a second at 8/16/44.1/48 kHz.
 
 ## Environment traps
 

@@ -153,6 +153,48 @@ type DeepgramMessage = {
   channel?: { alternatives?: { transcript?: string; confidence?: number }[] };
 };
 
+/**
+ * PULSE (smallest.ai), preferred since 24 Sep when the server has its key.
+ * Everything below was MEASURED against the live service with a probe, not
+ * read off a page:
+ *  - it reads raw 16 kHz 16-bit samples, not the recorder's webm, so the
+ *    audio comes off a worklet (`public/pcm-capture.js`) in 100ms chunks;
+ *  - an unfinished line is the whole segment so far; a finished one is only
+ *    the new segment, and can stop SHORT of the last unfinished one ("...my"
+ *    after "...my rec") - the rest opens the next segment;
+ *  - it finishes a phrase only once it hears the quiet after it. Room noise
+ *    does it (0.9s); NO audio does not - a phrase waited 34s for the next
+ *    word. The 1.2s after the last word already goes up (voice.ts), and a
+ *    moment of silence follows if a phrase is still open;
+ *  - the token is checked only when the socket opens, and the socket stayed
+ *    open through 34s with nothing sent;
+ *  - `close_stream` ends it, answered by an empty line marked last.
+ */
+const PULSE_URL =
+  'wss://api.smallest.ai/waves/v1/stt/live' +
+  '?model=pulse' +
+  '&language=en' +
+  '&encoding=linear16' +
+  '&sample_rate=16000';
+
+/** One chunk from the worklet: 100ms of 16 kHz 16-bit samples. */
+const PULSE_CHUNK_BYTES = 3200;
+/** Kept from just before somebody starts, so a first syllable is never clipped. */
+const PREROLL_CHUNKS = 3;
+/** Held while the socket opens - somebody who presses and talks at once. */
+const OPENING_CHUNKS = 30;
+/** Silence after a phrase that is still open, so the service finishes it. */
+const TAIL_BYTES = PULSE_CHUNK_BYTES * 8;
+/** With nothing sent for this long, a tenth of a second of silence keeps the line. */
+const PULSE_IDLE_MS = 20_000;
+
+type PulseMessage = {
+  type?: string;
+  transcript?: string;
+  is_final?: boolean;
+  is_last?: boolean;
+};
+
 /* ---- the streaming model ----------------------------------------------- */
 
 function useModel(onPhrase: (phrase: string) => void) {
@@ -174,6 +216,9 @@ function useModel(onPhrase: (phrase: string) => void) {
 
   const audio = useRef<AudioContext | null>(null);
   const stopMeter = useRef<(() => void) | null>(null);
+  const stopCapture = useRef<(() => void) | null>(null);
+  // Which service the socket is, since the two are spoken to differently.
+  const service = useRef<'deepgram' | 'pulse'>('deepgram');
 
   // The unfinished words as they stand, for `claim`, and how many words of the
   // segment in flight have already been claimed. See `claim` in speech.ts.
@@ -209,6 +254,8 @@ function useModel(onPhrase: (phrase: string) => void) {
     keepalive.current = null;
     stopMeter.current?.();
     stopMeter.current = null;
+    stopCapture.current?.();
+    stopCapture.current = null;
 
     if (audio.current) {
       void audio.current.close().catch(() => {});
@@ -227,13 +274,174 @@ function useModel(onPhrase: (phrase: string) => void) {
     if (sock && sock.readyState === WebSocket.OPEN) {
       // Tell the far end we meant it, so it flushes rather than timing out.
       try {
-        sock.send(JSON.stringify({ type: 'CloseStream' }));
+        sock.send(JSON.stringify({ type: service.current === 'pulse' ? 'close_stream' : 'CloseStream' }));
       } catch {
         // Closing anyway.
       }
     }
     sock?.close();
   }, []);
+
+  /**
+   * A session with Pulse, on a microphone already open and a token already
+   * minted. Same rules as the other service - audio goes up only while
+   * somebody is speaking, 45 seconds of nothing turns it off - with its own
+   * wiring (see PULSE_URL).
+   *
+   * @returns false only when this browser cannot take the samples off the
+   *   microphone at all, so the press goes to the browser engine instead.
+   */
+  const startPulse = useCallback(
+    async (mic: MediaStream, key: string): Promise<boolean> => {
+      service.current = 'pulse';
+      let ctx: AudioContext | null = null;
+      let capture: AudioWorkletNode;
+      try {
+        ctx = new AudioContext();
+        await ctx.audioWorklet.addModule('/pcm-capture.js');
+        capture = new AudioWorkletNode(ctx, 'pcm-capture', {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          outputChannelCount: [1],
+        });
+      } catch {
+        void ctx?.close().catch(() => {});
+        wanted.current = false;
+        mic.getTracks().forEach((t) => t.stop());
+        stream.current = null;
+        setRoute(null);
+        setAvailable(false);
+        return false;
+      }
+      if (!wanted.current) {
+        // Stopped while the worklet loaded; the microphone went with it.
+        void ctx.close().catch(() => {});
+        return true;
+      }
+      audio.current = ctx;
+      void ctx.resume().catch(() => {});
+      ctx.createMediaStreamSource(mic).connect(capture);
+      // Pulled by the graph through a silent gain, so every browser runs it.
+      const mute = ctx.createGain();
+      mute.gain.value = 0;
+      capture.connect(mute);
+      mute.connect(ctx.destination);
+
+      // The token rides in the address: a browser socket cannot set a header.
+      const sock = new WebSocket(`${PULSE_URL}&api_key=${encodeURIComponent(key)}`);
+      sock.binaryType = 'arraybuffer';
+      socket.current = sock;
+      setRoute('direct');
+      const live = () => wanted.current && socket.current === sock;
+
+      const voice = newVoice();
+      let speaking = true;
+      let lastSent = performance.now();
+      const held: ArrayBuffer[] = [];
+      const send = (data: ArrayBuffer | string) => {
+        if (sock.readyState !== WebSocket.OPEN) return;
+        sock.send(data);
+        lastSent = performance.now();
+      };
+
+      // Every 100ms of audio. It goes up only while somebody is speaking, with
+      // the moment before they started kept back so the first syllable is not
+      // the price of deciding - and, while the socket opens, the words of
+      // somebody who pressed and talked at once.
+      capture.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
+        if (!live()) return;
+        const open = sock.readyState === WebSocket.OPEN;
+        if (open && speaking) {
+          for (const chunk of held.splice(0)) send(chunk);
+          send(e.data);
+          return;
+        }
+        held.push(e.data);
+        const most = open ? PREROLL_CHUNKS : OPENING_CHUNKS;
+        if (held.length > most) held.splice(0, held.length - most);
+      };
+      stopCapture.current = () => {
+        capture.port.onmessage = null;
+      };
+
+      const onFrame = (frame: Frame, ms: number) => {
+        if (!live()) return;
+        const was = speaking;
+        speaking = hear(voice, frame, ms);
+        // A phrase still open when the talking stops gets a moment of silence,
+        // so it is finished now rather than when the next word arrives.
+        if (was && !speaking && unfinished.current) send(new ArrayBuffer(TAIL_BYTES));
+        if (voice.quiet < QUIET_OFF_MS) return;
+        wanted.current = false;
+        setIdled(true);
+        setListening(false);
+        setInterim('');
+        teardown();
+      };
+      void meter(ctx, mic, onFrame)
+        .then((stop) => {
+          if (!live()) stop();
+          else stopMeter.current = stop;
+        })
+        .catch(() => {});
+
+      sock.onopen = () => {
+        if (!live()) return;
+        setListening(true);
+        setReconnecting(false);
+        keepalive.current = setInterval(() => {
+          if (!speaking && performance.now() - lastSent > PULSE_IDLE_MS) {
+            send(new ArrayBuffer(PULSE_CHUNK_BYTES));
+          }
+        }, 5000);
+      };
+
+      sock.onmessage = (event) => {
+        let msg: PulseMessage;
+        try {
+          msg = JSON.parse(String(event.data));
+        } catch {
+          return;
+        }
+        if (msg.type && msg.type !== 'transcription') return;
+        const said = msg.transcript?.trim() ?? '';
+
+        if (msg.is_final) {
+          // Words somebody claimed come off the front. A finished segment can
+          // stop short of what was claimed, so the rest of the claim carries
+          // into the next one rather than being said twice.
+          const fresh = dropWords(said, claimed.current);
+          claimed.current = Math.max(0, claimed.current - countWords(said));
+          unfinished.current = '';
+          setInterim('');
+          if (fresh) deliver.current(fresh);
+        } else if (said) {
+          const tail = dropWords(said, claimed.current);
+          unfinished.current = tail;
+          setInterim(tail);
+        }
+      };
+
+      sock.onerror = () => {
+        if (live()) setReconnecting(true);
+      };
+
+      sock.onclose = () => {
+        if (socket.current !== sock) return;
+        setReconnecting(false);
+        setListening(false);
+        setInterim('');
+        if (!wanted.current) return;
+        // The line went while somebody was still talking. Say so.
+        setFailure('network');
+        wanted.current = false;
+        teardown();
+      };
+
+      return true;
+    },
+    [teardown],
+  );
 
   /**
    * @returns whether it actually got going. False means the caller should fall
@@ -276,11 +484,14 @@ function useModel(onPhrase: (phrase: string) => void) {
       if (!res.ok) throw new Error('no way in');
       const body = (await res.json()) as {
         mode?: 'direct' | 'relay';
+        service?: 'pulse';
         key?: string;
         kind?: 'token' | 'bearer';
         url?: string;
       };
 
+      if (body.service === 'pulse' && body.key) return await startPulse(mic, body.key);
+      service.current = 'deepgram';
       if (body.mode === 'relay' && body.url) {
         setRoute('relay');
         sock = new WebSocket(body.url);
@@ -422,15 +633,20 @@ function useModel(onPhrase: (phrase: string) => void) {
     // above; what matters to the caller is that the model path took the press
     // and there is no need to fall back to the browser engine.
     return true;
-  }, [teardown]);
+  }, [teardown, startPulse]);
 
   const stop = useCallback(() => {
+    // Words still being heard when the microphone goes off are kept. The
+    // service would have finished them a moment later, and turning the
+    // microphone off is not taking them back.
+    const words = wanted.current ? unfinished.current.trim() : '';
     wanted.current = false;
     setListening(false);
     setReconnecting(false);
     setIdled(false);
     setInterim('');
     teardown();
+    if (words) deliver.current(words);
   }, [teardown]);
 
   useEffect(() => () => teardown(), [teardown]);
@@ -449,7 +665,8 @@ function useModel(onPhrase: (phrase: string) => void) {
     unfinished.current = '';
     setInterim('');
     const sock = socket.current;
-    if (sock && sock.readyState === WebSocket.OPEN) {
+    // Pulse has no such message; its claimed words carry (see onmessage there).
+    if (sock && sock.readyState === WebSocket.OPEN && service.current === 'deepgram') {
       try {
         sock.send(JSON.stringify({ type: 'Finalize' }));
       } catch {

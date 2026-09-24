@@ -16,6 +16,13 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **24 SEP LATER - NOT DEPLOYED: PULSE (smallest.ai) IS THE SPEECH ENGINE when
+  SMALLEST_API_KEY is set** (Deepgram next, browser last; raw 16k PCM via
+  public/pcm-capture.js, same voice.ts gate; verified with a fake mic playing
+  real speech). OpenAI was already the 5th reader locally; Gemini/Groq/OpenAI
+  all answered ?check=1. PRODUCTION HAS NO MODEL OR SPEECH KEYS - he adds
+  GEMINI/GROQ/OPENAI/SMALLEST in Vercel himself, then redeploy. CLAUDE.md
+  "24 September, later - Pulse".
 - **24 SEP - NOT DEPLOYED: THE WHOLE APP BROUGHT TO THE FRONT PAGE'S STANDARD,
   for his accelerator demo video.** /hello = four questions one at a time
   (never companies) + ONE semantic read at the end; /understood space bar fixed

@@ -12,17 +12,46 @@
  * GET  - is a real speech model configured at all?
  * POST - mint a key to listen with.
  *
- * With no `DEEPGRAM_API_KEY` set, both say so plainly and the browser falls
- * back to its own built-in engine. The product keeps working; it just hears
- * you worse, and it says which one it is using.
+ * Two services, tried in this order (24 Sep, his call - "why aren't we using
+ * it?"): Pulse when `SMALLEST_API_KEY` is set, Deepgram when
+ * `DEEPGRAM_API_KEY` is. Both hand the browser a short-lived token and both
+ * are direct, so the promise is the same either way. With neither set, both
+ * verbs say so plainly and the browser falls back to its own built-in engine.
+ * The product keeps working; it just hears you worse, and it says which one
+ * it is using.
  */
 
 import { admit } from '@/lib/gate';
 
 const DEEPGRAM = 'https://api.deepgram.com/v1';
+const PULSE_TOKEN = 'https://api.smallest.ai/waves/v1/auth/token';
 
 /** Long enough to start a session, short enough to be worthless if it leaks. */
 const KEY_TTL_SECONDS = 120;
+
+/**
+ * A Pulse token, or why not. MEASURED 24 Sep: a token is only checked when
+ * the socket opens - a session carried on past its token's expiry, and past
+ * 34 seconds with no audio at all - so two minutes is plenty.
+ */
+async function pulseToken(
+  secret: string,
+): Promise<{ key: string; expiresIn: number } | { why: string }> {
+  try {
+    const r = await fetch(PULSE_TOKEN, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ ttl_seconds: KEY_TTL_SECONDS }),
+    });
+    if (!r.ok) return { why: `${r.status} ${(await r.text()).slice(0, 200)}` };
+    const body = (await r.json()) as { access_token?: string; expires_in?: number };
+    if (!body.access_token) return { why: 'ok but no access_token in the body' };
+    return { key: body.access_token, expiresIn: body.expires_in ?? KEY_TTL_SECONDS };
+  } catch {
+    return { why: 'unreachable' };
+  }
+}
 
 /**
  * The development relay, when one is running. Only used when the credential
@@ -35,14 +64,19 @@ function relay(): string | null {
 
 export async function GET(request: Request) {
   const secret = process.env.DEEPGRAM_API_KEY;
+  const pulse = process.env.SMALLEST_API_KEY;
 
   // `?check=1` reports what the configured credential is actually allowed to
   // do. Getting a 403 back from two different endpoints tells you nothing
   // about which permission is missing, and guessing at somebody's console
   // settings from here wastes their time, not ours.
-  if (secret && new URL(request.url).searchParams.has('check')) {
+  if ((secret || pulse) && new URL(request.url).searchParams.has('check')) {
     const no = await admit(request, 'listen');
     if (no) return no;
+    // Minting proves the key; the token itself is never printed.
+    const tried = pulse ? await pulseToken(pulse) : null;
+    const pulseCheck = tried ? ('key' in tried ? { token: true, expiresIn: tried.expiresIn } : tried) : null;
+    if (!secret) return Response.json({ available: true, pulse: pulseCheck, deepgram: null });
     const auth = { Authorization: `Token ${secret}` };
     const probe = async (path: string) => {
       try {
@@ -61,15 +95,18 @@ export async function GET(request: Request) {
 
     return Response.json({
       available: true,
-      canListProjects: projects.status,
-      projectCount: list.length,
-      canReadKeys: id ? await probe(`/projects/${id}/keys`) : null,
-      canReadMembers: id ? await probe(`/projects/${id}/members`) : null,
-      canReadBalances: id ? await probe(`/projects/${id}/balances`) : null,
+      pulse: pulseCheck,
+      deepgram: {
+        canListProjects: projects.status,
+        projectCount: list.length,
+        canReadKeys: id ? await probe(`/projects/${id}/keys`) : null,
+        canReadMembers: id ? await probe(`/projects/${id}/members`) : null,
+        canReadBalances: id ? await probe(`/projects/${id}/balances`) : null,
+      },
     });
   }
 
-  return Response.json({ available: Boolean(secret) });
+  return Response.json({ available: Boolean(secret || pulse) });
 }
 
 /**
@@ -82,8 +119,28 @@ export async function POST(request: Request) {
   const no = await admit(request, 'listen');
   if (no) return no;
 
+  // Pulse first. The browser sends it raw 16 kHz samples rather than the
+  // recorder's compressed stream (listen.ts), which is why it says which
+  // service this is. A refusal falls through to Deepgram when that is set.
+  const pulse = process.env.SMALLEST_API_KEY;
+  let pulseWhy = '';
+  if (pulse) {
+    const got = await pulseToken(pulse);
+    if ('key' in got) {
+      return Response.json({ mode: 'direct', service: 'pulse', key: got.key, expiresIn: got.expiresIn });
+    }
+    pulseWhy = got.why;
+    console.warn(`[listen] pulse refused a token: ${pulseWhy}`);
+  }
+
   const secret = process.env.DEEPGRAM_API_KEY;
   if (!secret) {
+    if (pulse) {
+      return Response.json(
+        { error: 'no-session-key', detail: 'Could not get a key to listen with.', upstream: { pulse: pulseWhy } },
+        { status: 502 },
+      );
+    }
     return Response.json(
       { error: 'no-model', detail: 'No speech model is configured on this server.' },
       { status: 503 },

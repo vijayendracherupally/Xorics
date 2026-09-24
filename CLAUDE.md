@@ -60,6 +60,12 @@ product-demo recording. Production still has NO model keys, so on xorics.com
 most of what the demo shows (the problem said back, /hello's lines, the
 ladder) says THE READING ISN'T SWITCHED ON YET - keys first, or record
 locally. See "24 September".
+**24 SEP, LATER - PULSE (smallest.ai) IS THE SPEECH ENGINE WHEN
+`SMALLEST_API_KEY` IS SET** (his: "why aren't we using it?"), Deepgram after
+it, the browser's own engine last. Verified here with a fake microphone
+playing real speech. OpenAI is already the 5th reader (all three free-tier
+reading keys answered 24 Sep). Production has none of these keys - they are
+his to add in Vercel. See "24 September, later - Pulse".
 **19 SEP, NIGHT, DEPLOYED (`dpl_TL69BxfWcGyz9VxYEipJjdcfrzpG`, first try; checked live: title, h1, og title, the example, the new third beat, no old claims, no console errors): THE HEADLINE AND THE EXAMPLE, HIS PICK (A + 1).**
 "Talk it through till it clicks." and the linked-list "why do they have to
 meet?" example; no "coder", no language, nothing scripted in the room, and
@@ -627,6 +633,15 @@ path on 7 September 2026.
   ("NOTHING SAID FOR A WHILE"). Noise never counts as saying something. Any
   copy implying somebody has "said enough" is a bug — the more they say, the
   more there is to read.
+
+**PULSE, SINCE 24 SEPTEMBER, IS TRIED FIRST** when `SMALLEST_API_KEY` is set
+(`/api/listen` answers `service: 'pulse'` with a two-minute token; a refusal
+falls through to Deepgram). Also direct, so the promise is unchanged. It
+cannot read the recorder's webm, so `public/pcm-capture.js` (a worklet) takes
+the microphone down to 16 kHz 16-bit samples in 100ms chunks, and the same
+`voice.ts` gate decides which chunks go up (300ms kept back so a first
+syllable is never clipped). What it does was MEASURED, not read: see the
+comment on `PULSE_URL` in listen.ts and "24 September, later - Pulse".
 
 **Known mis-hears** live in `MISHEARD` in `reading.ts` and are offered back as
 questions, never applied silently. Only add entries for mis-hears actually
@@ -2305,6 +2320,53 @@ lobby" was NOT pressed with the stub: `post()` puts you up optimistically, so
 a fake user would show in the REAL lobby for a moment.
 **Not mine, in the tree:** reader.ts's NVIDIA and OpenAI providers (an earlier
 session, uncommitted before this one) ride along.
+
+## 24 September, later - Pulse for speech, and the keys (NOT DEPLOYED)
+
+His question: "Can we use the OpenAI key... and also the pulse? For speaking...
+why aren't we using it? They are free anyway, at least for testing."
+**The reading already used OpenAI locally** - `gpt-5-nano`, 5th in `ORDER`,
+below Gemini and Groq on purpose: `?check=1` on 24 Sep had all three answer
+(Gemini 3.2s, Groq 4.8s, OpenAI 2.6s), and nano copied the prompt's own
+"achha, so the problem is" into the problem it said back. Kept 5th.
+**Production uses NONE of them**: Vercel has only the two Supabase values.
+Adding keys is his (never typed for him): Vercel -> honest-room -> Settings ->
+Environment Variables, GEMINI_API_KEY, GROQ_API_KEY, OPENAI_API_KEY,
+SMALLEST_API_KEY (and DEEPGRAM_API_KEY if wanted), Production + Preview, then
+a redeploy.
+
+**Pulse is built** (`listen.ts` `startPulse`, `public/pcm-capture.js`,
+`/api/listen`). Measured with a temporary dev-only probe route (deleted):
+token `POST https://api.smallest.ai/waves/v1/auth/token` (Bearer key,
+`{ttl_seconds}`, 201 `{access_token, expires_in}`); socket
+`wss://api.smallest.ai/waves/v1/stt/live?model=pulse&language=en&encoding=linear16&sample_rate=16000&api_key=<token>`;
+raw PCM only (no webm); an unfinished line is the whole segment so far, a
+finished one only the new segment with a leading space, and it can stop SHORT
+of the last unfinished one ("...my" after "...my rec") - the rest opens the
+next segment, so claimed words CARRY (`claimed -= words in the final`, not a
+reset, or a tap mid-word says words twice); **it finishes a phrase only when it
+hears the quiet after it** - room noise after speech gave the final in 0.9s,
+NO audio gave nothing for 34s - and the 1.2s `voice.ts` hangover already
+sends that room noise, plus 0.8s of silence if a phrase is still open; the
+token is checked only when the socket opens (a session ran on past a 30s
+token); the socket stayed open through 34s of nothing (a tenth of a second of
+silence goes every 20s while quiet anyway); `close_stream` ends it with an
+empty final marked `is_last`. No `Finalize` equivalent, so none is sent.
+**Also, both engines**: turning the microphone off keeps the words still being
+heard (`stop()` hands them over), and /speak's Read it back, /debrief's
+finish and /return's onward claim them before reading the text - pressing
+mid-sentence used to lose the end of the sentence.
+**Verified** (dev, fake microphone = TTS speech + room noise through an
+`AudioContext`, a `useUser` stub and a dev-only gate bypass, ALL removed;
+gate.ts and use-user.ts identical to git, signed-out mint 401, probe 404):
+two sentences transcribed word-perfect into /speak with the margin reading;
+13.2s of an 18.6s clip sent (pauses and the tail stayed in the browser); Read
+it back mid-sentence kept the whole unfinished sentence, with text already
+there, and after a stop and restart on one screen; a tap mid-sentence claimed
+the words and the final added only the new one. Typecheck, lint, every suite,
+build. **Not verified**: a real microphone, the 45s idle-off on this path
+(same code as Deepgram's), Safari, production. One early run lost the unfinished
+words on Read it back and did not reproduce in three tries.
 
 ## Environment traps
 

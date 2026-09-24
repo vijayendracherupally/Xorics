@@ -76,8 +76,9 @@ export default function ReturnPage() {
   }, [speech]);
 
   const onward = useCallback(() => {
+    const tail = speech.claim();
     speech.stop();
-    const text = said.trim();
+    const text = `${said} ${tail}`.trim();
     // What somebody tells us they have done since is the firmest thing in the
     // record - they said it, unprompted, about themselves. It goes in as `said`
     // and it outranks anything we guessed.

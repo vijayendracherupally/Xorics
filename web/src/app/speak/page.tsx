@@ -188,12 +188,16 @@ function Speak() {
    * to say we do not keep it.
    */
   const readBack = useCallback(() => {
+    // Words still being heard go with it - pressing mid-sentence must not
+    // cost the end of the sentence.
+    const tail = speech.claim();
+    const all = tail ? `${text} ${tail}`.trim() : text;
     speech.stop();
     // Anything waved away in the margin travels with it. Being told "that is
     // not it" here and then being shown it again one screen later would make
     // the refusal look decorative.
     const out = Array.from(new Set([...(spoken?.takenOut ?? []), ...waved]));
-    keep({ text, seconds, takenOut: out });
+    keep({ text: all, seconds, takenOut: out });
     router.push('/understood');
   }, [speech, text, seconds, spoken, waved, router]);
 

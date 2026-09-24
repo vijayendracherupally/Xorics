@@ -225,6 +225,9 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
     async (remind: boolean) => {
       if (lacking || finishing) return;
       setFinishing(true);
+      // Words still being heard count: they are part of what was said.
+      const tail = speech.claim();
+      const spokeAll = tail ? `${text} ${tail}`.trim() : text;
       speech.stop();
 
       if (user && ask.speak) {
@@ -280,7 +283,7 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
           said: row?.said || spoken?.text || sat.about || '',
           asks: row?.asks.length ? row.asks : (spoken?.asks ?? []),
           // Where they got to, so a worked answer starts there.
-          after: ask.speak ? text : '',
+          after: ask.speak ? spokeAll : '',
         });
         next = `/doubt?key=${encodeURIComponent(key)}`;
       }

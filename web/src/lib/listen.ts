@@ -738,6 +738,17 @@ function useModel(onPhrase: (phrase: string) => void, onGiveUp: () => void) {
 
 /* ---- picking one ------------------------------------------------------- */
 
+/**
+ * OFF SINCE 24 SEP, EVENING - HIS CALL, WHILE RECORDING THE PRODUCT DEMO. On
+ * xorics.com the Pulse line kept dropping ("the service is dropped and
+ * unreachable") with the cause still unknown, so every microphone uses the
+ * browser's own engine (Chrome's) until it is found. Everything else here -
+ * Pulse, Deepgram, the failure report - is left in place; set this back to
+ * true to bring them back. Temporary, and it matters: Chrome's engine is the
+ * weak one on technical words.
+ */
+const MODEL_SPEECH: boolean = false;
+
 export function useListen(onPhrase: (phrase: string) => void): Listening {
   // When the model's line dies mid-session, the browser's own engine takes
   // the microphone over rather than leaving somebody at a dead end.
@@ -750,7 +761,7 @@ export function useListen(onPhrase: (phrase: string) => void): Listening {
 
   // Hooks cannot be called conditionally, so both exist and neither does
   // anything until started. Only one is ever started.
-  const useModelEngine = model.available === true;
+  const useModelEngine = MODEL_SPEECH && model.available === true;
 
   const engine: Engine = useModelEngine ? 'model' : browser.supported ? 'browser' : 'none';
 

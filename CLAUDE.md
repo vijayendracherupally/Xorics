@@ -27,6 +27,11 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**24 SEP EVENING - EVERY MIC IS ON CHROME'S OWN ENGINE (HIS CALL, MID-DEMO; `dpl_JDvu1YkAoJXcjuxXkYxyWs3gCH6B`).**
+`MODEL_SPEECH = false` in listen.ts: the Pulse line kept dropping live, cause
+unknown. Pulse, Deepgram and the failure report stay in the code; set it back
+to true (then read the Vercel log after one try) once he is done recording.
+Remind him - memory `mic-on-chrome-engine`.
 **24 SEP 18:21 IST - DEPLOYED `dpl_BYN41714km35E8bbf1Csve9eADKS` WITH KEYS.**
 He added GEMINI, GROQ, OPENAI, SMALLEST and DEEPGRAM keys to Vercel
 (Production only, not Preview; `vercel env ls` checked, names only). The

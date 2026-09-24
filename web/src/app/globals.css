@@ -2462,3 +2462,979 @@ html[data-signed-in] .landing-guess .who {
   line-height: 0;
   vertical-align: 0.55em;
 }
+
+/* ---- one standard, every screen: 24 September ----------------------------
+ * His words: only the front page felt professional - "put in that amount of
+ * creativity... to every feature", with "quality animation like hover when
+ * you touch those". The front page's vocabulary, made the app's: a mono
+ * eyebrow over a heading, content in panels with a hard edge and a header
+ * row, a framed stage for speaking, steps drawn as segments, and one hover
+ * language - an edge that lights, an arrow that leans the way it goes, an
+ * underline that arrives. Nothing here loops except waiting, one easing
+ * curve, and reduced motion turns all of it off (the block at the end). */
+
+/* Every icon can be told apart by the stylesheet, so an arrow can lean the
+   way it points when its button is touched. */
+.btn svg,
+.btn-quiet svg,
+.row-link svg,
+a.card svg {
+  transition: transform 200ms var(--ease);
+}
+.btn:not(:disabled):hover svg[data-icon='arrow'],
+.btn-quiet:not(:disabled):hover svg[data-icon='arrow'],
+.row-link:hover svg[data-icon='arrow'],
+a.card:hover svg[data-icon='arrow'] {
+  transform: translateX(3px);
+}
+.btn:not(:disabled):hover svg[data-icon='back'],
+.btn-quiet:not(:disabled):hover svg[data-icon='back'] {
+  transform: translateX(-3px);
+}
+.btn:not(:disabled):hover svg[data-icon='plus'] {
+  transform: rotate(90deg);
+}
+
+/* A quiet action's underline arrives under the cursor rather than being
+   printed on every one of them all the time. */
+.btn-quiet {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  text-decoration-color: transparent;
+  transition:
+    color 160ms var(--ease),
+    text-decoration-color 200ms var(--ease),
+    transform 90ms var(--ease);
+}
+.btn-quiet:not(:disabled):hover {
+  text-decoration-color: currentColor;
+}
+
+/* A card you can open: the edge lights along the top as it lifts. */
+a.card::after,
+button.card::after {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto -1px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 360ms var(--ease);
+  pointer-events: none;
+}
+a.card:hover::after,
+button.card:not(:disabled):hover::after {
+  transform: scaleX(1);
+}
+a.card,
+button.card {
+  transition:
+    background-color 200ms var(--ease),
+    border-color 200ms var(--ease),
+    transform 200ms var(--ease),
+    box-shadow 260ms var(--ease);
+}
+a.card:hover,
+button.card:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 44px -30px rgba(0, 0, 0, 0.9);
+}
+
+/* The front page's eyebrow, for every screen: mono, the accent, a count. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  color: var(--accent);
+}
+.eyebrow > b {
+  font-weight: 400;
+  color: var(--on-ink-faint);
+}
+.on-paper .eyebrow > b {
+  color: var(--on-paper-faint);
+}
+
+/* The top of a screen that says something: eyebrow, heading, one line. */
+.screen-head {
+  padding: 28px var(--gutter) 0;
+}
+@media (min-width: 768px) {
+  .screen-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 32px;
+    padding-top: 44px;
+  }
+}
+/* The gap under an eyebrow lives on the pair, not on the heading: a margin
+   on this unlayered class would beat any mt-* a screen put on its heading. */
+.eyebrow + .screen-title {
+  margin-top: 10px;
+}
+.screen-title {
+  font-size: var(--fs-display);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.screen-sub {
+  margin-top: 12px;
+  max-width: 56ch;
+  font-size: var(--fs-read);
+  line-height: 1.5;
+  color: var(--on-ink-read);
+}
+.on-paper .screen-sub {
+  color: var(--on-paper-read);
+}
+
+/* A panel: a card with a header row. Side content lives in one of these
+   rather than floating in a column beside a hairline. */
+.panel {
+  position: relative;
+  background: var(--ink-card);
+  border: 1px solid var(--ink-card-edge);
+}
+.panel-head {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ink-card-edge);
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  color: var(--on-ink-label);
+}
+.panel-head > :first-child {
+  color: var(--on-ink);
+}
+.panel-body {
+  padding: 20px;
+}
+.panel-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 26px 20px;
+  font-size: var(--fs-read);
+  line-height: 1.45;
+  color: var(--on-ink-label);
+}
+.panel.on-paper,
+.on-paper .panel {
+  background: #e9e4da;
+  border-color: var(--paper-rule);
+}
+.panel.on-paper .panel-head,
+.on-paper .panel .panel-head {
+  border-bottom-color: var(--paper-rule);
+  color: var(--on-paper-label);
+}
+.panel.on-paper .panel-head > :first-child,
+.on-paper .panel .panel-head > :first-child {
+  color: var(--on-paper);
+}
+.panel.on-paper .panel-empty,
+.on-paper .panel .panel-empty {
+  color: var(--on-paper-label);
+}
+
+/* Rows inside a panel: a rule between them, the whole row the press. */
+.rows > * + * {
+  border-top: 1px solid var(--ink-card-edge);
+}
+.on-paper .rows > * + * {
+  border-top-color: var(--paper-rule);
+}
+.row-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  transition: background-color 180ms var(--ease);
+}
+.row-link:hover {
+  filter: none;
+  background: var(--ink-card-lit);
+}
+
+/* The speaking stage: where somebody talks, framed, and lit while the
+   microphone is. Every screen where somebody speaks uses this one. */
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--ink-card);
+  border: 1px solid var(--ink-card-edge);
+  transition:
+    border-color 320ms var(--ease),
+    box-shadow 420ms var(--ease);
+}
+.stage[data-live='true'] {
+  border-color: rgba(255, 74, 28, 0.5);
+  box-shadow:
+    0 0 0 3px rgba(255, 74, 28, 0.07),
+    0 40px 90px -60px var(--glow);
+}
+.stage-head {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--ink-card-edge);
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  color: var(--on-ink-label);
+}
+.stage-body {
+  padding: 22px 20px 26px;
+}
+.stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--ink-card-edge);
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  color: var(--on-ink-faint);
+}
+@media (min-width: 768px) {
+  .stage-head,
+  .stage-foot {
+    padding-inline: 30px;
+  }
+  .stage-body {
+    padding: 30px 30px 34px;
+  }
+}
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  background: var(--on-ink-drop);
+}
+.live-dot.is-on {
+  background: var(--accent);
+  animation: breathe 1800ms ease-in-out infinite;
+}
+
+/* Where you are in a few steps, as segments - the one progress bar the
+   product allows, because it counts questions, never how much you said. */
+.steps {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.steps > i {
+  display: block;
+  height: 3px;
+  background: var(--ink-edge);
+  transition: background-color 420ms var(--ease);
+}
+.steps > i.is-done {
+  background: var(--on-ink-label);
+}
+.steps > i.is-now {
+  background: var(--accent);
+}
+.on-paper .steps > i {
+  background: var(--paper-rule);
+}
+.on-paper .steps > i.is-done {
+  background: var(--on-paper-label);
+}
+.on-paper .steps > i.is-now {
+  background: var(--accent);
+}
+
+/* Things arriving in order: each child rises a beat after the last. */
+.stagger > * {
+  animation: rise 560ms var(--ease) both;
+}
+.stagger > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.stagger > :nth-child(3) {
+  animation-delay: 100ms;
+}
+.stagger > :nth-child(4) {
+  animation-delay: 150ms;
+}
+.stagger > :nth-child(5) {
+  animation-delay: 200ms;
+}
+.stagger > :nth-child(6) {
+  animation-delay: 250ms;
+}
+.stagger > :nth-child(n + 7) {
+  animation-delay: 300ms;
+}
+
+/* A small square button that is only an icon - the room's corner controls,
+   a line's edit and remove. Named by title and aria-label, always. */
+.icon-btn {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--on-ink-label);
+  cursor: pointer;
+}
+.icon-btn:not(:disabled):hover {
+  filter: none;
+  color: var(--on-ink);
+  background: var(--ink-card-lit);
+  border-color: var(--ink-card-edge);
+}
+.icon-btn[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: rgba(255, 74, 28, 0.45);
+}
+.on-paper .icon-btn {
+  color: var(--on-paper-label);
+}
+.on-paper .icon-btn:not(:disabled):hover {
+  color: var(--on-paper);
+  background: rgba(20, 19, 15, 0.06);
+  border-color: var(--paper-rule);
+}
+
+/* A tag in the code face: a topic, a state. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ink-edge);
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--on-ink-label);
+}
+.chip.is-accent {
+  border-color: rgba(255, 74, 28, 0.45);
+  color: var(--accent);
+}
+.on-paper .chip {
+  border-color: var(--paper-edge);
+  color: var(--on-paper-label);
+}
+
+/* An answer chosen from a few: pressed reads as chosen, with the ground. */
+.btn-secondary.choice[aria-pressed='true'] {
+  background: rgba(255, 74, 28, 0.1);
+}
+
+/* The microphone, found at a glance: the accent edge before anything is said,
+   the accent itself while it listens. Square, like everything but you. */
+.mic {
+  width: 72px;
+  height: 72px;
+  border-color: rgba(255, 74, 28, 0.6);
+  color: var(--accent);
+}
+.mic:not(:disabled):hover {
+  border-color: var(--accent);
+  background: rgba(255, 74, 28, 0.09);
+  color: var(--accent-lit);
+}
+.mic[data-on='true'] {
+  color: var(--on-accent);
+}
+.mic:disabled {
+  border-color: var(--ink-edge);
+}
+@media (max-width: 767px) {
+  .mic {
+    width: 62px;
+    height: 62px;
+  }
+}
+.dock {
+  background: rgba(11, 11, 12, 0.97);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *,
+  .live-dot.is-on {
+    animation: none;
+  }
+  a.card::after,
+  button.card::after,
+  .btn svg,
+  .btn-quiet svg,
+  .row-link svg,
+  a.card svg {
+    transition: none;
+  }
+  a.card:hover,
+  button.card:not(:disabled):hover {
+    transform: none;
+  }
+}
+
+/* Home's way in: the whole card is the microphone (Home, 24 September). */
+.card.compose {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px;
+}
+@media (min-width: 768px) {
+  .card.compose {
+    gap: 24px;
+    padding: 28px 30px;
+  }
+}
+.compose-mic {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid rgba(255, 74, 28, 0.6);
+  background: var(--ink-raised);
+  color: var(--accent);
+  transition:
+    background-color 220ms var(--ease),
+    color 220ms var(--ease),
+    box-shadow 320ms var(--ease);
+}
+a.compose:hover .compose-mic {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 14px 34px -14px var(--glow);
+}
+
+/* A plain text field, one height with the buttons beside it. */
+.field {
+  height: var(--control-h);
+  padding: 0 14px;
+  border: 1px solid var(--ink-edge);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--fs-read);
+  caret-color: var(--accent);
+  transition: border-color 160ms var(--ease);
+}
+.field::placeholder {
+  color: var(--on-ink-faint);
+}
+.field:hover {
+  border-color: var(--on-ink-faint);
+}
+.field:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+.field.is-code {
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  letter-spacing: 0.14em;
+}
+.on-paper .field {
+  border-color: var(--paper-edge);
+  background: var(--paper);
+  color: var(--on-paper);
+}
+.on-paper .field::placeholder {
+  color: var(--on-paper-faint);
+}
+
+/* ---- the room, redrawn: 24 September -------------------------------------
+ * A call reads like a call: a bar along the top with the state and the corner
+ * controls, the two of you as the mark's two dots, the notes as a panel, the
+ * controls centred at the foot. See room/[id]/page.tsx. */
+.room-top {
+  display: flex;
+  min-height: 60px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--ink-rule);
+  background: rgba(11, 11, 12, 0.86);
+}
+@media (min-width: 768px) {
+  .room-top {
+    padding: 0 20px 0 40px;
+  }
+}
+.room-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--ink-edge);
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--on-ink-label);
+}
+.room-status[data-live='true'] {
+  border-color: rgba(255, 74, 28, 0.45);
+  color: var(--accent);
+}
+
+/* One seat each: the cream dot is you, the orange one is them - the mark's
+   two dots. The dot's ring goes out while that person is talking. */
+.seat {
+  display: flex;
+  min-height: 120px;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 22px;
+  background: var(--ink-card);
+  border: 1px solid var(--ink-card-edge);
+  transition:
+    border-color 240ms var(--ease),
+    background-color 240ms var(--ease);
+}
+.seat.is-compact {
+  min-height: 0;
+  padding: 12px 16px;
+}
+.seat[data-talking='true'] {
+  border-color: rgba(255, 74, 28, 0.45);
+  background: var(--ink-card-lit);
+}
+.seat[data-who='you'][data-talking='true'] {
+  border-color: rgba(239, 235, 227, 0.35);
+}
+.seat-dot {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.seat[data-who='you'] .seat-dot {
+  background: var(--on-ink);
+}
+.seat.is-compact .seat-dot {
+  width: 22px;
+  height: 22px;
+}
+.seat-dot::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  color: var(--accent);
+  opacity: 0;
+}
+.seat[data-who='you'] .seat-dot::after {
+  color: var(--on-ink);
+}
+.seat[data-talking='true'] .seat-dot::after {
+  animation: seat-talk 1200ms ease-out infinite;
+}
+@keyframes seat-talk {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+/* The notes: a panel down the side on a laptop, under the call on a phone. */
+.room-notes {
+  display: flex;
+  width: 100%;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-top: 1px solid var(--ink-rule);
+  background: var(--ink-card);
+}
+@media (min-width: 768px) {
+  .room-notes {
+    width: 360px;
+    border-top: 0;
+    border-left: 1px solid var(--ink-rule);
+  }
+}
+.note-msg {
+  max-width: 88%;
+  padding: 10px 12px;
+  border: 1px solid var(--ink-card-edge);
+  background: var(--ink);
+  font-size: var(--fs-read);
+  line-height: 1.45;
+  color: var(--on-ink-read);
+}
+.note-msg[data-mine='true'] {
+  align-self: flex-end;
+  border-color: rgba(255, 74, 28, 0.35);
+  background: rgba(255, 74, 28, 0.08);
+  color: var(--on-ink);
+}
+.room-notes ul {
+  display: flex;
+  flex-direction: column;
+}
+.note-compose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 12px 12px 16px;
+  border-top: 1px solid var(--ink-card-edge);
+}
+
+/* The controls: what they mean, the three buttons, the keys. */
+.room-controls {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ink-rule);
+  background: var(--ink);
+}
+@media (min-width: 768px) {
+  .room-controls {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    padding: 14px 40px;
+  }
+}
+
+/* A reason to report: the whole row is the choice. */
+.report-reason {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--paper-rule);
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease);
+}
+.report-reason:hover {
+  border-color: var(--paper-edge);
+}
+.report-reason[data-on='true'] {
+  border-color: var(--accent);
+  background: rgba(255, 74, 28, 0.07);
+}
+.report-reason:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.report-tick {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 1px solid var(--paper-edge);
+  border-radius: 50%;
+}
+.report-reason[data-on='true'] .report-tick {
+  border: 5px solid var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat[data-talking='true'] .seat-dot::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* You, 24 September: the larger circle at the top of the profile, and how
+   sure we are about a line drawn as four small segments - never as the size
+   of the line itself. */
+.avatar.is-large {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+}
+.strength {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.strength > i {
+  display: block;
+  width: 10px;
+  height: 4px;
+  background: var(--ink-edge);
+}
+.strength > i.is-on {
+  background: var(--accent);
+}
+
+/* A search: one field with its glass, one height with the buttons. */
+.search {
+  display: flex;
+  max-width: 44rem;
+  height: calc(var(--control-h) + 4px);
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--ink-edge);
+  background: var(--ink-card);
+  color: var(--on-ink-faint);
+  cursor: text;
+  transition: border-color 160ms var(--ease);
+}
+.search:hover {
+  border-color: var(--on-ink-faint);
+}
+.search:focus-within {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.search input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  background: transparent;
+  outline: none;
+  font-size: var(--fs-read);
+  color: var(--on-ink);
+  caret-color: var(--accent);
+}
+.search input::placeholder {
+  color: var(--on-ink-faint);
+}
+
+/* A company's first letter, where a logo would be - we have none, and a
+   borrowed one would be a claim. */
+.monogram {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--ink-edge);
+  background: var(--ink);
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--on-ink);
+  transition:
+    border-color 200ms var(--ease),
+    color 200ms var(--ease);
+}
+a.card:hover .monogram {
+  border-color: rgba(255, 74, 28, 0.55);
+  color: var(--accent);
+}
+
+.monogram.is-large {
+  width: 64px;
+  height: 64px;
+  font-size: 28px;
+}
+
+/* The rounds of an interview, read down: a numbered node for each, joined by
+   a rule. */
+.timeline > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 18px;
+}
+.timeline > li::before {
+  content: '';
+  position: absolute;
+  top: 40px;
+  bottom: 4px;
+  left: 17.5px;
+  width: 1px;
+  background: var(--ink-edge);
+}
+.timeline > li:last-child::before {
+  display: none;
+}
+.timeline-node {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid rgba(255, 74, 28, 0.55);
+  background: var(--ink);
+  font-family: var(--font-jetbrains), ui-monospace, Consolas, monospace;
+  font-size: var(--fs-label);
+  color: var(--accent);
+}
+.timeline > li > div {
+  padding-top: 6px;
+}
+
+/* A room somebody is away from: still worth reading, not worth knocking on. */
+.room-card.is-away {
+  opacity: 0.72;
+}
+
+/* Two choices that are one control: Sign up | Log in. The chosen one is lit
+   with an accent rule along its foot, the way a tab is. */
+.seg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border-bottom: 1px solid var(--ink-card-edge);
+}
+.seg > button {
+  position: relative;
+  min-height: 52px;
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: var(--fs-act);
+  font-weight: 650;
+  color: var(--on-ink-label);
+  cursor: pointer;
+}
+.seg > button:hover {
+  filter: none;
+  color: var(--on-ink);
+}
+.seg > button[aria-selected='true'] {
+  color: var(--on-ink);
+}
+.seg > button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  background: var(--accent);
+}
+.on-paper .seg {
+  border-bottom-color: var(--paper-rule);
+}
+.on-paper .seg > button {
+  color: var(--on-paper-label);
+}
+.on-paper .seg > button:hover,
+.on-paper .seg > button[aria-selected='true'] {
+  color: var(--on-paper);
+}
+
+/* The door's twelve seconds, draining along the top of its answers. */
+.door-clock {
+  height: 3px;
+  background: var(--paper-rule);
+}
+.door-clock > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 1s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-clock > span {
+    transition: none;
+  }
+}
+
+/* A chip you can press to choose - the write-up's outcome and how-you-got-in. */
+.chip.pick {
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--ease),
+    color 160ms var(--ease),
+    background-color 160ms var(--ease);
+}
+.chip.pick:hover {
+  filter: none;
+  border-color: var(--on-ink-faint);
+  color: var(--on-ink);
+}
+.chip.pick[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: rgba(255, 74, 28, 0.1);
+  color: var(--accent);
+}
+/* A field that holds a paragraph grows with it rather than sitting at one line. */
+textarea.field {
+  min-height: var(--control-h);
+}
+
+/* On paper, a card you can open lifts on paper - it used to take the ink
+   card's hover and turn dark under the cursor. */
+.on-paper a.card:hover,
+.on-paper button.card:not(:disabled):hover {
+  background: #e2dccf;
+  border-color: var(--paper-edge);
+  box-shadow: 0 18px 36px -28px rgba(20, 19, 15, 0.35);
+}
+.on-paper .row-link:hover {
+  background: rgba(20, 19, 15, 0.05);
+}
+
+/* The compact rail answers a cursor the way the wide one does. */
+@media (min-width: 768px) {
+  .rail .tab {
+    transition:
+      background-color 160ms var(--ease),
+      color 160ms var(--ease);
+  }
+  .rail .tab:hover {
+    background: var(--ink-card);
+  }
+  .shell[data-ground='paper'] .rail .tab:not(.is-speak):hover {
+    background: rgba(20, 19, 15, 0.06);
+  }
+}
+
+/* On a phone the room is a page that scrolls, so the three controls stay
+   under the thumb instead of waiting below the notes. */
+@media (max-width: 767px) {
+  .room-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+  }
+}
+
+/* A two-part label on a narrow screen: the second part drops to its own line
+   instead of both squeezing into columns of two words each. */
+.eyebrow {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.panel-head,
+.stage-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  padding-block: 10px;
+}

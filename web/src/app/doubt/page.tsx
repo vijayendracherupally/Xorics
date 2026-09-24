@@ -143,44 +143,59 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
   }, []);
   const reminding = canNotify();
 
+  // Laid out 24 September like the rest: the question as the heading, your
+  // doubt in a panel beside it, and each way on a card you can press.
   return (
     <main className="on-paper flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          STILL OPEN &middot; {since(open.at, now)}
-        </p>
+      <header className="screen-head">
+        <div className="stagger min-w-0">
+          <p className="eyebrow">
+            STILL OPEN <b>{since(open.at, now)}</b>
+          </p>
+          <h1 className="screen-title">What would help next?</h1>
+          <p className="screen-sub">It stays here until you say it&rsquo;s solved, or let it go.</p>
+        </div>
       </header>
 
-      <div className="max-w-[76ch] px-5 pt-6 md:px-16 md:pt-10">
-        <DoubtCard asks={asks} said={said} paper />
-        <h1 className="t-display mt-10 max-w-[16ch]">What would help next?</h1>
-      </div>
-
-      <div className="mt-8 flex max-w-[76ch] flex-col px-5 md:px-16">
-        <Option
-          title="Talk it through with someone else"
-          line="It goes back up in the rooms. Somebody new may see it differently."
-          onPick={() => void backUp()}
-          busy={going}
-        />
-        {/* Shown whether or not the reading is on (19 September): with no key
-            it says so instead of vanishing. */}
-        <Option
-          title="Show me a worked answer"
-          line="A nudge first, then the approach, then the solution. Stop when it clicks."
-          href={`/answer?key=${encodeURIComponent(key)}`}
-          off={available === false}
-        />
-        {leans?.gap && (
+      <div className="grid flex-1 content-start gap-6 px-5 pt-8 md:px-16 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
+        <div className="stagger flex min-w-0 flex-col gap-3">
           <Option
-            title="What to learn first"
-            line={`It builds on ${leans.on.join(', ')}.`}
-            href={`/answer?key=${encodeURIComponent(key)}&mode=first`}
+            n="01"
+            title="Talk it through with someone else"
+            line="It goes back up in the rooms. Somebody new may see it differently."
+            onPick={() => void backUp()}
+            busy={going}
           />
-        )}
-      </div>
+          {/* Shown whether or not the reading is on (19 September): with no key
+              it says so instead of vanishing. */}
+          <Option
+            n="02"
+            title="Show me a worked answer"
+            line="A nudge first, then the approach, then the solution. Stop when it clicks."
+            href={`/answer?key=${encodeURIComponent(key)}`}
+            off={available === false}
+          />
+          {leans?.gap && (
+            <Option
+              n="03"
+              title="What to learn first"
+              line={`It builds on ${leans.on.join(', ')}.`}
+              href={`/answer?key=${encodeURIComponent(key)}&mode=first`}
+            />
+          )}
+        </div>
 
-      <div className="flex-1" />
+        <aside className="min-w-0">
+          <section className="panel">
+            <div className="panel-head">
+              <span>YOUR DOUBT</span>
+            </div>
+            <div className="panel-body">
+              <DoubtCard asks={asks} said={said} paper />
+            </div>
+          </section>
+        </aside>
+      </div>
 
       <footer className="action-bar mt-12">
         <button type="button" onClick={close} className="btn-quiet action-note">
@@ -194,6 +209,7 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
           </button>
         ) : null}
         <button type="button" onClick={solved} className="btn btn-secondary">
+          <Icon name="check" size={18} />
           It&rsquo;s solved
         </button>
       </footer>
@@ -202,6 +218,7 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
 }
 
 function Option({
+  n,
   title,
   line,
   href,
@@ -209,6 +226,7 @@ function Option({
   busy,
   off,
 }: {
+  n: string;
   title: string;
   line: string;
   href?: string;
@@ -218,29 +236,32 @@ function Option({
   off?: boolean;
 }) {
   const inner = (
-    <>
-      <span className="min-w-0">
-        <span className="t-lede block" style={{ fontWeight: 650 }}>
-          {title}
+    <span className="flex items-center justify-between gap-6">
+      <span className="flex min-w-0 items-start gap-4">
+        <span className="t-label shrink-0 pt-1" style={{ color: 'var(--accent)' }}>
+          {n}
         </span>
-        <span className="t-read mt-1 block">{line}</span>
-      </span>
-      <Icon name="arrow" size={22} />
-    </>
-  );
-  const className = 'settle rule-top flex w-full items-center justify-between gap-6 py-5 text-left';
-  if (off) {
-    return (
-      <div className={className} aria-disabled="true">
-        <span className="min-w-0" style={{ opacity: 0.55 }}>
-          <span className="t-lede block" style={{ fontWeight: 650 }}>
+        <span className="min-w-0">
+          <span className="t-lede block" style={{ fontWeight: 650, color: 'var(--on-paper)' }}>
             {title}
           </span>
           <span className="t-read mt-1 block">{line}</span>
         </span>
+      </span>
+      {off ? (
         <span className="t-label shrink-0 text-right" style={{ color: 'var(--accent)', maxWidth: '16ch' }}>
           {READING_OFF}
         </span>
+      ) : (
+        <Icon name="arrow" size={22} className="shrink-0" />
+      )}
+    </span>
+  );
+  const className = 'card p-5 md:p-6';
+  if (off) {
+    return (
+      <div className={className} aria-disabled="true" style={{ opacity: 0.6 }}>
+        {inner}
       </div>
     );
   }
@@ -261,16 +282,15 @@ function Option({
 function NothingOpen() {
   return (
     <main className="on-paper flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label">NOTHING STILL OPEN</p>
-      </header>
-      <div className="px-5 pt-6 md:px-16 md:pt-10">
-        <h1 className="t-display max-w-[16ch]">No doubt is waiting on you.</h1>
+      <div className="stagger px-5 pt-11 md:px-16">
+        <p className="eyebrow">NOTHING STILL OPEN</p>
+        <h1 className="screen-title max-w-[16ch]">No doubt is waiting on you.</h1>
       </div>
       <div className="flex-1" />
       <footer className="action-bar">
         <Link href="/home" className="btn btn-primary">
           Home
+          <Icon name="arrow" size={18} />
         </Link>
       </footer>
     </main>

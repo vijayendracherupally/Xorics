@@ -24,7 +24,6 @@ import { useRouter } from 'next/navigation';
 import { Dock } from '@/components/Dock';
 import { Icon } from '@/components/Icons';
 import { applyRepair, repairs, wordCount, type Notice, type Repair } from '@/lib/reading';
-import { type Engine } from '@/lib/listen';
 import { useReading } from '@/lib/understand';
 import { screen, type Screen } from '@/lib/language';
 import { DOUBT_HELD, doubtHeld, mostlyMash } from '@/lib/moderation';
@@ -35,10 +34,11 @@ import { mustCheck, useChecks } from '@/lib/checks';
 // The one editable surface, and the caret rule that governs it. Shared with the
 // debrief, because two implementations of that rule is how it drifts back into
 // dragging somebody's cursor backwards mid-sentence.
-import { fit, MicNotes, Surface, useSaying } from '@/components/Saying';
+import { fit, Stage, useSaying } from '@/components/Saying';
+import { Panel } from '@/components/ui';
 
 /** Past this the surface scrolls rather than pushing the footer off the page. */
-const SURFACE_MAX = 'min(46vh, 420px)';
+const SURFACE_MAX = 'min(40vh, 380px)';
 
 /**
  * How long the text must sit still before the draft is written down.
@@ -201,23 +201,60 @@ function Speak() {
 
   return (
     <main className="flex min-h-screen flex-col">
-      <Header
-        listening={speech.listening}
-        reconnecting={speech.reconnecting}
-        clock={clock}
-        blocked={speech.blocked}
-        engine={speech.engine}
-      />
+      <header className="page-head">
+        <p className="eyebrow">SAY WHAT YOU&rsquo;RE STUCK ON</p>
+        {/* "NOTHING IS KEPT" came out when doubts started outliving the tab.
+            The sentence you post is now kept until you close it - that is the
+            whole point of the lobby working - so the claim had to go rather
+            than quietly become untrue. What is left is the part that is still
+            true and the part that matters most: a room is peer to peer and
+            never reaches us. */}
+        <p className="t-label hidden md:block md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
+          {speech.engine !== 'model' ? 'NOTHING YOU SAY LEAVES THIS BROWSER' : 'NOTHING SAID IN A ROOM EVER LEAVES'}
+        </p>
+      </header>
 
-      <Reminder nudge={nudge} onClear={() => user && clearNudge(user.id)} />
+      <div className="flex flex-col gap-4 px-5 pt-6 empty:hidden md:px-16">
+        <Reminder nudge={nudge} onClear={() => user && clearNudge(user.id)} />
+        <TakenOut lines={spoken?.takenOut ?? []} />
+      </div>
 
-      <TakenOut lines={spoken?.takenOut ?? []} />
+      {/*
+        THE STAGE AND THE MARGIN, 24 SEPTEMBER. His words: "the amount of space
+        that is occupied for speaking... versus as we speak, there has to be
+        some basic UI manners". It was a 246px column of caps on the left, the
+        sentence floating on the black to its right, and the microphone a
+        square far below. Now the sentence is in the framed stage every
+        speaking screen shares (its head says whether it is listening, its edge
+        lights while it is), and what we are picking up is a panel of its own
+        beside it - a third of the width, with something to say when empty.
+        On a phone your own words come first; reading our guesses before your
+        own sentence gets the order of the whole product backwards.
+      */}
+      <div className="grid flex-1 content-start gap-5 px-5 pt-6 md:px-16 md:pt-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6">
+        <section className="min-w-0">
+          <Stage
+            saying={saying}
+            label="YOUR DOUBT"
+            clock={clock}
+            marked={flagged.marked}
+            placeholder={[
+              'Press the microphone and just say it. Or type.',
+              'Go on, then. What are you stuck on?',
+            ]}
+            maxHeight={SURFACE_MAX}
+            minHeight="min(30vh, 280px)"
+            type={fit(text.length + speech.interim.length)}
+            after={
+              <>
+                <Warning screen={flagged} held={held} junk={junk} />
+                <Mishears repairs={mishears} onFix={fix} />
+              </>
+            }
+          />
+        </section>
 
-      <div className="flex flex-1 flex-col gap-10 px-5 pt-12 md:flex-row md:gap-14 md:px-16">
-        {/* On a phone your own words come first; the margin is a margin, and
-            reading our guesses before your own sentence gets the order of the
-            whole product backwards. */}
-        <aside className="order-2 w-full shrink-0 md:order-1 md:w-[246px]">
+        <aside className="min-w-0">
           <Margin
             notices={notices}
             empty={said === 0}
@@ -225,35 +262,12 @@ function Speak() {
             onWave={(t) => setWaved((prev) => new Set(prev).add(t))}
           />
         </aside>
-
-        {/* flex-1 only beside the margin. Stacked on a phone it stretched this
-            column to fill the screen and pushed the margin to the very bottom,
-            under a band of empty black. */}
-        <section className="order-1 min-w-0 md:order-2 md:flex-1">
-          <Surface
-            saying={saying}
-            marked={flagged.marked}
-            label="What you are stuck on"
-            placeholder={[
-              // The fixing is the hint's line under the surface; saying it
-              // here as well put the same sentence on screen twice.
-              'Press the microphone and just say it.',
-              'Go on, then. What are you stuck on?',
-            ]}
-            maxHeight={SURFACE_MAX}
-            type={fit(text.length + speech.interim.length)}
-          />
-          <Warning screen={flagged} held={held} junk={junk} />
-          <Mishears repairs={mishears} onFix={fix} />
-          <MicNotes speech={speech} />
-        </section>
       </div>
 
       <Footer
         listening={speech.listening}
         supported={speech.supported}
         said={said}
-        correcting={(spoken?.takenOut.length ?? 0) > 0}
         barred={flagged.level === 'mostly' || held || junk}
         onListen={listen}
         onStop={speech.stop}
@@ -269,63 +283,6 @@ function Speak() {
 }
 
 /* ---- pieces ------------------------------------------------------------ */
-
-function Header({
-  listening,
-  reconnecting,
-  clock,
-  blocked,
-  engine,
-}: {
-  listening: boolean;
-  reconnecting: boolean;
-  clock: string;
-  blocked: string | null;
-  engine: Engine;
-}) {
-  const state = reconnecting
-    ? 'RECONNECTING'
-    : listening
-      ? 'LISTENING'
-      : blocked
-        ? 'MICROPHONE OFF'
-        : 'PAUSED';
-  return (
-    <header className="page-head">
-      <div className="t-label">
-        {/*
-          THIS SCREEN WAS A DEAD END until 9 September - no link on it at all -
-          and then it had one, a 15px wordmark. Since 10 September the frame
-          carries every way out (the rail on a laptop, a close on a phone),
-          which is safe because the sentence survives leaving; see the draft
-          note in `SpeakPage`.
-        */}
-        <span
-          className={listening ? 'breathe' : ''}
-          style={{ color: listening ? 'var(--accent)' : 'var(--on-ink-drop)' }}
-        >
-          ●
-        </span>
-        {'  '}
-        {state}
-        {'  /  '}
-        {clock}
-      </div>
-      <div className="t-label hidden text-right md:block" style={{ color: 'var(--on-ink-faint)' }}>
-        {/* The Escape hint moved onto the microphone's own tooltip.
-            "NOTHING IS KEPT" came out when doubts started outliving the tab.
-            The sentence you post is now kept until you close it - that is the
-            whole point of the lobby working - so the claim had to go rather
-            than quietly become untrue. What is left is the part that is still
-            true and the part that matters most: a room is peer to peer and
-            never reaches us. */}
-        {engine !== 'model'
-          ? 'NOTHING YOU SAY LEAVES THIS BROWSER'
-          : 'NOTHING SAID IN A ROOM EVER LEAVES'}
-      </div>
-    </header>
-  );
-}
 
 /**
  * A misheard phrase, offered back as a question.
@@ -346,35 +303,20 @@ function Header({
  * wrong, the only way anybody can tell is by seeing which word we meant.
  */
 function Warning({ screen, held, junk }: { screen: Screen; held: boolean; junk: boolean }) {
-  if (junk && !held && screen.level !== 'mostly') {
-    return (
-      <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
-        THAT DOESN&rsquo;T READ AS WORDS YET.
-      </p>
-    );
-  }
-  if (held && screen.level !== 'mostly') {
-    return (
-      <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
-        {DOUBT_HELD}
-      </p>
-    );
-  }
-  if (screen.level === 'clear') return null;
-
-  const words = screen.flags.map((f) => `“${f.word}”`).join(', ');
-
-  if (screen.level === 'mostly') {
-    return (
-      <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
-        THIS IS NOT GOING TO A ROOM.
-      </p>
-    );
-  }
-
+  const line =
+    junk && !held && screen.level !== 'mostly'
+      ? 'THAT DOESN’T READ AS WORDS YET.'
+      : held && screen.level !== 'mostly'
+        ? DOUBT_HELD
+        : screen.level === 'clear'
+          ? null
+          : screen.level === 'mostly'
+            ? 'THIS IS NOT GOING TO A ROOM.'
+            : `WE HEARD ${screen.flags.map((f) => `“${f.word}”`).join(', ')} IN THERE.`;
+  if (!line) return null;
   return (
-    <p className="settle t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
-      WE HEARD {words} IN THERE.
+    <p className="settle t-label mt-6 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
+      {line}
     </p>
   );
 }
@@ -382,18 +324,11 @@ function Warning({ screen, held, junk }: { screen: Screen; held: boolean; junk: 
 function Mishears({ repairs, onFix }: { repairs: Repair[]; onFix: (r: Repair) => void }) {
   if (repairs.length === 0) return null;
   return (
-    <ul className="mt-9 flex flex-col gap-3">
+    <ul className="mt-6 flex flex-wrap gap-2">
       {repairs.map((r) => (
-        <li key={r.heard} className="settle flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-            HEARD &ldquo;{r.heard}&rdquo; &mdash; DID YOU MEAN
-          </span>
-          <button
-            type="button"
-            onClick={() => onFix(r)}
-            className="t-label cursor-pointer underline decoration-1 underline-offset-4"
-            style={{ color: 'var(--accent)' }}
-          >
+        <li key={r.heard} className="settle">
+          <button type="button" onClick={() => onFix(r)} className="chip is-accent" style={{ cursor: 'pointer' }}>
+            <span style={{ color: 'var(--on-ink-faint)' }}>&ldquo;{r.heard}&rdquo; &rarr;</span>
             &ldquo;{r.meant}&rdquo;?
           </button>
         </li>
@@ -401,7 +336,6 @@ function Mishears({ repairs, onFix }: { repairs: Repair[]; onFix: (r: Repair) =>
     </ul>
   );
 }
-
 
 /**
  * The one thing we said we would remind them of.
@@ -417,30 +351,23 @@ function Reminder({ nudge, onClear }: { nudge: Nudge | null; onClear: () => void
   if (!nudge) return null;
 
   return (
-    <div className="mt-9 px-5 pt-7 md:px-16" style={{ borderTop: '1px solid var(--ink-rule)' }}>
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        AFTER YOUR LAST ROOM, YOU ASKED TO BE REMINDED OF THIS
-      </p>
-      <p
-        className="mt-3 max-w-[24ch] t-head"
-        style={{ lineHeight: 1.1, letterSpacing: '-0.03em', fontWeight: 700 }}
-      >
-        {nudge.what}
-      </p>
-      {nudge.because && (
-        <p className="t-label mt-2 max-w-[74ch]" style={{ color: 'var(--on-ink-label)' }}>
-          {nudge.because}
+    <section className="card settle flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:justify-between md:px-6">
+      <div className="min-w-0">
+        <p className="eyebrow">AFTER YOUR LAST ROOM, YOU ASKED TO BE REMINDED</p>
+        <p className="t-lede mt-1.5" style={{ fontWeight: 650 }}>
+          {nudge.what}
         </p>
-      )}
-      <button
-        type="button"
-        onClick={onClear}
-        className="t-label mt-2 cursor-pointer underline decoration-1 underline-offset-4"
-        style={{ color: 'var(--on-ink-faint)' }}
-      >
+        {nudge.because && (
+          <p className="t-read mt-1" style={{ color: 'var(--on-ink-label)' }}>
+            {nudge.because}
+          </p>
+        )}
+      </div>
+      <button type="button" onClick={onClear} className="btn-quiet shrink-0">
+        <Icon name="check" size={16} />
         DONE WITH THIS
       </button>
-    </div>
+    </section>
   );
 }
 
@@ -459,13 +386,13 @@ function TakenOut({ lines }: { lines: string[] }) {
   const earlier = lines.length - 1;
 
   return (
-    <div className="mt-9 px-5 pt-7 md:px-16" style={{ borderTop: '1px solid var(--ink-rule)' }}>
-      <p className="t-label">TAKEN OUT</p>
+    <section className="card settle px-5 py-4 md:px-6">
+      <p className="eyebrow">
+        TAKEN OUT {earlier > 0 && <b>+{earlier} BEFORE IT</b>}
+      </p>
       <p
-        className="mt-3 max-w-[34ch] t-head"
+        className="t-lede mt-1.5"
         style={{
-          lineHeight: 1.15,
-          letterSpacing: '-0.028em',
           color: 'var(--on-ink-faint)',
           textDecoration: 'line-through',
           textDecorationColor: 'var(--accent)',
@@ -474,15 +401,16 @@ function TakenOut({ lines }: { lines: string[] }) {
       >
         {latest}
       </p>
-      {earlier > 0 && (
-        <p className="t-label mt-3" style={{ color: 'var(--on-ink-faint)' }}>
-          {earlier} OTHER{earlier === 1 ? '' : 'S'} BEFORE IT
-        </p>
-      )}
-    </div>
+      <p className="t-label mt-1">SO WHAT IS IT? SAY THE PART WE GOT WRONG.</p>
+    </section>
   );
 }
 
+/**
+ * What we are picking up, beside the stage. A panel of its own with something
+ * to say when there is nothing yet - it was "nothing yet" in dim caps at the
+ * top of an empty column. Every guess keeps its way to say no.
+ */
 function Margin({
   notices,
   empty,
@@ -496,58 +424,54 @@ function Margin({
   onWave: (text: string) => void;
 }) {
   return (
-    <div>
-      <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-        WHAT WE ARE PICKING UP
-        {reading && (
-          <>
-            {'  '}
-            <span className="breathe" style={{ color: 'var(--accent)' }}>
-              ●
-            </span>
-          </>
-        )}
-      </p>
-
-      {empty && (
-        <p className="t-label mt-6" style={{ color: 'var(--on-ink-drop)' }}>
-          nothing yet
-        </p>
-      )}
-
-      <ul className="mt-6 flex flex-col gap-7">
-        {notices.map((n) => (
-          <li key={n.text} className="settle">
-            <p
-              className="t-label"
-              style={{ color: n.wall ? 'var(--accent)' : 'var(--on-ink-label)' }}
-            >
-              {n.text}
-            </p>
-            {n.detail && (
-              <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-                {n.detail}
-              </p>
-            )}
-            {!n.confident && (
-              <button
-                type="button"
-                onClick={() => onWave(n.text)}
-                className="t-label mt-1 cursor-pointer underline decoration-1 underline-offset-4"
-                style={{ color: 'var(--on-ink-faint)' }}
+    <Panel
+      title="WHAT WE’RE PICKING UP"
+      meta={reading ? <i className="live-dot is-on" aria-label="Reading" /> : null}
+    >
+      {empty ? (
+        <div className="panel-empty">
+          <span className="grid h-9 w-9 place-items-center" style={{ border: '1px solid var(--ink-edge)', color: 'var(--on-ink-faint)' }}>
+            <Icon name="notes" size={18} />
+          </span>
+          <span>As you talk, what you&rsquo;re asking and where it seems to go wrong show up here.</span>
+        </div>
+      ) : notices.length === 0 ? (
+        <p className="panel-empty">{reading ? 'Reading what you said…' : 'Keep going. The question in it shows up here.'}</p>
+      ) : (
+        <ul className="rows">
+          {notices.map((n) => (
+            <li key={n.text} className="settle px-5 py-4">
+              {n.wall && (
+                <p className="t-label" style={{ color: 'var(--accent)' }}>
+                  WHERE IT BREAKS{n.confident ? '' : ' · A GUESS'}
+                </p>
+              )}
+              <p
+                className="t-read"
+                style={{ color: 'var(--on-ink)', lineHeight: 1.4, fontWeight: n.wall ? 600 : 400 }}
               >
-                that is not it
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
+                {n.text.charAt(0).toUpperCase() + n.text.slice(1)}
+              </p>
+              {n.detail && (
+                <p className="t-read mt-0.5" style={{ color: 'var(--on-ink-label)', lineHeight: 1.4 }}>
+                  {n.detail}
+                </p>
+              )}
+              {!n.confident && (
+                <button type="button" onClick={() => onWave(n.text)} className="btn-quiet" style={{ minHeight: 34 }}>
+                  THAT&rsquo;S NOT IT
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 
 /**
- * The foot of the screen: one line of what to do, and the microphone dock.
+ * The foot of the screen: the microphone dock.
  *
  * THERE WERE TWO MICROPHONES HERE. A caps START THE MICROPHONE above, and a
  * 44px square at the far left of a 1149px bar below it, beside READ IT BACK TO
@@ -563,7 +487,6 @@ function Footer({
   listening,
   supported,
   said,
-  correcting,
   barred,
   onListen,
   onStop,
@@ -573,7 +496,6 @@ function Footer({
   listening: boolean;
   supported: boolean;
   said: number;
-  correcting: boolean;
   /** Abuse rather than a doubt, or a number, email or handle in it. It does not go to a room. */
   barred: boolean;
   onListen: () => void;
@@ -587,17 +509,7 @@ function Footer({
 
   return (
     <>
-      {/* One line, and only when it tells them something: they have just said
-          we got it wrong. The running commentary that used to sit here -
-          "the more you say, the more there is to read" - was us talking. */}
-      {correcting ? (
-        <p className="t-label px-5 pb-4 pt-10 md:px-16" style={{ color: 'var(--on-ink-label)' }}>
-          SO WHAT IS IT? SAY THE PART WE GOT WRONG.
-        </p>
-      ) : (
-        <div className="pt-10" />
-      )}
-
+      <div aria-hidden className="h-8 shrink-0" />
       <Dock
         listening={listening}
         supported={supported}

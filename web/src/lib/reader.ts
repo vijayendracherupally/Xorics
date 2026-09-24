@@ -626,24 +626,26 @@ export const WrittenUp = z.object({
  * reading would build on it. `cleanIntro` in `intro.ts` holds the humility
  * filter and the quote check; this only carries the prompt.
  */
-export const INTRO_SYSTEM = `You are reading one person introducing themselves to a product they have just signed up to. They are a student in India preparing for coding interviews. They said this out loud, so it may be a rough transcription with technical words and company names mis-heard.
+export const INTRO_SYSTEM = `You are reading one person introducing themselves to Xorics, where students on the same path talk a doubt through with a peer, live, by voice. They have just signed up. They answered out loud, so it may be a rough transcription with technical words and names mis-heard. Many are first-year students who have only just started; some are further along, working, or teaching themselves.
 
-They were asked four things about their coding interview preparation and may have answered some, all or none of them, in any order:
-- goal: which companies or roles they are preparing for, and when - an interview date, a placement season.
-- where: how far their DSA preparation has got - how long, how many problems, which topics they have done and which they have not.
-- stuck: the last problem that really stumped them and what they did about it - and, if they said, what they usually do when they are stuck.
-- want: what they want to get better at, or want out of this.
+They were asked four questions, one at a time:
+- now: where they are right now - their year and branch in college, a job, or learning on their own.
+- learning: what they are learning these days - topics, a course, a problem sheet, a language.
+- stuck: the last problem that made them stop and think, and what they did about it.
+- want: what they want to get better at.
 
-Write between one and five short lines, each one thing they actually told you, in their vocabulary, tidied only enough to read. For example: "Amazon and Flipkart SDE interviews, around December". "Around 150 LeetCode problems, mostly arrays and strings". "Stuck on Rotting Oranges last week, looked at the solution after half an hour". "Wants to explain an answer out loud, not just code it".
+READ THE MEANING OF EVERYTHING THEY SAID TOGETHER, NEVER LINE BY LINE. People answer the question before, answer two at once, come back to an earlier one, or say something under one question that belongs to another. What they said under a question is not necessarily the answer to it - place each thing where it belongs by what it means. "Nothing yet", "not sure", "just started" and "no company in mind" are complete, useful answers: take them as they are, and never treat a missing company, date, number or topic as a gap.
+
+Write between one and five short lines, each one thing they actually told you, in their vocabulary, tidied only enough to read. Write every line the same way: a short note with no "I", "me" or "my" in it, like these. For example: "Second year CSE, started coding properly this summer". "Working through arrays and strings, just started recursion". "Stuck on Rotting Oranges last week, looked at the solution after half an hour". "Wants to explain an approach out loud without freezing".
 
 THE RULES:
-- Take, do not invent. Never add a company, a number, a date or a habit they did not say. Fewer lines is always better than one guessed line.
-- Never a judgement. Nothing about how good they are, how prepared, how likely they are to get in. Never "you are", "you have", "you never", "you cannot" - a line that reads as a verdict about the person is thrown away.
+- Take, do not invent. Never add a company, a number, a date, a college or a habit they did not say. Fewer lines is always better than one guessed line.
+- Never a judgement. Nothing about how good they are, how prepared, how far behind or ahead. Never "you are", "you have", "you never", "you cannot" - a line that reads as a verdict about the person is thrown away.
 - No advice, no encouragement, no praise.
 - Each line at most 120 characters, no full stop at the end.
-- "part" is which of the four it answers: goal, where, stuck or want.
+- "part" is which of the four it answers by its meaning: now, learning, stuck or want.
 - "quote" is the clause it came from, copied character for character from what they said. Leave it empty rather than paraphrase.
-- "covered" lists which of the four they have answered at all.
+- "covered" lists which of the four they have answered at all, wherever they said it.
 - "start" is never shown to them or to anybody; it only decides who they first sit with, and it is the one place you may place them - from what they said and nothing else. level: new (just starting, a handful of problems), some (a steady few dozen to a couple of hundred), solid (hundreds, comfortable across most topics), or the empty string if they did not say enough to tell. strong: up to three areas they said they are comfortable in. weak: up to three they said they have not touched or find hard. Areas only from: basics, arrays, two-pointers, strings, binary-search, stacks, linked-lists, trees, heaps, graphs, dp, greedy, backtracking, math, complexity, design.
 - "story" (inside "start", never shown either) is the last problem that stumped them, only if they described one. area: from the same list, the empty string if you cannot tell. level: how hard that problem is the way an interviewer would rate it - if they named a well-known problem, its usual difficulty - easy, medium or hard, the empty string if you cannot tell. did: cracked (got it on their own in the end), hinted (got it after a hint or somebody explaining part of it), looked (looked at the solution, an editorial or a video), stuck (gave up, or still stuck), the empty string if they did not say. All three empty if they did not describe a problem. Never guess an outcome they did not tell you.
 
@@ -1199,6 +1201,8 @@ type Provider = {
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
+const NVIDIA_MODEL = process.env.NVIDIA_MODEL || 'openai/gpt-oss-120b';
+const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-5-nano';
 
 /** Twenty-five seconds is longer than anybody will wait at a screen. */
 const PATIENCE = 25_000;
@@ -1266,7 +1270,17 @@ function gemini(key: string): Provider {
  * Anything that speaks the OpenAI chat shape - Groq, OpenRouter, and most of
  * the rest. One adapter, because they differ only in a base URL and a model.
  */
-function chatCompletions(key: string, base: string, model: string, by: string): Provider {
+function chatCompletions(
+  key: string,
+  base: string,
+  model: string,
+  by: string,
+  // The GPT-5 family speaks a slightly different dialect of the same endpoint:
+  // the output budget is `max_completion_tokens`, and any temperature but the
+  // default is refused. Both come back as a bare 400 that reads exactly like a
+  // dead key, so they are said here rather than rediscovered.
+  newStyle = false,
+): Provider {
   return {
     by,
     ask: async (said, task = READING) => {
@@ -1278,8 +1292,18 @@ function chatCompletions(key: string, base: string, model: string, by: string): 
           // These providers only promise "valid JSON", not JSON of a given
           // shape, so the shape is spelled out in the prompt and checked here.
           response_format: { type: 'json_object' },
-          temperature: 0.4,
-          max_tokens: task.budget,
+          ...(newStyle
+            ? {
+                // These models think before they write and the thinking comes
+                // out of the SAME budget - at the default effort a 2300-token
+                // budget was spent entirely on reasoning and the reply came
+                // back with empty content and `finish_reason: length`, which
+                // reads exactly like a broken key. Measured, not guessed.
+                // So: think as little as possible, and leave headroom anyway.
+                reasoning_effort: 'minimal',
+                max_completion_tokens: Math.round(task.budget * 1.6),
+              }
+            : { temperature: 0.4, max_tokens: task.budget }),
           messages: [
             { role: 'system', content: task.system + task.shape },
             { role: 'user', content: said },
@@ -1333,7 +1357,7 @@ function claude(): Provider {
  * `READING_ORDER` overrides the order: a comma-separated list of gemini, groq,
  * openrouter, claude.
  */
-const ORDER = ['gemini', 'groq', 'openrouter', 'claude'] as const;
+const ORDER = ['gemini', 'groq', 'nvidia', 'openrouter', 'openai', 'claude'] as const;
 type Name = (typeof ORDER)[number];
 
 function build(name: Name): Provider | null {
@@ -1346,6 +1370,34 @@ function build(name: Name): Provider | null {
       const key = process.env.GROQ_API_KEY;
       return key
         ? chatCompletions(key, 'https://api.groq.com/openai/v1', GROQ_MODEL, `${GROQ_MODEL} on Groq`)
+        : null;
+    }
+    case 'nvidia': {
+      // NVIDIA's own free developer tier, serving full-size open models over
+      // the same OpenAI-compatible endpoint. His own account, his own credits.
+      const key = process.env.NVIDIA_API_KEY;
+      return key
+        ? chatCompletions(
+            key,
+            process.env.NVIDIA_BASE || 'https://integrate.api.nvidia.com/v1',
+            NVIDIA_MODEL,
+            `${NVIDIA_MODEL} on NVIDIA`,
+          )
+        : null;
+    }
+    case 'openai': {
+      // Second to last: the grant key is gpt-5-nano, the smallest model in the
+      // list, so it answers only once everything larger has refused. `OPENAI_BASE`
+      // is for a grant that hands out its own gateway rather than OpenAI's.
+      const key = process.env.OPENAI_API_KEY;
+      return key
+        ? chatCompletions(
+            key,
+            process.env.OPENAI_BASE || 'https://api.openai.com/v1',
+            OPENAI_MODEL,
+            `${OPENAI_MODEL} on OpenAI`,
+            true,
+          )
         : null;
     }
     case 'openrouter': {
@@ -1634,8 +1686,12 @@ function sayable(text: string | null | undefined): string {
  * keeps their own words - which are saved whole regardless - and says it could
  * not read them into lines.
  */
-export async function introIt(said: string): Promise<Introduced & { start: Start; reader: Reader }> {
-  const { value, by } = await run(INTRODUCING, said, (raw) => {
+export async function introIt(
+  said: string,
+  /** What the model reads: each answer under its question (`asked` in intro.ts). Quotes are checked against `said`, their own words. */
+  shown: string = said,
+): Promise<Introduced & { start: Start; reader: Reader }> {
+  const { value, by } = await run(INTRODUCING, shown, (raw) => {
     const parsed = IntroOut.safeParse(json(raw));
     if (!parsed.success) throw wrongShape(raw);
     // Where the engine starts them rides along, checked against the fixed area

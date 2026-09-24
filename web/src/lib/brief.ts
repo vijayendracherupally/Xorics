@@ -190,11 +190,30 @@ export function received(value: unknown): Brief | null {
 
 export type Part = 'problem' | 'tried' | 'stuck';
 
-/** Their correction to one part. Theirs, so it is not held to the model's filter. */
+/**
+ * What they are typing, exactly as typed - only held to the length.
+ *
+ * THE SPACE BAR DID NOTHING HERE, his report of 24 September: every keystroke
+ * went through `edited`, which trims, so the space that starts the next word
+ * was taken off the moment it was typed and nobody could get past the end of
+ * a word (or put a full stop at the end of TRIED). Tidying is for when they
+ * have finished - `tidied`, on Done and on the way to the lobby.
+ */
+export function typing(brief: Brief, part: Part, text: string): Brief {
+  const most = part === 'problem' ? LIMITS.problem : LIMITS.line;
+  return { ...brief, [part]: text.slice(0, most) };
+}
+
+/** Their correction to one part, tidied. Theirs, so it is not held to the model's filter. */
 export function edited(brief: Brief, part: Part, text: string): Brief {
   const most = part === 'problem' ? LIMITS.problem : LIMITS.line;
   const value = text.replace(/\s+/g, ' ').trim().slice(0, most);
   return { ...brief, [part]: part === 'problem' ? value : value.replace(/[.]+$/, '') };
+}
+
+/** Every part tidied once they are done typing. */
+export function tidied(brief: Brief): Brief {
+  return (['problem', 'tried', 'stuck'] as const).reduce((b, part) => edited(b, part, b[part]), brief);
 }
 
 /** Whether the person has left enough of a problem to send. */

@@ -28,14 +28,14 @@ export default function PrivacyPage() {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">PRIVACY</p>
+        <p className="eyebrow">PRIVACY</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
           19 SEPTEMBER 2026
         </p>
       </header>
 
       <div className="px-5 pt-8 md:px-16 md:pt-12">
-        <h1 className="t-display max-w-[18ch]">What we keep, and what we can&rsquo;t see.</h1>
+        <h1 className="screen-title max-w-[18ch]">What we keep, and what we can&rsquo;t see.</h1>
       </div>
 
       <div className="mt-12 flex max-w-[76ch] flex-col gap-3 px-5 pb-16 md:px-16">

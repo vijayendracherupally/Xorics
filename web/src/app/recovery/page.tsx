@@ -59,10 +59,10 @@ export default function RecoveryPage() {
     return (
       <main className="flex min-h-screen shrink-0 flex-col">
         <header className="page-head">
-          <p className="t-label">A WAY BACK IN</p>
+          <p className="eyebrow">A WAY BACK IN</p>
         </header>
         <div className="flex-1 px-5 pt-8 md:px-16 md:pt-12">
-          <h1 className="settle t-display">Kept.</h1>
+          <h1 className="settle screen-title">Kept.</h1>
           <p className="t-read mt-6 max-w-[48ch]">
             Only a one-way fingerprint of it is stored, so nobody here can read it back. Making a new
             one replaces it.
@@ -81,10 +81,10 @@ export default function RecoveryPage() {
     return (
       <main className="flex min-h-screen shrink-0 flex-col">
         <header className="page-head">
-          <p className="t-label">A WAY BACK IN</p>
+          <p className="eyebrow">A WAY BACK IN</p>
         </header>
         <div className="flex-1 px-5 pt-8 md:px-16 md:pt-12">
-          <h1 className="t-display max-w-[14ch]">Keep a way back in.</h1>
+          <h1 className="screen-title max-w-[14ch]">Keep a way back in.</h1>
           <p className="t-read mt-6 max-w-[48ch]">
             A forgotten password can only be reset with this code &mdash; it is the one thing that
             proves the account is yours. It is shown once.
@@ -102,7 +102,7 @@ export default function RecoveryPage() {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
+        <p className="eyebrow" style={{ color: 'var(--accent)' }}>
           YOUR RECOVERY CODE &mdash; SHOWN ONCE
         </p>
       </header>

@@ -235,6 +235,7 @@ export function Surface({
   label,
   placeholder,
   maxHeight,
+  minHeight,
   type,
 }: {
   saying: Saying;
@@ -246,6 +247,8 @@ export function Surface({
   placeholder: [string, string];
   /** Past this the surface scrolls rather than pushing the footer off the page. */
   maxHeight: string;
+  /** At least this tall, so the whole of an empty surface takes a tap. Three lines if not given. */
+  minHeight?: string;
   /** How the two layers are set. Both get exactly this object, or the caret drifts. */
   type: React.CSSProperties;
 }) {
@@ -276,7 +279,7 @@ export function Surface({
         <div
           aria-hidden
           className="t-speech speech-mirror"
-          style={{ ...type, minHeight: `${3 * Number(type.lineHeight ?? 1.34)}em` }}
+          style={{ ...type, minHeight: minHeight ?? `${3 * Number(type.lineHeight ?? 1.34)}em` }}
         >
           {text.length === 0 && speech.interim.length === 0 && (
             <span style={{ color: 'var(--on-ink-drop)' }}>
@@ -373,28 +376,13 @@ function countTokens(tokens: Token[], chars: number): number {
  * off in an empty room. Any copy implying somebody has said enough is a bug -
  * the more they say, the more there is to read.
  */
-export function MicNotes({ speech }: { speech: Listening }) {
-  const { blocked, reconnecting, confidence, idled } = speech;
-
-  if (idled) {
-    return (
-      <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--on-ink-label)' }}>
-        NOTHING SAID FOR A WHILE, SO WE STOPPED THE MICROPHONE.
-      </p>
-    );
-  }
-
+export function micLine(speech: Listening): { text: string; tone: 'quiet' | 'label' | 'warn' } {
+  const { blocked, reconnecting, confidence, idled, listening } = speech;
+  if (idled) return { text: 'NOTHING SAID FOR A WHILE, SO WE STOPPED THE MICROPHONE.', tone: 'label' };
   // A dropped service is a thing that is being dealt with, not a wall. It reads
   // in the ordinary label colour, and it says the only thing anybody actually
   // wants to know at that moment.
-  if (reconnecting) {
-    return (
-      <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--on-ink-label)' }}>
-        THE SPEECH SERVICE DROPPED — RECONNECTING.
-      </p>
-    );
-  }
-
+  if (reconnecting) return { text: 'THE SPEECH SERVICE DROPPED — RECONNECTING.', tone: 'label' };
   if (blocked) {
     const why =
       blocked === 'denied'
@@ -404,25 +392,99 @@ export function MicNotes({ speech }: { speech: Listening }) {
           : blocked === 'no-mic'
             ? 'WE CAN’T FIND A MICROPHONE ON THIS MACHINE.'
             : 'THE SPEECH SERVICE IS UNREACHABLE RIGHT NOW.';
-    return (
-      <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
-        {why}{' '}
-        <span style={{ color: 'var(--on-ink-label)' }}>YOU CAN TYPE INSTEAD.</span>
-      </p>
-    );
+    return { text: `${why} YOU CAN TYPE INSTEAD.`, tone: 'warn' };
   }
+  if (confidence > 0 && confidence < 0.6) return { text: 'WE ARE ONLY HALF CATCHING THAT.', tone: 'warn' };
+  return {
+    text: listening ? 'TAP ANY WORD TO FIX IT, EVEN WHILE YOU TALK.' : 'ANY WORD CAN BE FIXED, EVEN WHILE YOU TALK.',
+    tone: 'quiet',
+  };
+}
 
-  if (confidence > 0 && confidence < 0.6) {
-    return (
-      <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--accent)' }}>
-        WE ARE ONLY HALF CATCHING THAT.
-      </p>
-    );
-  }
+const TONE = { quiet: 'var(--on-ink-faint)', label: 'var(--on-ink-label)', warn: 'var(--accent)' } as const;
 
+/** The line, under a surface that is not in a `Stage` yet. */
+export function MicNotes({ speech }: { speech: Listening }) {
+  const { text, tone } = micLine(speech);
   return (
-    <p className="t-label mt-10 max-w-[66ch]" style={{ color: 'var(--on-ink-faint)' }}>
-      ANY WORD CAN BE FIXED, EVEN WHILE YOU TALK.
+    <p className="t-label mt-10 max-w-[66ch]" style={{ color: TONE[tone] }}>
+      {text}
     </p>
+  );
+}
+
+/**
+ * The speaking stage - the one frame every screen where somebody talks puts
+ * their words in (24 September). His note was about "basic UI manners": the
+ * words floated on the black with a label column beside them and a 64px
+ * square far below, so nothing said where to talk or that it was listening.
+ * The stage says both: its head names what this is and whether the microphone
+ * is on (the edge lights while it is), the surface sits inside it, and its foot
+ * is the one line about the microphone that `MicNotes` used to print loose.
+ */
+export function Stage({
+  saying,
+  label,
+  clock,
+  marked,
+  placeholder,
+  maxHeight,
+  minHeight,
+  type,
+  after,
+}: {
+  saying: Saying;
+  /** What is being said: YOUR DOUBT, YOUR ANSWER. */
+  label: string;
+  /** How long the microphone has been on, when that is worth showing. */
+  clock?: string;
+  marked?: Set<string>;
+  placeholder: [string, string];
+  maxHeight: string;
+  minHeight?: string;
+  type: React.CSSProperties;
+  /** Anything that belongs inside the frame under the words: a warning, a repair. */
+  after?: React.ReactNode;
+}) {
+  const { speech } = saying;
+  const line = micLine(speech);
+  const state = speech.reconnecting
+    ? 'RECONNECTING'
+    : speech.listening
+      ? 'LISTENING'
+      : speech.blocked || !speech.supported
+        ? 'TYPING'
+        : 'MIC PAUSED';
+  return (
+    <div className="stage" data-live={speech.listening}>
+      <div className="stage-head">
+        <span style={{ color: 'var(--on-ink)' }}>{label}</span>
+        <span className="inline-flex items-center gap-2.5" style={{ color: speech.listening ? 'var(--accent)' : undefined }}>
+          <i className={`live-dot${speech.listening ? ' is-on' : ''}`} aria-hidden />
+          {state}
+          {clock ? `  ${clock}` : ''}
+        </span>
+      </div>
+      <div className="stage-body">
+        <Surface
+          saying={saying}
+          marked={marked}
+          label={label.toLowerCase()}
+          placeholder={placeholder}
+          maxHeight={maxHeight}
+          minHeight={minHeight}
+          type={type}
+        />
+        {after}
+      </div>
+      <div className="stage-foot" style={{ color: TONE[line.tone] }}>
+        <span>{line.text}</span>
+        {speech.supported && !speech.blocked && (
+          <span className="hidden md:inline" style={{ color: 'var(--on-ink-drop)' }}>
+            ESC · MIC ON / OFF
+          </span>
+        )}
+      </div>
+    </div>
   );
 }

@@ -23,12 +23,12 @@
  * those words - because the alternative is a spinner over an empty lobby to
  * make it feel busier, which is the oldest lie in software.
  *
- * 14 SEPTEMBER, EVENING - "ALIVE, SAME IDENTITY". He called the product
- * standard and boring, and picked the direction. The landing now shows the
- * thing itself - a sentence being weighed as it is said, marked as an example
- * - instead of only describing it; Home greets you, draws who is here, and
- * puts the newest write-ups beside your status so it is never one sentence on
- * an empty screen.
+ * 24 SEPTEMBER - THE FRONT PAGE'S CRAFT, HERE TOO. His words: only the front
+ * page felt professional. Home was a greeting, two buttons, a stack of
+ * look-alike cards each with its own button, and JOIN BY ROOM CODE alone at the
+ * foot of the screen. Now: one card that is the way in (tap it to talk), the
+ * set-up still to do as rows in ONE panel instead of a card each, and the side
+ * column holds what is worth a glance - the newest write-ups and the room code.
  *
  * It still routes. Away for a few days with things on the record means the
  * return screen is the one thing offered, so neither screen has to know about
@@ -43,6 +43,7 @@ import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
 import { Presence } from '@/components/Presence';
 import { usePeople } from '@/components/People';
+import { Panel, ScreenHead } from '@/components/ui';
 import { howLong } from '@/lib/debrief';
 import { deferred, useIntroduced } from '@/lib/intros';
 import { useRecoveryKept } from '@/lib/recovery';
@@ -92,13 +93,10 @@ export function HomeView() {
   return <main className="min-h-screen" />;
 }
 
-
 /* ---- signed in: Home ---------------------------------------------------- */
 
 function SignedIn({ userId, username }: { userId: string; username: string }) {
   const router = useRouter();
-  const [code, setCode] = useState('');
-  const [showCode, setShowCode] = useState(false);
   const { ledger, ready } = useLedger(userId);
   /**
    * The room and the count both come from the lobby the frame is holding - see
@@ -140,7 +138,7 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
   /**
    * WHO YOU ARE, asked once. A new account goes straight to it; so does every
    * account made before it existed, the next time Home opens. "Later" is
-   * allowed once per device, and then this card stays until it is answered.
+   * allowed once per device, and then this stays until it is answered.
    * Nothing routes while the answer is unknown, or while the table is not
    * there to keep it - see `useIntroduced`.
    */
@@ -156,7 +154,7 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
   const recovery = useRecoveryKept(userId);
 
   // His rule, 15 September: the checks before meeting anybody. Only while the
-  // switch is on - a card asking for something nothing needs yet is noise.
+  // switch is on - a row asking for something nothing needs yet is noise.
   const checks = useChecks(userId);
 
   /**
@@ -182,36 +180,48 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
     router.push(`/room/${encodeURIComponent(clean)}`);
   };
 
+  // What is left to set up, as rows in one panel - never a card each.
+  const todo: Todo[] = [
+    ...(mustCheck(checks) && !owed
+      ? [{ href: '/verify?next=/home', title: 'Check your number and email', why: 'NOBODY YOU MEET EVER SEES THEM' }]
+      : []),
+    ...(introduced === 'no' && later
+      ? [{ href: '/hello', title: 'Introduce yourself', why: 'FOUR QUICK QUESTIONS, FOR BETTER MATCHES' }]
+      : []),
+    ...(recovery === 'no'
+      ? [{ href: '/recovery', title: 'Save a recovery code', why: 'YOUR WAY BACK IN IF YOU FORGET THE PASSWORD' }]
+      : []),
+  ];
+
   return (
-    <main className="flex min-h-screen shrink-0 flex-col">
-      {/* The name is the frame's now - top left on a phone, the sidebar on a
-          laptop - so Home opens on you: a greeting, then who is here. */}
-      <div className="px-5 pt-8 md:px-16 md:pt-16">
-        <p className="settle t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          {greeting(now)}, {username.toUpperCase()}
-        </p>
-        {/* A QUESTION, NOT A HEADCOUNT. Home's headline used to be the count -
-            "Nobody has a room open right now." in the largest type on the
-            screen, which on most evenings of a young product is the first
-            thing everybody reads. The count is still here and still the real
-            one, as the line under it; the headline is what Home is for. */}
-        <h1 className="t-display mt-3 max-w-[18ch]">
-          {owed
+    <main className="flex min-h-screen shrink-0 flex-col pb-10">
+      {/* A QUESTION, NOT A HEADCOUNT. The count is still here and still the
+          real one, as the line under it; the headline is what Home is for. */}
+      <ScreenHead
+        eyebrow={
+          <>
+            {greeting(now)}, {username.toUpperCase()}
+          </>
+        }
+        title={
+          owed
             ? 'How did your last room go?'
             : returning
               ? 'Welcome back.'
               : room
                 ? 'Your room is open.'
-                : 'What are you stuck on?'}
-        </h1>
-        <p className="t-label mt-4 flex items-center gap-3" style={{ color: 'var(--on-ink-label)' }}>
-          <Presence count={crowd.count} />
-          <Crowd crowd={crowd} others={Boolean(room)} />
-        </p>
-      </div>
+                : 'What are you stuck on?'
+        }
+        sub={
+          <span className="t-label flex items-center gap-3" style={{ color: 'var(--on-ink-label)' }}>
+            <Presence count={crowd.count} />
+            <Crowd crowd={crowd} others={Boolean(room)} />
+          </span>
+        }
+      />
 
-      <div className="mt-10 grid flex-1 content-start gap-12 px-5 md:mt-12 md:px-16 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-14">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="mt-10 grid flex-1 content-start gap-10 px-5 md:mt-12 md:px-16 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-12">
+        <div className="stagger flex min-w-0 flex-col gap-4">
           {owed ? (
             <Owed seconds={owed.seconds} />
           ) : returning ? (
@@ -219,77 +229,24 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
           ) : room ? (
             <YourRoom room={room} now={now} />
           ) : (
-            <NoRoom />
+            <Compose />
           )}
 
           {picked && <PickedForYou picked={picked} onNotNow={() => dismiss(userId)} />}
 
           {!owed && stillOpen.map((o) => <StillOpen key={keyOf(o)} open={o} />)}
 
-          {mustCheck(checks) && !owed && <ChecksCard />}
-
-          {introduced === 'no' && later && <Introduce />}
-
-          {recovery === 'no' && <WayBackIn />}
+          {todo.length > 0 && <SetUp todo={todo} />}
 
           {nudge && (
-            <Reminder
-              what={nudge.what}
-              because={nudge.because}
-              onClear={() => clearNudge(userId)}
-            />
+            <Reminder what={nudge.what} because={nudge.because} onClear={() => clearNudge(userId)} />
           )}
         </div>
 
-        <Latest />
-      </div>
-
-      {/* Scaffolding from the Phase 0 connection test, kept because it is how
-          two people who already know each other can test a call, and folded
-          away because it is not what anybody is here for. */}
-      <div className="mt-12 px-5 pb-6 md:px-16">
-        <button
-          type="button"
-          onClick={() => setShowCode((s) => !s)}
-          className="btn-quiet"
-          style={{ color: 'var(--on-ink-faint)' }}
-        >
-          {showCode ? 'NEVER MIND' : 'JOIN BY ROOM CODE'}
-        </button>
-        {showCode && (
-          <form
-            className="mt-2 flex flex-wrap items-center gap-5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              enter(code);
-            }}
-          >
-            <label htmlFor="code" className="sr-only">
-              Room code
-            </label>
-            <input
-              id="code"
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="ROOM CODE"
-              autoComplete="off"
-              className="bg-transparent outline-none"
-              style={{
-                borderBottom: '1px solid var(--ink-rule)',
-                fontSize: 'var(--fs-read)',
-                letterSpacing: '0.12em',
-                paddingBottom: 4,
-                width: '12ch',
-              }}
-            />
-            <button type="submit" disabled={!code.trim()} className="btn-quiet" style={{ color: 'var(--accent)' }}>
-              JOIN IT
-            </button>
-            <button type="button" onClick={() => enter(generateRoomCode())} className="btn-quiet">
-              OR MAKE A NEW ONE
-            </button>
-          </form>
-        )}
+        <aside className="stagger flex min-w-0 flex-col gap-4">
+          <Latest />
+          <ByCode onEnter={enter} onNew={() => enter(generateRoomCode())} />
+        </aside>
       </div>
     </main>
   );
@@ -305,6 +262,64 @@ function greeting(now: number): string {
 }
 
 /**
+ * The way in, when there is no room up: one card that IS the microphone. The
+ * headline already asks the question; this is where you answer it. The
+ * square lights up under the cursor the way the real microphone does.
+ */
+function Compose() {
+  return (
+    <div className="flex flex-col gap-3">
+      <Link href="/speak" className="card compose">
+        <span className="compose-mic" aria-hidden>
+          <Icon name="mic" size={28} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="t-lede block" style={{ fontWeight: 650, color: 'var(--on-ink)' }}>
+            Say it the way you&rsquo;d tell a friend.
+          </span>
+          <span className="t-label mt-1 block" style={{ color: 'var(--on-ink-label)' }}>
+            MESSY IS FINE. WE SAY IT BACK BEFORE ANYBODY READS IT.
+          </span>
+        </span>
+        <Icon name="arrow" size={22} className="hidden shrink-0 sm:block" />
+      </Link>
+      <Link href="/lobby" className="btn-quiet self-start">
+        OR SEE WHO&rsquo;S IN THE ROOMS
+        <Icon name="arrow" size={16} />
+      </Link>
+    </div>
+  );
+}
+
+type Todo = { href: string; title: string; why: string };
+
+/** What is left to set up - one panel, a row each, the whole row the press. */
+function SetUp({ todo }: { todo: Todo[] }) {
+  return (
+    <Panel
+      title={todo.length === 1 ? 'ONE THING LEFT TO SET UP' : `${todo.length} THINGS LEFT TO SET UP`}
+      className="max-w-[72ch]"
+    >
+      <div className="rows">
+        {todo.map((t) => (
+          <Link key={t.href} href={t.href} className="row-link">
+            <span className="min-w-0">
+              <span className="t-read block" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+                {t.title}
+              </span>
+              <span className="t-label block" style={{ color: 'var(--on-ink-faint)' }}>
+                {t.why}
+              </span>
+            </span>
+            <Icon name="arrow" size={18} className="shrink-0" />
+          </Link>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+/**
  * The newest write-ups, beside your status. Something real to read while a
  * room is up and nobody has come - the one public thing in the product, one
  * press from the screen everybody opens first. Nothing if there are none, or
@@ -315,47 +330,89 @@ function Latest() {
   const latest = useMemo(() => newestFirst(shelf.all).slice(0, 3), [shelf.all]);
   if (!shelf.ready || shelf.failed || latest.length === 0) return null;
   return (
-    <section className="min-w-0">
-      <div className="flex items-center justify-between gap-4">
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          NEWEST WRITE-UPS
-        </p>
-        <Link href="/experiences" className="btn-quiet">
+    <Panel
+      title="NEWEST WRITE-UPS"
+      meta={
+        <Link href="/experiences" className="btn-quiet" style={{ minHeight: 32 }}>
           ALL
           <Icon name="arrow" size={16} />
         </Link>
-      </div>
-      <div className="cards mt-2">
-        {latest.map((w, i) => (
-          <Link
-            key={w.id}
-            href={`/experiences/${w.id}`}
-            className="settle card px-5 py-4"
-            style={{ animationDelay: `${i * 45}ms` }}
-          >
-            <p className="t-lede" style={{ fontWeight: 600 }}>
-              {w.company}
-            </p>
-            {summary(w).length > 0 && (
-              <p className="t-label mt-0.5 truncate" style={{ color: 'var(--on-ink-label)' }}>
-                {summary(w).join('  /  ')}
-              </p>
-            )}
+      }
+    >
+      <div className="rows">
+        {latest.map((w) => (
+          <Link key={w.id} href={`/experiences/${w.id}`} className="row-link">
+            <span className="min-w-0">
+              <span className="t-read block truncate" style={{ color: 'var(--on-ink)', fontWeight: 650 }}>
+                {w.company}
+              </span>
+              {summary(w).length > 0 && (
+                <span className="t-label block truncate" style={{ color: 'var(--on-ink-faint)' }}>
+                  {summary(w).join(' · ').toUpperCase()}
+                </span>
+              )}
+            </span>
+            <Icon name="arrow" size={18} className="shrink-0" />
           </Link>
         ))}
       </div>
-    </section>
+    </Panel>
+  );
+}
+
+/**
+ * A room by its code - how two people who already know each other sit
+ * together. It used to be JOIN BY ROOM CODE alone at the foot of the screen;
+ * it is a small panel in the side column now, where it can be found and
+ * cannot be mistaken for the main thing.
+ */
+function ByCode({ onEnter, onNew }: { onEnter: (code: string) => void; onNew: () => void }) {
+  const [code, setCode] = useState('');
+  return (
+    <Panel title="HAVE A ROOM CODE?">
+      <form
+        className="panel-body flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onEnter(code);
+        }}
+      >
+        <label htmlFor="code" className="sr-only">
+          Room code
+        </label>
+        <input
+          id="code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="ROOM CODE"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={12}
+          className="field is-code min-w-0 flex-1"
+        />
+        <button type="submit" disabled={!code.trim()} className="btn btn-secondary">
+          Join
+        </button>
+      </form>
+      <div className="px-5 pb-4">
+        <button type="button" onClick={onNew} className="btn-quiet">
+          <Icon name="plus" size={16} />
+          START A PRIVATE ROOM
+        </button>
+      </div>
+    </Panel>
   );
 }
 
 /** Your room is up. The one thing Home most needs to say when it is true. */
 function YourRoom({ room, now }: { room: Doubt; now: number }) {
   return (
-    <section className="card is-yours max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        UP {upFor(room.openedAt, now)}
+    <section className="card is-yours max-w-[72ch] p-6 md:p-7">
+      <p className="eyebrow">
+        <span className="live-dot is-on" aria-hidden />
+        YOUR ROOM <b>UP {upFor(room.openedAt, now)}</b>
       </p>
-      <div className="mt-3">
+      <div className="mt-4">
         <DoubtCard asks={room.asks} said={room.said} brief={room.brief} />
       </div>
       <div className="actions mt-6">
@@ -371,23 +428,6 @@ function YourRoom({ room, now }: { room: Doubt; now: number }) {
   );
 }
 
-function NoRoom() {
-  return (
-    <section className="max-w-[64ch]">
-      <div className="actions">
-        {/* The headline already asks it; the button only has to start it. */}
-        <Link href="/speak" className="btn btn-primary">
-          <Icon name="mic" size={20} />
-          Say it out loud
-        </Link>
-        <Link href="/lobby" className="btn btn-secondary">
-          See the rooms
-        </Link>
-      </div>
-    </section>
-  );
-}
-
 /**
  * The engine's offer: one problem, written for them, to talk through out loud.
  * On paper, because it is the system speaking. The technique it teaches is not
@@ -395,10 +435,8 @@ function NoRoom() {
  */
 function PickedForYou({ picked, onNotNow }: { picked: Picked; onNotNow: () => void }) {
   return (
-    <section className="settle card on-paper max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        PICKED FOR YOU
-      </p>
+    <section className="settle card on-paper max-w-[72ch] p-6 md:p-7">
+      <p className="eyebrow">PICKED FOR YOU</p>
       {picked.hook && (
         <p className="t-read mt-3" style={{ color: 'var(--on-paper-read)' }}>
           {picked.hook}
@@ -428,11 +466,9 @@ function PickedForYou({ picked, onNotNow }: { picked: Picked; onNotNow: () => vo
  */
 function StillOpen({ open }: { open: Open }) {
   return (
-    <section className="settle card is-yours max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        STILL OPEN
-      </p>
-      <div className="mt-3">
+    <section className="settle card is-yours max-w-[72ch] p-6 md:p-7">
+      <p className="eyebrow">STILL OPEN</p>
+      <div className="mt-4">
         <DoubtCard asks={open.asks} said={open.said} />
       </div>
       <Link href={`/doubt?key=${encodeURIComponent(keyOf(open))}`} className="btn btn-secondary mt-6">
@@ -446,11 +482,14 @@ function StillOpen({ open }: { open: Open }) {
 /** A room you sat in and have not answered about. Nothing else is offered until it is. */
 function Owed({ seconds }: { seconds: number }) {
   return (
-    <section className="card is-yours max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        YOUR LAST ROOM{seconds > 0 ? ` — ${howLong(seconds)}` : ''} &mdash; BEFORE THE NEXT ONE
+    <section className="card is-yours max-w-[72ch] p-6 md:p-7">
+      <p className="eyebrow">
+        YOUR LAST ROOM <b>{seconds > 0 ? howLong(seconds) : ''}</b>
       </p>
-      <Link href="/debrief" className="btn btn-primary act-accent mt-5">
+      <p className="t-lede mt-3 max-w-[40ch]" style={{ color: 'var(--on-ink-read)' }}>
+        Three taps and a few words, then the next one is yours.
+      </p>
+      <Link href="/debrief" className="btn btn-primary act-accent mt-6">
         Say how it went
         <Icon name="arrow" size={18} />
       </Link>
@@ -458,60 +497,11 @@ function Owed({ seconds }: { seconds: number }) {
   );
 }
 
-/** The checks, not done. A card here; a gate only at a room. */
-function ChecksCard() {
-  return (
-    <section className="card max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        BEFORE YOU MEET ANYBODY
-      </p>
-      <p className="t-lede mt-3 max-w-[38ch]">
-        Check your number and email &mdash; nobody you meet ever sees them.
-      </p>
-      <Link href="/verify?next=/home" className="btn btn-secondary mt-6">
-        Do the checks
-      </Link>
-    </section>
-  );
-}
-
-/** Who you are, still unanswered after "later". A card, not a wall. */
-function Introduce() {
-  return (
-    <section className="card max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        FOR BETTER MATCHES
-      </p>
-      <p className="t-lede mt-3 max-w-[38ch]">Say what you&rsquo;re preparing for &mdash; thirty seconds, out loud.</p>
-      <Link href="/hello" className="btn btn-secondary mt-6">
-        Introduce yourself
-      </Link>
-    </section>
-  );
-}
-
-/** No recovery code yet. A card, not a wall - the account works without one. */
-function WayBackIn() {
-  return (
-    <section className="card max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        KEEP YOUR ACCOUNT SAFE
-      </p>
-      <p className="t-lede mt-3 max-w-[38ch]">
-        Save a recovery code &mdash; it&rsquo;s how you get back in if you ever forget your password.
-      </p>
-      <Link href="/recovery" className="btn btn-secondary mt-6">
-        Make a code
-      </Link>
-    </section>
-  );
-}
-
 function Returning({ away }: { away: number }) {
   return (
-    <section className="card is-yours max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        AWAY {away} DAYS
+    <section className="card is-yours max-w-[72ch] p-6 md:p-7">
+      <p className="eyebrow">
+        AWAY <b>{away} DAYS</b>
       </p>
       <p className="t-lede mt-3 max-w-[36ch]">We&rsquo;ll ask what changed before assuming anything.</p>
       <Link href="/return" className="btn btn-primary mt-6">
@@ -536,25 +526,23 @@ function Reminder({
   onClear: () => void;
 }) {
   return (
-    <section className="card max-w-[64ch] p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        YOU ASKED TO BE REMINDED OF THIS
-      </p>
+    <section className="card max-w-[72ch] p-6 md:p-7">
+      <p className="eyebrow">YOU ASKED TO BE REMINDED OF THIS</p>
       <p className="t-head mt-3 max-w-[24ch]" style={{ fontWeight: 700 }}>
         {what}
       </p>
       {because && (
-        <p className="t-label mt-2 max-w-[74ch]" style={{ color: 'var(--on-ink-label)' }}>
+        <p className="t-read mt-2 max-w-[60ch]" style={{ color: 'var(--on-ink-label)' }}>
           {because}
         </p>
       )}
-      <button type="button" onClick={onClear} className="btn-quiet mt-1">
+      <button type="button" onClick={onClear} className="btn-quiet mt-2">
+        <Icon name="check" size={16} />
         DONE WITH THIS
       </button>
     </section>
   );
 }
-
 
 /** How long a room has been up, the way somebody would say it. */
 function upFor(openedAt: number, now: number): string {

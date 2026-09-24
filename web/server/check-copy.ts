@@ -48,7 +48,9 @@ const VERDICT = /\byou (are|have|always|never|cannot|can't|don't)\b/i;
 // that used to be set with an inline clamp - the next step on the debrief, the
 // assessment's one guess - are set in it now. A line at head size is read as a
 // heading whichever class put it there.
-const BIG = /t-display|t-statement|t-head|fontSize:\s*(?:3[4-9]|[4-9]\d|\d{3})/g;
+// `screen-title` joined on 24 September: it is the display rung, set by the
+// class every screen's heading now uses (globals.css, "one standard").
+const BIG = /t-display|t-statement|t-head|screen-title|fontSize:\s*(?:3[4-9]|[4-9]\d|\d{3})/g;
 
 /**
  * How much of the element after the class name to read, and where to stop.
@@ -141,6 +143,28 @@ for (const file of files) {
   }
 }
 
+// And the headings handed to <ScreenHead title=...> (components/ui.tsx), which
+// the class scan cannot see because the class is set inside the component.
+const LITERAL = /(['"`])((?:(?!\1)[^\\]|\\.)*)\1/g;
+for (const file of files) {
+  const source = readFileSync(file, 'utf8');
+  // From each <ScreenHead to its title prop, and from there to the next prop -
+  // never to the first "/>", which is usually a tag inside the eyebrow.
+  for (let open = source.indexOf('<ScreenHead'); open !== -1; open = source.indexOf('<ScreenHead', open + 1)) {
+    const block = source.slice(open, open + 2400);
+    const at = block.search(/\btitle=/);
+    if (at === -1) continue;
+    const next = block.slice(at).search(/\n\s+(?:sub|right|eyebrow|as)=|\n\s*\/>/);
+    const title = next === -1 ? block.slice(at) : block.slice(at, at + next);
+    for (const literal of title.match(LITERAL) ?? []) {
+      const text = literal.slice(1, -1);
+      if (VERDICT.test(text) && !ALLOWED.some((a) => text.includes(a.text))) {
+        found.push(`${file.replace(/\\/g, '/')} — ${text.slice(0, 110)}`);
+      }
+    }
+  }
+}
+
 check(
   'nothing in display type is a verdict about the person',
   found.length === 0,
@@ -159,6 +183,9 @@ console.log('\nthe check can still see a verdict when there is one');
     text.includes('You have hit the same thing four times'),
     text,
   );
+
+  const heading = `<h1 className="screen-title">You never explain your approach.</h1>`;
+  check('it catches one in the screen heading class too', VERDICT.test(words(heading)) && /screen-title/.test(heading));
 
   const invitation = `<h1 className="t-display">Say what you are stuck on</h1>`;
   check(

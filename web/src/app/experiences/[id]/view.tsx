@@ -32,7 +32,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { PACKAGE_WARNING, UNCHECKED, summary, type Writeup } from '@/lib/writeup';
+import { PACKAGE_WARNING, UNCHECKED, type Writeup } from '@/lib/writeup';
 import { NOT_PUBLISHED, reportWriteup, useWriteups, type Reported } from '@/lib/writeups';
 import { WRITEUP_REPORTS, type WriteupReport } from '@/lib/moderation';
 import { useUser } from '@/lib/use-user';
@@ -66,17 +66,36 @@ export function WriteupView({
             ALL WRITE-UPS
           </Link>
         </header>
-        <div className="px-5 md:px-16">
-          <h1 className="t-display max-w-[16ch]">That one is not here.</h1>
+        <div className="stagger px-5 md:px-16">
+          <p className="eyebrow">NOT HERE</p>
+          <h1 className="screen-title max-w-[16ch]">That one is not here.</h1>
+          <p className="screen-sub">It may have been taken down, or the link is wrong.</p>
         </div>
         <div className="action-bar">
           <Link href="/experiences" className="btn btn-primary">
             Read the others
+            <Icon name="arrow" size={18} />
           </Link>
         </div>
       </main>
     );
   }
+
+  /*
+   * LAID OUT AS AN ARTICLE, 24 SEPTEMBER. His words: he could not "see the
+   * professionalism anyway" in the write-ups. It was a giant company name, a
+   * line of caps, and rounds separated by hairlines beside a 200px caps column.
+   * Now: the company as a heading with its facts as chips, the rounds as a
+   * numbered timeline you read down, and the facts and their advice in a
+   * column beside it. UNCHECKED stays under the name, before a word is read.
+   */
+  const facts: [string, string][] = [
+    ['ROLE', writeup.role],
+    ['WHEN', writeup.happened],
+    ['HOW THEY GOT IN', writeup.how ? HOW_WORD[writeup.how] : ''],
+    ['HOW IT ENDED', writeup.outcome ? OUTCOME_WORD[writeup.outcome] : ''],
+    ['PACKAGE', writeup.package.trim()],
+  ].filter(([, v]) => Boolean(v)) as [string, string][];
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
@@ -85,10 +104,6 @@ export function WriteupView({
           <Icon name="back" size={18} />
           ALL WRITE-UPS
         </Link>
-        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          {writeup.happened.toUpperCase() || 'WHEN NOT SAID'}
-          {writeup.how && `  /  ${writeup.how.toUpperCase()}`}
-        </p>
       </header>
 
       {shelf.ready && shelf.kind === 'local' && (
@@ -97,69 +112,123 @@ export function WriteupView({
         </p>
       )}
 
-      <div className="mt-14 px-5 md:px-16">
-        <h1 className="t-display">{writeup.company}</h1>
-        <p className="t-label mt-4" style={{ color: 'var(--on-ink-label)' }}>
-          {summary(writeup).join('  /  ').toUpperCase()}
-        </p>
-
-        {/* Still under the company name, before a word of it is read - but one
-            short line now, not a paragraph in the brightest ink. The paper
-            panel of account ages and gaps that used to close the page went
-            too: detail nobody reading an interview came for. */}
-        <p className="t-label mt-2" style={{ color: 'var(--on-ink-faint)' }}>
-          {UNCHECKED.toUpperCase()}
-          {writeup.package.trim() && ` ${PACKAGE_WARNING.toUpperCase()}`}
-        </p>
-      </div>
-
-      <div className="mt-12 flex-1 px-5 md:px-16">
-        {writeup.rounds.map((round, i) => (
-            <div key={`${i}-${round.what}`} className="rule-top flex flex-col gap-2 py-7 md:flex-row md:gap-10">
-              <div className="t-label shrink-0 md:w-[200px]">
-                <span style={{ color: 'var(--accent)' }}>ROUND {i + 1}</span>
-                <br />
-                <span style={{ color: 'var(--on-ink-faint)' }}>
-                  {[round.what, round.howLong].filter(Boolean).join(', ')}
-                </span>
-              </div>
-              <p className="t-read min-w-0 flex-1 max-w-[62ch]" style={{ color: 'var(--on-ink)' }}>
-                {round.said}
-              </p>
-            </div>
-        ))}
-
-        {writeup.advice && (
-          <div className="rule-top flex flex-col gap-2 py-7 md:flex-row md:gap-10">
-            <p className="t-label shrink-0 md:w-[200px]" style={{ color: 'var(--on-ink)' }}>
-              WHAT I WOULD TELL
-              <br />
-              SOMEBODY ELSE
-            </p>
-            <p
-              className="min-w-0 flex-1 max-w-[46ch] t-lede"
-              style={{ lineHeight: 1.3, letterSpacing: '-0.022em' }}
-            >
-              {writeup.advice}
-            </p>
+      <div className="stagger px-5 pt-8 md:px-16 md:pt-12">
+        <div className="flex items-center gap-5">
+          <span className="monogram is-large" aria-hidden>
+            {writeup.company.trim().charAt(0).toUpperCase() || '?'}
+          </span>
+          <div className="min-w-0">
+            <p className="eyebrow">INTERVIEW WRITE-UP</p>
+            <h1 className="screen-title" style={{ marginTop: 4 }}>
+              {writeup.company}
+            </h1>
           </div>
-        )}
+        </div>
+        {/* Still under the company name, before a word of it is read. */}
+        <p className="t-label mt-4 flex items-center gap-2" style={{ color: 'var(--on-ink-faint)' }}>
+          <Icon name="info" size={16} />
+          {UNCHECKED.toUpperCase()}
+        </p>
       </div>
 
-      {/* Only once the browser knows which store this is. */}
-      {shelf.ready && <Report id={writeup.id} local={shelf.kind === 'local'} />}
+      <div className="grid flex-1 content-start gap-6 px-5 pt-10 md:px-16 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+        <section className="min-w-0">
+          {writeup.rounds.length > 0 ? (
+            <ol className="timeline">
+              {writeup.rounds.map((round, i) => (
+                <li key={`${i}-${round.what}`}>
+                  <span className="timeline-node" aria-hidden>
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 pb-8">
+                    <p className="t-label" style={{ color: 'var(--on-ink)' }}>
+                      {(round.what || `ROUND ${i + 1}`).toUpperCase()}
+                      {round.howLong && (
+                        <span style={{ color: 'var(--on-ink-faint)' }}> · {round.howLong.toUpperCase()}</span>
+                      )}
+                    </p>
+                    {round.said && (
+                      <p className="t-read mt-2 max-w-[64ch]" style={{ color: 'var(--on-ink-read)', lineHeight: 1.6 }}>
+                        {round.said}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="t-read">No rounds described.</p>
+          )}
+        </section>
+
+        <aside className="flex min-w-0 flex-col gap-5">
+          {writeup.advice && (
+            <section className="panel" style={{ borderColor: 'rgba(255, 74, 28, 0.4)' }}>
+              <div className="panel-head">
+                <span style={{ color: 'var(--accent)' }}>WHAT THEY&rsquo;D TELL YOU</span>
+              </div>
+              <p className="panel-body t-lede" style={{ fontWeight: 600, lineHeight: 1.35 }}>
+                &ldquo;{writeup.advice}&rdquo;
+              </p>
+            </section>
+          )}
+
+          {facts.length > 0 && (
+            <section className="panel">
+              <div className="panel-head">
+                <span>THE FACTS, AS THEY TOLD THEM</span>
+              </div>
+              <dl className="rows">
+                {facts.map(([label, value]) => (
+                  <div key={label} className="flex items-baseline justify-between gap-4 px-5 py-3">
+                    <dt className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+                      {label}
+                    </dt>
+                    <dd className="t-read text-right" style={{ color: 'var(--on-ink)' }}>
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {writeup.package.trim() && (
+                <p className="t-label px-5 pb-4" style={{ color: 'var(--on-ink-faint)' }}>
+                  {PACKAGE_WARNING.toUpperCase()}
+                </p>
+              )}
+            </section>
+          )}
+
+          {/* Only once the browser knows which store this is. */}
+          {shelf.ready && <Report id={writeup.id} local={shelf.kind === 'local'} />}
+        </aside>
+      </div>
 
       <footer className="action-bar mt-12">
         <Link href="/experiences" className="btn btn-secondary">
           All write-ups
         </Link>
         <Link href="/write-up" className="btn btn-primary">
+          <Icon name="plus" size={18} />
           Add yours
         </Link>
       </footer>
     </main>
   );
 }
+
+const OUTCOME_WORD: Record<NonNullable<Writeup['outcome']>, string> = {
+  offered: 'Offer',
+  rejected: 'Rejected',
+  ghosted: 'Ghosted',
+  withdrew: 'Withdrew',
+  waiting: 'Still waiting',
+};
+
+const HOW_WORD: Record<NonNullable<Writeup['how']>, string> = {
+  'on-campus': 'On campus',
+  'off-campus': 'Off campus',
+  referral: 'Referral',
+};
 
 /**
  * Telling us this one should come down.
@@ -192,57 +261,65 @@ function Report({ id, local }: { id: string; local: boolean }) {
     absent: 'REPORTING ISN’T SWITCHED ON YET.',
   };
 
-  return (
-    <div className="mt-12 px-5 md:px-16">
-      {!user ? (
-        <Link href="/#get-in" className="btn-quiet" style={{ color: 'var(--on-ink-faint)' }}>
-          SIGN IN TO REPORT THIS
-        </Link>
-      ) : state === 'closed' || state === 'failed' ? (
-        <>
-          {state === 'failed' && (
-            <p className="t-label" style={{ color: 'var(--accent)' }}>
-              THAT DIDN&rsquo;T GO THROUGH &mdash; TRY AGAIN.
-            </p>
-          )}
-          <button
-            type="button"
-            className="btn-quiet"
-            style={{ color: 'var(--on-ink-faint)' }}
-            onClick={() => setState('choosing')}
-          >
-            REPORT THIS WRITE-UP
-          </button>
-        </>
-      ) : state === 'choosing' || state === 'sending' ? (
-        <div className="settle rule-top pt-6">
-          <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-            WHAT IS WRONG WITH IT
+  if (!user) {
+    return (
+      <Link href="/#get-in" className="btn-quiet self-start" style={{ color: 'var(--on-ink-faint)' }}>
+        <Icon name="flag" size={15} />
+        SIGN IN TO REPORT THIS
+      </Link>
+    );
+  }
+  if (state === 'closed' || state === 'failed') {
+    return (
+      <div>
+        {state === 'failed' && (
+          <p className="t-label" style={{ color: 'var(--accent)' }}>
+            THAT DIDN&rsquo;T GO THROUGH &mdash; TRY AGAIN.
           </p>
-          <ul className="mt-2 flex flex-col">
-            {WRITEUP_REPORTS.map((r) => (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  disabled={state === 'sending'}
-                  onClick={() => void send(r.id)}
-                  className="cursor-pointer text-left"
-                  style={{ fontSize: 'var(--fs-read)', minHeight: 44, color: 'var(--on-ink-label)' }}
-                >
-                  {r.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="btn-quiet mt-2" onClick={() => setState('closed')}>
-            NOT NOW
+        )}
+        <button
+          type="button"
+          className="btn-quiet"
+          style={{ color: 'var(--on-ink-faint)' }}
+          onClick={() => setState('choosing')}
+        >
+          <Icon name="flag" size={15} />
+          REPORT THIS WRITE-UP
+        </button>
+      </div>
+    );
+  }
+  if (state === 'choosing' || state === 'sending') {
+    return (
+      <section className="panel settle">
+        <div className="panel-head">
+          <span>WHAT&rsquo;S WRONG WITH IT</span>
+          <button type="button" className="icon-btn -mr-3" onClick={() => setState('closed')} aria-label="Not now">
+            <Icon name="close" size={16} />
           </button>
         </div>
-      ) : (
-        <p className="settle t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          {after[state]}
-        </p>
-      )}
-    </div>
+        <div className="rows">
+          {WRITEUP_REPORTS.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              disabled={state === 'sending'}
+              onClick={() => void send(r.id)}
+              className="row-link w-full text-left"
+            >
+              <span className="t-read" style={{ color: 'var(--on-ink-read)' }}>
+                {r.label}
+              </span>
+              <Icon name="arrow" size={16} className="shrink-0" />
+            </button>
+          ))}
+        </div>
+      </section>
+    );
+  }
+  return (
+    <p className="settle t-label" style={{ color: 'var(--on-ink-faint)' }}>
+      {after[state]}
+    </p>
   );
 }

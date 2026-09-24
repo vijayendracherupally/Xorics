@@ -35,7 +35,7 @@ import { update } from '@/lib/use-ledger';
 import { useUser } from '@/lib/use-user';
 import { useWaiting } from '@/components/Waiting';
 import { mustCheck, useChecks } from '@/lib/checks';
-import { briefHeld, briefKey, edited, stands, type Brief, type Part } from '@/lib/brief';
+import { briefHeld, briefKey, stands, tidied, typing, type Brief, type Part } from '@/lib/brief';
 import { DOUBT_HELD } from '@/lib/moderation';
 import { READING_OFF, useReadingOn } from '@/lib/answering';
 
@@ -149,7 +149,7 @@ function Understood({ spoken }: { spoken: Spoken }) {
    */
   const post = useCallback(() => {
     // Only a brief they let stand, and enough of one to be a problem.
-    const going = brief && stands(brief) ? brief : null;
+    const going = brief && stands(brief) ? tidied(brief) : null;
     keep({ ...spoken, notices: live, asks, brief: going ?? undefined });
 
     if (user) {
@@ -180,6 +180,15 @@ function Understood({ spoken }: { spoken: Spoken }) {
     router.push('/lobby');
   }, [spoken, live, asks, router, user, waiting, modelRead, reading.file, brief]);
 
+  /**
+   * THE LAYOUT, 24 SEPTEMBER. His words about this screen: "just so many
+   * things look very messy". It was one long column of rules of three
+   * different widths - the asks, the summary, the guess, a band - with a
+   * second column of lower-case caps and underlined "take it out" links down
+   * the side. Now: what you are asking is the heading; the problem as your
+   * partner will read it is one panel; our guesses sit beside it in panels of
+   * their own, each with one way to say no.
+   */
   return (
     // shrink-0 is load-bearing: the body is a column flex container with a
     // definite height, so a main that is only min-h-screen gets squeezed back
@@ -190,52 +199,49 @@ function Understood({ spoken }: { spoken: Spoken }) {
           <Icon name="back" size={18} />
           CHANGE WHAT I SAID
         </Link>
+        <p className="t-label hidden md:block md:text-right">NOBODY SEES THIS UNTIL YOU PUT IT UP</p>
       </header>
 
-      <div className="flex flex-1 flex-col gap-12 px-5 pt-8 md:flex-row md:gap-14 md:px-16 md:pt-12">
-        <section className="min-w-0 flex-1">
-          {pending ? (
-            <>
-              <p className="t-label" style={{ color: 'var(--accent)' }}>
-                <span className="breathe">●</span>
-                {'  '}READING WHAT YOU SAID
-              </p>
-              <Settling text={spoken.text} />
-            </>
-          ) : reading.failed && reading.denied ? (
-            <>
-              {/* Refused, not lost - so not "on us". Signed out, the way on is
-                  signing in; out of reading, it is tomorrow, and a button to
-                  read it again would only be refused again. */}
-              <p className="t-label" style={{ color: 'var(--accent)' }}>
-                {reading.denied === 'signed-out' ? 'NOT SIGNED IN' : 'TODAY’S READING IS USED UP'}
-              </p>
-              <h1 className="t-display rise mt-6">
-                {reading.denied === 'signed-out' ? 'Sign in and we’ll read it.' : 'It comes back tomorrow.'}
-              </h1>
-              {reading.denied === 'signed-out' && (
-                <Link href="/#get-in" className="btn btn-primary mt-9">
-                  Sign in
-                </Link>
-              )}
-            </>
-          ) : reading.failed ? (
-            <>
-              <p className="t-label" style={{ color: 'var(--accent)' }}>
-                WE COULDN&rsquo;T GET IT READ
-              </p>
-              <h1 className="t-display rise mt-6">That one is on us.</h1>
-              <button type="button" onClick={reading.again} className="btn btn-primary mt-9">
-                Read it again
-              </button>
-            </>
-          ) : (
-            <>
-              <Asks
-                asks={asks}
-                fallback={firstLine(spoken.text)}
-                onDrop={(a) => setGone((g) => [...g, a])}
-              />
+      {pending ? (
+        <section className="flex-1 px-5 pt-8 md:px-16 md:pt-12">
+          <p className="eyebrow">
+            <span className="breathe">●</span> READING WHAT YOU SAID
+          </p>
+          <Settling text={spoken.text} />
+        </section>
+      ) : reading.failed && reading.denied ? (
+        // Refused, not lost - so not "on us". Signed out, the way on is
+        // signing in; out of reading, it is tomorrow, and a button to read it
+        // again would only be refused again.
+        <section className="stagger flex-1 px-5 pt-8 md:px-16 md:pt-12">
+          <p className="eyebrow">{reading.denied === 'signed-out' ? 'NOT SIGNED IN' : 'TODAY’S READING IS USED UP'}</p>
+          <h1 className="screen-title">
+            {reading.denied === 'signed-out' ? 'Sign in and we’ll read it.' : 'It comes back tomorrow.'}
+          </h1>
+          {reading.denied === 'signed-out' && (
+            <div>
+              <Link href="/#get-in" className="btn btn-primary mt-8">
+                Sign in
+              </Link>
+            </div>
+          )}
+        </section>
+      ) : reading.failed ? (
+        <section className="stagger flex-1 px-5 pt-8 md:px-16 md:pt-12">
+          <p className="eyebrow">WE COULDN&rsquo;T GET IT READ</p>
+          <h1 className="screen-title">That one is on us.</h1>
+          <div>
+            <button type="button" onClick={reading.again} className="btn btn-primary mt-8">
+              Read it again
+            </button>
+          </div>
+        </section>
+      ) : (
+        <>
+          <Asks asks={asks} fallback={firstLine(spoken.text)} onDrop={(a) => setGone((g) => [...g, a])} />
+
+          <div className="grid flex-1 content-start gap-5 px-5 pt-8 md:px-16 md:pt-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
+            <div className="flex min-w-0 flex-col gap-5">
               {read && (
                 <ProblemBrief
                   brief={brief}
@@ -247,49 +253,45 @@ function Understood({ spoken }: { spoken: Spoken }) {
                   onRestore={() => setFixes(null)}
                 />
               )}
-              {unread && readingOn === false ? (
+              {unread && (
                 // Off, not failed: nothing was ever going to answer, so no
                 // apology and no "read it again". The place stays visible.
-                <div className="mt-12 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
-                  <p className="t-label" style={{ color: 'var(--accent)' }}>
-                    {READING_OFF}
-                  </p>
-                  <p className="t-read mt-2 max-w-[52ch]" style={{ color: 'var(--on-paper-read)' }}>
-                    When it is, your problem is said back here for you to check before anybody else
-                    reads it.
-                  </p>
-                </div>
-              ) : unread ? (
-                <div className="mt-12 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
-                  <p className="t-label" style={{ color: 'var(--accent)' }}>
-                    WE COULDN&rsquo;T READ THIS PROPERLY &mdash; THAT&rsquo;S ON US
-                  </p>
-                  <button type="button" onClick={reading.again} className="btn btn-secondary mt-4">
-                    Read it again
-                  </button>
-                </div>
-              ) : (
-                <Wall wall={wall} onSayAgain={sayAgain} />
+                <section className="panel settle">
+                  <div className="panel-head">
+                    <span>AS YOUR PARTNER WILL READ IT</span>
+                  </div>
+                  <div className="panel-body">
+                    <p className="t-label" style={{ color: 'var(--accent)' }}>
+                      {readingOn === false ? READING_OFF : 'WE COULDN’T READ THIS PROPERLY — THAT’S ON US'}
+                    </p>
+                    <p className="t-read mt-2 max-w-[56ch]">
+                      {readingOn === false
+                        ? 'When it is, your problem is said back here for you to check before anybody else reads it. Until then your partner sees your own words.'
+                        : 'Your partner will see your own words. Or try the reading again.'}
+                    </p>
+                    {readingOn !== false && (
+                      <button type="button" onClick={reading.again} className="btn btn-secondary mt-5">
+                        Read it again
+                      </button>
+                    )}
+                  </div>
+                </section>
               )}
+            </div>
+
+            <aside className="flex min-w-0 flex-col gap-5">
+              {!unread && <Wall wall={wall} onSayAgain={sayAgain} />}
               {/* The reality check before a room (18 September): only when the
                   reading saw that something underneath is the real wall, and
                   said about the problem, never the person. */}
               {!unread && reading.leans?.gap && !fine && (
                 <BuildsOn on={reading.leans.on} onFine={() => setFine(true)} />
               )}
-            </>
-          )}
-        </section>
-
-        {!pending && !reading.failed && (rest.length > 0 || spoken.takenOut.length > 0) && (
-          <aside
-            className="w-full shrink-0 border-t pt-8 md:w-[380px] md:border-t-0 md:border-l md:pt-0 md:pl-10"
-            style={{ borderColor: 'var(--paper-rule)' }}
-          >
-            <Took notices={rest} removed={spoken.takenOut} onTakeOut={takeOut} />
-          </aside>
-        )}
-      </div>
+              <Took notices={rest} removed={spoken.takenOut} onTakeOut={takeOut} />
+            </aside>
+          </div>
+        </>
+      )}
 
       {/* Pinned since 19 September: the problem restated made this screen
           taller than one screen, and the way on is the point of it. */}
@@ -314,6 +316,7 @@ function Understood({ spoken }: { spoken: Spoken }) {
         ) : (
           <button type="button" onClick={post} className="btn btn-primary">
             Put it in the lobby
+            <Icon name="arrow" size={18} />
           </button>
         )}
       </footer>
@@ -355,96 +358,140 @@ function ProblemBrief({
 }) {
   if (!brief) {
     return (
-      <div className="mt-10 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
-        <p className="t-label" style={{ color: 'var(--on-paper-faint)' }}>
-          PROBLEM SUMMARY LEFT OFF &mdash; YOUR PARTNER SEES YOUR WORDS
-        </p>
-        <button type="button" onClick={onRestore} className="btn-quiet">
-          PUT IT BACK
-        </button>
-      </div>
+      <section className="panel settle">
+        <div className="panel-head">
+          <span>AS YOUR PARTNER WILL READ IT</span>
+        </div>
+        <div className="panel-empty">
+          <span>Summary left off. Your partner sees your own words.</span>
+          <button type="button" onClick={onRestore} className="btn btn-secondary">
+            Put it back
+          </button>
+        </div>
+      </section>
     );
   }
 
-  const set = (part: Part) => (text: string) => onChange(edited(brief, part, text));
+  const set = (part: Part) => (text: string) => onChange(typing(brief, part, text));
+  const ask = !touched && brief.missing.length > 0 && !fixing;
 
   return (
-    <div className="settle mt-10 max-w-[64ch] pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
-      <p className="t-label" style={{ color: 'var(--on-paper-label)' }}>
-        THE PROBLEM, AS YOUR PARTNER WILL READ IT
-      </p>
-
-      {fixing ? (
-        <div className="mt-4 flex flex-col gap-5">
-          <Field label="THE PROBLEM" value={brief.problem} onChange={set('problem')} autoFocus big />
-          <Field label="TRIED" value={brief.tried} onChange={set('tried')} placeholder="What you already tried" />
-          <Field label="STUCK AT" value={brief.stuck} onChange={set('stuck')} placeholder="Exactly where it breaks" />
-        </div>
-      ) : (
-        <>
-          <p className="t-read mt-3" style={{ color: 'var(--on-paper)', fontSize: 'var(--fs-lede)', lineHeight: 1.4 }}>
-            {brief.problem}
-          </p>
-          <dl className="mt-5 flex flex-col gap-3">
-            {brief.known && <Row label="LOOKS LIKE — A GUESS" text={brief.known} />}
-            {brief.tried && <Row label="TRIED" text={brief.tried} />}
-            {brief.stuck && <Row label="STUCK AT" text={brief.stuck} />}
-          </dl>
-          {/* What a partner would ask first, and they did not say. For them
-              only - it never travels - and gone once they have edited. */}
-          {!touched && brief.missing.length > 0 && (
-            <p className="t-label mt-5" style={{ color: 'var(--accent)' }}>
-              A PARTNER WILL WANT TO KNOW: {brief.missing.join(' · ').toUpperCase()}
-            </p>
-          )}
-        </>
-      )}
-
-      {held && (
-        <p className="t-label mt-4" style={{ color: 'var(--accent)' }}>
-          {held === 'contact'
-            ? DOUBT_HELD
-            : held === 'mash'
-              ? 'THAT DOESN’T READ AS WORDS YET.'
-              : 'THAT WON’T GO TO A STRANGER. CHANGE THE WORDS.'}
-        </p>
-      )}
-
-      <div className="actions mt-5">
-        {fixing ? (
-          <button type="button" onClick={() => onFixing(false)} className="btn btn-secondary">
-            Done
-          </button>
-        ) : (
-          <button type="button" onClick={() => onFixing(true)} className="btn btn-secondary">
-            {!touched && brief.missing.length > 0 ? 'Add what’s missing' : 'Fix it'}
-          </button>
+    <section className="panel settle">
+      <div className="panel-head">
+        <span>AS YOUR PARTNER WILL READ IT</span>
+        {!fixing && (
+          <span className="flex items-center gap-4">
+            <button type="button" onClick={() => onFixing(true)} className="btn-quiet" style={{ minHeight: 36 }}>
+              <Icon name="edit" size={15} />
+              FIX IT
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onFixing(false);
+                onChange(null);
+              }}
+              className="btn-quiet"
+              style={{ minHeight: 36 }}
+            >
+              LEAVE IT OFF
+            </button>
+          </span>
         )}
-        <button
-          type="button"
-          onClick={() => {
-            onFixing(false);
-            onChange(null);
-          }}
-          className="btn-quiet"
-        >
-          LEAVE IT OFF
-        </button>
       </div>
-    </div>
+
+      <div className="panel-body md:px-6 md:py-6">
+        {fixing ? (
+          <div className="flex flex-col gap-5">
+            <Field label="THE PROBLEM" value={brief.problem} onChange={set('problem')} autoFocus big />
+            <Field label="TRIED" value={brief.tried} onChange={set('tried')} placeholder="What you already tried" />
+            <Field label="STUCK AT" value={brief.stuck} onChange={set('stuck')} placeholder="Exactly where it breaks" />
+            {brief.missing.length > 0 && !touched && (
+              <p className="t-label" style={{ color: 'var(--accent)' }}>
+                A PARTNER WILL WANT TO KNOW: {brief.missing.join(' · ').toUpperCase()}
+              </p>
+            )}
+            <div>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(tidied(brief));
+                  onFixing(false);
+                }}
+                className="btn btn-secondary"
+              >
+                <Icon name="check" size={18} />
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="t-lede" style={{ color: 'var(--on-paper)', lineHeight: 1.45 }}>
+              {brief.problem}
+            </p>
+            {(brief.known || brief.tried || brief.stuck) && (
+              <dl className="example-brief mt-5">
+                {brief.known && <Row label="LOOKS LIKE" text={brief.known} note="A GUESS" />}
+                {brief.tried && <Row label="TRIED" text={brief.tried} />}
+                {brief.stuck && <Row label="STUCK AT" text={brief.stuck} />}
+              </dl>
+            )}
+          </>
+        )}
+
+        {held && (
+          <p className="t-label mt-4" style={{ color: 'var(--accent)' }}>
+            {held === 'contact'
+              ? DOUBT_HELD
+              : held === 'mash'
+                ? 'THAT DOESN’T READ AS WORDS YET.'
+                : 'THAT WON’T GO TO A STRANGER. CHANGE THE WORDS.'}
+          </p>
+        )}
+      </div>
+
+      {/* What a partner would ask first, and they did not say. For them
+          only - it never travels - and gone once they have edited. */}
+      {ask && (
+        <div
+          className="flex flex-col gap-2 px-5 py-3 md:flex-row md:items-center md:justify-between md:px-6"
+          style={{ borderTop: '1px solid var(--paper-rule)', background: 'rgba(255, 74, 28, 0.07)' }}
+        >
+          <p className="t-label" style={{ color: 'var(--accent)' }}>
+            A PARTNER WILL WANT TO KNOW: {brief.missing.join(' · ').toUpperCase()}
+          </p>
+          <button
+            type="button"
+            onClick={() => onFixing(true)}
+            className="btn-quiet shrink-0"
+            style={{ color: 'var(--accent)', minHeight: 36 }}
+          >
+            ADD IT
+            <Icon name="arrow" size={15} />
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 
-function Row({ label, text }: { label: string; text: string }) {
+function Row({ label, text, note }: { label: string; text: string; note?: string }) {
   return (
-    <div className="flex flex-col gap-0.5 md:flex-row md:gap-5">
-      <dt className="t-label shrink-0 md:w-[13ch]" style={{ color: 'var(--on-paper-label)' }}>
+    <>
+      <dt className="t-label" style={{ color: 'var(--on-paper-label)' }}>
         {label}
       </dt>
-      <dd className="t-read" style={{ color: 'var(--on-paper-read)' }}>
+      <dd className="t-read" style={{ color: 'var(--on-paper-read)', lineHeight: 1.45 }}>
         {text}
+        {note && (
+          <span className="t-label" style={{ color: 'var(--on-paper-faint)' }}>
+            {'  ·  '}
+            {note}
+          </span>
+        )}
       </dd>
-    </div>
+    </>
   );
 }
 
@@ -479,7 +526,7 @@ function Field({
           color: 'var(--on-paper)',
           caretColor: 'var(--accent)',
           borderBottom: '1px solid var(--accent)',
-          lineHeight: 1.4,
+          lineHeight: 1.45,
         }}
       />
     </label>
@@ -494,30 +541,40 @@ function Field({
  */
 function BuildsOn({ on, onFine }: { on: string[]; onFine: () => void }) {
   return (
-    <div className="settle mt-12 pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        THIS ONE BUILDS ON
-      </p>
-      <p className="t-lede mt-2" style={{ fontWeight: 650 }}>
-        {on.join(' · ')}
-      </p>
-      <p className="t-read mt-2 max-w-[52ch]">If any of these feels shaky, it may be worth starting there.</p>
-      <div className="actions mt-5">
-        <Link href={`/answer?mode=first&from=read&on=${encodeURIComponent(on.join('|'))}`} className="btn btn-secondary">
-          What to learn first
-        </Link>
-        <button type="button" onClick={onFine} className="btn-quiet">
-          I&rsquo;M FINE WITH THESE
-        </button>
+    <section className="panel settle">
+      <div className="panel-head">
+        <span style={{ color: 'var(--accent)' }}>THIS ONE BUILDS ON</span>
       </div>
-    </div>
+      <div className="panel-body">
+        <div className="flex flex-wrap gap-2">
+          {on.map((topic) => (
+            <span key={topic} className="chip">
+              {topic}
+            </span>
+          ))}
+        </div>
+        <p className="t-read mt-3">If any of these feels shaky, it may be worth starting there.</p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link
+            href={`/answer?mode=first&from=read&on=${encodeURIComponent(on.join('|'))}`}
+            className="btn btn-secondary"
+          >
+            What to learn first
+          </Link>
+          <button type="button" onClick={onFine} className="btn-quiet">
+            I&rsquo;M FINE WITH THESE
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 
 /**
- * What they are asking - the room's title. Several doubts are several lines, and
- * any one of them can come off the card. With no reading at all it is the start
- * of what they said, which is what the lobby would show anyway.
+ * What they are asking - the room's title, and this screen's heading. Several
+ * doubts are several lines, numbered, and any one of them can come off the
+ * card. With no reading at all it is the start of what they said, which is
+ * what the lobby would show anyway.
  */
 function Asks({
   asks,
@@ -533,38 +590,42 @@ function Asks({
   const many = asks.length > 1;
 
   return (
-    <div>
-      <p className="t-label" style={{ color: 'var(--on-paper-label)' }}>
-        {many ? `YOU’RE ASKING ${asks.length} THINGS` : 'WHAT YOU’RE ASKING'}
+    <section className="px-5 pt-8 md:px-16 md:pt-12">
+      <p className="eyebrow">
+        {many ? (
+          <>
+            YOU&rsquo;RE ASKING <b>{asks.length} THINGS</b>
+          </>
+        ) : (
+          'WHAT YOU’RE ASKING'
+        )}
       </p>
-      <ol className="mt-4 flex flex-col gap-4">
-        {lines.map((line, i) => (
-          <li key={line} className="rise flex items-baseline gap-4">
-            {many && (
-              <span className="t-label shrink-0" style={{ color: 'var(--accent)' }}>
-                {i + 1}
+      {many ? (
+        <ol className="stagger mt-4 flex max-w-[64rem] flex-col gap-2">
+          {lines.map((line, i) => (
+            <li key={line} className="flex items-start gap-4">
+              <span className="t-label shrink-0 pt-2" style={{ color: 'var(--accent)' }}>
+                {String(i + 1).padStart(2, '0')}
               </span>
-            )}
-            <span
-              className="t-head min-w-0 flex-1"
-              style={{ lineHeight: 1.15, letterSpacing: '-0.03em', fontWeight: 700 }}
-            >
-              {line}
-            </span>
-            {many && (
+              <span className="t-head min-w-0 flex-1" style={{ lineHeight: 1.15, fontWeight: 700 }}>
+                {line}
+              </span>
               <button
                 type="button"
                 onClick={() => onDrop(line)}
-                className="btn-quiet shrink-0"
+                className="icon-btn shrink-0"
+                title="Take this one off the card"
                 aria-label={`Take out: ${line}`}
               >
-                TAKE OUT
+                <Icon name="close" size={18} />
               </button>
-            )}
-          </li>
-        ))}
-      </ol>
-    </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <h1 className="screen-title rise max-w-[28ch]">{lines[0]}</h1>
+      )}
+    </section>
   );
 }
 
@@ -580,19 +641,23 @@ function Wall({ wall, onSayAgain }: { wall: Notice | null; onSayAgain: (instead?
   const [before, after] = stress ? splitOnce(line, stress) : [line, null];
 
   return (
-    <div className="mt-12 max-w-[44ch] pt-5" style={{ borderTop: '1px solid var(--paper-rule)' }}>
-      <p className="t-label" style={{ color: wall.confident ? 'var(--on-paper-label)' : 'var(--accent)' }}>
-        {wall.confident ? 'WHERE IT SEEMS TO GO WRONG' : 'WHERE IT SEEMS TO GO WRONG — A GUESS'}
-      </p>
-      <p className="t-lede mt-3" style={{ lineHeight: 1.3, letterSpacing: '-0.02em' }}>
-        {before}
-        {stress && <span style={{ color: 'var(--accent)' }}>{stress}</span>}
-        {after}
-      </p>
-      <button type="button" onClick={() => onSayAgain(wall.text)} className="btn btn-secondary mt-6">
-        That&rsquo;s not it
-      </button>
-    </div>
+    <section className="panel settle">
+      <div className="panel-head">
+        <span style={{ color: wall.confident ? undefined : 'var(--accent)' }}>
+          WHERE IT BREAKS{wall.confident ? '' : ' · A GUESS'}
+        </span>
+      </div>
+      <div className="panel-body">
+        <p className="t-lede" style={{ lineHeight: 1.3, letterSpacing: '-0.02em', fontWeight: 600 }}>
+          {before}
+          {stress && <span style={{ color: 'var(--accent)' }}>{stress}</span>}
+          {after}
+        </p>
+        <button type="button" onClick={() => onSayAgain(wall.text)} className="btn btn-secondary mt-5">
+          That&rsquo;s not it
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -607,44 +672,45 @@ function Took({
   onTakeOut: (text: string) => void;
 }) {
   return (
-    <div>
+    <>
       {notices.length > 0 && (
-        <>
-          <p className="t-label" style={{ color: 'var(--on-paper)' }}>
-            ALSO PICKED UP
-          </p>
-          <ul className="mt-4 flex flex-col gap-6">
+        <section className="panel settle">
+          <div className="panel-head">
+            <span>ALSO PICKED UP</span>
+          </div>
+          <ul className="rows">
             {notices.map((n) => (
-              <li key={n.text} className="settle">
-                <p className="t-label" style={{ color: 'var(--on-paper-label)' }}>
-                  {n.text}
+              <li key={n.text} className="flex items-start justify-between gap-3 py-3 pl-5 pr-3">
+                <p className="t-read" style={{ color: 'var(--on-paper)', lineHeight: 1.4 }}>
+                  {sentence(n.text).replace(/\.$/, '')}
                 </p>
                 <button
                   type="button"
                   onClick={() => onTakeOut(n.text)}
-                  className="t-label cursor-pointer underline decoration-1 underline-offset-4"
-                  style={{ color: 'var(--accent)' }}
+                  className="icon-btn shrink-0"
+                  title="Take it out"
+                  aria-label={`Take out: ${n.text}`}
                 >
-                  take it out
+                  <Icon name="close" size={16} />
                 </button>
               </li>
             ))}
           </ul>
-        </>
+        </section>
       )}
 
       {/* Struck through rather than vanishing: a correction that leaves no
           trace asks somebody to trust that it landed. */}
       {removed.length > 0 && (
-        <div className={notices.length > 0 ? 'mt-10 pt-4' : ''} style={notices.length > 0 ? { borderTop: '1px solid var(--paper-rule)' } : undefined}>
-          <p className="t-label" style={{ color: 'var(--on-paper-faint)' }}>
-            TAKEN OUT
-          </p>
-          <ul className="mt-2">
+        <section className="panel settle">
+          <div className="panel-head">
+            <span>TAKEN OUT</span>
+          </div>
+          <ul className="rows">
             {removed.map((text) => (
               <li
                 key={text}
-                className="t-label"
+                className="t-read px-5 py-3"
                 style={{
                   color: 'var(--on-paper-faint)',
                   textDecoration: 'line-through',
@@ -655,9 +721,9 @@ function Took({
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
-    </div>
+    </>
   );
 }
 
@@ -666,17 +732,17 @@ function Nothing() {
   return (
     <main className="on-paper flex min-h-screen shrink-0 flex-col justify-between gap-16">
       <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--on-paper-label)' }}>
-          NOTHING TO READ BACK
-        </p>
+        <p className="eyebrow">NOTHING TO READ BACK</p>
       </header>
 
-      <div className="px-5 md:px-16">
-        <h1 className="t-display rise max-w-[16ch]">We have not heard you yet.</h1>
+      <div className="stagger px-5 md:px-16">
+        <h1 className="screen-title max-w-[16ch]">We haven&rsquo;t heard you yet.</h1>
+        <p className="screen-sub">Say what you&rsquo;re stuck on, and it comes back here to check.</p>
       </div>
 
       <div className="action-bar">
         <Link href="/speak" className="btn btn-primary">
+          <Icon name="mic" size={18} />
           Start talking
         </Link>
       </div>

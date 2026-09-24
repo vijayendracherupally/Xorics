@@ -357,7 +357,11 @@ export function companies(all: Writeup[]): number {
 export function summary(w: Writeup): string[] {
   const bits: string[] = [];
   if (w.role.trim()) bits.push(w.role.trim());
-  if (w.package.trim()) bits.push(w.package.trim());
+  // A bare number ("12") says nothing on its own in a one-line summary - twelve
+  // what? The write-up itself shows it under PACKAGE, where it reads; here it
+  // is left out rather than guessed into "12 LPA" (readPackage only proposes).
+  const pay = w.package.trim();
+  if (pay && !/^[₹\s]*[0-9][0-9,.]*$/.test(pay)) bits.push(pay);
   if (w.rounds.length) {
     bits.push(`${w.rounds.length} round${w.rounds.length === 1 ? '' : 's'}`);
   }

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * What companies actually asked.
+ * What they actually asked - the write-ups.
  *
  * The one public thing in the product, and the answer to the question that has
  * been the flagged existential risk from the start: how does anybody find this
@@ -28,9 +28,10 @@
 
 import { useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { matching, newestFirst, summary, type Writeup } from '@/lib/writeup';
+import { matching, newestFirst, type Writeup } from '@/lib/writeup';
 import { NOT_PUBLISHED, useWriteups } from '@/lib/writeups';
 import { Icon } from '@/components/Icons';
+import { ScreenHead } from '@/components/ui';
 
 /** Nothing to subscribe to: the only question is whether this is the browser yet. */
 const never = () => () => {};
@@ -55,52 +56,49 @@ export function ExperiencesView({ initial }: { initial: Writeup[] | null }) {
     <main className="flex min-h-screen shrink-0 flex-col">
       {shelf.ready && shelf.kind === 'local' && <NotPublished />}
 
-      {/* A title and the one action. This used to open with a pitch - Google,
-          Amazon, Meta, "almost nobody interviews there", a line about which
-          ones are worth writing - on a page people come to read, not to be
-          sold. His words, 10 September: "why are you being so detailist on
-          every page like even on write ups". That each one is unchecked is
-          still said, on the write-up itself, under the company name.
-          The caps "WRITE-UPS" that sat over it said the tab's name a second
-          time; the frame says where you are now, so only the count is left. */}
-      <div className="mt-8 flex flex-col gap-6 px-5 md:mt-16 md:flex-row md:items-end md:justify-between md:px-16">
-        <div>
-          <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-            {/* A count we could not read is not zero, so it is not printed. */}
-            {known ? `${all.length} WRITE-UP${all.length === 1 ? '' : 'S'}` : ' '}
-          </p>
-          <h1
-            className="t-head mt-2 max-w-[20ch]"
-            style={{ fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.1 }}
-          >
-            What companies actually asked
-          </h1>
-        </div>
-        <Link href="/write-up" className="btn btn-primary">
-          <Icon name="plus" size={18} />
-          Write one up
-        </Link>
+      {/* A title and the one action. It used to open with a pitch, on a page
+          people come to read, not to be sold. His words, 10 September: "why
+          are you being so detailist on every page like even on write ups".
+          24 September, his words again: he could not "see the professionalism
+          anyway" here - so the head is the front page's, the search is a real
+          field, and each card is laid out as the thing it is: a company, the
+          role, how it went, the rounds, and the first round in their words. */}
+      <ScreenHead
+        eyebrow={
+          <>
+            WRITE-UPS {known && <b>{all.length}</b>}
+          </>
+        }
+        title="What they actually asked."
+        sub="Interview rounds, written up by the people who sat them. Nobody checks them, and every one says so."
+        right={
+          <Link href="/write-up" className="btn btn-primary">
+            <Icon name="plus" size={18} />
+            Write one up
+          </Link>
+        }
+      />
+
+      <div className="mt-8 px-5 md:px-16">
+        <label className="search" htmlFor="find">
+          <Icon name="search" size={19} />
+          <input
+            id="find"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search the write-ups"
+            placeholder="Search a company, a role, or a kind of round"
+            autoComplete="off"
+          />
+          {query && (
+            <button type="button" onClick={() => setQuery('')} className="icon-btn" aria-label="Clear the search">
+              <Icon name="close" size={16} />
+            </button>
+          )}
+        </label>
       </div>
 
-      <div className="mt-10 px-5 md:px-16">
-        <input
-          id="find"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search the write-ups"
-          placeholder="Search a company, or a kind of round"
-          className="w-full max-w-[40ch] bg-transparent outline-none"
-          style={{
-            borderBottom: '1px solid var(--ink-rule)',
-            fontSize: 'var(--fs-lede)',
-            letterSpacing: '-0.02em',
-            paddingBottom: 6,
-            color: 'var(--on-ink)'
-          }}
-        />
-      </div>
-
-      <div className="mt-12 flex-1 px-5 pb-12 md:px-16">
+      <div className="mt-8 flex-1 px-5 pb-12 md:px-16">
         {/*
           A FAILED READ IS NOT AN EMPTY SHELF. Both used to render as "There is
           nothing in here yet. Somebody has to be first." - a claim about the
@@ -112,7 +110,9 @@ export function ExperiencesView({ initial }: { initial: Writeup[] | null }) {
         ) : all.length === 0 ? (
           <Nothing />
         ) : shown.length === 0 ? (
-          <p className="t-read max-w-[46ch]">Nothing matches that.</p>
+          <div className="panel max-w-[60ch]">
+            <p className="panel-empty">Nothing matches &ldquo;{query}&rdquo;. Try a company&rsquo;s name, or a kind of round like OA or HR.</p>
+          </div>
         ) : (
           <div className="cards is-grid">
             {shown.map((w, i) => (
@@ -127,6 +127,7 @@ export function ExperiencesView({ initial }: { initial: Writeup[] | null }) {
 
 function Row({ writeup, now, order }: { writeup: Writeup; now: number | null; order: number }) {
   const days = now === null ? null : Math.max(0, Math.floor((now - writeup.postedAt) / (24 * 60 * 60 * 1000)));
+  const kinds = writeup.rounds.map((r) => r.what.trim()).filter(Boolean);
 
   // Rows settle in one after another when the shelf arrives, and a row the
   // search brings back settles in on its own. Capped, so the tenth is not
@@ -137,55 +138,119 @@ function Row({ writeup, now, order }: { writeup: Writeup; now: number | null; or
       className="settle card p-5 md:p-6"
       style={{ animationDelay: `${Math.min(order, 8) * 45}ms` }}
     >
-      {/* A card: the company first, because that is what somebody is scanning
-          for. When and how it happened used to be a 180px column of its own,
-          empty on every write-up that did not say, so the first row of the
-          shelf opened on a hole. Only what they said, as ever - "WHEN NOT
-          SAID" printed our own gaps on every row. */}
-      <div className="flex items-start justify-between gap-4">
-        <p className="t-lede min-w-0" style={{ fontWeight: 600 }}>
-          {writeup.company}
-        </p>
-        {days !== null && (
-          <p className="t-label shrink-0" style={{ color: 'var(--on-ink-faint)' }}>
-            {days === 0 ? 'TODAY' : `${days}D AGO`}
+      {/* The company first, because that is what somebody is scanning for.
+          Only what they said, as ever - an outcome or a date they did not
+          give is simply not there. */}
+      <div className="flex items-start gap-4">
+        <span className="monogram" aria-hidden>
+          {writeup.company.trim().charAt(0).toUpperCase() || '?'}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="t-lede truncate" style={{ fontWeight: 650, color: 'var(--on-ink)' }}>
+            {writeup.company}
           </p>
-        )}
+          {writeup.role && (
+            <p className="t-label truncate" style={{ color: 'var(--on-ink-label)' }}>
+              {writeup.role.toUpperCase()}
+            </p>
+          )}
+        </div>
+        {writeup.outcome && <span className="chip shrink-0">{OUTCOME_WORD[writeup.outcome]}</span>}
       </div>
-      {summary(writeup).length > 0 && (
-        <p className="t-label mt-1" style={{ color: 'var(--on-ink-label)' }}>
-          {summary(writeup).join('  /  ')}
-        </p>
-      )}
+
       {writeup.rounds.length > 0 && (
-        <p className="t-read mt-3 line-clamp-3">{writeup.rounds[0].said}</p>
-      )}
-      {/* The foot sits at the bottom of the card, so a row of cards ends on one line. */}
-      {(writeup.happened || writeup.how) && (
-        <p className="t-label mt-auto pt-3" style={{ color: 'var(--on-ink-faint)' }}>
-          {[writeup.happened, writeup.how].filter(Boolean).join('  /  ').toUpperCase()}
+        <p className="mt-4 flex flex-wrap items-center gap-1.5">
+          <span className="t-label mr-1" style={{ color: 'var(--on-ink-faint)' }}>
+            {writeup.rounds.length} ROUND{writeup.rounds.length === 1 ? '' : 'S'}
+          </span>
+          {kinds.slice(0, 3).map((k, i) => (
+            <span key={`${k}-${i}`} className="chip" style={{ minHeight: 26 }}>
+              {k.length > 18 ? `${k.slice(0, 17)}…` : k}
+            </span>
+          ))}
+          {kinds.length > 3 && (
+            <span className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+              +{kinds.length - 3}
+            </span>
+          )}
         </p>
       )}
+
+      {writeup.rounds.length > 0 && writeup.rounds[0].said && (
+        <p className="t-read mt-3 line-clamp-3" style={{ lineHeight: 1.5 }}>
+          {writeup.rounds[0].said}
+        </p>
+      )}
+
+      {/* The foot sits at the bottom of the card, so a row of cards ends on one line. */}
+      <p
+        className="t-label mt-auto flex items-center justify-between gap-3 pt-4"
+        style={{ color: 'var(--on-ink-faint)' }}
+      >
+        <span className="truncate">
+          {[writeup.happened, writeup.how ? HOW_WORD[writeup.how] : '', pay(writeup.package)]
+            .filter(Boolean)
+            .join(' · ')
+            .toUpperCase()}
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          {days !== null && (days === 0 ? 'TODAY' : `${days}D AGO`)}
+          <Icon name="arrow" size={16} />
+        </span>
+      </p>
     </Link>
   );
 }
 
+const OUTCOME_WORD: Record<NonNullable<Writeup['outcome']>, string> = {
+  offered: 'OFFER',
+  rejected: 'REJECTED',
+  ghosted: 'GHOSTED',
+  withdrew: 'WITHDREW',
+  waiting: 'WAITING',
+};
+
+const HOW_WORD: Record<NonNullable<Writeup['how']>, string> = {
+  'on-campus': 'on campus',
+  'off-campus': 'off campus',
+  referral: 'referral',
+};
+
+/** A package only when it says what it is - a bare "12" says nothing on a card. */
+function pay(text: string): string {
+  const t = text.trim();
+  return t && !/^[₹\s]*[0-9][0-9,.]*$/.test(t) ? t : '';
+}
+
 function Unreached({ onAgain }: { onAgain: () => void }) {
   return (
-    <div>
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        THAT ONE IS ON US
-      </p>
-      <h2 className="t-statement mt-3 max-w-[24ch] t-head">We could not fetch these.</h2>
-      <button type="button" onClick={onAgain} className="btn btn-secondary mt-7">
-        Try it again
-      </button>
+    <div className="panel max-w-[60ch]">
+      <div className="panel-empty">
+        <span className="eyebrow">THAT ONE IS ON US</span>
+        <span>We couldn&rsquo;t fetch the write-ups.</span>
+        <button type="button" onClick={onAgain} className="btn btn-secondary">
+          Try it again
+        </button>
+      </div>
     </div>
   );
 }
 
 function Nothing() {
-  return <h2 className="t-statement max-w-[24ch] t-head">Nothing in here yet.</h2>;
+  return (
+    <div className="panel max-w-[60ch]">
+      <div className="panel-empty">
+        <span className="t-lede" style={{ color: 'var(--on-ink)', fontWeight: 650 }}>
+          Nothing in here yet.
+        </span>
+        <span>Sat a round somewhere? Say how it went, and it becomes the first one here.</span>
+        <Link href="/write-up" className="btn btn-primary">
+          <Icon name="plus" size={18} />
+          Write one up
+        </Link>
+      </div>
+    </div>
+  );
 }
 
 /**

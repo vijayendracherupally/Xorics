@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b4bf641a-883a-4bf3-ad18-f6266faf55eb
-  modified: 2026-09-18T12:23:30.262Z
+  modified: 2026-09-24T04:16:11.599Z
 ---
 
 As of 10 September 2026. Code at `D:\1New_Attempt\Claude1\web` (Next.js 16,
@@ -16,6 +16,17 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **24 SEP - NOT DEPLOYED: THE WHOLE APP BROUGHT TO THE FRONT PAGE'S STANDARD,
+  for his accelerator demo video.** /hello = four questions one at a time
+  (never companies) + ONE semantic read at the end; /understood space bar fixed
+  (`typing`/`tidied` in brief.ts); /speak, /understood, Home, Rooms, the room (a
+  call bar, the two dots as seats, notes as chat, diagnostics behind the i), the
+  door, debrief, You (a meter, not font size), account, write-ups (list, article,
+  flow), /doubt, /answer, the sign-up form and /assessment rebuilt on ui.tsx +
+  globals.css "one standard". Notes-count bug fixed. All suites + build pass;
+  stubs removed. NEXT: model keys into Vercel (prod has none - the demo would say
+  READING ISN'T SWITCHED ON), then deploy and check live. CLAUDE.md "24
+  September", [[every-screen-front-page-standard]], [[ask-with-psychology]].
 - **19 SEP ~15:25 IST - DEPLOYED `dpl_7kfamvKoSQGxMgBaFmok92A2AYpC` (after
   `dpl_AXvtwWS7…` at 15:01).** Next: he adds the free GEMINI_API_KEY + GROQ_API_KEY
   in Vercel (his pick) -> I redeploy and check every model feature live. No key

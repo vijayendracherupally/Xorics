@@ -54,6 +54,12 @@ one-character password - the probe that touches nothing); `spend_counts`,
 Every `/api` model route wants a signed-in person and counts a daily limit;
 password reset by recovery code; delete my account; `/privacy`. See "14
 September, night" and "late night" below.
+**24 SEP - NOT DEPLOYED: EVERY SCREEN BROUGHT UP TO THE FRONT PAGE'S STANDARD,
+/hello REBUILT AS FOUR QUESTIONS, THE /understood SPACE BAR FIXED.** For his
+product-demo recording. Production still has NO model keys, so on xorics.com
+most of what the demo shows (the problem said back, /hello's lines, the
+ladder) says THE READING ISN'T SWITCHED ON YET - keys first, or record
+locally. See "24 September".
 **19 SEP, NIGHT, DEPLOYED (`dpl_TL69BxfWcGyz9VxYEipJjdcfrzpG`, first try; checked live: title, h1, og title, the example, the new third beat, no old claims, no console errors): THE HEADLINE AND THE EXAMPLE, HIS PICK (A + 1).**
 "Talk it through till it clicks." and the linked-list "why do they have to
 meet?" example; no "coder", no language, nothing scripted in the room, and
@@ -2198,6 +2204,107 @@ Verified (dev): typecheck, lint, check-copy. At 1440x900 the card runs from
 136 to 873px. At 375 there is no sideways scroll, and the whole card was
 checked by eye. The server HTML carries the headline and the example.
 The pitch deck's cover should take the same headline; that is not done.
+
+## 24 September - one standard for every screen, for the demo video (NOT DEPLOYED)
+
+His words: for the accelerator product demo he has to re-record the whole
+platform, and only the front page felt professional - "put in that amount of
+creativity that you have shown in the home page to every feature", with
+"quality animation like hover", and "think in many aspects... which can go
+wrong". He named: /hello's questions (psychology; companies first), jumbled
+answers not accepted, the mic vs the "as we speak" panel on /speak, the room
+and after it, /understood's space bar, You after a doubt or intro, write-ups.
+
+**Bugs, each reproduced first:**
+- **/understood: the space bar did nothing in Fix it.** Every keystroke went
+  through `edited()` (brief.ts), which trims - so a trailing space vanished as
+  typed, and a full stop in TRIED/STUCK AT too. Now `typing()` keeps exactly
+  what is typed; `tidied()` runs on Done and on posting. check-brief pins it.
+- **/hello "can't accept jumbled answers" was the SCREEN, not the model**:
+  given everything at once, the model placed a jumbled first-year answer
+  correctly (2.9s). What failed: four prompts over one answer, ticked by
+  whichever half-read had caught what, with a panel of half-readings.
+- **"0 notes between you"** after a room with notes: the list is emptied the
+  moment the partner leaves, which is when TheyWent reads it. A running
+  `passed` count now.
+- Home's "FOR BETTER MATCHES - say what you're preparing for" (interview
+  framing) and JOIN BY ROOM CODE orphaned at the foot of Home.
+- A bare "12" package in write-up summaries (twelve what?) - left out of
+  one-line summaries unless it has a unit (`summary`, check-writeup).
+
+**/hello, rebuilt (his psychology note).** `PROMPTS` in intro.ts are now four
+questions ONE AT A TIME, easiest first: Where are you right now? / What are
+you learning these days? / What's the last problem that made you stop and
+think? (the story - still the engine's first game) / What do you want to get
+better at? Every hint says the small answer counts; no company, interview or
+placement anywhere (check-intro fails if one comes back). The mic stays on
+across questions (`speech.claim()` keeps words in flight with the right
+answer); each is skippable; LATER is in the head. NOTHING is read while they
+talk: `useWholeIntro` (understand.ts) reads all four once at the review, sent
+as `answers` to /api/intro, shown to the model under their questions
+(`asked()`) with INTRO_SYSTEM saying in capitals to read the meaning together,
+never line by line; quotes checked against their words only (`joined()`).
+The review is paper: "Here's what we heard.", lines with edit/remove icons,
+a quote only when it adds something (`quoteAdds`), first word capitalised
+(not "dp"). Measured: 4.8s on the real model; one call instead of 3-4.
+
+**The standard (globals.css "one standard, every screen" and after;
+`components/ui.tsx`):** `.eyebrow` (mono accent, `<b>` for the count),
+`.screen-title`/`.screen-sub` and `ScreenHead`, `.panel`/`.panel-head`/
+`.panel-body`/`.panel-empty` and `Panel`, `.rows`/`.row-link`, `Steps`
+(segments), `.chip`/`.chip.pick`, `.icon-btn`, `.field`, `.search`,
+`.monogram`, `.timeline`, `.seg` (tabs), `.stagger`. Hover: cards lift and an
+accent line draws across the top (paper cards stay paper), arrows lean the
+way they point, quiet buttons get an underline that arrives, the compact rail
+answers a cursor. Icons carry `data-icon` (new: edit, check, flag, volume,
+volumeOff, eye, eyeOff, info, trash, notes, search). **The speaking stage**
+(`Stage` in Saying.tsx): every screen where somebody talks puts the surface in
+one framed card whose head says LISTENING / MIC PAUSED (+ clock) and whose
+edge lights while listening; `micLine` is the one line under it. The mic is
+72px with the accent edge. TRAP: `.screen-title`'s gap lives on
+`.eyebrow + .screen-title`, because a margin on an unlayered class would beat
+any `mt-*` on a heading.
+
+**Screens:** /speak (stage + WHAT WE'RE PICKING UP panel, repairs as chips);
+/understood (asks as the heading, the brief as a panel with FIX IT / LEAVE IT
+OFF and the "partner will want to know" strip, WHERE IT BREAKS / BUILDS ON /
+ALSO PICKED UP as panels); Home (one "say it" card that is the mic, set-up as
+rows in one panel, write-ups and HAVE A ROOM CODE? on the side); Rooms
+(heading, room cards with HERE NOW, your room + puzzle in the side column);
+**the room** (a call bar: status pill, time, and icon buttons for hide their
+screen / silence / report / connection details; the two of you as the mark's
+two dots - `Seats`, ringing while each talks; notes as a chat panel; three
+controls centred and pinned on a phone; the diagnostics strip is behind the i
+or `?debug`); TheyWent / CannotConnect / Aborted / ChecksFirst; the report
+dialog (reasons as rows); the door (Joining/Knocking: the mark, a draining
+clock bar); the debrief (the first question IS the heading, the rest cards
+that tick, the words on the stage, the record changes as a panel with
+NEW/STRONGER/SAME chips, the next step on paper); You (profile header, WHAT
+WE'VE NOTICED and ABOUT YOU panels, HOW SURE AS A 4-SEGMENT METER not a font
+size, YOUR WORDS behind a press, WHAT WE DON'T KNOW as one panel; 1,698px ->
+1,073px); /account (settings panels); write-ups (search field, cards with
+monogram / role / outcome chip / rounds / first round), a write-up as an
+article (rounds as a timeline, facts + advice beside), /write-up (stage +
+TAKING SHAPE, review in panels, outcome as pick-chips); /doubt (numbered option
+cards on paper); /answer (the ladder as three numbered rungs with Steps); the
+sign-up block (pitch left, form card right with Sign up / Log in tabs, show
+password); /assessment invite and talking screen; eyebrow + screen-title on
+/verify, /recovery, /return, /people, /privacy.
+
+**check-copy** now also scans `screen-title` and every `<ScreenHead title=...>`
+(it found none). **Verified**: typecheck, lint, all 29 pure suites, build (36
+pages); in the browser with a `useUser` stub, a dev-only gate bypass and a
+probe route (ALL removed; use-user.ts and gate.ts identical to git, /api/intro
+answers 401 signed out, the probe 404s): /hello end to end on the real model,
+/speak's panel filling from the model, /understood with the space bar typed
+for real, two tabs in one room (puzzle, live seats, notes both ways, leave ->
+TheyWent and the debrief), the ladder, the write-up extraction and review,
+You with a filled record, 0 sideways at 390px on 15 screens. **Not verified:**
+a real microphone, a real account (RLS writes), production. "Put it in the
+lobby" was NOT pressed with the stub: `post()` puts you up optimistically, so
+a fake user would show in the REAL lobby for a moment.
+**Not mine, in the tree:** reader.ts's NVIDIA and OpenAI providers (an earlier
+session, uncommitted before this one) ride along.
 
 ## Environment traps
 

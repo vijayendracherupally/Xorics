@@ -25,10 +25,11 @@
  */
 
 import { useChrome } from '@/lib/chrome';
-import { clock, secondsLeft } from '@/lib/joining';
+import { AUTO_MS, clock, secondsLeft } from '@/lib/joining';
 import type { WaitingPeer } from '@/lib/matching';
 import { DoubtCard } from './DoubtCard';
 import { Icon } from './Icons';
+import { Mark } from './Mark';
 
 /**
  * You walked into somebody's room. No countdown on this side: the clock belongs
@@ -42,22 +43,26 @@ export function Knocking({ peer, onStop }: { peer: WaitingPeer; onStop: () => vo
 
   return (
     <main className="on-paper door-in flex min-h-screen shrink-0 flex-col justify-between">
-      <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--on-paper)' }}>
-          <span className="breathe" style={{ color: 'var(--accent)' }}>
-            ●
-          </span>
-          {'  '}WAITING FOR THEM TO LET YOU IN
+      <div className="stagger px-5 pt-11 md:px-16 md:pt-16">
+        <span style={{ color: 'var(--on-paper)' }}>
+          <Mark size={56} motion="wait" />
+        </span>
+        <p className="eyebrow mt-6">
+          <span className="breathe">●</span> KNOCKING
         </p>
-      </header>
+        <h1 className="screen-title max-w-[20ch]">Waiting for them to let you in.</h1>
+        <p className="screen-sub">It takes a few seconds. If nobody answers, you&rsquo;re back in the rooms.</p>
+      </div>
 
-      <div className="px-5 md:px-16">
-        <p className="t-label" style={{ color: 'var(--on-paper-label)' }}>
-          THEIR ROOM
-        </p>
-        <div className="mt-3 max-w-[60ch]">
-          <DoubtCard asks={peer.asks} said={peer.said} brief={peer.brief} paper />
-        </div>
+      <div className="px-5 pt-10 md:px-16">
+        <section className="panel max-w-[64ch]">
+          <div className="panel-head">
+            <span>THEIR ROOM</span>
+          </div>
+          <div className="panel-body">
+            <DoubtCard asks={peer.asks} said={peer.said} brief={peer.brief} paper />
+          </div>
+        </section>
       </div>
 
       <div className="action-bar mt-10">
@@ -83,6 +88,7 @@ export default function Joining({
   onTurnAway: () => void;
 }) {
   const left = secondsLeft(askedAt, now);
+  const share = Math.max(0, Math.min(1, (askedAt + AUTO_MS - now) / AUTO_MS));
   const posted = peer.said.trim().length > 0;
 
   // A decision with a clock on it. No tab bar to wander off through - leaving
@@ -92,37 +98,42 @@ export default function Joining({
 
   return (
     <main className="on-paper door-in flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--on-paper)' }}>
-          SOMEBODY WANTS TO JOIN YOUR ROOM
-        </p>
-      </header>
+      <div className="stagger px-5 pt-11 md:px-16 md:pt-16">
+        <span style={{ color: 'var(--on-paper)' }}>
+          <Mark size={56} motion="wait" />
+        </span>
+        <p className="eyebrow mt-6">SOMEBODY WANTS TO JOIN YOUR ROOM</p>
+        <h1 className="screen-title max-w-[20ch]">Someone&rsquo;s at your door.</h1>
+        {!posted && (
+          <p className="screen-sub">They haven&rsquo;t put up a doubt of their own. They read yours.</p>
+        )}
+      </div>
 
-      <div className="mt-12 flex-1 px-5 md:mt-16 md:px-16">
-        {posted ? (
-          <>
-            <p className="t-label" style={{ color: 'var(--on-paper-label)' }}>
-              WHAT THEY&rsquo;RE STUCK ON
-            </p>
-            <div className="mt-3 max-w-[60ch]">
+      <div className="flex-1 px-5 pt-8 md:px-16">
+        {posted && (
+          <section className="panel max-w-[64ch]">
+            <div className="panel-head">
+              <span>WHAT THEY&rsquo;RE STUCK ON</span>
+            </div>
+            <div className="panel-body">
               <DoubtCard asks={peer.asks} said={peer.said} brief={peer.brief} paper />
             </div>
-          </>
-        ) : (
-          <h1 className="t-head max-w-[22ch]">
-            They haven&rsquo;t posted a doubt of their own. They read yours.
-          </h1>
+          </section>
         )}
       </div>
 
       {/* Pinned: the clock and both answers are the whole screen, and a long
           doubt must never push them under the fold while the room opens by
-          itself - which is what happened on 9 September. */}
+          itself - which is what happened on 9 September. The bar drains so
+          the clock can be read at a glance. */}
       <div className="sticky bottom-0 mt-10" style={{ background: 'var(--paper)' }}>
-        <p className="t-label px-5 pt-5 md:px-16" style={{ color: 'var(--on-paper-label)' }}>
-          OPENS BY ITSELF IN <span style={{ color: 'var(--on-paper)' }}>{clock(left)}</span>
-        </p>
-        <div className="action-bar">
+        <div className="door-clock" aria-hidden>
+          <span style={{ transform: `scaleX(${share})` }} />
+        </div>
+        <div className="action-bar" style={{ borderTop: 0 }}>
+          <p className="action-note t-label" style={{ color: 'var(--on-paper-label)' }}>
+            OPENS BY ITSELF IN <span style={{ color: 'var(--accent)' }}>{clock(left)}</span>
+          </p>
           <button type="button" onClick={onTurnAway} className="btn btn-secondary">
             Not this one
           </button>

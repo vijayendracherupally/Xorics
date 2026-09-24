@@ -168,8 +168,17 @@ export default function RoomPage() {
   const [remoteSharing, setRemoteSharing] = useState(false);
   const [diagnostics, setDiagnostics] = useState<ConnectionDiagnostics | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
+  /**
+   * How many notes crossed, for the screen after. Counted apart from the list
+   * because the list is emptied the moment they leave (the notes are theirs as
+   * much as yours) - which is exactly when "N notes between you" is read, so it
+   * always said 0 (found 24 September, two tabs, two notes).
+   */
+  const [passed, setPassed] = useState(0);
   const [notesReady, setNotesReady] = useState(false);
   const [reporting, setReporting] = useState(false);
+  /** The connection details, one press away - open from the start with ?debug. */
+  const [showInfo, setShowInfo] = useState(() => searchParams.has('debug'));
   /** Their voice off, on this side only. They are not told. */
   const [silenced, setSilenced] = useState(false);
   /**
@@ -300,13 +309,15 @@ export default function RoomPage() {
       onChatReady: setNotesReady,
       // The far end is a stranger's browser. What is mostly abuse is not shown;
       // the notes say something was held back rather than pretending nothing came.
-      onChatMessage: (text) =>
+      onChatMessage: (text) => {
+        setPassed((n) => n + 1);
         setNotes((prev) => [
           ...prev,
           fitToShow(text)
             ? { id: crypto.randomUUID(), mine: false, text }
             : { id: crypto.randomUUID(), mine: false, text: HELD_BACK, held: true },
-        ]),
+        ]);
+      },
       onCarried: (c) => {
         // A stranger's browser: the brief is cleaned as a model's reply is.
         const brief = received(c.brief);
@@ -571,6 +582,7 @@ export default function RoomPage() {
     if (!roomSendable(text).ok) return false;
     if (!sessionRef.current?.sendChat(text)) return false;
     setNotes((prev) => [...prev, { id: crypto.randomUUID(), mine: true, text: text.trim() }]);
+    setPassed((n) => n + 1);
     return true;
   }, []);
 
@@ -794,7 +806,7 @@ export default function RoomPage() {
       <TheyWent
         userId={user?.id ?? null}
         ms={ms}
-        notes={notes.length}
+        notes={passed}
         sat={sat}
         onLeave={onLeave}
         onPutBack={putBack}
@@ -815,97 +827,125 @@ export default function RoomPage() {
     );
   }
 
+  /*
+   * THE ROOM, REDRAWN 24 SEPTEMBER. His words: "even inside the room, I
+   * seriously couldn't feel that professional touch". It was a line of caps
+   * with slashes for a header, "Nobody, just now." at display size in the
+   * middle of the call, a strip of raw connection states along the bottom, and
+   * underlined caps for REPORT and SILENCE THEM. Now it reads like a call: a
+   * bar with the state and the corner controls, the two of you as the mark's
+   * two dots (cream is you, orange is them) that light while each of you
+   * talks, their problem in a panel, the notes as a proper panel beside it,
+   * and the three controls centred at the foot. The connection details are
+   * one press away (the i in the corner, or ?debug in the address) - still
+   * there for the Phase 0 question, no longer printed at everybody.
+   */
+  const connected = status === 'connected';
+  const statusLabel = reconnecting
+    ? 'RECONNECTING'
+    : connected
+      ? timeUp
+        ? 'HALF HOUR DONE'
+        : quiet
+          ? 'LIVE · QUIET'
+          : 'LIVE'
+      : headline(status);
+
   return (
     // Pinned to the viewport on a desktop, where the notes panel and the
     // controls should stay put and the middle scrolls inside itself. On a phone
     // it is an ordinary page that scrolls, because a fixed height there just
     // stacks the two columns on top of each other and buries the controls.
     <main className="flex min-h-dvh shrink-0 flex-col md:h-dvh">
-      <header className="flex shrink-0 flex-col gap-1 px-5 pt-7 md:flex-row md:items-baseline md:justify-between md:gap-8 md:px-14">
-        <p className="t-label">
-          <span
-            className={status === 'connected' && !reconnecting ? 'breathe' : ''}
-            style={{
-              color: status === 'connected' && !reconnecting ? 'var(--accent)' : 'var(--on-ink-drop)',
-            }}
-          >
-            ●
+      <header className="room-top">
+        <div className="flex min-w-0 items-center gap-4">
+          <Link href="/home" aria-label="Xorics" className="hidden sm:inline-flex" style={{ color: 'var(--on-ink)' }}>
+            <Mark size={24} />
+          </Link>
+          <span className="room-status" data-live={connected && !reconnecting}>
+            <i className={`live-dot${connected && !reconnecting ? ' is-on' : ''}`} aria-hidden />
+            {statusLabel}
           </span>
-          {'  '}
-          {reconnecting
-            ? 'RECONNECTING'
-            : status === 'connected'
-              ? timeUp
-                ? 'THIRTY MINUTES, DONE'
-                : quiet
-                  ? 'LIVE, BUT QUIET'
-                  : 'LIVE'
-              : headline(status)}
-          {status === 'connected' && `  /  ${elapsed(ms)} OF ${elapsed(upFor)}`}
-        </p>
-        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          {diagnostics?.path === 'direct' || diagnostics?.path === 'relay'
-            ? `${diagnostics.path.toUpperCase()}${diagnostics.roundTripMs != null ? `, ${diagnostics.roundTripMs}MS` : ''}`
-            : 'OPENING A LINE'}
-          {'  /  '}THE CALL IS NOT RECORDED
+          {connected && (
+            <span className="t-label whitespace-nowrap" style={{ color: 'var(--on-ink-faint)' }}>
+              {elapsed(ms)} / {elapsed(upFor)}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="t-label mr-3 hidden whitespace-nowrap lg:inline" style={{ color: 'var(--on-ink-faint)' }}>
+            {diagnostics?.path === 'direct' || diagnostics?.path === 'relay'
+              ? `${diagnostics.path.toUpperCase()}${diagnostics.roundTripMs != null ? ` · ${diagnostics.roundTripMs}MS` : ''} · `
+              : ''}
+            NOT RECORDED
+          </span>
+          {connected && remoteSharing && screenShown && (
+            <button
+              type="button"
+              onClick={() => setScreenShown(false)}
+              className="icon-btn"
+              title="Hide their screen"
+              aria-label="Hide their screen"
+            >
+              <Icon name="eyeOff" size={19} />
+            </button>
+          )}
+          {connected && (
+            <button
+              type="button"
+              onClick={() => setSilenced((s) => !s)}
+              aria-pressed={silenced}
+              className="icon-btn"
+              title={silenced ? 'Hear them again' : 'Silence them - they are not told'}
+              aria-label={silenced ? 'Hear them again' : 'Silence them'}
+            >
+              <Icon name={silenced ? 'volumeOff' : 'volume'} size={19} />
+            </button>
+          )}
           {partnerId && (
-            <>
-              {'  /  '}
-              <button
-                type="button"
-                onClick={() => setReporting(true)}
-                className="cursor-pointer underline decoration-1 underline-offset-4"
-                style={{ color: 'var(--on-ink-label)' }}
-              >
-                REPORT
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => setReporting(true)}
+              className="icon-btn"
+              title="Report this person"
+              aria-label="Report this person"
+            >
+              <Icon name="flag" size={19} />
+            </button>
           )}
-          {status === 'connected' && (
-            <>
-              {'  /  '}
-              <button
-                type="button"
-                onClick={() => setSilenced((s) => !s)}
-                aria-pressed={silenced}
-                className="cursor-pointer underline decoration-1 underline-offset-4"
-                style={{ color: silenced ? 'var(--accent)' : 'var(--on-ink-label)' }}
-              >
-                {silenced ? 'HEAR THEM' : 'SILENCE THEM'}
-              </button>
-            </>
-          )}
-          {status === 'connected' && remoteSharing && screenShown && (
-            <>
-              {'  /  '}
-              <button
-                type="button"
-                onClick={() => setScreenShown(false)}
-                className="cursor-pointer underline decoration-1 underline-offset-4"
-                style={{ color: 'var(--on-ink-label)' }}
-              >
-                HIDE THEIR SCREEN
-              </button>
-            </>
-          )}
-        </p>
+          <button
+            type="button"
+            onClick={() => setShowInfo((s) => !s)}
+            aria-pressed={showInfo}
+            className="icon-btn"
+            title="Connection details"
+            aria-label="Connection details"
+          >
+            <Icon name="info" size={19} />
+          </button>
+        </div>
       </header>
 
+      {showInfo && <Diagnostics data={diagnostics} />}
+
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-5 pt-8 md:px-14">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-5 py-6 md:px-10 md:py-8">
           {status !== 'connected' ? (
-            <Alone status={status} roomId={roomId} mine={mine} userId={user?.id ?? null} />
+            <Alone status={status} roomId={roomId} byCode={!partnerId} mine={mine} userId={user?.id ?? null} />
           ) : remoteSharing && !screenShown ? (
             <TheirScreen onShow={() => setScreenShown(true)} />
           ) : remoteSharing ? (
-            <video
-              ref={showRemote}
-              autoPlay
-              playsInline
-              muted
-              className="max-h-full w-full rounded-sm"
-              style={{ border: '1px solid var(--ink-rule)', background: '#000' }}
-            />
+            <div className="flex min-h-0 flex-1 flex-col gap-3">
+              <Seats heard={heard} muted={muted} noMic={noMic} silenced={silenced} compact />
+              <video
+                ref={showRemote}
+                autoPlay
+                playsInline
+                muted
+                className="min-h-0 w-full flex-1 object-contain"
+                style={{ border: '1px solid var(--ink-card-edge)', background: '#000' }}
+              />
+            </div>
           ) : timeUp ? (
             <HalfHour
               split={split}
@@ -937,6 +977,9 @@ export default function RoomPage() {
               mine={mine}
               theirs={theirs}
               heard={heard}
+              muted={muted}
+              noMic={noMic}
+              silenced={silenced}
               split={split}
               line={opener(mine.want, usedOpeners, openerSeed)}
               onAnother={() => {
@@ -949,8 +992,8 @@ export default function RoomPage() {
           {noMic && <NoMicrophone />}
 
           {sharing && (
-            <p className="t-label mt-6 max-w-[80ch]" style={{ color: 'var(--accent)' }}>
-              YOU ARE SHOWING YOUR ENTIRE SCREEN &mdash; EVERY WINDOW, EVERY NOTIFICATION.
+            <p className="settle t-label mt-5" style={{ color: 'var(--accent)' }}>
+              YOU ARE SHOWING YOUR SCREEN &mdash; EVERY WINDOW, EVERY NOTIFICATION.
             </p>
           )}
 
@@ -963,10 +1006,10 @@ export default function RoomPage() {
             works: they talk, and the notes carry code either way.
           */}
           {shareTrouble && (
-            <p className="t-label mt-6 max-w-[80ch]" style={{ color: 'var(--accent)' }}>
+            <p className="settle t-label mt-5" style={{ color: 'var(--accent)' }}>
               {shareTrouble === 'unsupported'
-                ? 'THIS BROWSER CANNOT SHARE A SCREEN. NO PHONE CAN — USE THE NOTES.'
-                : 'THE SCREEN DID NOT GO ACROSS. THAT ONE IS ON US — TRY IT AGAIN.'}
+                ? 'THIS BROWSER CAN’T SHARE A SCREEN. NO PHONE CAN — USE THE NOTES.'
+                : 'THE SCREEN DIDN’T GO ACROSS. THAT ONE IS ON US — TRY AGAIN.'}
             </p>
           )}
         </section>
@@ -988,31 +1031,101 @@ export default function RoomPage() {
       />
 
       {reporting && partnerId && (
-        <ReportDialog
-          partnerId={partnerId}
-          onClose={() => setReporting(false)}
-          onDone={leaveReported}
-        />
+        <ReportDialog partnerId={partnerId} onClose={() => setReporting(false)} onDone={leaveReported} />
       )}
-
-      <Diagnostics data={diagnostics} />
     </main>
   );
 }
 
 /* ---- the room while it is live ------------------------------------------ */
 
+type HeardNow = ReturnType<typeof useHeard>;
+
+/**
+ * The two of you, as the mark draws you: a cream dot and an orange one, each
+ * lit while that person is talking. It replaces "They're talking." set at
+ * display size - the same fact, shown the way every call app shows it.
+ */
+function Seats({
+  heard,
+  muted,
+  noMic,
+  silenced,
+  compact,
+}: {
+  heard: HeardNow;
+  muted: boolean;
+  noMic: boolean;
+  silenced: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <div className={`grid gap-3 ${compact ? 'grid-cols-2' : 'sm:grid-cols-2'}`}>
+      <Seat
+        who="them"
+        talking={heard.themNow && !silenced}
+        compact={compact}
+        note={silenced ? 'SILENCED ON YOUR SIDE' : heard.themNow ? 'TALKING' : null}
+      />
+      <Seat
+        who="you"
+        talking={heard.meNow && !muted}
+        compact={compact}
+        note={noMic ? 'NO MICROPHONE' : muted ? 'MUTED' : heard.meNow ? 'TALKING' : null}
+      />
+    </div>
+  );
+}
+
+function Seat({
+  who,
+  talking,
+  note,
+  compact,
+}: {
+  who: 'you' | 'them';
+  talking: boolean;
+  note: string | null;
+  compact?: boolean;
+}) {
+  return (
+    <div className={`seat${compact ? ' is-compact' : ''}`} data-who={who} data-talking={talking}>
+      <span className="seat-dot" aria-hidden />
+      <span className="flex flex-col gap-1">
+        <span className="t-label" style={{ color: 'var(--on-ink)' }}>
+          {who === 'you' ? 'YOU' : 'THEM'}
+        </span>
+        <span
+          className="t-label"
+          style={{
+            color: note === 'MUTED' || note?.startsWith('SILENCED') ? 'var(--accent)' : 'var(--on-ink-faint)',
+            minHeight: '1.65em',
+          }}
+        >
+          {note ?? (compact ? '' : 'QUIET')}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 function Live({
   mine,
   theirs,
   heard,
+  muted,
+  noMic,
+  silenced,
   split,
   line,
   onAnother,
 }: {
   mine: Carried;
   theirs: Carried;
-  heard: ReturnType<typeof useHeard>;
+  heard: HeardNow;
+  muted: boolean;
+  noMic: boolean;
+  silenced: boolean;
   split: { mine: number; theirs: number } | null;
   line: string;
   onAnother: () => void;
@@ -1020,97 +1133,84 @@ function Live({
   const note = split ? aboutShare(split.mine, mine.want === 'explain') : '';
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-8 pb-6">
-      {/* THEIR PROBLEM FIRST, whole (19 September): the other person "should
-          really understand what exactly this user is trying to say". A title
-          and a guess about somebody's wall was all this used to carry; a
-          problem from a class assignment or somebody's own project needs the
-          problem. Theirs leads because it is the one you cannot see. */}
-      <div className="flex flex-col gap-8 md:flex-row md:gap-14">
-        {theirs.ask || theirs.brief ? (
-          <div className="min-w-0 max-w-[60ch] flex-1">
-            <p className="t-label" style={{ color: 'var(--accent)' }}>
-              THEIR PROBLEM
+    <div className="stagger flex flex-col gap-5 pb-2">
+      <Seats heard={heard} muted={muted} noMic={noMic} silenced={silenced} />
+
+      {/* Who has had the floor: the one number, never stored, never scored. */}
+      {split ? (
+        <div className="panel px-5 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <p className="t-label" style={{ color: 'var(--on-ink-label)' }}>
+              WHO&rsquo;S HAD THE FLOOR
             </p>
-            <div className="mt-2">
+            <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+              NO RIGHT NUMBER
+            </p>
+          </div>
+          <div className="mt-3 flex h-1.5 gap-1" aria-hidden>
+            <span style={{ width: `${split.theirs}%`, background: 'var(--on-ink-label)' }} />
+            <span style={{ width: `${split.mine}%`, background: 'var(--accent)' }} />
+          </div>
+          <div className="mt-2 flex justify-between">
+            <span className="t-label">THEM {split.theirs}%</span>
+            <span className="t-label" style={{ color: 'var(--accent)' }}>
+              YOU {split.mine}%
+            </span>
+          </div>
+          {note && (
+            <p className="t-read mt-2" style={{ color: 'var(--on-ink-label)' }}>
+              {note.charAt(0).toUpperCase() + note.slice(1)}.
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      {/* THEIR PROBLEM FIRST, whole (19 September): the other person "should
+          really understand what exactly this user is trying to say". Theirs
+          leads because it is the one you cannot see. */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        {theirs.ask || theirs.brief ? (
+          <section className="panel">
+            <div className="panel-head">
+              <span style={{ color: 'var(--accent)' }}>THEIR PROBLEM</span>
+            </div>
+            <div className="panel-body">
               <DoubtCard asks={theirs.ask ? [theirs.ask] : []} said="" brief={theirs.brief} />
             </div>
-          </div>
-        ) : (
-          theirs.wall && (
-            <div className="max-w-[34ch]">
-              <p className="t-label">THEY CAME IN STUCK ON</p>
-              <p className="t-read mt-1.5" style={{ color: 'var(--on-ink)' }}>
-                {theirs.wall}
-              </p>
+          </section>
+        ) : theirs.wall ? (
+          <section className="panel">
+            <div className="panel-head">
+              <span>THEY CAME IN STUCK ON</span>
             </div>
-          )
-        )}
+            <p className="panel-body t-read" style={{ color: 'var(--on-ink)' }}>
+              {theirs.wall}
+            </p>
+          </section>
+        ) : null}
         {(mine.ask || mine.wall) && (
-          <div className="max-w-[34ch] shrink-0">
-            <p className="t-label">YOURS</p>
-            <p className="t-read mt-1.5" style={{ color: 'var(--on-ink)' }}>
+          <section className="panel self-start">
+            <div className="panel-head">
+              <span>YOURS</span>
+            </div>
+            <p className="panel-body t-read" style={{ color: 'var(--on-ink)' }}>
               {mine.ask || mine.wall}
             </p>
-          </div>
+          </section>
         )}
       </div>
 
-      <p className="t-display">
-        {heard.themNow && !heard.meNow
-          ? 'They’re talking.'
-          : heard.meNow && !heard.themNow
-            ? 'You’re talking.'
-            : heard.meNow && heard.themNow
-              ? 'Both of you.'
-              : 'Nobody, just now.'}
-      </p>
-
-      <div>
-        {split ? (
-          <>
-            <p className="t-label">WHO HAS BEEN TALKING, ACROSS THE WHOLE SESSION</p>
-            <div className="mt-3 flex max-w-[52ch] gap-1">
-              <div style={{ width: `${split.theirs}%` }}>
-                <div className="h-1.5" style={{ background: 'var(--on-ink-label)' }} />
-                <p className="t-label mt-1.5">THEM &mdash; {split.theirs}%</p>
-              </div>
-              <div style={{ width: `${split.mine}%` }}>
-                <div className="h-1.5" style={{ background: 'var(--accent)' }} />
-                <p className="t-label mt-1.5" style={{ color: 'var(--accent)' }}>
-                  YOU &mdash; {split.mine}%
-                </p>
-              </div>
-            </div>
-            <p className="t-label mt-4 max-w-[74ch]" style={{ color: 'var(--on-ink-faint)' }}>
-              SHOWN BECAUSE MOST PEOPLE HAVE NO IDEA. Nobody is scored on it and there is no
-              right number
-              {note ? ` — but ${note}.` : '.'}
-            </p>
-          </>
-        ) : (
-          <p className="t-label" style={{ color: 'var(--on-ink-drop)' }}>
-            NOT ENOUGH SAID YET TO SPLIT IT HONESTLY
-          </p>
-        )}
-      </div>
-
-      <div>
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          IF YOU DO NOT KNOW WHAT TO ASK NEXT
-        </p>
-        <p className="t-statement mt-2 max-w-[36ch] t-lede">
+      <section className="panel">
+        <div className="panel-head">
+          <span>NOT SURE WHAT TO ASK NEXT?</span>
+          <button type="button" onClick={onAnother} className="btn-quiet" style={{ minHeight: 34 }}>
+            ANOTHER
+          </button>
+        </div>
+        <p className="panel-body t-lede" style={{ fontWeight: 600 }}>
           &ldquo;{line}&rdquo;
         </p>
-        <button
-          type="button"
-          onClick={onAnother}
-          className="t-label mt-2 cursor-pointer underline decoration-1 underline-offset-4"
-          style={{ color: 'var(--on-ink-faint)' }}
-        >
-          GIVE ME ANOTHER
-        </button>
-      </div>
+      </section>
     </div>
   );
 }
@@ -1141,50 +1241,38 @@ function Quiet({
   onAnother: () => void;
 }) {
   return (
-    <div className="flex flex-1 flex-col justify-between gap-8 pb-6">
+    <div className="stagger flex flex-col gap-5 pb-2">
       <div>
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          {inWords(seconds).toUpperCase()} SECONDS OF NOTHING
-        </p>
-        <h2 className="t-display mt-3 max-w-[20ch]">
-          Neither of you has said anything for a minute.
-        </h2>
-        <p className="t-read mt-6 max-w-[52ch]">
-          This is completely normal with a stranger and it is not a sign the session is going
-          badly. Both of you are seeing this, so nobody has to be the one who admits it.
+        <p className="eyebrow">{inWords(seconds).toUpperCase()} SECONDS OF QUIET</p>
+        <h2 className="screen-title max-w-[22ch]">Neither of you has said anything for a minute.</h2>
+        <p className="screen-sub">
+          Completely normal with a stranger, and not a sign it&rsquo;s going badly. You&rsquo;re both seeing
+          this, so nobody has to be the one who admits it.
         </p>
       </div>
 
-      <div>
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          {want === 'explain'
-            ? 'SAY THIS ONE IF YOU CAME TO EXPLAIN'
-            : want === 'understand'
-              ? 'SAY THIS ONE IF YOU CAME TO UNDERSTAND'
-              : 'ONE WORTH SAYING'}
-        </p>
-        <p className="t-statement mt-2 max-w-[36ch] t-head">
+      <section className="panel" style={{ borderColor: 'rgba(255, 74, 28, 0.4)' }}>
+        <div className="panel-head">
+          <span style={{ color: 'var(--accent)' }}>
+            {want === 'explain'
+              ? 'SAY THIS ONE IF YOU CAME TO EXPLAIN'
+              : want === 'understand'
+                ? 'SAY THIS ONE IF YOU CAME TO UNDERSTAND'
+                : 'ONE WORTH SAYING'}
+          </span>
+          <button type="button" onClick={onAnother} className="btn-quiet" style={{ minHeight: 34 }}>
+            ANOTHER
+          </button>
+        </div>
+        <p className="panel-body t-head" style={{ fontWeight: 700 }}>
           &ldquo;{line}&rdquo;
         </p>
-        <button
-          type="button"
-          onClick={onAnother}
-          className="t-label mt-2 cursor-pointer underline decoration-1 underline-offset-4"
-          style={{ color: 'var(--accent)' }}
-        >
-          GIVE ME ANOTHER
-        </button>
-      </div>
+      </section>
 
-      <div>
-        <p className="t-label max-w-[86ch]" style={{ color: 'var(--on-ink-label)' }}>
-          YOUR BROWSER MEASURES THIS. WE ARE NOT LISTENING.
-        </p>
-        <p className="t-label mt-3" style={{ color: 'var(--on-ink-drop)' }}>
-          THIS GOES AWAY THE SECOND EITHER OF YOU SPEAKS &mdash; OR PRESS ESCAPE AND IT WILL NOT
-          COME BACK THIS SESSION
-        </p>
-      </div>
+      <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+        YOUR BROWSER MEASURES THIS. WE ARE NOT LISTENING. IT GOES THE MOMENT EITHER OF YOU SPEAKS, OR PRESS
+        ESC.
+      </p>
     </div>
   );
 }
@@ -1193,51 +1281,70 @@ function Quiet({
 function Alone({
   status,
   roomId,
+  byCode,
   mine,
   userId,
 }: {
   status: Status;
   roomId: string;
+  /** Joined by a code rather than matched: the code is how the other person gets in. */
+  byCode: boolean;
   mine: Carried;
   userId: string | null;
 }) {
   const waitingOnSomebody = status === 'waiting' || status === 'connecting';
   return (
-    <div className="flex flex-1 flex-col justify-between gap-8 pb-6">
-      <div>
+    <div className="stagger flex flex-col gap-6 pb-2">
+      <div className="flex items-start gap-5">
         {/* Two in a room, one seat still empty: their dot breathes until they
             arrive, and this whole panel goes when they do. Only while we are
             actually waiting on a person - not while the microphone starts. */}
         {waitingOnSomebody && (
-          <span className="mb-8 block" style={{ color: 'var(--on-ink)' }}>
-            <Mark size={44} motion="wait" />
+          <span className="mt-1 shrink-0" style={{ color: 'var(--on-ink)' }}>
+            <Mark size={46} motion="wait" />
           </span>
         )}
-        <h2 className="t-display max-w-[18ch]">{headlineBig(status)}</h2>
-        <p className="t-read mt-6 max-w-[50ch]">{subtext(status, roomId)}</p>
+        <div className="min-w-0">
+          <h2 className="screen-title max-w-[20ch]" style={{ marginTop: 0 }}>
+            {headlineBig(status)}
+          </h2>
+          <p className="screen-sub">{subtext(status)}</p>
+          {byCode && status === 'waiting' && (
+            <p className="mt-4 flex flex-wrap items-center gap-3">
+              <span className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+                ROOM CODE
+              </span>
+              <span className="chip is-accent" style={{ letterSpacing: '0.16em' }}>
+                {roomId}
+              </span>
+            </p>
+          )}
+        </div>
       </div>
+
+      {(mine.brief || mine.wall) && (
+        <section className="panel">
+          <div className="panel-head">
+            <span>WHAT THEY&rsquo;LL SEE WHEN THEY ARRIVE</span>
+            <span className="hidden sm:inline" style={{ color: 'var(--on-ink-faint)' }}>
+              NO NAME · NO LEVEL
+            </span>
+          </div>
+          <div className="panel-body">
+            {mine.brief ? (
+              <DoubtCard asks={mine.ask ? [mine.ask] : []} said="" brief={mine.brief} />
+            ) : (
+              <p className="t-read" style={{ color: 'var(--on-ink)' }}>
+                {mine.wall}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Something to do instead of watching an empty seat. It goes the
           moment they arrive, and the shared puzzle takes its place. */}
       {waitingOnSomebody && <SoloPuzzle userId={userId} label="WHILE YOU WAIT" />}
-
-      {(mine.brief || mine.wall) && (
-        <div>
-          <p className="t-label">WHAT THEY WILL SEE WHEN THEY ARRIVE</p>
-          {mine.brief ? (
-            <div className="mt-2 max-w-[60ch]">
-              <DoubtCard asks={mine.ask ? [mine.ask] : []} said="" brief={mine.brief} />
-            </div>
-          ) : (
-            <p className="t-read mt-1.5 max-w-[40ch]" style={{ color: 'var(--on-ink)' }}>
-              {mine.wall}
-            </p>
-          )}
-          <p className="t-label mt-3" style={{ color: 'var(--on-ink-faint)' }}>
-            NO NAME. NO LEVEL. NO TOPIC LABEL. JUST WHAT YOU SAID.
-          </p>
-        </div>
-      )}
     </div>
   );
 }
@@ -1275,45 +1382,36 @@ function Notes({
   };
 
   return (
-    <aside
-      className="flex w-full shrink-0 flex-col border-t md:w-[340px] md:border-t-0 md:border-l"
-      style={{ borderColor: 'var(--ink-rule)' }}
-    >
-      {/* Stacked, not justified across: the panel is 340px and two labels
-          fighting for that width both wrap into two lines each. */}
-      <div className="px-6 pt-7">
-        <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-          NOTES TO EACH OTHER
-        </p>
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          GONE WHEN YOU LEAVE
-        </p>
+    <aside className="room-notes">
+      <div className="panel-head">
+        <span>NOTES</span>
+        <span style={{ color: 'var(--on-ink-faint)' }}>GONE WHEN YOU LEAVE</span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5" style={{ minHeight: '7rem' }}>
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4" style={{ minHeight: '7rem' }}>
         {notes.length === 0 ? (
-          <p className="t-label" style={{ color: 'var(--on-ink-drop)' }}>
-            A problem link, an index, a line of code. Anything speech is bad at. It goes straight
-            to them and to nowhere else.
-          </p>
+          <div className="flex flex-col items-start gap-3 px-1 pt-1">
+            <span
+              className="grid h-9 w-9 place-items-center"
+              style={{ border: '1px solid var(--ink-edge)', color: 'var(--on-ink-faint)' }}
+            >
+              <Icon name="notes" size={18} />
+            </span>
+            <p className="t-read" style={{ color: 'var(--on-ink-label)', lineHeight: 1.45 }}>
+              A problem link, an index, a line of code. Anything speech is bad at. It goes straight to them.
+            </p>
+          </div>
         ) : (
-          <ul className="flex flex-col gap-5">
+          <ul className="flex flex-col gap-2.5">
             {notes.map((n) => (
-              <li key={n.id}>
-                <p className="t-label" style={{ color: n.mine ? 'var(--accent)' : 'var(--on-ink-faint)' }}>
-                  {n.mine ? 'YOU' : 'THEM'}
-                </p>
+              <li key={n.id} className="note-msg settle" data-mine={n.mine}>
+                <span className="sr-only">{n.mine ? 'You:' : 'Them:'}</span>
                 {n.held ? (
-                  <p className="t-label mt-0.5" style={{ color: 'var(--on-ink-faint)' }}>
+                  <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
                     {n.text}
                   </p>
                 ) : (
-                  <p
-                    className="mt-0.5 whitespace-pre-wrap break-words"
-                    style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--on-ink-read)' }}
-                  >
-                    {n.text}
-                  </p>
+                  <p className="whitespace-pre-wrap break-words">{n.text}</p>
                 )}
               </li>
             ))}
@@ -1322,9 +1420,15 @@ function Notes({
         <div ref={endRef} />
       </div>
 
-      <div className="px-6 pb-6">
+      <form
+        className="note-compose"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send();
+        }}
+      >
         {draft.trim() && !verdict.ok && (
-          <p className="settle t-label mb-2" style={{ color: 'var(--accent)' }}>
+          <p className="settle t-label w-full pb-2" style={{ color: 'var(--accent)' }}>
             {roomWhyNot(verdict.why)}
           </p>
         )}
@@ -1344,19 +1448,23 @@ function Notes({
               send();
             }
           }}
-          placeholder={ready ? 'Write something — enter to send' : 'Waiting for them'}
+          placeholder={ready ? 'Write a note, enter to send' : 'Opens when they arrive'}
           rows={2}
           spellCheck={false}
-          className="w-full resize-none bg-transparent outline-none disabled:opacity-50"
-          style={{
-            borderTop: '1px solid var(--ink-rule)',
-            paddingTop: 12,
-            fontSize: 15,
-            lineHeight: 1.5,
-            color: 'var(--on-ink)'
-          }}
+          className="min-w-0 flex-1 resize-none bg-transparent outline-none disabled:opacity-50"
+          style={{ fontSize: 'var(--fs-read)', lineHeight: 1.45, color: 'var(--on-ink)' }}
         />
-      </div>
+        <button
+          type="submit"
+          disabled={!ready || !draft.trim() || !verdict.ok}
+          className="icon-btn"
+          title="Send"
+          aria-label="Send the note"
+          style={{ color: draft.trim() && verdict.ok ? 'var(--accent)' : undefined }}
+        >
+          <Icon name="arrow" size={20} />
+        </button>
+      </form>
     </aside>
   );
 }
@@ -1370,14 +1478,12 @@ function Notes({
 function ChecksFirst({ why, back }: { why: 'sign-in' | 'checks'; back: string }) {
   return (
     <main className="flex min-h-dvh shrink-0 flex-col justify-between">
-      <div className="px-5 pt-11 md:px-14">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          BEFORE YOU MEET ANYBODY
-        </p>
-        <h1 className="t-display mt-4 max-w-[18ch]">
+      <div className="stagger px-5 pt-11 md:px-14">
+        <p className="eyebrow">BEFORE YOU MEET ANYBODY</p>
+        <h1 className="screen-title max-w-[18ch]">
           {why === 'sign-in' ? 'Sign in first.' : 'Check your number and email first.'}
         </h1>
-        <p className="t-read mt-6 max-w-[48ch]">
+        <p className="screen-sub">
           {why === 'sign-in'
             ? 'A room needs an account with a checked number and email.'
             : 'Nobody you meet ever sees them.'}
@@ -1401,14 +1507,26 @@ function ChecksFirst({ why, back }: { why: 'sign-in' | 'checks'; back: string })
 /** Their screen, waiting for a press. See `screenShown`. */
 function TheirScreen({ onShow }: { onShow: () => void }) {
   return (
-    <div className="settle flex flex-col items-start gap-5 pb-6">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        THEY&rsquo;RE SHARING THEIR SCREEN
-      </p>
-      <button type="button" onClick={onShow} className="btn btn-secondary">
-        <Icon name="share" size={20} />
-        Show it
-      </button>
+    <div className="settle grid flex-1 place-items-center py-10">
+      <div className="panel w-full max-w-[520px] text-center">
+        <div className="panel-body flex flex-col items-center gap-4 py-10">
+          <span
+            className="grid h-14 w-14 place-items-center"
+            style={{ border: '1px solid rgba(255, 74, 28, 0.5)', color: 'var(--accent)' }}
+          >
+            <Icon name="share" size={26} />
+          </span>
+          <p className="t-lede" style={{ fontWeight: 650 }}>
+            They&rsquo;re sharing their screen.
+          </p>
+          <p className="t-read" style={{ color: 'var(--on-ink-label)' }}>
+            It stays hidden until you choose to see it.
+          </p>
+          <button type="button" onClick={onShow} className="btn btn-primary">
+            Show it
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1432,57 +1550,59 @@ function Controls({
   onShare: () => void | Promise<void>;
   onLeave: () => void;
 }) {
-  // A call's controls, laid out the way every call app does it: the state on
-  // the left where there is room for it, and three buttons of one size - mute,
-  // share, leave - with leaving as the accent. They were three caps labels
-  // with a letter in front of each ("M   MIC ON"), the shortest of them 20px
-  // tall, on the one screen where somebody is also talking to a stranger.
+  // A call's controls, laid out the way every call app does it: three buttons
+  // of one size in the middle - mute, share, leave - with leaving as the
+  // accent, what they mean on the left, the keys on the right.
   return (
-    <footer
-      className="flex shrink-0 items-center gap-2.5 px-5 py-3 md:gap-3 md:px-14"
-      style={{ borderTop: '1px solid var(--ink-rule)' }}
-    >
+    <footer className="room-controls">
       <p
-        className="t-label mr-auto hidden md:block"
+        className="t-label hidden md:block"
         style={{
-          color: silenced || (muted && !noMic) ? 'var(--accent)' : noMic ? 'var(--on-ink-faint)' : 'var(--on-ink-label)',
+          color:
+            silenced || (muted && !noMic) ? 'var(--accent)' : noMic ? 'var(--on-ink-faint)' : 'var(--on-ink-label)',
         }}
       >
         {silenced
-          ? 'YOU HAVE SILENCED THEM — THEY ARE NOT TOLD'
+          ? 'YOU SILENCED THEM — THEY AREN’T TOLD'
           : noMic
-          ? 'NO MICROPHONE — YOU ARE HERE IN TEXT'
-          : muted
-            ? 'MICROPHONE OFF — THEY CANNOT HEAR YOU'
-            : 'MICROPHONE ON'}
+            ? 'NO MICROPHONE — YOU’RE HERE BY TEXT'
+            : muted
+              ? 'MUTED — THEY CAN’T HEAR YOU'
+              : 'MICROPHONE ON'}
       </p>
 
-      <button
-        type="button"
-        onClick={onMute}
-        disabled={noMic}
-        aria-pressed={muted}
-        className="btn btn-secondary is-tight flex-1 md:flex-none"
-      >
-        <Icon name={noMic || muted ? 'micOff' : 'mic'} size={20} />
-        {noMic ? 'No mic' : muted ? 'Unmute' : 'Mute'}
-      </button>
+      <div className="flex items-center justify-center gap-2.5">
+        <button
+          type="button"
+          onClick={onMute}
+          disabled={noMic}
+          aria-pressed={muted}
+          className="btn btn-secondary is-tight flex-1 md:flex-none"
+        >
+          <Icon name={noMic || muted ? 'micOff' : 'mic'} size={20} />
+          {noMic ? 'No mic' : muted ? 'Unmute' : 'Mute'}
+        </button>
 
-      <button
-        type="button"
-        onClick={() => void onShare()}
-        aria-pressed={sharing}
-        className="btn btn-secondary is-tight flex-1 md:flex-none"
-      >
-        <Icon name="share" size={20} />
-        <span className="md:hidden">{sharing ? 'Stop' : 'Share'}</span>
-        <span className="hidden md:inline">{sharing ? 'Stop sharing' : 'Share screen'}</span>
-      </button>
+        <button
+          type="button"
+          onClick={() => void onShare()}
+          aria-pressed={sharing}
+          className="btn btn-secondary is-tight flex-1 md:flex-none"
+        >
+          <Icon name="share" size={20} />
+          <span className="md:hidden">{sharing ? 'Stop' : 'Share'}</span>
+          <span className="hidden md:inline">{sharing ? 'Stop sharing' : 'Share screen'}</span>
+        </button>
 
-      <button type="button" onClick={onLeave} className="btn btn-primary is-tight flex-1 md:flex-none">
-        <Icon name="leave" size={20} />
-        Leave
-      </button>
+        <button type="button" onClick={onLeave} className="btn btn-primary is-tight flex-1 md:flex-none">
+          <Icon name="leave" size={20} />
+          Leave
+        </button>
+      </div>
+
+      <p className="t-label hidden text-right md:block" style={{ color: 'var(--on-ink-drop)' }}>
+        M MUTE · S SHARE
+      </p>
     </footer>
   );
 }
@@ -1515,56 +1635,48 @@ function HalfHour({
   onStop: () => void;
 }) {
   return (
-    <div className="flex flex-1 flex-col justify-between gap-8 pb-6">
+    <div className="stagger flex flex-col gap-6 pb-2">
       <div>
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          THE CALL IS STILL OPEN &mdash; NOTHING HAS BEEN CUT OFF
-        </p>
-        <h2 className="t-display mt-3 max-w-[20ch]">
-          That&rsquo;s the half hour you both agreed to.
-        </h2>
-        <p className="t-read mt-6 max-w-[52ch]">
-          We are telling you rather than hanging up on you. Staying is fine and it is common
-          &mdash; but the two of you should decide it, rather than drift into an hour because
-          nobody wanted to be the one to say stop.
+        <p className="eyebrow">THE CALL IS STILL OPEN &mdash; NOTHING HAS BEEN CUT OFF</p>
+        <h2 className="screen-title max-w-[22ch]">That&rsquo;s the half hour you both agreed to.</h2>
+        <p className="screen-sub">
+          Staying is fine and it&rsquo;s common. Just decide it together, rather than drifting into an hour
+          because nobody wanted to be the one to say stop.
         </p>
       </div>
 
-      <div className="flex flex-col gap-5 md:flex-row md:gap-12">
-        <div className="flex-1">
-          <button type="button" onClick={onStay} disabled={waiting} className="btn btn-primary">
-            {waiting ? 'Waiting for them to agree too' : 'Another fifteen'}
-          </button>
-          <p className="t-label mt-2 max-w-[44ch]" style={{ color: 'var(--on-ink-faint)' }}>
-            {waiting
-              ? 'IF THEY DO NOT, IT ENDS — AND NEITHER OF YOU IS TOLD WHICH ONE IT WAS.'
-              : theyAsked
-                ? 'THEY HAVE ALREADY SAID THEY WOULD STAY. PRESS IT AND YOU BOTH DO.'
-                : 'BOTH OF YOU HAVE TO PRESS IT. IF ONLY ONE DOES, IT ENDS AND NEITHER OF YOU IS TOLD WHICH ONE IT WAS.'}
-          </p>
-        </div>
-
-        <div className="flex-1">
-          <button type="button" onClick={onStop} className="btn btn-secondary">
-            Stop here
-          </button>
-          <p className="t-label mt-2 max-w-[44ch]" style={{ color: 'var(--on-ink-faint)' }}>
-            THEN SAY HOW IT WENT.
-          </p>
-        </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <section className="panel" style={{ borderColor: 'rgba(255, 74, 28, 0.4)' }}>
+          <div className="panel-body flex h-full flex-col items-start gap-3">
+            <button type="button" onClick={onStay} disabled={waiting} className="btn btn-primary">
+              {waiting ? 'Waiting for them to agree' : 'Another fifteen'}
+            </button>
+            <p className="t-read" style={{ color: 'var(--on-ink-label)' }}>
+              {waiting
+                ? 'If they don’t, it ends, and neither of you is told which one it was.'
+                : theyAsked
+                  ? 'They’ve already said they’d stay. Press it and you both do.'
+                  : 'Both of you have to press it. If only one does, it ends and neither is told which.'}
+            </p>
+          </div>
+        </section>
+        <section className="panel">
+          <div className="panel-body flex h-full flex-col items-start gap-3">
+            <button type="button" onClick={onStop} className="btn btn-secondary">
+              Stop here
+            </button>
+            <p className="t-read" style={{ color: 'var(--on-ink-label)' }}>
+              Then say how it went.
+            </p>
+          </div>
+        </section>
       </div>
 
-      <div>
-        {split && (
-          <p className="t-label" style={{ color: 'var(--on-ink-label)' }}>
-            YOU TALKED {split.mine}%{'  /  '}THEY TALKED {split.theirs}%
-            <br />
-            <span style={{ color: 'var(--on-ink-faint)' }}>
-              no judgement attached to that, and no score
-            </span>
-          </p>
-        )}
-      </div>
+      {split && (
+        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+          YOU TALKED {split.mine}% · THEY TALKED {split.theirs}% · NO SCORE, NO JUDGEMENT
+        </p>
+      )}
     </div>
   );
 }
@@ -1580,31 +1692,20 @@ function HalfHour({
  */
 function NoMicrophone() {
   return (
-    <div className="mt-8 max-w-[80ch]">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        YOUR BROWSER SAID NO TO THE MICROPHONE &mdash; YOU ARE IN THE ROOM ANYWAY
+    <section className="panel settle mt-5">
+      <div className="panel-head">
+        <span style={{ color: 'var(--accent)' }}>NO MICROPHONE &mdash; YOU&rsquo;RE IN THE ROOM ANYWAY</span>
+      </div>
+      <p className="panel-body t-read">
+        You can hear them, see what they share, and answer in the notes. To allow it in Chrome: the icon at the
+        left of the address bar, then microphone, then allow, then reload.
       </p>
-      <p className="t-read mt-2">
-        You can hear them, read anything they share, and answer in the notes. In Chrome:
-        the icon at the left end of the address bar, site settings, microphone, allow, reload.
-      </p>
-      <p className="t-label mt-2" style={{ color: 'var(--on-ink-faint)' }}>
-        THE ROOM STILL WORKS WITHOUT ONE.
-      </p>
-    </div>
+    </section>
   );
 }
 
 /* ---- when it ends ------------------------------------------------------- */
 
-/**
- * They went, and we do not know why.
- *
- * The one line that matters on this screen is the refusal to interpret it. A
- * dropped connection, a closed tab and somebody walking away from a laptop are
- * indistinguishable from here, and every product in the world picks the
- * flattering reading or the cruel one. This picks neither and says so.
- */
 /**
  * Nobody came.
  *
@@ -1617,24 +1718,29 @@ function NoMicrophone() {
 function Aborted({ onLeave }: { onLeave: () => void }) {
   return (
     <main className="flex min-h-screen flex-col justify-between">
-      <p className="t-label px-5 pt-11 md:px-16" style={{ color: 'var(--accent)' }}>
-        NOBODY CAME
-      </p>
-      <div className="px-5 md:px-16">
-        <h1 className="t-display max-w-[20ch]">This one is over.</h1>
-        <p className="t-read mt-6 max-w-[46ch]">
-          Your room is back up, in the same place in the queue.
-        </p>
+      <div className="stagger px-5 pt-11 md:px-16">
+        <p className="eyebrow">NOBODY CAME</p>
+        <h1 className="screen-title max-w-[20ch]">This one is over.</h1>
+        <p className="screen-sub">Your room is back up, in the same place in the queue.</p>
       </div>
       <div className="action-bar">
         <button type="button" onClick={onLeave} className="btn btn-primary">
-          Back to the lobby
+          Back to the rooms
+          <Icon name="arrow" size={18} />
         </button>
       </div>
     </main>
   );
 }
 
+/**
+ * They went, and we do not know why.
+ *
+ * The one line that matters on this screen is the refusal to interpret it. A
+ * dropped connection, a closed tab and somebody walking away from a laptop are
+ * indistinguishable from here, and every product in the world picks the
+ * flattering reading or the cruel one. This picks neither and says so.
+ */
 function TheyWent({
   userId,
   ms,
@@ -1665,54 +1771,49 @@ function TheyWent({
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">
-          ENDED AT {elapsed(ms)}
-          {'  /  '}THE ROOM IS CLOSED
+        <p className="eyebrow">
+          THE ROOM IS CLOSED <b>ENDED AT {elapsed(ms)}</b>
         </p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
           THE NOTES AND THE AUDIO ARE ALREADY GONE
         </p>
       </header>
 
-      <div className="flex flex-1 flex-col gap-12 px-5 pt-12 md:flex-row md:gap-14 md:px-14">
-        <section className="min-w-0 flex-1">
-          <h1 className="t-display max-w-[16ch]">They’re gone, and we don’t know why.</h1>
-          <p className="t-read mt-8 max-w-[48ch]">
-            Their connection dropped, or they closed the tab, or they walked away from the laptop.
-            From here those look identical. We are not going to pick the flattering one for you,
-            and we are not going to pick the cruel one either.
+      <div className="grid flex-1 content-start gap-6 px-5 pt-10 md:px-14 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+        <section className="stagger min-w-0">
+          <h1 className="screen-title max-w-[16ch]" style={{ marginTop: 0 }}>
+            They&rsquo;re gone, and we don&rsquo;t know why.
+          </h1>
+          <p className="screen-sub">
+            Their connection dropped, or they closed the tab, or they walked away. From here those look the
+            same, so we won&rsquo;t pick the flattering one for you, or the cruel one.
           </p>
-          <div className="mt-10">
+          <div className="mt-8">
             <SoloPuzzle userId={userId} label="WHILE YOU’RE HERE" />
           </div>
         </section>
 
-        <aside
-          className="w-full shrink-0 border-t pt-9 md:w-[440px] md:border-t-0 md:border-l md:pt-0 md:pl-10"
-          style={{ borderColor: 'var(--ink-rule)' }}
-        >
-          <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-            WHAT YOU GOT BEFORE IT ENDED
-          </p>
-          <div className="mt-4">
-            <Row left={`${howLong}, both of you talking`} right="OBSERVED" />
-            <Row
-              left={`${notes} note${notes === 1 ? '' : 's'} passed between you`}
-              right="OBSERVED"
-            />
-            <Row left="Whether any of it landed" right="ONLY YOU KNOW" faint />
-          </div>
+        <aside className="flex min-w-0 flex-col gap-4">
+          <section className="panel">
+            <div className="panel-head">
+              <span>BEFORE IT ENDED</span>
+            </div>
+            <div className="rows">
+              <Row left={`${howLong}, both of you there`} right="SEEN" />
+              <Row left={`${notes} note${notes === 1 ? '' : 's'} between you`} right="SEEN" />
+              <Row left="Whether any of it landed" right="ONLY YOU KNOW" faint />
+            </div>
+          </section>
           {sat && (
-            <p className="t-label mt-6 max-w-[52ch]" style={{ color: 'var(--on-ink-faint)' }}>
+            <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
               {seconds < TOO_SHORT_TO_ASK
-                ? 'TWO TAPS ON HOW IT WENT, THEN YOU ARE FREE.'
-                : 'TWO TAPS, THEN SAY WHAT YOU UNDERSTOOD.'}
+                ? 'TWO TAPS ON HOW IT WENT, THEN YOU’RE FREE.'
+                : 'A FEW TAPS, THEN A FEW WORDS ON HOW IT WENT.'}
             </p>
           )}
-
           {partnerId && (
-            <p className="t-label mt-8 max-w-[52ch]" style={{ color: 'var(--on-ink-label)' }}>
-              IF IT ENDED BADLY.
+            <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+              IF IT ENDED BADLY, SAY SO ON THE NEXT SCREEN.
             </p>
           )}
         </aside>
@@ -1731,7 +1832,8 @@ function TheyWent({
           Put my room back up
         </button>
         <button type="button" onClick={onLeave} className={sat ? 'btn btn-primary' : 'btn btn-secondary'}>
-          {sat ? 'Say how it went' : 'Back to the lobby'}
+          {sat ? 'Say how it went' : 'Back to the rooms'}
+          {sat && <Icon name="arrow" size={18} />}
         </button>
       </footer>
     </main>
@@ -1746,11 +1848,8 @@ function TheyWent({
  * REWRITTEN 18 SEPTEMBER, after he met the old one on xorics.com. It said
  * "Your two networks will not let your browsers talk to each other" in the
  * biggest type in the product and handed him three jobs - one of them "wait
- * for a relay", which nobody can do. It claimed BOTH OF YOU ARE SEEING THIS
- * without knowing it, printed raw connection states under a caps lead-in, said
- * the same thing whether the line never opened or opened and dropped, left the
- * microphone on, and had no way to simply try again. Now: what happened, one
- * thing that helps, and Try again - a new call from scratch.
+ * for a relay", which nobody can do. Now: what happened, one thing that
+ * helps, and Try again - a new call from scratch.
  *
  * Still honest about the relay. With one tried and failed, a network is
  * blocking calls outright, and another network is the real answer; without
@@ -1792,24 +1891,17 @@ function CannotConnect({
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          {label}
-        </p>
-      </header>
-
-      <div className="px-5 pt-12 md:px-14">
-        <h1 className="t-display max-w-[20ch]">{heading}</h1>
-        <p className="t-read mt-8 max-w-[52ch]">{line}</p>
+      <div className="stagger flex-1 px-5 pt-11 md:px-14">
+        <p className="eyebrow">{label}</p>
+        <h1 className="screen-title max-w-[20ch]">{heading}</h1>
+        <p className="screen-sub">{line}</p>
         {!full && (
-          <p className="t-label mt-10" style={{ color: 'var(--on-ink-drop)' }}>
+          <p className="t-label mt-8" style={{ color: 'var(--on-ink-drop)' }}>
             {detail ?? 'ice failed'}
             {relayTried ? ' · relay tried' : ' · no relay'}
           </p>
         )}
       </div>
-
-      <div className="flex-1" />
 
       <footer className="action-bar">
         {full ? (
@@ -1818,7 +1910,7 @@ function CannotConnect({
               LEAVE IT FOR NOW
             </button>
             <button type="button" onClick={onPutBack} className="btn btn-primary">
-              Back to the lobby
+              Back to the rooms
             </button>
           </>
         ) : dropped ? (
@@ -1836,7 +1928,7 @@ function CannotConnect({
               LEAVE IT FOR NOW
             </button>
             <button type="button" onClick={onPutBack} className="btn btn-secondary">
-              Back to the lobby
+              Back to the rooms
             </button>
             <button type="button" onClick={onRetry} className="btn btn-primary act-accent">
               Try again
@@ -1850,14 +1942,8 @@ function CannotConnect({
 
 function Row({ left, right, faint }: { left: string; right: string; faint?: boolean }) {
   return (
-    <div className="rule-top flex items-baseline justify-between gap-6 py-3.5">
-      <span
-        style={{
-          fontSize: 'var(--fs-read)',
-          lineHeight: 1.3,
-          color: faint ? 'var(--on-ink-label)' : 'var(--on-ink-read)'
-        }}
-      >
+    <div className="flex items-baseline justify-between gap-6 px-5 py-3.5">
+      <span className="t-read" style={{ lineHeight: 1.3, color: faint ? 'var(--on-ink-label)' : 'var(--on-ink-read)' }}>
         {left}
       </span>
       <span className="t-label shrink-0" style={{ color: 'var(--on-ink-faint)' }}>
@@ -1909,65 +1995,78 @@ function ReportDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-6"
-      style={{ background: 'rgba(11,11,12,0.88)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6"
+      style={{ background: 'rgba(11,11,12,0.82)', backdropFilter: 'blur(6px)' }}
     >
-      <div
-        className="on-paper w-full max-w-lg p-8"
-        style={{ maxHeight: '90vh', overflowY: 'auto' }}
-      >
-        <h2 id="report-title" className="t-statement t-head">
-          Report this person
-        </h2>
-        <p className="t-read mt-4">
-          You will leave the session and will never be matched with them again. Nothing from this
-          call was recorded, so what we receive is what you write here.
-        </p>
-
-        <fieldset className="mt-6 flex flex-col gap-2.5">
-          <legend className="sr-only">Reason</legend>
-          {REPORT_REASONS.map((r) => (
-            <label key={r} className="flex cursor-pointer items-start gap-3" style={{ fontSize: 17 }}>
-              <input
-                type="radio"
-                name="reason"
-                value={r}
-                checked={reason === r}
-                onChange={() => setReason(r)}
-                className="mt-1"
-                style={{ accentColor: 'var(--accent)' }}
-              />
-              <span>{r}</span>
-            </label>
-          ))}
-        </fieldset>
-
-        <label htmlFor="detail" className="t-label mt-6 block" style={{ color: 'var(--on-paper-label)' }}>
-          ANYTHING ELSE? OPTIONAL.
-        </label>
-        <textarea
-          id="detail"
-          value={detail}
-          onChange={(e) => setDetail(e.target.value)}
-          rows={3}
-          maxLength={400}
-          className="mt-1.5 w-full resize-none bg-transparent outline-none"
-          style={{ borderBottom: '1px solid var(--paper-rule)', fontSize: 17, lineHeight: 1.5 }}
-        />
-
-        {error && (
-          <p className="t-label mt-4" style={{ color: 'var(--accent)' }}>
-            {error}
+      <div className="on-paper door-in w-full max-w-lg" style={{ maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="flex items-center justify-between gap-4 px-6 pt-6 md:px-8 md:pt-7">
+          <p className="eyebrow">REPORT</p>
+          <button type="button" onClick={onClose} disabled={busy} className="icon-btn -mr-2" aria-label="Close">
+            <Icon name="close" size={18} />
+          </button>
+        </div>
+        <div className="px-6 pb-7 md:px-8">
+          <h2 id="report-title" className="t-head" style={{ fontWeight: 700 }}>
+            Report this person
+          </h2>
+          <p className="t-read mt-3">
+            You&rsquo;ll leave, and you&rsquo;ll never be matched with them again. Nothing from this call was
+            recorded, so what we get is what you write here.
           </p>
-        )}
 
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button type="button" onClick={submit} disabled={busy} className="btn btn-primary">
-            {busy ? 'Sending…' : 'Report and leave'}
-          </button>
-          <button type="button" onClick={onClose} disabled={busy} className="btn-quiet">
-            CANCEL
-          </button>
+          <fieldset className="mt-6 flex flex-col gap-2">
+            <legend className="sr-only">Reason</legend>
+            {REPORT_REASONS.map((r) => (
+              <label key={r} className="report-reason" data-on={reason === r}>
+                <input
+                  type="radio"
+                  name="reason"
+                  value={r}
+                  checked={reason === r}
+                  onChange={() => setReason(r)}
+                  className="sr-only"
+                />
+                <span className="report-tick" aria-hidden />
+                <span className="t-read" style={{ color: 'var(--on-paper)' }}>
+                  {r}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          <label htmlFor="detail" className="t-label mt-6 block">
+            ANYTHING ELSE? OPTIONAL.
+          </label>
+          <textarea
+            id="detail"
+            value={detail}
+            onChange={(e) => setDetail(e.target.value)}
+            rows={3}
+            maxLength={400}
+            className="rule-field mt-1.5 w-full resize-none bg-transparent pb-1.5"
+            style={{
+              borderBottom: '1px solid var(--accent)',
+              fontSize: 'var(--fs-read)',
+              lineHeight: 1.5,
+              caretColor: 'var(--accent)',
+            }}
+          />
+
+          {error && (
+            <p className="t-label mt-4" style={{ color: 'var(--accent)' }}>
+              {error}
+            </p>
+          )}
+
+          <div className="actions mt-7">
+            <button type="button" onClick={submit} disabled={busy} className="btn btn-primary">
+              <Icon name="flag" size={18} />
+              {busy ? 'Sending' : 'Report and leave'}
+            </button>
+            <button type="button" onClick={onClose} disabled={busy} className="btn btn-secondary">
+              Cancel
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1975,8 +2074,11 @@ function ReportDialog({
 }
 
 /**
- * The connection facts, shown rather than hidden. 'relay' in the path row is the
- * expensive case: it means a TURN server would be carrying this call.
+ * The connection facts, one press away (the i in the corner, or ?debug). 'relay'
+ * in the path row is the expensive case: it means a TURN server would be
+ * carrying this call. It answers the question the build order hangs on - do
+ * calls between two Indian students go direct? - so it stays; it just no longer
+ * sits along the bottom of everybody's call.
  */
 function Diagnostics({ data }: { data: ConnectionDiagnostics | null }) {
   const rows: Array<[string, string]> = [
@@ -1993,8 +2095,8 @@ function Diagnostics({ data }: { data: ConnectionDiagnostics | null }) {
 
   return (
     <div
-      className="shrink-0 px-5 py-3 md:px-14"
-      style={{ borderTop: '1px solid var(--ink-rule)', background: 'var(--ink-raised)' }}
+      className="settle shrink-0 px-5 py-3 md:px-10"
+      style={{ borderBottom: '1px solid var(--ink-rule)', background: 'var(--ink-raised)' }}
     >
       <div className="t-label flex flex-wrap gap-x-6 gap-y-1">
         {rows.map(([key, value]) => (
@@ -2007,7 +2109,7 @@ function Diagnostics({ data }: { data: ConnectionDiagnostics | null }) {
                     ? 'var(--accent)'
                     : key === 'path' && value === 'direct'
                       ? 'var(--on-ink)'
-                      : 'var(--on-ink-faint)'
+                      : 'var(--on-ink-faint)',
               }}
             >
               {value}
@@ -2035,11 +2137,11 @@ function aboutOf(spoken: { text?: string; asks?: string[] } | null | undefined):
 function headline(status: Status): string {
   switch (status) {
     case 'starting':
-      return 'GETTING YOUR MICROPHONE';
+      return 'STARTING';
     case 'waiting':
-      return 'YOUR ROOM IS OPEN';
+      return 'WAITING FOR THEM';
     case 'connecting':
-      return 'OPENING A LINE';
+      return 'CONNECTING';
     default:
       return 'LIVE';
   }
@@ -2050,7 +2152,7 @@ function headlineBig(status: Status): string {
     case 'starting':
       return 'Getting your microphone ready.';
     case 'waiting':
-      return 'Nobody else is in here yet.';
+      return 'Waiting for them to join.';
     case 'connecting':
       return 'Opening a line between the two of you.';
     default:
@@ -2058,12 +2160,12 @@ function headlineBig(status: Status): string {
   }
 }
 
-function subtext(status: Status, roomId: string): string {
+function subtext(status: Status): string {
   switch (status) {
     case 'starting':
       return 'Allow the microphone when your browser asks. If it says no, you can still do all of this by typing.';
     case 'waiting':
-      return `The room stays open and you do not need to reload. Open this same code in another window to test it: ${roomId}`;
+      return 'The room stays open while you wait, and you don’t need to reload.';
     case 'connecting':
       return 'This usually takes a few seconds.';
     default:

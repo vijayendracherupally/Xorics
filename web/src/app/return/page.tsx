@@ -98,7 +98,7 @@ export default function ReturnPage() {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">
+        <p className="eyebrow">
           WELCOME BACK
           {'  /  '}
           <span style={{ color: 'var(--on-ink-faint)' }}>
@@ -112,7 +112,7 @@ export default function ReturnPage() {
 
       <div className="flex flex-1 flex-col gap-12 px-5 pt-14 md:flex-row md:gap-16 md:px-16">
         <section className="min-w-0 flex-1">
-          <h1 className="t-display max-w-[16ch]">
+          <h1 className="screen-title max-w-[16ch]">
             {away === null || away < 1
               ? 'I have no idea what you have done since.'
               : `${capitalise(spell(away))} day${away === 1 ? '' : 's'}. I have no idea what you have done since.`}

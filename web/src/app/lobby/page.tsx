@@ -47,6 +47,7 @@ import { useUser } from '@/lib/use-user';
 import { mustCheck, useChecks } from '@/lib/checks';
 import { isSupabaseConfigured } from '@/lib/supabase-client';
 import { SoloPuzzle } from '@/components/Puzzle';
+import { Panel, ScreenHead } from '@/components/ui';
 
 /** A row of the table, in the shape presence uses, so the two can be merged. */
 function asPeer(d: Doubt): WaitingPeer {
@@ -108,81 +109,96 @@ export default function LobbyPage() {
   const me = waiting.mine ? (byId.get(mine) ?? asPeer(waiting.mine)) : null;
   const open = others.filter((p) => hereNow.has(p.id)).length;
 
+  /*
+   * LAID OUT 24 SEPTEMBER with the rest: a heading that says what this is,
+   * the rooms down the left, and YOUR room - with its ways to take it down, and
+   * something to do while you wait - in the column beside them, where it no
+   * longer sits under every other room at the foot of the screen.
+   */
   return (
-    <main className="flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label">
-          <span className="breathe" style={{ color: 'var(--accent)' }}>
-            ●
-          </span>
-          {'  '}
-          {others.length === 0
-            ? settled
-              ? 'NOTHING OPEN RIGHT NOW'
-              : 'LOOKING'
-            : `${others.length} OPEN — ${open} HERE NOW`}
-        </p>
-        {/* Only while it is true. Ordered for the reader, it says nothing: a
-            list that explains its own order is the product narrating itself. */}
-        {others.length > 1 && waiting.order === null && (
-          <p className="t-label text-right" style={{ color: 'var(--on-ink-faint)' }}>
-            LONGEST WAIT FIRST
-          </p>
-        )}
-      </header>
+    <main className="flex min-h-screen shrink-0 flex-col pb-10">
+      <ScreenHead
+        eyebrow={
+          <>
+            <i className={`live-dot${settled ? ' is-on' : ''}`} aria-hidden />
+            ROOMS{' '}
+            <b>
+              {others.length === 0
+                ? settled
+                  ? 'NOTHING OPEN RIGHT NOW'
+                  : 'LOOKING'
+                : `${others.length} OPEN · ${open} HERE NOW`}
+            </b>
+          </>
+        }
+        title={others.length > 0 ? 'Pick one you could talk through.' : 'It’s quiet right now.'}
+        sub={
+          others.length > 0
+            ? 'Each one is somebody’s doubt, in their words. Go in, and they get a few seconds to say yes.'
+            : 'When somebody puts a doubt up, it shows here.'
+        }
+        right={
+          // Only while it is true. Ordered for the reader, it says nothing: a
+          // list that explains its own order is the product narrating itself.
+          others.length > 1 && waiting.order === null ? (
+            <span className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+              LONGEST WAIT FIRST
+            </span>
+          ) : null
+        }
+      />
 
-      <div className="flex-1 px-5 md:px-16">
-        {error && (
-          <p className="t-label mt-8 max-w-[74ch]" style={{ color: 'var(--accent)' }}>
-            {error.toUpperCase()}
-          </p>
-        )}
-
-        {/* His rule, 12 September: an answer about every room, before the
-            next one. Until it is given they are only reading this list - not
-            in it - and the one thing on screen that opens it back up is here. */}
-        {owed && (
-          <section className="rule-top mt-8 max-w-[64ch] pt-6">
-            <p className="t-label" style={{ color: 'var(--accent)' }}>
-              YOUR LAST ROOM FIRST
+      <div className="grid flex-1 content-start gap-6 px-5 pt-8 md:px-16 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-4">
+          {error && (
+            <p className="t-label max-w-[74ch]" style={{ color: 'var(--accent)' }}>
+              {error.toUpperCase()}
             </p>
-            <Link href="/debrief" className="btn btn-primary act-accent mt-4">
-              Say how it went
-              <Icon name="arrow" size={18} />
-            </Link>
-          </section>
-        )}
+          )}
 
-        {/* His rule, 15 September: reading who is here needs an account;
-            sitting with them needs the checks. Go in leads here too. */}
-        {unchecked && !owed && (
-          <section className="rule-top mt-8 max-w-[64ch] pt-6">
-            <p className="t-label" style={{ color: 'var(--accent)' }}>
-              BEFORE YOU MEET ANYBODY
+          {/* His rule, 12 September: an answer about every room, before the
+              next one. Until it is given they are only reading this list - not
+              in it - and the one thing on screen that opens it back up is here. */}
+          {owed && (
+            <section className="card is-yours flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+              <div>
+                <p className="eyebrow">YOUR LAST ROOM FIRST</p>
+                <p className="t-read mt-1">Say how it went, and the rooms open back up for you.</p>
+              </div>
+              <Link href="/debrief" className="btn btn-primary act-accent shrink-0">
+                Say how it went
+                <Icon name="arrow" size={18} />
+              </Link>
+            </section>
+          )}
+
+          {/* His rule, 15 September: reading who is here needs an account;
+              sitting with them needs the checks. Go in leads here too. */}
+          {unchecked && !owed && (
+            <section className="card flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+              <div>
+                <p className="eyebrow">BEFORE YOU MEET ANYBODY</p>
+                <p className="t-read mt-1 max-w-[48ch]">A checked number and email. Nobody you meet ever sees them.</p>
+              </div>
+              <Link href="/verify?next=/lobby" className="btn btn-primary act-accent shrink-0">
+                Do the checks
+                <Icon name="arrow" size={18} />
+              </Link>
+            </section>
+          )}
+
+          {/* Never which way it went. lobby.ts knows whether it was a no or
+              nobody answering, and says neither - the same rule as a room ending. */}
+          {turned && !error && (
+            <p className="settle t-label" style={{ color: 'var(--accent)' }}>
+              THAT ROOM DIDN&rsquo;T OPEN.
             </p>
-            <p className="t-read mt-2 max-w-[48ch]">A checked number and email. Nobody you meet ever sees them.</p>
-            <Link href="/verify?next=/lobby" className="btn btn-primary act-accent mt-4">
-              Do the checks
-              <Icon name="arrow" size={18} />
-            </Link>
-          </section>
-        )}
+          )}
 
-        {/* Never which way it went. lobby.ts knows whether it was a no or
-            nobody answering, and says neither - the same rule as a room ending. */}
-        {turned && !error && (
-          <p className="t-label mt-8" style={{ color: 'var(--accent)' }}>
-            THAT ROOM DIDN&rsquo;T OPEN.
-          </p>
-        )}
+          {others.length === 0 && !error && <Empty settled={settled} />}
 
-        {others.length === 0 && !error && (
-          <Empty settled={settled} userId={mine} puzzle={!waiting.mine} />
-        )}
-
-        {others.length > 0 && (
-          <div className="cards mt-6">
-            {others.map((peer, i) => (
+          {others.length > 0 &&
+            others.map((peer, i) => (
               <Room
                 key={peer.id}
                 order={i}
@@ -192,26 +208,28 @@ export default function LobbyPage() {
                 onGoIn={() => waiting.goIn(peer.id)}
               />
             ))}
-          </div>
-        )}
-      </div>
+        </div>
 
-      <Mine
-        userId={mine}
-        me={me}
-        now={now}
-        suspended={whySuspended(standing, now)}
-        canOffer={!offered && mayAsk()}
-        onTellMe={waiting.tellMe}
-        onTakeDown={() => {
-          waiting.takeDown('withdrew');
-          router.push('/speak');
-        }}
-        onSolved={() => {
-          waiting.takeDown('solved');
-          router.push('/home');
-        }}
-      />
+        <aside className="flex min-w-0 flex-col gap-5">
+          <Mine
+            me={me}
+            now={now}
+            suspended={whySuspended(standing, now)}
+            canOffer={!offered && mayAsk()}
+            onTellMe={waiting.tellMe}
+            onTakeDown={() => {
+              waiting.takeDown('withdrew');
+              router.push('/speak');
+            }}
+            onSolved={() => {
+              waiting.takeDown('solved');
+              router.push('/home');
+            }}
+          />
+          {/* Waiting for somebody is not watching a list. */}
+          <SoloPuzzle userId={mine} label={waiting.mine ? 'WHILE YOU WAIT' : 'WHILE IT’S QUIET'} />
+        </aside>
+      </div>
     </main>
   );
 }
@@ -242,31 +260,31 @@ function Room({
     // when somebody new puts one up while you are looking - and never again on
     // the lobby's own ticks.
     <article
-      className="settle card flex flex-col gap-4 p-5 md:flex-row md:items-start md:gap-10 md:p-7"
-      style={{ animationDelay: `${Math.min(order, 8) * 45}ms`, opacity: here ? undefined : 0.72 }}
+      className={`settle card room-card p-5 md:p-6${here ? '' : ' is-away'}`}
+      style={{ animationDelay: `${Math.min(order, 8) * 45}ms` }}
     >
-      <div className="min-w-0 flex-1">
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          {ago(peer.joinedAt, now)}
-          {!here && '  /  NOT HERE NOW'}
+      <div className="flex items-center justify-between gap-4">
+        <p className="t-label flex items-center gap-2.5" style={{ color: here ? 'var(--accent)' : 'var(--on-ink-faint)' }}>
+          <i className={`live-dot${here ? ' is-on' : ''}`} aria-hidden />
+          {here ? 'HERE NOW' : 'AWAY RIGHT NOW'}
+          <span style={{ color: 'var(--on-ink-faint)' }}>· UP {ago(peer.joinedAt, now)}</span>
         </p>
-        <div className="mt-2">
-          <DoubtCard asks={peer.asks} said={peer.said} brief={peer.brief} />
-        </div>
+        {here && (
+          <button type="button" onClick={onGoIn} className="btn btn-secondary shrink-0">
+            Go in
+            <Icon name="arrow" size={18} />
+          </button>
+        )}
       </div>
-      {here && (
-        <button type="button" onClick={onGoIn} className="btn btn-secondary shrink-0 self-start">
-          Go in
-          <Icon name="arrow" size={18} />
-        </button>
-      )}
+      <div className="mt-3">
+        <DoubtCard asks={peer.asks} said={peer.said} brief={peer.brief} />
+      </div>
     </article>
   );
 }
 
-/** Your own room, on the accent rule, with the ways to take it down. */
+/** Your own room, with the ways to take it down. */
 function Mine({
-  userId,
   me,
   now,
   suspended,
@@ -275,7 +293,6 @@ function Mine({
   onTakeDown,
   onSolved,
 }: {
-  userId: string;
   me: WaitingPeer | null;
   now: number;
   /** Why they cannot post right now, or null. Their receipt, not a telling-off. */
@@ -286,48 +303,44 @@ function Mine({
   onTakeDown: () => void;
   onSolved: () => void;
 }) {
-  const shell = (children: React.ReactNode) => (
-    <section className="mt-12 px-5 py-8 md:px-16" style={{ borderTop: '1px solid var(--ink-rule)' }}>
-      {children}
-    </section>
-  );
-
   if (suspended) {
-    return shell(
-      <>
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          YOU CAN&rsquo;T POST RIGHT NOW
-        </p>
-        <p className="t-read mt-3 max-w-[52ch]">{suspended}</p>
-      </>,
+    return (
+      <Panel title={<span style={{ color: 'var(--accent)' }}>YOU CAN&rsquo;T POST RIGHT NOW</span>}>
+        <p className="panel-body t-read">{suspended}</p>
+      </Panel>
     );
   }
 
   if (!me) {
-    return shell(
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <p className="t-label" style={{ color: 'var(--on-ink-label)' }}>
-          YOU HAVEN&rsquo;T POSTED A DOUBT
-        </p>
-        <Link href="/speak" className="btn btn-primary">
-          <Icon name="mic" size={20} />
-          Say what you&rsquo;re stuck on
-        </Link>
-      </div>,
+    return (
+      <Panel title="YOUR ROOM">
+        <div className="panel-empty">
+          <span>You haven&rsquo;t put a doubt up. Say it out loud and yours goes here.</span>
+          <Link href="/speak" className="btn btn-primary">
+            <Icon name="mic" size={18} />
+            Say what you&rsquo;re stuck on
+          </Link>
+        </div>
+      </Panel>
     );
   }
 
-  return shell(
-    <>
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        YOURS &mdash; {ago(me.joinedAt, now)}
-      </p>
-      <div className="mt-3 pl-5" style={{ borderLeft: '2px solid var(--accent)' }}>
+  return (
+    <section className="panel" style={{ borderColor: 'rgba(255, 74, 28, 0.4)' }}>
+      <div className="panel-head">
+        <span className="flex items-center gap-2.5" style={{ color: 'var(--accent)' }}>
+          <i className="live-dot is-on" aria-hidden />
+          YOUR ROOM
+        </span>
+        <span style={{ color: 'var(--on-ink-faint)' }}>UP {ago(me.joinedAt, now)}</span>
+      </div>
+      <div className="panel-body">
         <DoubtCard asks={me.asks} said={me.said} brief={me.brief} />
       </div>
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-5 pb-5">
         <button type="button" onClick={onSolved} className="btn btn-secondary">
-          I have this sorted
+          <Icon name="check" size={18} />
+          It&rsquo;s sorted
         </button>
         <button type="button" onClick={onTakeDown} className="btn-quiet">
           TAKE IT DOWN
@@ -338,27 +351,14 @@ function Mine({
           </button>
         )}
       </div>
-      {/* Waiting for somebody is not watching a list. */}
-      <div className="mt-10">
-        <SoloPuzzle userId={userId} label="WHILE YOU WAIT" />
-      </div>
-    </>,
+    </section>
   );
 }
 
-function Empty({
-  settled,
-  userId,
-  puzzle,
-}: {
-  settled: boolean;
-  userId: string;
-  /** False when their own room is up: that section carries one already. */
-  puzzle: boolean;
-}) {
+function Empty({ settled }: { settled: boolean }) {
   if (!settled) {
     return (
-      <p className="t-label mt-10" style={{ color: 'var(--on-ink-faint)' }}>
+      <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
         <span className="breathe">●</span>
         {'  '}LOOKING FOR WHO IS HERE
       </p>
@@ -367,12 +367,18 @@ function Empty({
   // Not one sentence on an empty screen: the mark, with the other person's dot
   // breathing - a room waiting for somebody, which is what this is.
   return (
-    <div className="settle mt-14 flex flex-col items-start gap-7">
-      <Mark size={72} motion="wait" />
-      {/* The header already says NOTHING OPEN RIGHT NOW; this says it once
-          more only in a warmer voice, not the same words twice. */}
-      <p className="t-statement t-head max-w-[22ch]">It&rsquo;s quiet right now.</p>
-      {puzzle && <SoloPuzzle userId={userId} label="WHILE IT’S QUIET" />}
+    <div className="settle card flex flex-col items-start gap-5 p-6 md:flex-row md:items-center md:p-8">
+      <span style={{ color: 'var(--on-ink)' }}>
+        <Mark size={64} motion="wait" />
+      </span>
+      <div>
+        <p className="t-lede" style={{ fontWeight: 650 }}>
+          No rooms open this minute.
+        </p>
+        <p className="t-read mt-1" style={{ color: 'var(--on-ink-label)' }}>
+          Put yours up and you&rsquo;re first in line when somebody comes.
+        </p>
+      </div>
     </div>
   );
 }
@@ -380,9 +386,9 @@ function Empty({
 function Gate({ reason, href, cta }: { reason: string; href: '/#get-in' | '/speak'; cta: string }) {
   return (
     <main className="flex min-h-screen flex-col justify-between">
-      <p className="t-label px-5 pt-11 md:px-16">XORICS</p>
-      <div className="px-5 md:px-16">
-        <h1 className="t-display max-w-[18ch]">{reason}</h1>
+      <div className="stagger px-5 pt-11 md:px-16">
+        <p className="eyebrow">ROOMS</p>
+        <h1 className="screen-title max-w-[18ch]">{reason}</h1>
       </div>
       <div className="action-bar">
         <Link href={href} className="btn btn-primary">
@@ -400,8 +406,8 @@ function Gate({ reason, href, cta }: { reason: string; href: '/#get-in' | '/spea
 function ago(joinedAt: number, now: number): string {
   const minutes = Math.floor(Math.max(0, now - joinedAt) / 60_000);
   if (minutes < 1) return 'JUST NOW';
-  if (minutes < 60) return `${minutes} MIN AGO`;
+  if (minutes < 60) return `${minutes} MIN`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `${hours} HR AGO`;
-  return `${Math.floor(hours / 24)} DAYS AGO`;
+  if (hours < 48) return `${hours} HR`;
+  return `${Math.floor(hours / 24)} DAYS`;
 }

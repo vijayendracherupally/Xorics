@@ -209,6 +209,8 @@ console.log('\nsaying it back in a line');
   );
   check('and nothing it does not', summary(one({ package: '', role: '' })).join(' / ') === '2 rounds / offered');
   check('one round is singular', summary(one({ rounds: [one().rounds[0]] })).includes('1 round'));
+  check('a bare number is not a package in a summary', !summary(one({ package: '12' })).includes('12'));
+  check('a package with its unit is', summary(one({ package: '6.5 LPA' })).includes('6.5 LPA'));
   check('a blank one says nothing at all', summary(BLANK).length === 0);
 
   // Every outcome renders, and none of them is dressed up as good or bad news.

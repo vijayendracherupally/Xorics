@@ -8,10 +8,14 @@
  *
  * WHAT IS SENT: what they said about themselves, and nothing else. Not their
  * username, not their record, not anything they said anywhere else.
+ *
+ * Since 24 September the screen asks four questions one at a time and sends
+ * `answers`, one per question; the model reads each under its question and
+ * the quotes are checked against their words alone. A bare `said` still works.
  */
 
 import { introIt, providers } from '@/lib/reader';
-import { INTRO_AT_LEAST } from '@/lib/intro';
+import { INTRO_AT_LEAST, PROMPTS, asked, joined } from '@/lib/intro';
 import { wordCount } from '@/lib/reading';
 import { admit } from '@/lib/gate';
 
@@ -43,9 +47,20 @@ export async function POST(request: Request) {
   if (no) return no;
 
   let said = '';
+  let shown = '';
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    said = typeof body.said === 'string' ? body.said.slice(0, TOO_LONG) : '';
+    if (Array.isArray(body.answers)) {
+      const answers = PROMPTS.map((_, i) => {
+        const a = (body.answers as unknown[])[i];
+        return typeof a === 'string' ? a.slice(0, TOO_LONG / PROMPTS.length) : '';
+      });
+      said = joined(answers);
+      shown = asked(answers);
+    } else {
+      said = typeof body.said === 'string' ? body.said.slice(0, TOO_LONG) : '';
+      shown = said;
+    }
   } catch {
     return Response.json({ lines: [], covered: [], source: 'none' }, { status: 400 });
   }
@@ -54,7 +69,7 @@ export async function POST(request: Request) {
     return Response.json({ lines: [], covered: [], source: 'none' });
   }
 
-  const result = await introIt(said);
+  const result = await introIt(said, shown);
   return Response.json({
     lines: result.lines,
     covered: result.covered,

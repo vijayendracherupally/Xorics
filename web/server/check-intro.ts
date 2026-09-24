@@ -15,7 +15,10 @@ import {
   MAX_LINES,
   NOTHING_READ,
   PROMPTS,
+  asked,
   cleanIntro,
+  joined,
+  quoteAdds,
   notYet,
 } from '../src/lib/intro.ts';
 
@@ -31,30 +34,51 @@ function section(name: string) {
 const SAID =
   "I'm preparing for Amazon and Flipkart SDE interviews in December, I've done about 150 LeetCode problems, mostly arrays, and when I get stuck I usually look at the solution after twenty minutes. I want to get better at explaining out loud.";
 
-section('the four prompts');
-ok('there are four, in the order a person would say them', PROMPTS.map((p) => p.key).join() === 'goal,where,stuck,want');
+section('the four questions');
+ok('there are four, easiest first', PROMPTS.map((p) => p.key).join() === 'now,learning,stuck,want');
 ok('nothing is read below a sentence', INTRO_AT_LEAST >= 6);
-ok('they are about coding interview prep, not about anything at all', PROMPTS.some((p) => /DSA/.test(p.say)) && PROMPTS.some((p) => /problem/.test(p.say)));
-ok('none of them asks how good somebody is', !PROMPTS.some((p) => /strong|weak|good at|rating|how many/i.test(p.say)));
+// 24 Sep, his words: a first-year student does not know which company, "and
+// we don't even care about the company". Xorics was never interview prep.
+ok(
+  'none of them asks about companies, interviews or placements',
+  !PROMPTS.some((p) => /compan|interview|placement|recruit|offer|role/i.test(`${p.ask} ${p.hint} ${p.example}`)),
+);
+ok('the story question is still there - the engine starts from it', PROMPTS.some((p) => p.key === 'stuck' && /problem/.test(p.ask)));
+ok(
+  'none of them asks how good somebody is',
+  !PROMPTS.some((p) => /strong|weak|good at|rating|how many|level/i.test(`${p.ask} ${p.hint}`)),
+);
+ok('every question has a hint and an example in somebody’s own voice', PROMPTS.every((p) => p.hint && /^Like: “/.test(p.example)));
+ok('the accent phrase is really in the question', PROMPTS.every((p) => p.ask.includes(p.lit)));
+
+section('read as one, never line by line');
+{
+  const answers = ['first year CSE', '', 'rotated array binary search, watched a video', 'explaining out loud'];
+  const shown = asked(answers);
+  ok('each answer goes under the question it was said to', shown.includes(`Asked: ${PROMPTS[0].ask}\nThey said: first year CSE`));
+  ok('an unanswered question is left out, not sent empty', !shown.includes(PROMPTS[1].ask));
+  ok('their words alone, for checking quotes', joined(answers) === 'first year CSE\nrotated array binary search, watched a video\nexplaining out loud');
+  ok('nothing at all is nothing', asked(['', ' ', '', '']) === '' && joined(['', '', '', '']) === '');
+}
 
 section('a good reply survives, with its receipts');
 {
   const r = cleanIntro(
     {
       lines: [
-        { text: 'Amazon and Flipkart SDE interviews, in December', part: 'goal', quote: 'Amazon and Flipkart SDE interviews in December' },
-        { text: 'About 150 LeetCode problems, mostly arrays.', part: 'where', quote: "I've done about 150 LeetCode problems, mostly arrays" },
+        { text: 'Amazon and Flipkart SDE interviews, in December', part: 'now', quote: 'Amazon and Flipkart SDE interviews in December' },
+        { text: 'About 150 LeetCode problems, mostly arrays.', part: 'learning', quote: "I've done about 150 LeetCode problems, mostly arrays" },
         { text: 'Looks at the solution after twenty minutes stuck', part: 'stuck', quote: 'look at the solution after twenty minutes' },
       ],
-      covered: ['goal', 'where', 'stuck'],
+      covered: ['now', 'learning', 'stuck'],
     },
     SAID,
   );
   ok('three lines kept', r.lines.length === 3);
   ok('the trailing full stop goes', r.lines[1].text === 'About 150 LeetCode problems, mostly arrays');
   ok('a quote that is really in there is kept', r.lines[0].quote === 'Amazon and Flipkart SDE interviews in December');
-  ok('each line keeps which prompt it answers', r.lines.map((l) => l.part).join() === 'goal,where,stuck');
-  ok('covered is what they answered', r.covered.join() === 'goal,where,stuck');
+  ok('each line keeps which prompt it answers', r.lines.map((l) => l.part).join() === 'now,learning,stuck');
+  ok('covered is what they answered', r.covered.join() === 'now,learning,stuck');
   ok('and the one they did not is what is left to ask', notYet(r.covered).map((p) => p.key).join() === 'want');
 }
 
@@ -62,7 +86,7 @@ section('take, do not invent');
 {
   const r = cleanIntro(
     {
-      lines: [{ text: 'Around 150 problems', part: 'where', quote: 'I have solved one hundred and fifty problems so far' }],
+      lines: [{ text: 'Around 150 problems', part: 'learning', quote: 'I have solved one hundred and fifty problems so far' }],
       covered: [],
     },
     SAID,
@@ -75,12 +99,12 @@ section('never a judgement');
   const r = cleanIntro(
     {
       lines: [
-        { text: 'You are behind on graphs', part: 'where', quote: '' },
-        { text: 'You have not practised enough', part: 'where', quote: '' },
+        { text: 'You are behind on graphs', part: 'learning', quote: '' },
+        { text: 'You have not practised enough', part: 'learning', quote: '' },
         { text: 'You never explain your approach', part: 'stuck', quote: '' },
         { text: 'Wants to explain out loud', part: 'want', quote: 'I want to get better at explaining out loud' },
       ],
-      covered: ['where', 'stuck', 'want'],
+      covered: ['learning', 'stuck', 'want'],
     },
     SAID,
   );
@@ -98,20 +122,37 @@ ok('NOTHING_READ is empty', NOTHING_READ.lines.length === 0 && NOTHING_READ.cove
 }
 {
   const r = cleanIntro(
-    { lines: [{ text: 'Amazon in December', part: 'mood' }], covered: ['goal', 'mood', 7] },
+    { lines: [{ text: 'Amazon in December', part: 'mood' }], covered: ['now', 'mood', 7] },
     SAID,
   );
   ok('an unknown part is ignored', r.lines[0].part === undefined);
-  ok('an unknown covered entry is ignored', r.covered.join() === 'goal');
+  ok('an unknown covered entry is ignored', r.covered.join() === 'now');
 }
 {
-  const r = cleanIntro({ lines: [{ text: 'Wants to explain out loud', part: 'want' }], covered: ['goal'] }, SAID);
-  ok('a line that answers a prompt covers it, in prompt order', r.covered.join() === 'goal,want');
+  const r = cleanIntro({ lines: [{ text: 'Wants to explain out loud', part: 'want' }], covered: ['now'] }, SAID);
+  ok('a line that answers a prompt covers it, in prompt order', r.covered.join() === 'now,want');
 }
+
+section('a line starts like a line');
+{
+  const r = cleanIntro({ lines: [{ text: 'second year CSE, started this summer' }, { text: 'dp is scary' }, { text: 'iOS apps on the side' }] }, SAID);
+  ok('a real first word is capitalised', r.lines[0].text === 'Second year CSE, started this summer');
+  ok('a short term is left as it is', r.lines[1].text === 'dp is scary');
+  ok('a mixed-case name is left as it is', r.lines[2].text === 'iOS apps on the side');
+}
+
+section('a quote only when it adds something');
+ok('the same words twice are shown once', !quoteAdds('Mostly arrays and strings, just started recursion', 'mostly arrays and strings, just started recursion'));
+ok('filler in the quote does not make it different', !quoteAdds('Want to get better at explaining the approach', 'uh I want to get better at explaining the approach'));
+ok(
+  'how they actually put it is kept',
+  quoteAdds('Binary search on a rotated array, watched a video', 'last week a binary search on a rotated array beat me, I couldn’t find the pivot so I watched a video'),
+);
+ok('no quote, nothing to show', !quoteAdds('Anything', undefined));
 
 section('a handful, and each one a line');
 {
-  const many = Array.from({ length: 9 }, (_, i) => ({ text: `Line number ${i} about arrays`, part: 'where' }));
+  const many = Array.from({ length: 9 }, (_, i) => ({ text: `Line number ${i} about arrays`, part: 'learning' }));
   ok(`at most ${MAX_LINES}`, cleanIntro({ lines: many }, SAID).lines.length === MAX_LINES);
   ok(
     'a paragraph is not a line',

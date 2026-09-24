@@ -33,6 +33,7 @@ import { signIn, signUp, PASSWORD_MIN, USERNAME_MAX, validatePassword } from '@/
 import { looksLikeCode } from '@/lib/code';
 import { resetWithCode, type Reset } from '@/lib/recovery';
 import { checksOn, useChecks } from '@/lib/checks';
+import { Icon } from '@/components/Icons';
 
 type Mode = 'login' | 'signup' | 'reset';
 
@@ -54,6 +55,8 @@ export function AuthForm() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The password in plain sight, on a press. */
+  const [seen, setSeen] = useState(false);
   // Said up front only while it is true: the checks before meeting anybody.
   const meetingChecked = checksOn(useChecks(null, { signedOut: true }));
 
@@ -104,144 +107,187 @@ export function AuthForm() {
     router.push('/home');
   };
 
+  /*
+   * LAID OUT 24 SEPTEMBER, with the rest of the product. It was one paper band
+   * with a heading, three underlined fields and two caps links that swapped
+   * the form under you. Now: what we ask for and what we do not on the left,
+   * and the form on a card on the right, with Sign up and Log in as two tabs
+   * you can see - the way every product people already trust does it.
+   */
   return (
-    <div className="on-paper px-5 py-9 md:px-14 md:py-12">
-      <div className="max-w-[46ch]">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          ANONYMOUS BY DEFAULT
-        </p>
-        <h2 className="t-statement mt-3 t-head" style={{ fontWeight: 700 }}>
-          {mode === 'signup' ? 'Make an account.' : mode === 'login' ? 'Welcome back.' : 'Back in with your code.'}
-        </h2>
-        <p className="t-read mt-3">
-          {mode === 'signup'
-            ? meetingChecked
-              ? 'A username and a password. Before your first doubt, your birthday, a phone number and an email, checked once. Nobody you talk to ever sees any of it.'
-              : 'A username and a password. No real name, no college. Nobody you talk to ever sees any of it.'
-            : mode === 'login'
-              ? 'Log in with the username you chose.'
-              : 'Your username, the recovery code you saved, and a new password.'}
-        </p>
+    <div className="on-paper px-5 py-12 md:px-16 md:py-16">
+      <div className="mx-auto grid max-w-[1120px] gap-10 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center lg:gap-16">
+        <div className="min-w-0">
+          <p className="eyebrow">ANONYMOUS BY DEFAULT</p>
+          <h2 className="screen-title max-w-[16ch]">
+            {mode === 'signup' ? 'Start with a username.' : mode === 'login' ? 'Welcome back.' : 'Back in with your code.'}
+          </h2>
+          <p className="screen-sub max-w-[44ch]">
+            {mode === 'signup'
+              ? meetingChecked
+                ? 'Before your first doubt we ask your birthday, a phone number and an email, checked once. Nobody you talk to ever sees any of it.'
+                : 'That and a password is all it takes to start. Nobody you talk to ever sees your account.'
+              : mode === 'login'
+                ? 'Log in with the username you chose.'
+                : 'Your username, the recovery code you saved, and a new password.'}
+          </p>
+          <ul className="mt-7 flex flex-col gap-2.5">
+            {['NO REAL NAME, NO COLLEGE', 'NO CAMERA, EVER', 'VOICE AND SCREEN, STRAIGHT BETWEEN YOU TWO'].map((line) => (
+              <li key={line} className="t-label flex items-center gap-3" style={{ color: 'var(--on-paper-label)' }}>
+                <span style={{ color: 'var(--accent)' }}>
+                  <Icon name="check" size={16} />
+                </span>
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        <form className="mt-8 flex flex-col gap-6" onSubmit={submit}>
-          <Field label="USERNAME">
-            <input
-              id="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              maxLength={USERNAME_MAX}
-              className="w-full bg-transparent outline-none"
-              style={paperInput}
-            />
-          </Field>
+        <div className="panel min-w-0">
+          {mode !== 'reset' && (
+            <div className="seg" role="tablist" aria-label="Sign up or log in">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'signup'}
+                onClick={() => switchTo('signup')}
+              >
+                Sign up
+              </button>
+              <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => switchTo('login')}>
+                Log in
+              </button>
+            </div>
+          )}
 
-          {mode === 'reset' && (
-            <Field label="RECOVERY CODE">
+          <form className="flex flex-col gap-5 p-5 md:p-7" onSubmit={submit}>
+            {mode === 'reset' && (
+              <button type="button" onClick={() => switchTo('login')} className="btn-quiet self-start" style={{ minHeight: 32 }}>
+                <Icon name="back" size={16} />
+                BACK TO LOG IN
+              </button>
+            )}
+
+            <Field label="USERNAME" hint={mode === 'signup' ? 'Anything you like. Not your real name.' : undefined} htmlFor="username">
               <input
-                id="code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                autoComplete="off"
-                autoCapitalize="characters"
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
                 spellCheck={false}
-                placeholder="ABCD-EFGH-JKLM-NPQR"
-                className="w-full bg-transparent outline-none"
-                style={{ ...paperInput, letterSpacing: '0.06em' }}
+                maxLength={USERNAME_MAX}
+                className="field w-full"
               />
             </Field>
-          )}
 
-          <Field
-            label={mode === 'reset' ? 'NEW PASSWORD' : 'PASSWORD'}
-            hint={mode !== 'login' ? `At least ${PASSWORD_MIN} characters.` : undefined}
-          >
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              className="w-full bg-transparent outline-none"
-              style={paperInput}
-            />
-          </Field>
+            {mode === 'reset' && (
+              <Field label="RECOVERY CODE" htmlFor="code">
+                <input
+                  id="code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  placeholder="ABCD-EFGH-JKLM-NPQR"
+                  className="field is-code w-full"
+                />
+              </Field>
+            )}
 
-          {error && (
-            <p className="settle t-label" style={{ color: 'var(--accent)' }}>
-              {error}
-            </p>
-          )}
+            <Field
+              label={mode === 'reset' ? 'NEW PASSWORD' : 'PASSWORD'}
+              hint={mode !== 'login' ? `At least ${PASSWORD_MIN} characters.` : undefined}
+              htmlFor="password"
+            >
+              <span className="relative block">
+                <input
+                  id="password"
+                  type={seen ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  className="field w-full"
+                  style={{ paddingRight: 52 }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setSeen((s) => !s)}
+                  className="icon-btn absolute top-1/2 right-1 -translate-y-1/2"
+                  aria-label={seen ? 'Hide the password' : 'Show the password'}
+                  title={seen ? 'Hide the password' : 'Show the password'}
+                >
+                  <Icon name={seen ? 'eyeOff' : 'eye'} size={18} />
+                </button>
+              </span>
+            </Field>
 
-          <button type="submit" disabled={busy} className="btn btn-ink self-start disabled:opacity-50">
-            {busy
-              ? 'Working…'
-              : mode === 'signup'
-                ? 'Create the account'
-                : mode === 'login'
-                  ? 'Log in'
-                  : 'Set the new password'}
-          </button>
-        </form>
+            {error && (
+              <p className="settle t-label" style={{ color: 'var(--accent)' }}>
+                {error}
+              </p>
+            )}
 
-        <div className="mt-5 flex flex-col items-start gap-1">
-          {mode === 'login' && (
-            <button type="button" onClick={() => switchTo('reset')} className="btn-quiet">
-              FORGOT YOUR PASSWORD?
+            <button type="submit" disabled={busy} className="btn btn-primary w-full disabled:opacity-60">
+              {busy
+                ? mode === 'signup'
+                  ? 'Making your account'
+                  : 'Checking'
+                : mode === 'signup'
+                  ? 'Create my account'
+                  : mode === 'login'
+                    ? 'Log in'
+                    : 'Set the new password'}
+              {!busy && <Icon name="arrow" size={18} />}
             </button>
-          )}
-          {mode === 'reset' && (
-            <p className="t-label max-w-[46ch]" style={{ color: 'var(--on-paper-faint)' }}>
-              WITHOUT A SAVED CODE, A PASSWORD CAN&rsquo;T BE RESET.
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => switchTo(mode === 'signup' ? 'login' : mode === 'login' ? 'signup' : 'login')}
-            className="t-label cursor-pointer underline decoration-1 underline-offset-4"
-            style={{ color: 'var(--on-paper-label)', minHeight: 44 }}
-          >
-            {mode === 'signup' ? 'I ALREADY HAVE AN ACCOUNT' : mode === 'login' ? 'I NEED TO MAKE AN ACCOUNT' : 'BACK TO LOG IN'}
-          </button>
-          <Link href="/privacy" className="btn-quiet">
-            WHAT WE KEEP
-          </Link>
+
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+              {mode === 'login' ? (
+                <button type="button" onClick={() => switchTo('reset')} className="btn-quiet">
+                  FORGOT YOUR PASSWORD?
+                </button>
+              ) : mode === 'reset' ? (
+                <p className="t-label max-w-[40ch]" style={{ color: 'var(--on-paper-faint)' }}>
+                  WITHOUT A SAVED CODE, A PASSWORD CAN&rsquo;T BE RESET.
+                </p>
+              ) : (
+                <span />
+              )}
+              <Link href="/privacy" className="btn-quiet">
+                WHAT WE KEEP
+              </Link>
+            </div>
+          </form>
         </div>
       </div>
     </div>
   );
 }
 
-/** Fields are a label, a line and the text on it. No boxes anywhere else either. */
+/** A label over its field, and a line of help under it when there is one. */
 function Field({
   label,
   hint,
+  htmlFor,
   children,
 }: {
   label: string;
   hint?: string;
+  htmlFor: string;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <p className="t-label" style={{ color: 'var(--on-paper-label)' }}>
+      <label htmlFor={htmlFor} className="t-label block" style={{ color: 'var(--on-paper-label)' }}>
         {label}
-      </p>
-      <div className="mt-1" style={{ borderBottom: '1px solid var(--paper-rule)' }}>
-        {children}
-      </div>
+      </label>
+      <div className="mt-1.5">{children}</div>
       {hint && (
-        <p className="t-label mt-2 max-w-[52ch]" style={{ color: 'var(--on-paper-faint)' }}>
-          {hint}
+        <p className="t-label mt-1.5 max-w-[52ch]" style={{ color: 'var(--on-paper-faint)' }}>
+          {hint.toUpperCase()}
         </p>
       )}
     </div>
   );
 }
-
-const paperInput: React.CSSProperties = {
-  fontSize: 'var(--fs-read)',
-  lineHeight: 1.5,
-  paddingBottom: 6,
-  color: 'var(--on-paper)',
-};

@@ -39,7 +39,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { fitBeside, MicNotes, Surface, useSaying } from '@/components/Saying';
+import { fitBeside, Stage, useSaying } from '@/components/Saying';
+import { Icon } from '@/components/Icons';
+import { Panel } from '@/components/ui';
 import { Dock } from '@/components/Dock';
 import { usePeople } from '@/components/People';
 import { useAcross } from '@/lib/across';
@@ -307,83 +309,88 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
     ],
   );
 
+  /*
+   * REDRAWN 24 SEPTEMBER. His words: "even after the room... I seriously
+   * couldn't feel that professional touch". It was a line of caps and three
+   * rows of buttons floating on an empty screen. Now the first question IS the
+   * heading, the others are cards you answer with one tap each, and the few
+   * words after sit on the same stage as every other screen where somebody
+   * talks, with what they change on your record in a panel beside it.
+   */
+  const where = [howLong(sat.seconds), about ? keyWords(doubt) : ''].filter(Boolean).join(' · ');
+
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <div className="t-label">
-          <span style={{ color: 'var(--accent)' }}>●</span>
-          {'  '}
-          {howLong(sat.seconds)}
-          {about && (
-            <>
-              {'  /  '}
-              {keyWords(doubt)}
-            </>
-          )}
-          {knowsWhoLeft && (
-            <>
-              {'  /  '}
-              <span style={{ color: 'var(--on-ink-faint)' }}>
-                {sat.theyLeft ? 'THEY HAVE ALREADY GONE' : 'YOU LEFT FIRST'}
-              </span>
-            </>
-          )}
+      <header className="screen-head">
+        <div className="stagger min-w-0">
+          <p className="eyebrow">
+            YOUR ROOM <b>{where}</b>
+            {knowsWhoLeft && <b>{sat.theyLeft ? '· THEY LEFT FIRST' : '· YOU LEFT FIRST'}</b>}
+          </p>
+          <h1 className="screen-title">How did it go?</h1>
+          <div className="choices mt-5" role="group" aria-label="How did it go">
+            {HOW.map((o) => (
+              <Choice
+                key={o.value}
+                on={answers.how === o.value}
+                onPick={() => setAnswers((was) => ({ ...was, how: o.value }))}
+              >
+                {o.label}
+              </Choice>
+            ))}
+          </div>
         </div>
         {/* The room was peer to peer and we never heard a word of it. This
             screen is not the room, and saying so is the difference between a
             promise kept and a promise fudged. */}
-        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
+        <p className="t-label mt-4 md:mt-0 md:max-w-[26ch] md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
           NOTHING SAID INSIDE THE ROOM EVER REACHED US
         </p>
       </header>
 
-      <div className="flex flex-1 flex-col gap-12 px-5 pt-10 md:flex-row md:gap-14 md:px-16">
-        <section className="order-1 min-w-0 flex-1">
-          <Taps
-            answers={answers}
-            partner={partner}
-            askEngaged={ask.engaged}
-            askSolved={ask.solved}
-            onChange={(next) => setAnswers((was) => ({ ...was, ...next }))}
-          />
+      <div className="px-5 pt-8 md:px-16">
+        <Taps
+          answers={answers}
+          partner={partner}
+          askEngaged={ask.engaged}
+          askSolved={ask.solved}
+          onChange={(next) => setAnswers((was) => ({ ...was, ...next }))}
+        />
+      </div>
 
-          {ask.speak && (
-            <div className="mt-12">
-              {/* Asked like a person would, and never about a role - see
-                  talkAbout in after.ts. It follows the taps above, so it
-                  changes as they answer. */}
-              <h1 className="t-lede max-w-[34ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-                {talk.lead}
-              </h1>
-              <p className="t-read mt-2 max-w-[52ch]" style={{ color: 'var(--on-ink-label)' }}>
-                {talk.hint}
-              </p>
+      {ask.speak && (
+        <div className="grid flex-1 content-start gap-5 px-5 pt-10 md:px-16 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
+          <section className="min-w-0">
+            {/* Asked like a person would, and never about a role - see
+                talkAbout in after.ts. It follows the taps above, so it
+                changes as they answer. */}
+            <p className="eyebrow">IN YOUR WORDS</p>
+            <h2 className="t-head mt-2 max-w-[34ch]" style={{ fontWeight: 700 }}>
+              {talk.lead}
+            </h2>
+            <p className="t-read mt-2 max-w-[60ch]" style={{ color: 'var(--on-ink-label)' }}>
+              {talk.hint}
+            </p>
 
-              <div className="mt-8">
-                <Surface
-                  saying={saying}
-                  label="How the room went"
-                  placeholder={[
-                    'Press the microphone and say it however it comes out.',
-                    'Go on. What actually happened in there?',
-                  ]}
-                  maxHeight={SURFACE_MAX}
-                  type={fitBeside(text.length + speech.interim.length)}
-                />
-              </div>
-
-              <MicNotes speech={speech} />
+            <div className="mt-6">
+              <Stage
+                saying={saying}
+                label="HOW THE ROOM WENT"
+                placeholder={[
+                  'Press the microphone and say it however it comes out.',
+                  'Go on. What actually happened in there?',
+                ]}
+                maxHeight={SURFACE_MAX}
+                minHeight="min(18vh, 160px)"
+                type={fitBeside(text.length + speech.interim.length)}
+              />
             </div>
-          )}
-        </section>
+          </section>
 
-        {/* On a phone your own words come first. Reading what we think it changed
-            before you have said anything gets the order of the product backwards. */}
-        {ask.speak && (
-          <aside
-            className="order-2 w-full shrink-0 border-t pt-9 md:w-[452px] md:border-t-0 md:border-l md:pt-0 md:pl-10"
-            style={{ borderColor: 'var(--ink-rule)' }}
-          >
+          {/* On a phone your own words come first. Reading what we think it
+              changed before you have said anything gets the order of the
+              product backwards. */}
+          <aside className="flex min-w-0 flex-col gap-5">
             <Record
               rows={rows}
               removed={removed}
@@ -402,8 +409,8 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
               onSend={() => across.send(mine)}
             />
           </aside>
-        )}
-      </div>
+        </div>
+      )}
 
       {ask.speak && (
         <Next
@@ -456,11 +463,12 @@ const ENGAGED: { value: Engaged; label: string }[] = [
 ];
 
 /**
- * Three questions, one tap each.
+ * The rest of the questions, one tap each, as cards. The first one - how it
+ * went - is the screen's heading.
  *
- * The second one is about another person, which is why it says who sees it -
- * nobody but us, never as a number, never to them. The third says the one
- * thing that makes it safe to answer honestly: a no is never passed on.
+ * The one about the other person says who sees it - nobody but us, never as a
+ * number, never to them. The last says the one thing that makes it safe to
+ * answer honestly: a no is never passed on.
  */
 function Taps({
   answers,
@@ -475,21 +483,19 @@ function Taps({
   askSolved: boolean;
   onChange: (next: Partial<Answers>) => void;
 }) {
+  const any = askSolved || askEngaged || partner;
+  if (!any) return null;
   return (
-    <div className="flex flex-col gap-9">
-      <Question label="HOW DID IT GO">
-        {HOW.map((o) => (
-          <Choice key={o.value} on={answers.how === o.value} onPick={() => onChange({ how: o.value })}>
-            {o.label}
-          </Choice>
-        ))}
-      </Question>
-
+    <div className="stagger grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {/* No doubt left hanging (18 September). A "not yet" is not a failure
           of anybody's: it keeps the doubt open, and the next screen is what
           happens to it. */}
       {askSolved && (
-        <Question label="YOUR DOUBT" note={answers.solved === false ? 'WE’LL KEEP IT OPEN' : undefined}>
+        <Question
+          label="YOUR DOUBT"
+          done={answers.solved !== null}
+          note={answers.solved === false ? 'WE’LL KEEP IT OPEN FOR YOU' : 'SOLVED, OR STILL OPEN?'}
+        >
           <Choice on={answers.solved === true} onPick={() => onChange({ solved: true })}>
             Solved
           </Choice>
@@ -500,13 +506,9 @@ function Taps({
       )}
 
       {askEngaged && (
-        <Question label="DID THEY ACTUALLY WORK AT IT WITH YOU" note="ONLY WE SEE THIS">
+        <Question label="DID THEY WORK AT IT WITH YOU" done={answers.engaged !== null} note="ONLY WE SEE THIS, NEVER THEM">
           {ENGAGED.map((o) => (
-            <Choice
-              key={o.value}
-              on={answers.engaged === o.value}
-              onPick={() => onChange({ engaged: o.value })}
-            >
+            <Choice key={o.value} on={answers.engaged === o.value} onPick={() => onChange({ engaged: o.value })}>
               {o.label}
             </Choice>
           ))}
@@ -514,7 +516,7 @@ function Taps({
       )}
 
       {partner && (
-        <Question label="SIT WITH THEM AGAIN" note="ONLY IF THEY SAY YES TOO — A NO IS NEVER PASSED ON">
+        <Question label="SIT WITH THEM AGAIN" done={answers.again !== null} note="ONLY IF THEY SAY YES TOO. A NO IS NEVER PASSED ON">
           <Choice on={answers.again === true} onPick={() => onChange({ again: true })}>
             Yes
           </Choice>
@@ -530,23 +532,33 @@ function Taps({
 function Question({
   label,
   note,
+  done,
   children,
 }: {
   label: string;
   note?: string;
+  done: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <fieldset>
-      <legend className="t-label" style={{ color: 'var(--on-ink)' }}>
-        {label}
-      </legend>
-      <div className="choices mt-3">{children}</div>
-      {note && (
-        <p className="t-label mt-2" style={{ color: 'var(--on-ink-faint)' }}>
-          {note}
-        </p>
-      )}
+    <fieldset className="panel flex flex-col">
+      <legend className="sr-only">{label}</legend>
+      <div className="panel-head">
+        <span>{label}</span>
+        {done && (
+          <span style={{ color: 'var(--accent)' }} aria-label="Answered">
+            <Icon name="check" size={16} />
+          </span>
+        )}
+      </div>
+      <div className="panel-body flex flex-1 flex-col justify-between gap-4">
+        <div className="choices">{children}</div>
+        {note && (
+          <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+            {note}
+          </p>
+        )}
+      </div>
     </fieldset>
   );
 }
@@ -588,6 +600,7 @@ function Done({
       className={lacking ? 'btn btn-secondary' : 'btn btn-primary act-accent'}
     >
       {lacking ?? (finishing ? 'Saving' : 'Done')}
+      {!lacking && !finishing && <Icon name="check" size={18} />}
     </button>
   );
 }
@@ -619,100 +632,71 @@ function Record({
 }) {
   const on = useReadingOn();
   return (
-    <div>
-      <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-        WHAT THAT CHANGES ON YOUR RECORD
-        {reading && (
-          <>
-            {'  '}
-            <span className="breathe" style={{ color: 'var(--accent)' }}>
-              ●
-            </span>
-          </>
-        )}
-      </p>
-
+    <Panel
+      title="WHAT THIS CHANGES ON YOUR RECORD"
+      meta={reading ? <i className="live-dot is-on" aria-label="Reading" /> : null}
+    >
       {said === 0 && (
-        <p className="t-label mt-5" style={{ color: 'var(--on-ink-drop)' }}>
-          nothing yet — this fills in while you talk, and none of it is written until you say so
-        </p>
+        <p className="panel-empty">Fills in while you talk. Nothing is written until you press Done.</p>
       )}
 
       {unread && (
-        <p className="t-label mt-5 max-w-[52ch]" style={{ color: 'var(--accent)' }}>
-          {on === false ? `${READING_OFF}.` : 'WE COULD NOT READ THAT BACK.'}
+        <p className="panel-empty" style={{ color: 'var(--accent)' }}>
+          {on === false ? `${READING_OFF}.` : 'We couldn’t read that back.'}
         </p>
       )}
 
-      <div className="mt-5">
-        {rows.map((row) => (
-          <div key={row.id} className="settle rule-top py-4">
-            <div className="flex items-baseline justify-between gap-5">
-              <span
-                style={{
-                  fontSize: 'var(--fs-read)',
-                  lineHeight: 1.3,
-                  letterSpacing: '-0.016em',
-                  maxWidth: '24ch',
-                  color: row.kind === 'unchanged' ? 'var(--on-ink-label)' : 'var(--on-ink)'
-                }}
-              >
-                {row.text}
-              </span>
-              <span
-                className="t-label shrink-0"
-                style={{
-                  color:
-                    row.kind === 'new'
-                      ? 'var(--accent)'
-                      : row.kind === 'stronger'
-                        ? 'var(--on-ink-label)'
-                        : 'var(--on-ink-faint)'
-                }}
-              >
-                {row.kind === 'new' ? 'NEW' : row.kind === 'stronger' ? 'STRONGER' : 'UNCHANGED'}
-              </span>
-            </div>
-            <p className="t-label mt-1.5" style={{ color: 'var(--on-ink-label)' }}>
-              {row.because}
-            </p>
-            {/* The way to say no, in the same place on every row. This panel is
-                the product saying what it thinks about somebody; a record with
-                no way out of it is not theirs. */}
-            <button
-              type="button"
-              onClick={() => onTakeOut(row)}
-              className="t-label mt-1 cursor-pointer underline decoration-1 underline-offset-4"
-              style={{ color: 'var(--accent)' }}
-            >
-              {row.kind === 'new' ? 'do not write that down' : 'take it off my record'}
-            </button>
-          </div>
-        ))}
-      </div>
-
-      {settled && !unread && rows.length === 0 && said > 0 && (
-        <p className="t-label mt-5 max-w-[52ch]" style={{ color: 'var(--on-ink-faint)' }}>
-          nothing changes
-        </p>
+      {rows.length > 0 && (
+        <ul className="rows">
+          {rows.map((row) => (
+            <li key={row.id} className="settle px-5 py-4">
+              <div className="flex items-start justify-between gap-3">
+                <p
+                  className="t-read"
+                  style={{
+                    lineHeight: 1.35,
+                    fontWeight: 600,
+                    color: row.kind === 'unchanged' ? 'var(--on-ink-label)' : 'var(--on-ink)',
+                  }}
+                >
+                  {row.text}
+                </p>
+                <span className={`chip shrink-0${row.kind === 'new' ? ' is-accent' : ''}`}>
+                  {row.kind === 'new' ? 'NEW' : row.kind === 'stronger' ? 'STRONGER' : 'SAME'}
+                </span>
+              </div>
+              <p className="t-read mt-1" style={{ color: 'var(--on-ink-label)', lineHeight: 1.4 }}>
+                {row.because}
+              </p>
+              {/* The way to say no, in the same place on every row. This panel is
+                  the product saying what it thinks about somebody; a record with
+                  no way out of it is not theirs. */}
+              <button type="button" onClick={() => onTakeOut(row)} className="btn-quiet" style={{ minHeight: 34 }}>
+                {row.kind === 'new' ? 'DON’T WRITE THAT DOWN' : 'TAKE IT OFF MY RECORD'}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+
+      {settled && !unread && rows.length === 0 && said > 0 && <p className="panel-empty">Nothing changes.</p>}
 
       {/* Kept on screen struck through rather than vanishing. A correction that
           leaves no trace asks somebody to trust that it landed. */}
       {removed.length > 0 && (
-        <div className="rule-top mt-8 pt-4">
+        <div className="px-5 py-4" style={{ borderTop: '1px solid var(--ink-card-edge)' }}>
           <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-            TAKEN BACK OUT — GONE FROM YOUR RECORD ALREADY
+            TAKEN BACK OUT
           </p>
-          <ul className="mt-2">
+          <ul className="mt-1">
             {removed.map((text) => (
               <li
                 key={text}
-                className="t-label"
+                className="t-read"
                 style={{
                   color: 'var(--on-ink-faint)',
                   textDecoration: 'line-through',
-                  textDecorationColor: 'var(--accent)'
+                  textDecorationColor: 'var(--accent)',
                 }}
               >
                 {text}
@@ -721,16 +705,7 @@ function Record({
           </ul>
         </div>
       )}
-
-      {/* This line has to stay true as the screen changes. It once said the
-          other person was not answering about you at all, and then the product
-          grew a way for them to send you what they noticed - which made the
-          reassuring version the false version. What is actually true is worth
-          more than what is most reassuring. */}
-      <p className="t-label mt-8 max-w-[54ch]" style={{ color: 'var(--on-ink-faint)' }}>
-        THEY CAN SEND WHAT THEY NOTICED. IT IS NOT A SCORE, AND YOU CAN DELETE IT.
-      </p>
-    </div>
+    </Panel>
   );
 }
 
@@ -766,55 +741,53 @@ function Theirs({
   if (mine.length === 0 && got === 0) return null;
 
   return (
-    <div className="rule-top mt-9 pt-6">
-      {got > 0 && (
-        <p className="t-label max-w-[52ch]" style={{ color: 'var(--accent)' }}>
-          THEY SENT YOU SOMETHING.
-        </p>
-      )}
-
+    <Panel title={sent ? 'WHAT WENT TO THEM' : 'WHAT YOU SAID ABOUT THEM'} meta={got > 0 ? <span style={{ color: 'var(--accent)' }}>THEY SENT YOU ONE</span> : null}>
       {mine.length > 0 && (
         <>
-          <p className={got > 0 ? 't-label mt-7' : 't-label'} style={{ color: 'var(--on-ink)' }}>
-            {sent ? 'WHAT WENT TO THEM' : 'WHAT YOU SAID ABOUT THEM'}
-          </p>
-          <ul className="mt-3 flex flex-col gap-4">
+          <ul className="rows">
             {mine.map((n) => (
-              <li key={n.text} className="settle">
-                <p className="t-label" style={{ color: 'var(--on-ink-label)' }}>
+              <li key={n.text} className="settle flex items-start justify-between gap-3 py-3 pl-5 pr-3">
+                <p className="t-read" style={{ color: 'var(--on-ink)', lineHeight: 1.4 }}>
                   {n.text}
                 </p>
                 {!sent && (
                   <button
                     type="button"
                     onClick={() => onDrop(n.text)}
-                    className="t-label cursor-pointer underline decoration-1 underline-offset-4"
-                    style={{ color: 'var(--accent)' }}
+                    className="icon-btn shrink-0"
+                    title="Don't send that"
+                    aria-label={`Don't send: ${n.text}`}
                   >
-                    do not send that
+                    <Icon name="close" size={16} />
                   </button>
                 )}
               </li>
             ))}
           </ul>
-
-          {sent ? (
-            <p className="t-label mt-4 max-w-[52ch]" style={{ color: 'var(--on-ink-faint)' }}>
-              GONE, IF THEY WERE STILL THERE.
-            </p>
-          ) : (
-            <>
-              <button type="button" onClick={onSend} className="btn btn-secondary mt-5">
-                Send that to them
-              </button>
-              <p className="t-label mt-3 max-w-[52ch]" style={{ color: 'var(--on-ink-faint)' }}>
-                ONLY REACHES THEM IF THEY ARE STILL ON THEIR DEBRIEF.
+          <div className="px-5 py-4" style={{ borderTop: '1px solid var(--ink-card-edge)' }}>
+            {sent ? (
+              <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+                GONE, IF THEY WERE STILL THERE.
               </p>
-            </>
-          )}
+            ) : (
+              <>
+                <button type="button" onClick={onSend} className="btn btn-secondary">
+                  Send that to them
+                </button>
+                <p className="t-label mt-2" style={{ color: 'var(--on-ink-faint)' }}>
+                  ONLY REACHES THEM IF THEY&rsquo;RE STILL ON THIS SCREEN.
+                </p>
+              </>
+            )}
+          </div>
         </>
       )}
-    </div>
+      {/* This line has to stay true as the screen changes. What is actually
+          true is worth more than what is most reassuring. */}
+      {mine.length === 0 && (
+        <p className="panel-empty">What they noticed is in the panel above. It isn&rsquo;t a score, and you can take it out.</p>
+      )}
+    </Panel>
   );
 }
 
@@ -838,11 +811,12 @@ function Next({
 }) {
   if (waiting) {
     return (
-      <div className="on-paper mt-12 px-5 py-7 md:px-16">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          <span className="breathe">●</span>
-          {'  '}READING WHAT YOU SAID
-        </p>
+      <div className="px-5 pt-8 md:px-16">
+        <div className="panel on-paper px-5 py-5 md:px-7">
+          <p className="eyebrow">
+            <span className="breathe">●</span> READING WHAT YOU SAID
+          </p>
+        </div>
       </div>
     );
   }
@@ -852,36 +826,26 @@ function Next({
   const [before, after] = step.stress ? splitOnce(step.because, step.stress) : [step.because, null];
 
   return (
-    <div className="on-paper mt-12 flex flex-col gap-8 px-5 py-7 md:flex-row md:gap-14 md:px-16">
-      <div className="flex-1">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          DO THIS NEXT, WHILE IT IS WARM
-        </p>
-        <p className="rise t-head mt-3 max-w-[17ch]" style={{ fontWeight: 700 }}>
-          {opening(step.what)}
-        </p>
-      </div>
-
-      <div className="flex-1 md:pt-7">
-        <p className="t-read max-w-[48ch]">
-          {before}
-          {step.stress && (
-            <span style={{ color: 'var(--on-paper)', fontWeight: 500 }}>{step.stress}</span>
-          )}
-          {after}
-        </p>
-        <p className="t-label mt-4 max-w-[62ch]" style={{ color: 'var(--on-paper-label)' }}>
-          A GUESS AT WHAT WOULD BE WORTH AN HOUR.
-        </p>
-        <button
-          type="button"
-          onClick={onRefuse}
-          className="t-label mt-3 cursor-pointer underline decoration-1 underline-offset-4"
-          style={{ color: 'var(--accent)' }}
-        >
-          that is no use — suggest something else
-        </button>
-      </div>
+    <div className="px-5 pt-8 md:px-16">
+      <section className="panel on-paper settle grid gap-6 px-5 py-6 md:grid-cols-2 md:gap-10 md:px-7 md:py-7">
+        <div>
+          <p className="eyebrow">DO THIS NEXT, WHILE IT&rsquo;S WARM</p>
+          <p className="rise t-head mt-3 max-w-[20ch]" style={{ fontWeight: 700 }}>
+            {opening(step.what)}
+          </p>
+        </div>
+        <div>
+          <p className="t-read max-w-[52ch]">
+            {before}
+            {step.stress && <span style={{ color: 'var(--on-paper)', fontWeight: 600 }}>{step.stress}</span>}
+            {after}
+          </p>
+          <p className="t-label mt-3">A GUESS AT WHAT WOULD BE WORTH AN HOUR.</p>
+          <button type="button" onClick={onRefuse} className="btn-quiet mt-1" style={{ color: 'var(--accent)' }}>
+            NO USE, SUGGEST SOMETHING ELSE
+          </button>
+        </div>
+      </section>
     </div>
   );
 }
@@ -894,19 +858,15 @@ function NothingHappened() {
   const router = useRouter();
   return (
     <main className="flex min-h-screen shrink-0 flex-col justify-between gap-16">
-      <header className="page-head">
-        <p className="t-label">NO ROOM BEHIND THIS</p>
-      </header>
-
-      <div className="px-5 md:px-16">
-        <h1 className="t-display max-w-[16ch]">There is nothing here to ask you about.</h1>
-        <p className="t-read mt-8 max-w-[46ch]">
-          This screen is for the minutes after you have sat with somebody.
-        </p>
+      <div className="stagger px-5 pt-11 md:px-16">
+        <p className="eyebrow">NO ROOM BEHIND THIS</p>
+        <h1 className="screen-title max-w-[18ch]">There&rsquo;s nothing here to ask you about.</h1>
+        <p className="screen-sub">This screen is for the minutes after you&rsquo;ve sat with somebody.</p>
       </div>
 
       <div className="action-bar">
         <button type="button" onClick={() => router.push('/speak')} className="btn btn-primary">
+          <Icon name="mic" size={18} />
           Say what you&rsquo;re stuck on
         </button>
       </div>

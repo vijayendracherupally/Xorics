@@ -116,14 +116,14 @@ function Verify({ userId }: { userId: string }) {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">BEFORE YOUR FIRST DOUBT</p>
+        <p className="eyebrow">BEFORE YOUR FIRST DOUBT</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
           {done} OF 3
         </p>
       </header>
 
       <div className="px-5 pt-6 md:px-16 md:pt-10">
-        <h1 className="t-display max-w-[16ch]">{checks.complete ? 'You’re set.' : 'Three quick checks.'}</h1>
+        <h1 className="screen-title max-w-[16ch]">{checks.complete ? 'You’re set.' : 'Three quick checks.'}</h1>
         <p className="t-read mt-5 max-w-[48ch]">
           Nobody you meet ever sees these. They keep one person to one account.
         </p>
@@ -518,10 +518,10 @@ function Off({ failed }: { failed: boolean }) {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">BEFORE YOUR FIRST DOUBT</p>
+        <p className="eyebrow">BEFORE YOUR FIRST DOUBT</p>
       </header>
       <div className="px-5 pt-6 md:px-16 md:pt-10">
-        <h1 className="t-display max-w-[16ch]">{failed ? 'That didn’t load.' : 'Not switched on yet.'}</h1>
+        <h1 className="screen-title max-w-[16ch]">{failed ? 'That didn’t load.' : 'Not switched on yet.'}</h1>
         <p className="t-read mt-5 max-w-[48ch]">
           {failed ? 'Check the connection and open this again.' : 'Rooms work without it for now.'}
         </p>

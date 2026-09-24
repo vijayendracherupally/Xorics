@@ -49,12 +49,12 @@ function DidNotLoad({ onAgain }: { onAgain: () => void }) {
   return (
     <main className="flex min-h-screen flex-col justify-between">
       <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
+        <p className="eyebrow" style={{ color: 'var(--accent)' }}>
           COULD NOT LOAD
         </p>
       </header>
       <div className="px-5 md:px-16">
-        <h1 className="t-display max-w-[18ch]">That one is on us.</h1>
+        <h1 className="screen-title max-w-[18ch]">That one is on us.</h1>
       </div>
       <div className="action-bar">
         <button type="button" onClick={onAgain} className="btn btn-primary">
@@ -142,7 +142,7 @@ function Thread({ userId, kept }: { userId: string; kept: Kept }) {
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">
+        <p className="eyebrow">
           <span className={here ? 'breathe' : ''} style={{ color: here ? 'var(--accent)' : 'var(--on-ink-drop)' }}>
             ●
           </span>
@@ -319,10 +319,10 @@ function Gone() {
   return (
     <main className="flex min-h-screen flex-col justify-between">
       <header className="page-head">
-        <p className="t-label">NOT KEPT</p>
+        <p className="eyebrow">NOT KEPT</p>
       </header>
       <div className="px-5 md:px-16">
-        <h1 className="t-display max-w-[18ch]">This thread isn&rsquo;t here any more.</h1>
+        <h1 className="screen-title max-w-[18ch]">This thread isn&rsquo;t here any more.</h1>
       </div>
       <div className="action-bar">
         <Link href="/record" className="btn btn-primary">

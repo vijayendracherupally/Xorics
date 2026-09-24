@@ -28,6 +28,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
+import { Steps } from '@/components/ui';
 import { Settling } from '@/components/Settling';
 import { byId, type Doubt } from '@/lib/doubts';
 import { keyOf, type Open } from '@/lib/follow';
@@ -143,33 +144,57 @@ function Worked({
     if (key && first.value) rememberLeans(userId, key, { on: first.value.on, gap: first.value.gap });
   }, [first.value, userId, key]);
 
+  // Laid out 24 September like the rest: the rungs of the ladder as numbered
+  // panels you open one at a time, the doubt they answer in a panel beside.
   return (
     <main className="on-paper flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          {asked.waiting && <span className="breathe">●&nbsp;&nbsp;</span>}
-          {mode === 'ladder' ? 'A WORKED ANSWER' : 'WHAT TO LEARN FIRST'}
-        </p>
+      <header className="screen-head">
+        <div className="stagger min-w-0">
+          <p className="eyebrow">
+            {asked.waiting && <span className="breathe">●</span>}
+            {mode === 'ladder' ? 'A WORKED ANSWER' : 'WHAT TO LEARN FIRST'}
+          </p>
+          <h1 className="screen-title">
+            {mode === 'ladder' ? 'One rung at a time.' : 'What this one builds on.'}
+          </h1>
+          <p className="screen-sub">
+            {mode === 'ladder'
+              ? 'A nudge first, then the approach, then the solution. Stop the moment it clicks.'
+              : 'The ideas underneath your doubt, and one small thing to try for each.'}
+          </p>
+        </div>
       </header>
 
-      <div className="max-w-[76ch] px-5 pt-6 md:px-16 md:pt-10">
-        {asked.waiting ? (
-          <>
-            <p className="t-label">WORKING THROUGH WHAT YOU ASKED</p>
-            <Settling text={doubt.said} />
-          </>
-        ) : asked.failed ? (
-          <Failed denied={asked.denied} onAgain={asked.again} />
-        ) : (
-          <>
-            <DoubtCard asks={doubt.asks} said={doubt.said} paper />
-            {mode === 'ladder' && ladder.value && <Climb ladder={ladder.value} />}
-            {mode === 'first' && first.value && <Underneath first={first.value} />}
-          </>
-        )}
-      </div>
+      <div className="grid flex-1 content-start gap-6 px-5 pt-8 md:px-16 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+        <div className="min-w-0">
+          {asked.waiting ? (
+            <>
+              <p className="eyebrow">
+                <span className="breathe">●</span> WORKING THROUGH WHAT YOU ASKED
+              </p>
+              <Settling text={doubt.said} />
+            </>
+          ) : asked.failed ? (
+            <Failed denied={asked.denied} onAgain={asked.again} />
+          ) : (
+            <>
+              {mode === 'ladder' && ladder.value && <Climb ladder={ladder.value} />}
+              {mode === 'first' && first.value && <Underneath first={first.value} />}
+            </>
+          )}
+        </div>
 
-      <div className="flex-1" />
+        <aside className="min-w-0">
+          <section className="panel">
+            <div className="panel-head">
+              <span>YOUR DOUBT</span>
+            </div>
+            <div className="panel-body">
+              <DoubtCard asks={doubt.asks} said={doubt.said} paper />
+            </div>
+          </section>
+        </aside>
+      </div>
 
       <Foot userId={userId} mode={mode} open={open} settled={Boolean(asked.value)} />
     </main>
@@ -178,59 +203,70 @@ function Worked({
 
 /* ---- the ladder ---------------------------------------------------------- */
 
+const RUNGS: { rung: Rung; label: string; open: string }[] = [
+  { rung: 'nudge', label: 'A NUDGE', open: '' },
+  { rung: 'approach', label: 'THE APPROACH', open: 'Show the approach' },
+  { rung: 'solution', label: 'THE SOLUTION', open: 'Show the full solution' },
+];
+
 function Climb({ ladder }: { ladder: Ladder }) {
   const [reached, setReached] = useState<Rung>('nudge');
   const next = nextRung(reached);
+  const at = RUNGS.findIndex((r) => r.rung === reached);
 
   return (
-    <div className="mt-10 flex flex-col gap-10">
-      <section className="settle">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          A NUDGE
-        </p>
-        <p className="t-head mt-3 max-w-[34ch]" style={{ fontWeight: 650 }}>
-          {ladder.nudge}
-        </p>
-      </section>
+    <div className="flex flex-col gap-4">
+      <Steps count={RUNGS.length} at={at} label={`Rung ${at + 1} of ${RUNGS.length}`} />
 
-      {showing('approach', reached) && (
-        <section className="settle">
-          <p className="t-label" style={{ color: 'var(--accent)' }}>
-            THE APPROACH
-          </p>
-          <ol className="mt-3 flex flex-col gap-3">
-            {ladder.approach.map((step, i) => (
-              <li key={i} className="t-read flex gap-4" style={{ color: 'var(--on-paper)' }}>
-                <span className="t-label shrink-0 pt-0.5">{String(i + 1).padStart(2, '0')}</span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {showing('solution', reached) && (
-        <section className="settle">
-          <p className="t-label" style={{ color: 'var(--accent)' }}>
-            THE SOLUTION
-          </p>
-          <p className="t-read mt-3 max-w-[64ch]" style={{ color: 'var(--on-paper)' }}>
-            {ladder.solution.explain}
-          </p>
-          <pre className="puzzle-code mt-5" aria-label={`${ladder.solution.language} code`}>
-            {ladder.solution.code}
-          </pre>
-          {ladder.solution.cost && (
-            <p className="t-label mt-3">{ladder.solution.cost.toUpperCase()}</p>
-          )}
-        </section>
-      )}
-
-      {next && (
-        <button type="button" onClick={() => setReached(next)} className="btn btn-secondary self-start">
-          {next === 'approach' ? 'Show the approach' : 'Show the full solution'}
-        </button>
-      )}
+      {RUNGS.map((r, i) => {
+        const shown = r.rung === 'nudge' || showing(r.rung, reached);
+        return (
+          <section key={r.rung} className={`panel${shown ? ' settle' : ''}`} style={shown ? undefined : { opacity: 0.7 }}>
+            <div className="panel-head">
+              <span className="flex items-center gap-3">
+                <span style={{ color: 'var(--accent)' }}>{String(i + 1).padStart(2, '0')}</span>
+                {r.label}
+              </span>
+              {!shown && <span style={{ color: 'var(--on-paper-faint)' }}>WHEN YOU WANT IT</span>}
+            </div>
+            <div className="panel-body md:px-6 md:py-6">
+              {!shown ? (
+                next === r.rung ? (
+                  <button type="button" onClick={() => setReached(r.rung)} className="btn btn-secondary">
+                    {r.open}
+                    <Icon name="arrow" size={18} />
+                  </button>
+                ) : (
+                  <p className="t-read">Opens after the one above.</p>
+                )
+              ) : r.rung === 'nudge' ? (
+                <p className="t-head max-w-[36ch]" style={{ fontWeight: 650 }}>
+                  {ladder.nudge}
+                </p>
+              ) : r.rung === 'approach' ? (
+                <ol className="flex flex-col gap-3">
+                  {ladder.approach.map((step, j) => (
+                    <li key={j} className="t-read flex gap-4" style={{ color: 'var(--on-paper)' }}>
+                      <span className="t-label shrink-0 pt-0.5">{String(j + 1).padStart(2, '0')}</span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <>
+                  <p className="t-read max-w-[64ch]" style={{ color: 'var(--on-paper)' }}>
+                    {ladder.solution.explain}
+                  </p>
+                  <pre className="puzzle-code mt-5" aria-label={`${ladder.solution.language} code`}>
+                    {ladder.solution.code}
+                  </pre>
+                  {ladder.solution.cost && <p className="t-label mt-3">{ladder.solution.cost.toUpperCase()}</p>}
+                </>
+              )}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
@@ -240,25 +276,29 @@ function Climb({ ladder }: { ladder: Ladder }) {
 function Underneath({ first }: { first: First }) {
   if (!first.gap) {
     return (
-      <div className="settle mt-10">
-        <h1 className="t-display max-w-[18ch]">Nothing to go back for.</h1>
-        <p className="t-read mt-5 max-w-[52ch]">
+      <section className="panel settle">
+        <div className="panel-head">
+          <span>NOTHING TO GO BACK FOR</span>
+        </div>
+        <p className="panel-body t-read">
           Nothing underneath this looks like the part in the way. The doubt itself is the thing to work on.
         </p>
-      </div>
+      </section>
     );
   }
   return (
-    <div className="mt-10">
-      <h1 className="t-display max-w-[18ch]">It builds on {first.on.length === 1 ? 'this' : 'these'}.</h1>
-      <div className="mt-8 flex flex-col">
-        {first.steps.map((s, i) => (
-          <section key={s.topic} className="settle rule-top py-6" style={{ animationDelay: `${i * 60}ms` }}>
-            <p className="t-head" style={{ fontWeight: 700 }}>
-              {s.topic}
-            </p>
-            {s.why && <p className="t-read mt-2 max-w-[64ch]">{s.why}</p>}
-            <p className="t-read mt-3 max-w-[64ch]" style={{ color: 'var(--on-paper)' }}>
+    <div className="stagger flex flex-col gap-4">
+      {first.steps.map((s, i) => (
+        <section key={s.topic} className="panel">
+          <div className="panel-head">
+            <span className="flex items-center gap-3">
+              <span style={{ color: 'var(--accent)' }}>{String(i + 1).padStart(2, '0')}</span>
+              {s.topic.toUpperCase()}
+            </span>
+          </div>
+          <div className="panel-body md:px-6">
+            {s.why && <p className="t-read max-w-[64ch]">{s.why}</p>}
+            <p className="t-lede mt-2 max-w-[56ch]" style={{ color: 'var(--on-paper)', fontWeight: 600 }}>
               {s.idea}
             </p>
             {s.tryThis && (
@@ -266,9 +306,9 @@ function Underneath({ first }: { first: First }) {
                 TRY FIRST: {s.tryThis.toUpperCase()}
               </p>
             )}
-          </section>
-        ))}
-      </div>
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -280,38 +320,44 @@ function Failed({ denied, onAgain }: { denied: Asked<Ladder>['denied']; onAgain:
   // No key at all: off, not failed - no apology, no "try again".
   if (on === false) {
     return (
-      <>
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          {READING_OFF}
+      <section className="panel">
+        <div className="panel-head">
+          <span style={{ color: 'var(--accent)' }}>{READING_OFF}</span>
+        </div>
+        <p className="panel-body t-lede" style={{ fontWeight: 600 }}>
+          Worked answers come on with it.
         </p>
-        <h1 className="t-display mt-6">Worked answers come on with it.</h1>
-      </>
+      </section>
     );
   }
   if (denied) {
     return (
-      <>
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          {DENIED[denied]}
-        </p>
-        {denied === 'signed-out' && (
-          <Link href="/#get-in" className="btn btn-primary mt-8">
-            Sign in
-          </Link>
-        )}
-      </>
+      <section className="panel">
+        <div className="panel-body">
+          <p className="t-label" style={{ color: 'var(--accent)' }}>
+            {DENIED[denied]}
+          </p>
+          {denied === 'signed-out' && (
+            <Link href="/#get-in" className="btn btn-primary mt-5">
+              Sign in
+            </Link>
+          )}
+        </div>
+      </section>
     );
   }
   return (
-    <>
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        WE COULDN&rsquo;T WORK THIS ONE OUT
-      </p>
-      <h1 className="t-display mt-6">That one is on us.</h1>
-      <button type="button" onClick={onAgain} className="btn btn-primary mt-9">
-        Try again
-      </button>
-    </>
+    <section className="panel">
+      <div className="panel-body">
+        <p className="eyebrow">WE COULDN&rsquo;T WORK THIS ONE OUT</p>
+        <p className="t-lede mt-2" style={{ fontWeight: 650 }}>
+          That one is on us.
+        </p>
+        <button type="button" onClick={onAgain} className="btn btn-primary mt-5">
+          Try again
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -342,6 +388,7 @@ function Foot({
     return (
       <footer className="action-bar mt-12">
         <Link href="/understood" className="btn btn-secondary">
+          <Icon name="back" size={18} />
           Back to what I said
         </Link>
       </footer>
@@ -361,12 +408,9 @@ function Foot({
         </Link>
       )}
       {settled && (
-        <button
-          type="button"
-          onClick={mode === 'ladder' ? solved : later}
-          className="btn btn-primary act-accent"
-        >
+        <button type="button" onClick={mode === 'ladder' ? solved : later} className="btn btn-primary act-accent">
           {mode === 'ladder' ? 'That solved it' : 'I’ll start there'}
+          <Icon name="check" size={18} />
         </button>
       )}
     </footer>
@@ -377,16 +421,15 @@ function Foot({
 function Gone() {
   return (
     <main className="on-paper flex min-h-screen shrink-0 flex-col">
-      <header className="page-head">
-        <p className="t-label">NOTHING STILL OPEN</p>
-      </header>
-      <div className="px-5 pt-6 md:px-16 md:pt-10">
-        <h1 className="t-display max-w-[16ch]">That doubt is closed.</h1>
+      <div className="stagger px-5 pt-11 md:px-16">
+        <p className="eyebrow">NOTHING STILL OPEN</p>
+        <h1 className="screen-title max-w-[16ch]">That doubt is closed.</h1>
       </div>
       <div className="flex-1" />
       <footer className="action-bar">
         <Link href="/home" className="btn btn-primary">
           Home
+          <Icon name="arrow" size={18} />
         </Link>
       </footer>
     </main>

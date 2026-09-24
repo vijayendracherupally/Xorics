@@ -23,6 +23,8 @@ import { deleteMyAccount, useRecoveryKept } from '@/lib/recovery';
 import { useUser } from '@/lib/use-user';
 import { useChecks } from '@/lib/checks';
 import { Icon } from '@/components/Icons';
+import { Panel } from '@/components/ui';
+import { initials } from '@/lib/initials';
 
 export default function AccountPage() {
   const router = useRouter();
@@ -65,8 +67,10 @@ function Account({ userId, username }: { userId: string; username: string }) {
     );
   };
 
+  // Grouped 24 September the way every settings screen people know is: your
+  // way back in, the product, and leaving - each group one panel of rows.
   return (
-    <main className="flex min-h-screen shrink-0 flex-col">
+    <main className="flex min-h-screen shrink-0 flex-col pb-12">
       <header className="page-head">
         <Link href="/record" className="btn-quiet">
           <Icon name="back" size={18} />
@@ -74,107 +78,121 @@ function Account({ userId, username }: { userId: string; username: string }) {
         </Link>
       </header>
 
-      <div className="px-5 pt-6 md:px-16 md:pt-10">
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          SIGNED IN AS
-        </p>
-        <h1 className="t-head mt-1 break-all" style={{ fontWeight: 700 }}>
-          {username}
-        </h1>
-      </div>
-
-      <div className="mt-10 px-5 md:px-16">
-        <div className="cards max-w-[64ch]">
-          {/* Only once the database has answered - a card that appears and then
-              vanishes when it turns out recovery is not switched on is worse
-              than a card that waits. */}
-          {(kept === 'yes' || kept === 'no') && (
-            <div className="card flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
-              <div className="min-w-0">
-                <p className="t-lede" style={{ fontWeight: 600 }}>
-                  Recovery code
-                </p>
-                <p
-                  className="t-label mt-0.5"
-                  style={{ color: kept === 'no' ? 'var(--accent)' : 'var(--on-ink-label)' }}
-                >
-                  {kept === 'yes' ? 'SAVED' : kept === 'no' ? 'NOT MADE YET' : ' '}
-                </p>
-              </div>
-              <Link href="/recovery" className="btn btn-secondary shrink-0">
-                {kept === 'yes' ? 'Make a new one' : 'Make a code'}
-              </Link>
-            </div>
-          )}
-
-          {/* Whether or not the switch is on: somebody may do them early. */}
-          {typeof checks === 'object' && (
-            <div className="card flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
-              <div className="min-w-0">
-                <p className="t-lede" style={{ fontWeight: 600 }}>
-                  Number and email
-                </p>
-                <p
-                  className="t-label mt-0.5"
-                  style={{ color: checks.complete ? 'var(--on-ink-label)' : 'var(--accent)' }}
-                >
-                  {checks.complete
-                    ? 'CHECKED — NOBODY YOU MEET SEES THEM'
-                    : checks.adult || checks.phoneEnd || checks.email
-                      ? 'PART DONE'
-                      : 'NOT DONE YET'}
-                </p>
-              </div>
-              {!checks.complete && (
-                <Link href="/verify?next=/account" className="btn btn-secondary shrink-0">
-                  Do the checks
-                </Link>
-              )}
-            </div>
-          )}
-
-          {/* The front page - since 19 September it is `/` for everybody, so
-              this is one more way to it, not the only one. */}
-          <Link href="/" className="card flex items-center justify-between gap-4 p-5 md:p-6">
-            <span className="t-lede" style={{ fontWeight: 600 }}>
-              About Xorics
-            </span>
-            <Icon name="arrow" size={18} />
-          </Link>
-
-          <Link href="/privacy" className="card flex items-center justify-between gap-4 p-5 md:p-6">
-            <span className="t-lede" style={{ fontWeight: 600 }}>
-              What we keep
-            </span>
-            <Icon name="arrow" size={18} />
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => {
-              void signOut().then(() => router.push('/'));
-            }}
-            className="card flex items-center justify-between gap-4 p-5 md:p-6"
-          >
-            <span className="t-lede" style={{ fontWeight: 600 }}>
-              Sign out
-            </span>
-            <Icon name="leave" size={18} />
-          </button>
+      <div className="stagger flex items-center gap-5 px-5 pt-6 md:px-16 md:pt-8">
+        <span className="avatar is-large" aria-hidden>
+          {initials(username)}
+        </span>
+        <div className="min-w-0">
+          <p className="eyebrow">ACCOUNT</p>
+          <h1 className="screen-title break-all" style={{ marginTop: 4 }}>
+            {username}
+          </h1>
         </div>
       </div>
 
-      <div className="mt-12 flex-1 px-5 pb-12 md:px-16">
-        <div className="max-w-[64ch]">
-          {!leaving ? (
-            <button type="button" onClick={() => setLeaving(true)} className="btn-quiet">
-              DELETE MY ACCOUNT
+      <div className="mt-10 flex max-w-[72ch] flex-col gap-5 px-5 md:px-16">
+        {/* Only once the database has answered - a row that appears and then
+            vanishes when it turns out recovery is not switched on is worse than
+            a row that waits. */}
+        {(kept === 'yes' || kept === 'no' || typeof checks === 'object') && (
+          <Panel title="SIGNING IN SAFELY">
+            <div className="rows">
+              {(kept === 'yes' || kept === 'no') && (
+                <Link href="/recovery" className="row-link">
+                  <span className="min-w-0">
+                    <span className="t-read block" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+                      Recovery code
+                    </span>
+                    <span
+                      className="t-label block"
+                      style={{ color: kept === 'no' ? 'var(--accent)' : 'var(--on-ink-faint)' }}
+                    >
+                      {kept === 'yes' ? 'SAVED · MAKE A NEW ONE' : 'NOT MADE YET · YOUR WAY BACK IN'}
+                    </span>
+                  </span>
+                  <Icon name="arrow" size={18} className="shrink-0" />
+                </Link>
+              )}
+              {/* Whether or not the switch is on: somebody may do them early. */}
+              {typeof checks === 'object' &&
+                (checks.complete ? (
+                  <div className="flex items-center justify-between gap-4 px-5 py-4">
+                    <span className="min-w-0">
+                      <span className="t-read block" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+                        Number and email
+                      </span>
+                      <span className="t-label block" style={{ color: 'var(--on-ink-faint)' }}>
+                        CHECKED · NOBODY YOU MEET SEES THEM
+                      </span>
+                    </span>
+                    <span style={{ color: 'var(--accent)' }}>
+                      <Icon name="check" size={18} />
+                    </span>
+                  </div>
+                ) : (
+                  <Link href="/verify?next=/account" className="row-link">
+                    <span className="min-w-0">
+                      <span className="t-read block" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+                        Number and email
+                      </span>
+                      <span className="t-label block" style={{ color: 'var(--accent)' }}>
+                        {checks.adult || checks.phoneEnd || checks.email ? 'PART DONE' : 'NOT DONE YET'}
+                      </span>
+                    </span>
+                    <Icon name="arrow" size={18} className="shrink-0" />
+                  </Link>
+                ))}
+            </div>
+          </Panel>
+        )}
+
+        <Panel title="XORICS">
+          <div className="rows">
+            {/* The front page - since 19 September it is `/` for everybody, so
+                this is one more way to it, not the only one. */}
+            <Link href="/" className="row-link">
+              <span className="t-read" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+                About Xorics
+              </span>
+              <Icon name="arrow" size={18} className="shrink-0" />
+            </Link>
+            <Link href="/privacy" className="row-link">
+              <span className="t-read" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+                What we keep
+              </span>
+              <Icon name="arrow" size={18} className="shrink-0" />
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                void signOut().then(() => router.push('/'));
+              }}
+              className="row-link w-full text-left"
+            >
+              <span className="t-read" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+                Sign out
+              </span>
+              <Icon name="leave" size={18} className="shrink-0" />
             </button>
+          </div>
+        </Panel>
+
+        <Panel title={<span style={{ color: 'var(--accent)' }}>LEAVING</span>}>
+          {!leaving ? (
+            <div className="flex items-center justify-between gap-4 px-5 py-4">
+              <span className="t-read" style={{ color: 'var(--on-ink-label)' }}>
+                Delete your account and everything tied to it.
+              </span>
+              <button type="button" onClick={() => setLeaving(true)} className="btn-quiet shrink-0">
+                <Icon name="trash" size={16} />
+                DELETE MY ACCOUNT
+              </button>
+            </div>
           ) : (
-            <div className="settle card p-5 md:p-6">
+            <div className="settle panel-body">
               <p className="t-read" style={{ color: 'var(--on-ink)' }}>
-                Everything tied to it goes: your record, doubts, rooms, kept threads and write-ups.
-                It can&rsquo;t be undone.
+                Everything tied to it goes: your record, doubts, rooms, kept threads and write-ups. It
+                can&rsquo;t be undone.
               </p>
               <label htmlFor="confirm-name" className="t-label mt-5 block">
                 TYPE YOUR USERNAME TO CONFIRM
@@ -185,13 +203,7 @@ function Account({ userId, username }: { userId: string; username: string }) {
                 onChange={(e) => setTyped(e.target.value)}
                 autoComplete="off"
                 spellCheck={false}
-                className="mt-1 w-full max-w-[28ch] bg-transparent"
-                style={{
-                  borderBottom: '1px solid var(--ink-edge)',
-                  fontSize: 'var(--fs-read)',
-                  paddingBottom: 4,
-                  color: 'var(--on-ink)',
-                }}
+                className="field mt-1.5 w-full max-w-[32ch]"
               />
               {said && (
                 <p className="settle t-label mt-3" style={{ color: 'var(--accent)' }}>
@@ -216,12 +228,12 @@ function Account({ userId, username }: { userId: string; username: string }) {
                   disabled={busy || typed.trim().toLowerCase() !== username.toLowerCase()}
                   className="btn btn-primary"
                 >
-                  {busy ? 'Deleting…' : 'Delete it for good'}
+                  {busy ? 'Deleting' : 'Delete it for good'}
                 </button>
               </div>
             </div>
           )}
-        </div>
+        </Panel>
       </div>
     </main>
   );

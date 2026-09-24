@@ -38,7 +38,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { live, type Picked, type Wrap } from '@/lib/checkin';
 import { complete, dismiss, useCheckin } from '@/lib/use-checkin';
-import { fitBeside, MicNotes, Surface, useSaying } from '@/components/Saying';
+import { fitBeside, Stage, useSaying } from '@/components/Saying';
 import { Dock } from '@/components/Dock';
 import { Icon } from '@/components/Icons';
 import {
@@ -169,98 +169,89 @@ function Invite({
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">
-          SOMETHING WE NOTICED
-          {'  /  '}
-          <span style={{ color: 'var(--accent)' }}>THIS IS NOT A TEST</span>
+        <p className="eyebrow">
+          SOMETHING WE NOTICED <b>THIS IS NOT A TEST</b>
         </p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          WE WILL NOT ASK AGAIN THIS WEEK
+          WE WON&rsquo;T ASK AGAIN THIS WEEK
         </p>
       </header>
 
-      <div className="flex flex-1 flex-col gap-12 px-5 pt-12 md:flex-row md:gap-14 md:px-16">
-        <section className="min-w-0 flex-1">
+      <div className="grid flex-1 content-start gap-6 px-5 pt-8 md:px-16 md:pt-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-10">
+        <section className="stagger min-w-0">
           {/*
             NOT "You have hit the same thing four times."
             That was a verdict at 76px, on the screen that exists precisely
             because we are not sure. The count is real and stays - what changes
             is that the sentence is about what we saw, not about who they are.
-            Same fix `/understood` already made when the artboard asked for
-            "You can write it. You can't say why it works."
           */}
-          <h1 className="t-display max-w-[16ch]">
+          <h1 className="screen-title max-w-[18ch]" style={{ marginTop: 0 }}>
             The same thing has come up {word(theory.times)} times.
           </h1>
-          <p className="t-read mt-8 max-w-[46ch]">
-            {quotes.length} different {quotes.length === 1 ? 'occasion' : 'occasions'}, and each
-            time the sentence it came out of was about the same thing.
+          <p className="screen-sub">
+            {quotes.length} different {quotes.length === 1 ? 'occasion' : 'occasions'}, and each time the
+            sentence it came out of was about the same thing:
           </p>
-          <p className="t-read mt-6 max-w-[46ch]" style={{ color: 'var(--on-ink)' }}>
+          <p className="t-lede mt-4 max-w-[40ch]" style={{ fontWeight: 650, color: 'var(--on-ink)' }}>
             {sentence(theory.text)}
           </p>
 
-          <div className="mt-10 max-w-[52ch]">
-            <p className="t-label">WHAT WE ARE ASKING FOR</p>
-            <p
-              className="mt-3 t-head"
-              style={{ lineHeight: 1.14, letterSpacing: '-0.03em', fontWeight: 700 }}
-            >
+          <div className="card mt-8 max-w-[60ch] p-5 md:p-6">
+            <p className="eyebrow">WHAT WE&rsquo;RE ASKING FOR</p>
+            <p className="t-head mt-2" style={{ fontWeight: 700 }}>
               Ten minutes. Talking, not typing.
             </p>
-            <p className="t-read mt-4">
-              One problem you have not seen. You think out loud, we ask a few things back. No code
-              to run, no timer, and nothing that goes on a scoreboard &mdash; there is not one.
+            <p className="t-read mt-3">
+              One problem you haven&rsquo;t seen. You think out loud, we ask a few things back. No code to
+              run, no timer, and no scoreboard. There isn&rsquo;t one.
             </p>
           </div>
 
-          <div className="mt-9 flex flex-col gap-5 md:flex-row md:gap-12">
-            <p className="t-label max-w-[34ch]">
-              IF WE ARE RIGHT
-              <br />
-              <span style={{ color: 'var(--on-ink-faint)' }}>
-                every future match is chosen against the real thing, not the problem name
-              </span>
-            </p>
-            <p className="t-label max-w-[34ch]">
-              IF WE ARE WRONG
-              <br />
-              <span style={{ color: 'var(--on-ink-faint)' }}>
-                we delete the theory and stop bringing it up
-              </span>
-            </p>
+          <div className="mt-3 grid max-w-[60ch] gap-3 md:grid-cols-2">
+            <div className="card p-5">
+              <p className="t-label" style={{ color: 'var(--on-ink)' }}>
+                IF WE&rsquo;RE RIGHT
+              </p>
+              <p className="t-read mt-1.5" style={{ color: 'var(--on-ink-label)' }}>
+                Every future match is chosen against the real thing, not the problem name.
+              </p>
+            </div>
+            <div className="card p-5">
+              <p className="t-label" style={{ color: 'var(--on-ink)' }}>
+                IF WE&rsquo;RE WRONG
+              </p>
+              <p className="t-read mt-1.5" style={{ color: 'var(--on-ink-label)' }}>
+                We delete the theory and stop bringing it up.
+              </p>
+            </div>
           </div>
         </section>
 
         {/* The evidence. Without this the headline is an assertion, and an
             assertion about somebody from a keyhole view of their week. */}
-        <aside
-          className="w-full shrink-0 border-t pt-9 md:w-[452px] md:border-t-0 md:border-l md:pt-0 md:pl-10"
-          style={{ borderColor: 'var(--ink-rule)' }}
-        >
-          <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-            THE EVIDENCE, IN YOUR OWN WORDS
-          </p>
-          <ul className="mt-5 flex flex-col">
-            {quotes.map((q) => (
-              <li key={`${q.at}-${q.text}`} className="rule-top py-4">
-                <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-                  {day(q.at)}
-                  {q.about && `  ·  ${q.about}`}
-                </p>
-                {/* The reading size. This is the evidence the headline rests
-                    on, and it was set smaller than the headline's own claim. */}
-                <p className="t-read mt-1.5" style={{ lineHeight: 1.4, color: 'var(--on-ink)' }}>
-                  &ldquo;{q.text}&rdquo;
-                </p>
-              </li>
-            ))}
-          </ul>
-
-          <p className="t-label mt-7 max-w-[54ch]" style={{ color: 'var(--on-ink-label)' }}>
-            THAT MIGHT BE {word(quotes.length).toUpperCase()} COINCIDENCES ON{' '}
-            {word(quotes.length).toUpperCase()} UNRELATED PROBLEMS.
-          </p>
+        <aside className="min-w-0">
+          <section className="panel">
+            <div className="panel-head">
+              <span>THE EVIDENCE, IN YOUR WORDS</span>
+            </div>
+            <ul className="rows">
+              {quotes.map((q) => (
+                <li key={`${q.at}-${q.text}`} className="px-5 py-4">
+                  <p className="t-read" style={{ lineHeight: 1.45, color: 'var(--on-ink)' }}>
+                    &ldquo;{q.text}&rdquo;
+                  </p>
+                  <p className="t-label mt-1" style={{ color: 'var(--on-ink-faint)' }}>
+                    {day(q.at)}
+                    {q.about && ` · ${q.about.toUpperCase()}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="t-label px-5 py-4" style={{ color: 'var(--on-ink-label)', borderTop: '1px solid var(--ink-card-edge)' }}>
+              THAT MIGHT BE {word(quotes.length).toUpperCase()} COINCIDENCES ON {word(quotes.length).toUpperCase()}{' '}
+              UNRELATED PROBLEMS.
+            </p>
+          </section>
         </aside>
       </div>
 
@@ -271,17 +262,16 @@ function Invite({
           NOT NOW
         </Link>
 
-        {/* Saying we have it wrong, without doing anything, is a real answer and
-            it deletes the theory outright. It was the faintest thing in this
-            footer once - fainter than NOT NOW, which does nothing at all - and
-            on the screen whose fourth rule is that saying no deletes the theory,
-            the refusal is a real button at the same size as agreeing. */}
+        {/* Saying we have it wrong is a real answer and it deletes the theory
+            outright, so the refusal is a real button at the same size as
+            agreeing. */}
         <Link href="/record" onClick={onDrop} className="btn btn-secondary">
-          You have this wrong &mdash; drop it
+          You&rsquo;ve got this wrong, drop it
         </Link>
 
         <button type="button" onClick={onStart} className="btn btn-primary">
           Alright, let&rsquo;s find out
+          <Icon name="arrow" size={18} />
         </button>
       </footer>
     </main>
@@ -515,98 +505,88 @@ function Watched({
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">
-          <span
-            className={speech.listening ? 'breathe' : ''}
-            style={{ color: speech.listening ? 'var(--accent)' : 'var(--on-ink-drop)' }}
-          >
-            ●
-          </span>
-          {'  '}TALKING IT THROUGH{'  /  '}
-          {clock(seconds)}
+        <p className="eyebrow">
+          TALKING IT THROUGH <b>{clock(seconds)}</b>
         </p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          NO SCORE{'  /  '}STOP WHENEVER YOU LIKE{'  /  '}NOTHING IS RECORDED
+          NO SCORE · STOP WHENEVER YOU LIKE · NOTHING IS RECORDED
         </p>
       </header>
 
-      <div className="flex flex-1 flex-col gap-12 px-5 pt-11 md:flex-row md:gap-14 md:px-16">
-        <section className="min-w-0 flex-1">
-          <p className="t-label">THE PROBLEM</p>
-          <p className="t-read mt-3 max-w-[52ch]" style={{ color: 'var(--on-ink)' }}>
-            {problem.statement}
-          </p>
+      <div className="grid flex-1 content-start gap-5 px-5 pt-8 md:px-16 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6">
+        <section className="flex min-w-0 flex-col gap-5">
+          <section className="panel">
+            <div className="panel-head">
+              <span>THE PROBLEM</span>
+            </div>
+            <p className="panel-body t-lede" style={{ color: 'var(--on-ink)', lineHeight: 1.45 }}>
+              {problem.statement}
+            </p>
+          </section>
 
           {lastAsk && (
-            <div className="settle mt-9">
-              <p className="t-label" style={{ color: 'var(--accent)' }}>
-                WE JUST ASKED
-              </p>
-              <p
-                className="mt-2 max-w-[38ch] t-lede"
-                style={{ lineHeight: 1.24, letterSpacing: '-0.024em' }}
-              >
+            <section className="panel settle" style={{ borderColor: 'rgba(255, 74, 28, 0.45)' }}>
+              <div className="panel-head">
+                <span style={{ color: 'var(--accent)' }}>WE JUST ASKED</span>
+              </div>
+              <p className="panel-body t-lede" style={{ fontWeight: 650, lineHeight: 1.3 }}>
                 {lastAsk}
               </p>
-            </div>
+            </section>
           )}
 
-          <div className="mt-9">
-            <Surface
-              saying={saying}
-              label="Thinking out loud"
-              placeholder={[
-                'Press the microphone and start talking through it.',
-                'Go on. Say whatever is going through your head.',
-              ]}
-              maxHeight={SURFACE_MAX}
-              type={fitBeside(text.length + speech.interim.length)}
-            />
-          </div>
+          <Stage
+            saying={saying}
+            label="THINKING OUT LOUD"
+            clock={clock(seconds)}
+            placeholder={[
+              'Press the microphone and start talking through it.',
+              'Go on. Say whatever is going through your head.',
+            ]}
+            maxHeight={SURFACE_MAX}
+            minHeight="min(20vh, 180px)"
+            type={fitBeside(text.length + speech.interim.length)}
+          />
 
-          <MicNotes speech={speech} />
-
-          <p className="t-label mt-8 max-w-[66ch]" style={{ color: 'var(--on-ink-label)' }}>
+          <p className="t-label" style={{ color: 'var(--on-ink-label)' }}>
             THINKING OUT LOUD COUNTS, ESPECIALLY THE FALSE STARTS.
           </p>
         </section>
 
-        <aside
-          className="w-full shrink-0 border-t pt-9 md:w-[452px] md:border-t-0 md:border-l md:pt-0 md:pl-10"
-          style={{ borderColor: 'var(--ink-rule)' }}
-        >
-          <Notebook marks={marks} watching={watching} said={turns.length > 0} />
+        <aside className="flex min-w-0 flex-col gap-5">
+          <section className="panel">
+            <div className="panel-body">
+              <Notebook marks={marks} watching={watching} said={turns.length > 0} />
+            </div>
+          </section>
 
           {/* Not for a problem written for them: those questions lead to the
               idea, and reading them ahead would do the thinking for them. */}
           {!picked && still.length > 0 && (
-            <div className="mt-9">
-              <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-                STILL TO ASK
-              </p>
-              <ul className="mt-2 flex flex-col gap-1">
+            <section className="panel">
+              <div className="panel-head">
+                <span>STILL TO ASK</span>
+              </div>
+              <ul className="rows">
                 {still.slice(0, 3).map((q) => (
-                  <li key={q} className="t-label" style={{ color: 'var(--on-ink-drop)' }}>
+                  <li key={q} className="t-read px-5 py-3" style={{ color: 'var(--on-ink-label)' }}>
                     {q}
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
         </aside>
       </div>
 
       {worthSaying && (
-        <div className="on-paper settle mt-12 px-5 py-7 md:px-16">
-          <p className="t-label" style={{ color: 'var(--accent)' }}>
-            ONE THING WORTH SAYING NOW
-          </p>
-          <p
-            className="mt-2 max-w-[30ch] t-head"
-            style={{ lineHeight: 1.12, letterSpacing: '-0.03em', fontWeight: 700 }}
-          >
-            {worthSaying}
-          </p>
+        <div className="px-5 pt-8 md:px-16">
+          <section className="panel on-paper settle px-5 py-6 md:px-7">
+            <p className="eyebrow">ONE THING WORTH SAYING NOW</p>
+            <p className="t-head mt-2 max-w-[32ch]" style={{ fontWeight: 700 }}>
+              {worthSaying}
+            </p>
+          </section>
         </div>
       )}
 

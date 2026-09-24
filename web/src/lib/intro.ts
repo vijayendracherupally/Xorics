@@ -9,10 +9,12 @@
  *
  * NOT A FORM. He rejected topic and level dropdowns outright (see
  * `matching-is-not-tags` in memory): a form collects the tidy half of what
- * somebody knows and throws away the part worth having. So it is the same
- * surface as `/speak` - four prompts on the screen, one answer said however it
- * comes out - and a model pulls a few short lines out of it, which the person
- * reads back, edits or takes out before any of it is kept.
+ * somebody knows and throws away the part worth having. So it is a
+ * conversation on the `/speak` surface - four questions, one at a time, each
+ * answered out loud however it comes out (24 September; it was four prompts
+ * over one answer before) - and a model pulls a few short lines out of all of
+ * it at once, which the person reads back, edits or takes out before any of it
+ * is kept.
  *
  * WHAT THE LINES MAY BE. Things they told us, in their words, tidied only
  * enough to read: "Amazon SDE interviews in about six weeks", "around 150
@@ -27,23 +29,83 @@
 import { quoted } from './reading.ts';
 
 /**
- * The four things we ask, in the order a person would say them.
+ * The four things we ask, one at a time, easiest first.
  *
- * ABOUT CODING, SINCE 14 SEPTEMBER. They were "what you are preparing for",
- * "where you are with it", "what you do when you get stuck" - plain enough
- * that somebody could talk about anything, and his words were exactly that.
- * They are grounded in interview prep now, on this screen only.
- * And the third asks for a STORY rather than a habit: the last problem that
- * really stumped them and what they did. That one answer is the engine's first
- * game (`withStory` in filing.ts) - his rule is never to ask anybody how good
- * they are or what their strong areas are, and this never does.
+ * REWRITTEN 24 SEPTEMBER, his words: "there has to be some psychology in
+ * asking" - the first question was which companies, and "for a first year
+ * BTech student who doesn't even know what company is applying for, how can
+ * you even ask him directly? And we don't even care about the company." He is
+ * right twice over: Xorics was never interview prep (why-xorics-exists), and a
+ * first question somebody cannot answer tells them on the first screen that
+ * this place is not for them.
+ *
+ * So the order is the order a nervous person can answer in:
+ *  1. Where you are - true of everybody, no wrong answer, nothing to prove.
+ *  2. What you are learning - present tense and concrete, and "just started"
+ *     is a whole answer.
+ *  3. The last problem that made you stop - a STORY, never a self-rating (his
+ *     rule of 14 September; it is the engine's first game, `withStory` in
+ *     filing.ts). Third, once they are already talking.
+ *  4. What you want to get better at - it ends on where they are going.
+ * Every hint says the small answer counts, because the people who most need a
+ * peer are the ones most likely to think their answer is not good enough.
+ *
+ * READ AS ONE, NEVER LINE BY LINE (his other note that day): people answer
+ * the question before, or two at once, or come back to one. The questions
+ * only pace the conversation; the reading takes all four answers together and
+ * takes the meaning wherever it was said. Nothing on screen ticks a question
+ * off by which box a sentence landed in.
  */
 export const PROMPTS = [
-  { key: 'goal', say: 'Which companies or roles, and when' },
-  { key: 'where', say: 'How far your DSA prep has got' },
-  { key: 'stuck', say: 'The last problem that really stumped you, and what you did' },
-  { key: 'want', say: 'What you want to get better at' },
+  {
+    key: 'now',
+    ask: 'Where are you right now?',
+    lit: 'right now?',
+    hint: 'Your year and branch, a job, or teaching yourself. Whatever’s true is the right answer.',
+    example: 'Like: “Second year, CSE. I only started coding properly this summer.”',
+  },
+  {
+    key: 'learning',
+    ask: 'What are you learning these days?',
+    lit: 'learning',
+    hint: 'A topic, a course, a sheet you’re working through. Just getting started? Say that.',
+    example: 'Like: “Arrays and strings mostly. Just got to recursion and it’s melting my brain.”',
+  },
+  {
+    key: 'stuck',
+    ask: 'What’s the last problem that made you stop and think?',
+    lit: 'stop and think?',
+    hint: 'What it was, and what you did. Cracked it, took a hint, looked it up, still stuck: all of it helps.',
+    example: 'Like: “A binary search one on a rotated array. Couldn’t find the pivot, so I watched a video.”',
+  },
+  {
+    key: 'want',
+    ask: 'What do you want to get better at?',
+    lit: 'better at?',
+    hint: 'Explaining your thinking, a topic that scares you, spotting edge cases. Anything.',
+    example: 'Like: “Explaining my approach out loud without freezing up.”',
+  },
 ] as const;
+
+/**
+ * What the reading is handed: every answer under the question it was said to,
+ * so it knows what was asked - and is told plainly that the boxes do not
+ * matter. Unanswered ones are left out rather than sent empty.
+ */
+export function asked(answers: readonly string[]): string {
+  return PROMPTS.map((p, i) => ({ p, a: (answers[i] ?? '').trim() }))
+    .filter(({ a }) => a)
+    .map(({ p, a }) => `Asked: ${p.ask}\nThey said: ${a}`)
+    .join('\n\n');
+}
+
+/** Their own words and nothing of ours: what quotes are checked against. */
+export function joined(answers: readonly string[]): string {
+  return answers
+    .map((a) => a.trim())
+    .filter(Boolean)
+    .join('\n');
+}
 
 export type Part = (typeof PROMPTS)[number]['key'];
 
@@ -97,7 +159,10 @@ export function cleanIntro(reply: unknown, transcript: string): Introduced {
     const text = String(o.text ?? '')
       .trim()
       .replace(/\s+/g, ' ')
-      .replace(/[.]+$/, '');
+      .replace(/[.]+$/, '')
+      // A line starts like one - "Second year CSE", not "second year CSE" -
+      // but only on a real word: "dp is scary" must not become "Dp".
+      .replace(/^([a-z])(?=[a-z]{2,}[\s,;:])/, (letter: string) => letter.toUpperCase());
     if (!text || text.length > LINE_MAX) continue;
     if (VERDICT.test(text)) continue;
     if (lines.some((l) => sameThing(l.text, text))) continue;
@@ -117,6 +182,30 @@ export function cleanIntro(reply: unknown, transcript: string): Introduced {
 
   return { lines, covered: PROMPTS.map((p) => p.key).filter((k) => covered.has(k)) };
 }
+
+/**
+ * Whether a line's quote is worth showing under it. A quote that only says
+ * the line again, word for word, is the same sentence twice on a screen he
+ * called cluttered; one that shows how they actually put it is the receipt.
+ */
+export function quoteAdds(line: string, quote: string | undefined): boolean {
+  if (!quote) return false;
+  const bag = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]+/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !FILLER.has(w));
+  const a = bag(line);
+  const b = bag(quote);
+  if (a.length === 0 || b.length === 0) return true;
+  const inQuote = new Set(b);
+  const shared = a.filter((w) => inQuote.has(w)).length;
+  // Nearly every word of the line is in the quote, and the quote says little else.
+  return !(shared / a.length >= 0.8 && b.length <= a.length * 1.4 + 1);
+}
+
+const FILLER = new Set(['the', 'and', 'but', 'just', 'like', 'uh', 'um', 'really', 'honestly', 'basically', 'wants', 'want', 'get']);
 
 /** The prompts nobody has answered yet, in the order they are asked. */
 export function notYet(covered: Part[]): (typeof PROMPTS)[number][] {

@@ -25,7 +25,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { fitBeside, MicNotes, Surface, useSaying } from '@/components/Saying';
+import { fitBeside, Stage, useSaying } from '@/components/Saying';
+import { Panel } from '@/components/ui';
 import { Dock } from '@/components/Dock';
 import { Icon } from '@/components/Icons';
 import { useUser } from '@/lib/use-user';
@@ -256,134 +257,104 @@ export default function WriteUpPage() {
     );
   }
 
+  /*
+   * LAID OUT 24 SEPTEMBER like every other screen where somebody talks: the
+   * words on the stage, what is taking shape in a panel beside it. It was a
+   * display headline, the words floating on the black, and a column of caps
+   * behind a hairline that said "nothing yet".
+   */
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
       <header className="page-head">
-        <p className="t-label">
-          <span
-            className={speech.listening ? 'breathe' : ''}
-            style={{ color: speech.listening ? 'var(--accent)' : 'var(--on-ink-drop)' }}
-          >
-            ●
-          </span>
-          {'  '}
-          {speech.listening ? 'LISTENING' : 'PAUSED'}
-          {'  /  '}WRITING UP AN INTERVIEW
+        <p className="eyebrow">WRITING UP AN INTERVIEW</p>
+        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
+          NEVER YOUR NAME, NEVER YOUR COLLEGE
         </p>
       </header>
 
       {shelf.ready && shelf.kind === 'local' && (
-        <p className="t-label mt-9 max-w-[88ch] px-5 md:px-16" style={{ color: 'var(--accent)' }}>
+        <p className="t-label mt-6 max-w-[88ch] px-5 md:px-16" style={{ color: 'var(--accent)' }}>
           {NOT_PUBLISHED}
         </p>
       )}
 
-      <div className="flex flex-1 flex-col gap-12 px-5 pt-12 md:flex-row md:gap-14 md:px-16">
-        <section className="min-w-0 flex-1">
-          <h1 className="t-display max-w-[18ch]">Just tell it like you would tell a friend.</h1>
+      <div className="stagger px-5 pt-6 md:px-16">
+        <h1 className="screen-title" style={{ marginTop: 0 }}>
+          Tell it like you&rsquo;d tell a friend.
+        </h1>
+        <p className="screen-sub">
+          The company, the rounds, what they asked, how it ended. It takes shape on the right as you go.
+        </p>
+      </div>
 
-          <div className="mt-9">
-            <Surface
-              saying={saying}
-              label="What happened in the interview"
-              placeholder={[
-                'Press the microphone and start with the company.',
-                'Go on — which company, and what were the rounds?',
-              ]}
-              maxHeight={SURFACE_MAX}
-              type={fitBeside(text.length + speech.interim.length)}
-            />
-          </div>
-
-          <MicNotes speech={speech} />
+      <div className="grid flex-1 content-start gap-5 px-5 pt-8 md:px-16 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
+        <section className="min-w-0">
+          <Stage
+            saying={saying}
+            label="YOUR INTERVIEW"
+            placeholder={[
+              'Press the microphone and start with the company.',
+              'Go on. Which company, and what were the rounds?',
+            ]}
+            maxHeight={SURFACE_MAX}
+            minHeight="min(24vh, 220px)"
+            type={fitBeside(text.length + speech.interim.length)}
+          />
         </section>
 
-        <aside
-          className="w-full shrink-0 border-t pt-9 md:w-[420px] md:border-t-0 md:border-l md:pt-0 md:pl-10"
-          style={{ borderColor: 'var(--ink-rule)' }}
-        >
-          <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-            AS YOU TALK
-            {reading && (
-              <>
-                {'  '}
-                <span className="breathe" style={{ color: 'var(--accent)' }}>
-                  ●
+        <aside className="min-w-0">
+          <Panel title="TAKING SHAPE" meta={reading ? <i className="live-dot is-on" aria-label="Reading" /> : null}>
+            {/*
+              THREE DIFFERENT THINGS USED TO RENDER AS ONE. "Nothing yet" is
+              true before somebody speaks, and a remark about how well they
+              told it after our own read has failed. Failing is ours to own,
+              with a way to try it again and the fields open in the meantime
+              so nothing is blocked on us.
+            */}
+            {failed ? (
+              <div className="panel-empty">
+                <span style={{ color: 'var(--accent)' }}>
+                  {denied
+                    ? DENIED[denied]
+                    : readingOn === false
+                      ? `${READING_OFF}. Fill it in below.`
+                      : 'That one is on us. Nothing formed.'}
                 </span>
-              </>
+                {/* Refused, a second try would only be refused again - and with
+                    no reading at all, there is nothing to try. */}
+                {!denied && readingOn !== false && (
+                  <button type="button" onClick={again} className="btn btn-secondary">
+                    Try it again
+                  </button>
+                )}
+              </div>
+            ) : !formed ? (
+              <p className="panel-empty">The company, the role and the rounds fill in here while you talk.</p>
+            ) : null}
+
+            {(formed || failed) && (
+              <div className="rows">
+                <Formed label="COMPANY" value={shape.company} onChange={(v) => edit('company', v)} />
+                <Formed label="WHEN" value={shape.happened} onChange={(v) => edit('happened', v)} />
+                <Formed label="ROLE" value={shape.role} onChange={(v) => edit('role', v)} />
+                <Formed label="ROUNDS" value={shape.rounds.length ? `${shape.rounds.length}` : ''} readOnly />
+              </div>
             )}
-          </p>
 
-          {/*
-            THREE DIFFERENT THINGS USED TO RENDER AS ONE. "Nothing yet — it
-            fills in once you have said enough for a shape" is true before
-            somebody speaks, and a remark about how well they told it after our
-            own read has failed. Failing is ours to own, in the same words the
-            intake uses for the same situation, with a way to try it again and
-            the fields open in the meantime so nothing is blocked on us.
-          */}
-          {failed ? (
-            <div className="mt-5">
-              <p className="t-label max-w-[46ch]" style={{ color: 'var(--accent)' }}>
-                {denied
-                  ? DENIED[denied]
-                  : readingOn === false
-                    ? `${READING_OFF} — FILL IT IN BELOW.`
-                    : 'THAT ONE IS ON US — NOTHING FORMED.'}
+            {gaps.length > 0 && formed && (
+              <p className="t-label px-5 py-3" style={{ color: 'var(--on-ink-faint)', borderTop: '1px solid var(--ink-card-edge)' }}>
+                NOT SAID YET: {gaps.join(', ').toUpperCase()}
               </p>
-              {/* Refused, a second try would only be refused again - and with
-                  no reading at all, there is nothing to try. */}
-              {!denied && readingOn !== false && (
-                <button
-                  type="button"
-                  onClick={again}
-                  className="t-label mt-1 cursor-pointer underline decoration-1 underline-offset-4"
-                  style={{ color: 'var(--on-ink-label)' }}
-                >
-                  TRY IT AGAIN
-                </button>
-              )}
-            </div>
-          ) : !formed ? (
-            <p className="t-label mt-5 max-w-[46ch]" style={{ color: 'var(--on-ink-drop)' }}>
-              nothing yet
-            </p>
-          ) : null}
-
-          {(formed || failed) && (
-            <>
-              <Formed label="COMPANY" value={shape.company} onChange={(v) => edit('company', v)} />
-              <Formed label="WHEN" value={shape.happened} onChange={(v) => edit('happened', v)} />
-              <Formed
-                label="ROUNDS"
-                value={shape.rounds.length ? `${shape.rounds.length}` : ''}
-                readOnly
-              />
-              <Formed label="ROLE" value={shape.role} onChange={(v) => edit('role', v)} />
-            </>
-          )}
-
-          {gaps.length > 0 && formed && (
-            <p className="t-label mt-7 max-w-[46ch]" style={{ color: 'var(--on-ink-faint)' }}>
-              STILL MISSING &mdash; {gaps.join(', ').toUpperCase()}
-            </p>
-          )}
-
-          {/* The one line of the old "what gets published with it" list that
-              somebody deciding whether to post actually needs. */}
-          <p className="t-label rule-top mt-9 pt-6" style={{ color: 'var(--accent)' }}>
-            NEVER YOUR NAME, NEVER YOUR COLLEGE
-          </p>
+            )}
+          </Panel>
         </aside>
       </div>
 
       {/*
         A DEAD WAY ON SAYS WHAT IT IS WAITING FOR, directly above itself. The
-        button used to carry the whole sentence - "Say the company and you can
-        read it back" - which does not fit beside a microphone on a phone, so
-        the sentence moved up a line and the button keeps two words.
+        button keeps two words; the sentence sits a line up.
       */}
-      <p className="t-label px-5 pb-4 pt-10 md:px-16" style={{ color: 'var(--on-ink-label)' }}>
+      <p className="t-label px-5 pb-4 pt-8 md:px-16" style={{ color: 'var(--on-ink-label)' }}>
         {enough(shape)
           ? ''
           : failed
@@ -396,8 +367,8 @@ export default function WriteUpPage() {
         somebody talks. THE WAY ON OPENS WHEN THE READ FAILS: `enough(shape)` is
         only ever satisfied by the extraction, so a failed read used to leave
         somebody who had told us their whole interview in front of an inert
-        button - our network telling them they had not spoken. The gate that has
-        to hold is the one on PUBLISHING, and it still does.
+        button. The gate that has to hold is the one on PUBLISHING, and it
+        still does.
       */}
       <Dock
         listening={speech.listening}
@@ -481,193 +452,181 @@ function ReadItBack({
           <Icon name="back" size={18} />
           SAY MORE
         </button>
+        <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
+          ANYONE CAN READ THIS ONCE IT&rsquo;S UP
+        </p>
       </header>
 
       {local && (
-        <p className="t-label mt-9 max-w-[88ch] px-5 md:px-16" style={{ color: 'var(--accent)' }}>
+        <p className="t-label mt-6 max-w-[88ch] px-5 md:px-16" style={{ color: 'var(--accent)' }}>
           {NOT_PUBLISHED}
         </p>
       )}
 
-      <div className="mt-12 px-5 md:px-16">
-        <h1 className="t-display max-w-[16ch]">Read it back before anybody else does.</h1>
+      <div className="stagger px-5 pt-6 md:px-16">
+        <p className="eyebrow">BEFORE IT GOES UP</p>
+        <h1 className="screen-title max-w-[22ch]">Read it back before anybody else does.</h1>
         {gaps.length > 0 && (
-          <p className="t-read mt-6 max-w-[50ch]">
-            You didn&rsquo;t say the {gaps.join(', ')}. None of it is required.
-          </p>
-        )}
-        {noticed.length > 0 && (
-          <ul className="mt-6 flex flex-col gap-2">
-            {noticed.map((c) => (
-              <li
-                key={`${c.kind}-${c.quote}`}
-                className="settle t-label max-w-[70ch]"
-                style={{ color: 'var(--accent)' }}
-              >
-                {concernLine(c)}
-                {c.kind !== 'off-topic' && <> &mdash; &ldquo;{c.quote}&rdquo;</>} &mdash; ANYONE CAN READ IT.
-              </li>
-            ))}
-          </ul>
+          <p className="screen-sub">You didn&rsquo;t say the {gaps.join(', ')}. None of it is required.</p>
         )}
       </div>
 
-      <div className="mt-12 flex-1 px-5 md:px-16">
-        <Line
-          label="COMPANY"
-          value={shape.company}
-          onChange={(v) => onEdit('company', v)}
-          problem={wrong('company')}
-        />
-        <Line
-          label="WHEN"
-          value={shape.happened}
-          onChange={(v) => onEdit('happened', v)}
-          problem={wrong('happened')}
-        />
-        <Line label="ROLE" value={shape.role} onChange={(v) => onEdit('role', v)} problem={wrong('role')} />
-        <Line
-          label="PACKAGE"
-          value={shape.package}
-          onChange={(v) => onEdit('package', v)}
-          reading={readPackage}
-          problem={wrong('package')}
-        />
-        <Choice
-          label="HOW IT ENDED"
-          options={OUTCOMES}
-          value={shape.outcome}
-          onChange={(v) => onEdit('outcome', v as Outcome | null)}
-        />
-        <Choice
-          label="HOW YOU GOT IN FRONT OF THEM"
-          options={HOWS}
-          value={shape.how}
-          onChange={(v) => onEdit('how', v as How | null)}
-        />
+      {noticed.length > 0 && (
+        <div className="px-5 pt-6 md:px-16">
+          <section className="panel" style={{ borderColor: 'rgba(255, 74, 28, 0.45)' }}>
+            <div className="panel-head">
+              <span style={{ color: 'var(--accent)' }}>WORTH A SECOND LOOK · ANYONE CAN READ IT</span>
+            </div>
+            <ul className="rows">
+              {noticed.map((c) => (
+                <li key={`${c.kind}-${c.quote}`} className="settle t-read px-5 py-3" style={{ color: 'var(--on-ink)' }}>
+                  {concernLine(c)}
+                  {c.kind !== 'off-topic' && (
+                    <span style={{ color: 'var(--on-ink-label)' }}> &mdash; &ldquo;{c.quote}&rdquo;</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
 
-        <div className="rule-top py-7">
-          <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-            THE ROUNDS &mdash; {shape.rounds.length} OF THEM
-          </p>
-          {/*
-            EVERY PART OF A ROUND IS THEIRS TO CHANGE, AND NONE OF IT WAS.
-            What a round was called and how long it ran were printed as a caps
-            label built out of what the extraction happened to hear, with only
-            the description editable underneath - so a round heard as "online"
-            that was really a system design round could not be corrected, and a
-            round it missed entirely could not be added at all. On the one
-            screen in the product whose whole purpose is reading it back before
-            it goes public, that is the wrong way round.
-          */}
-          {shape.rounds.map((round, i) => {
-            const problem = wrong(`round-${i}-what`, `round-${i}-howLong`, `round-${i}-said`);
-            const edit = (part: Partial<Round>) =>
-              onEdit(
-                'rounds',
-                shape.rounds.map((r, j) => (j === i ? { ...r, ...part } : r)),
-              );
+      <div className="grid flex-1 content-start gap-5 px-5 pt-8 md:px-16 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-5">
+          <section className="panel">
+            <div className="panel-head">
+              <span>THE ROUNDS</span>
+              <span style={{ color: 'var(--on-ink-faint)' }}>{shape.rounds.length}</span>
+            </div>
+            {/*
+              EVERY PART OF A ROUND IS THEIRS TO CHANGE. What a round was called
+              and how long it ran used to be a caps label built out of what the
+              extraction happened to hear, with only the description editable -
+              so a round heard wrong could not be corrected, and a round it
+              missed could not be added at all.
+            */}
+            <ol className="rows">
+              {shape.rounds.map((round, i) => {
+                const problem = wrong(`round-${i}-what`, `round-${i}-howLong`, `round-${i}-said`);
+                const edit = (part: Partial<Round>) =>
+                  onEdit(
+                    'rounds',
+                    shape.rounds.map((r, j) => (j === i ? { ...r, ...part } : r)),
+                  );
 
-            return (
-              <div key={i} className="mt-6">
-                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                  <span className="t-label shrink-0" style={{ color: 'var(--accent)' }}>
-                    ROUND {i + 1}
-                  </span>
-                  <input
-                    value={round.what}
-                    onChange={(e) => edit({ what: e.target.value })}
-                    placeholder="what kind"
-                    aria-label={`What kind of round number ${i + 1} was`}
-                    className="rule-field min-w-0 flex-1 bg-transparent"
-                    style={{
-                      fontSize: 'var(--fs-read)',
-                      color: 'var(--on-ink)',
-                      borderBottom: '1px solid var(--ink-rule)',
-                    }}
-                  />
-                  <input
-                    value={round.howLong}
-                    onChange={(e) => edit({ howLong: e.target.value })}
-                    placeholder="how long"
-                    aria-label={`How long round number ${i + 1} ran`}
-                    className="rule-field w-[13ch] shrink-0 bg-transparent"
-                    style={{
-                      fontSize: 'var(--fs-read)',
-                      color: 'var(--on-ink)',
-                      borderBottom: '1px solid var(--ink-rule)',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onEdit(
-                        'rounds',
-                        shape.rounds.filter((_, j) => j !== i),
-                      )
-                    }
-                    className="t-label shrink-0 cursor-pointer underline decoration-1 underline-offset-4"
-                    style={{ color: 'var(--on-ink-label)' }}
-                  >
-                    TAKE IT OUT
-                  </button>
-                </div>
-                <textarea
-                  value={round.said}
-                  rows={3}
-                  placeholder="what actually happened in it"
-                  aria-label={`What happened in round number ${i + 1}`}
-                  onChange={(e) => edit({ said: e.target.value })}
-                  className="rule-field mt-2 w-full resize-none bg-transparent"
-                  style={{
-                    fontSize: 'var(--fs-read)',
-                    lineHeight: 1.5,
-                    color: 'var(--on-ink-read)',
-                    borderBottom: '1px solid var(--ink-rule)'
-                  }}
-                />
-                {problem && (
-                  <p className="settle t-label mt-2 max-w-[70ch]" style={{ color: 'var(--accent)' }}>
-                    {problem}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+                return (
+                  <li key={i} className="px-5 py-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="timeline-node shrink-0" aria-hidden>
+                        {i + 1}
+                      </span>
+                      <input
+                        value={round.what}
+                        onChange={(e) => edit({ what: e.target.value })}
+                        placeholder="What kind of round"
+                        aria-label={`What kind of round number ${i + 1} was`}
+                        className="field min-w-0 flex-1"
+                      />
+                      <input
+                        value={round.howLong}
+                        onChange={(e) => edit({ howLong: e.target.value })}
+                        placeholder="How long"
+                        aria-label={`How long round number ${i + 1} ran`}
+                        className="field w-[12ch] shrink-0"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onEdit('rounds', shape.rounds.filter((_, j) => j !== i))}
+                        className="icon-btn shrink-0"
+                        title="Take this round out"
+                        aria-label={`Take round ${i + 1} out`}
+                      >
+                        <Icon name="close" size={17} />
+                      </button>
+                    </div>
+                    <textarea
+                      value={round.said}
+                      rows={3}
+                      placeholder="What actually happened in it"
+                      aria-label={`What happened in round number ${i + 1}`}
+                      onChange={(e) => edit({ said: e.target.value })}
+                      className="field mt-2 w-full resize-y py-2.5"
+                      style={{ height: 'auto', lineHeight: 1.5 }}
+                    />
+                    {problem && (
+                      <p className="settle t-label mt-2 max-w-[70ch]" style={{ color: 'var(--accent)' }}>
+                        {problem}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="px-5 py-4" style={{ borderTop: '1px solid var(--ink-card-edge)' }}>
+              <button
+                type="button"
+                onClick={() => onEdit('rounds', [...shape.rounds, { what: '', howLong: '', said: '' }])}
+                className="btn btn-secondary"
+              >
+                <Icon name="plus" size={18} />
+                Add a round
+              </button>
+            </div>
+          </section>
 
-          <button
-            type="button"
-            onClick={() => onEdit('rounds', [...shape.rounds, { what: '', howLong: '', said: '' }])}
-            className="t-label mt-6 cursor-pointer underline decoration-1 underline-offset-4"
-            style={{ color: 'var(--accent)' }}
-          >
-            + ADD A ROUND
-          </button>
+          <section className="panel">
+            <div className="panel-head">
+              <span>WHAT YOU&rsquo;D TELL SOMEBODY ELSE</span>
+            </div>
+            <div className="panel-body">
+              <textarea
+                value={shape.advice}
+                rows={2}
+                placeholder="The one thing you wish somebody had told you"
+                onChange={(e) => onEdit('advice', e.target.value)}
+                className="field w-full resize-y py-2.5"
+                style={{ height: 'auto', lineHeight: 1.45 }}
+              />
+              {wrong('advice') && (
+                <p className="settle t-label mt-2 max-w-[70ch]" style={{ color: 'var(--accent)' }}>
+                  {wrong('advice')}
+                </p>
+              )}
+            </div>
+          </section>
         </div>
 
-        <div className="rule-top py-7">
-          <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-            WHAT YOU WOULD TELL SOMEBODY ELSE
-          </p>
-          <textarea
-            value={shape.advice}
-            rows={2}
-            placeholder="the one thing you wish somebody had told you"
-            onChange={(e) => onEdit('advice', e.target.value)}
-            className="mt-1 w-full resize-none bg-transparent outline-none"
-            style={{
-              fontSize: 'var(--fs-read)',
-              lineHeight: 1.4,
-              color: 'var(--on-ink)',
-              borderBottom: '1px solid var(--ink-rule)'
-            }}
-          />
-          {wrong('advice') && (
-            <p className="settle t-label mt-2 max-w-[70ch]" style={{ color: 'var(--accent)' }}>
-              {wrong('advice')}
-            </p>
-          )}
-        </div>
+        <aside className="flex min-w-0 flex-col gap-5">
+          <section className="panel">
+            <div className="panel-head">
+              <span>THE FACTS</span>
+            </div>
+            <div className="flex flex-col gap-5 p-5">
+              <Line label="COMPANY" value={shape.company} onChange={(v) => onEdit('company', v)} problem={wrong('company')} />
+              <Line label="WHEN" value={shape.happened} onChange={(v) => onEdit('happened', v)} problem={wrong('happened')} />
+              <Line label="ROLE" value={shape.role} onChange={(v) => onEdit('role', v)} problem={wrong('role')} />
+              <Line
+                label="PACKAGE"
+                value={shape.package}
+                onChange={(v) => onEdit('package', v)}
+                reading={readPackage}
+                problem={wrong('package')}
+              />
+              <Choice
+                label="HOW IT ENDED"
+                options={OUTCOMES}
+                value={shape.outcome}
+                onChange={(v) => onEdit('outcome', v as Outcome | null)}
+              />
+              <Choice
+                label="HOW YOU GOT IN FRONT OF THEM"
+                options={HOWS}
+                value={shape.how}
+                onChange={(v) => onEdit('how', v as How | null)}
+              />
+            </div>
+          </section>
+        </aside>
       </div>
 
       {error && (
@@ -677,13 +636,9 @@ function ReadItBack({
       )}
 
       {/*
-        A DEAD BUTTON HAS TO SAY WHAT IT IS WAITING FOR. This was `disabled`
-        at half opacity still reading "Put it up", so somebody who had filled in
-        most of it and could not press the only button on the screen was told
-        nothing - which reads as "you must fill in all of it", and that is what
-        he reported. It is never all of it: `shortOf` names the one thing, and
-        there are only ever two. Pinned, because this is the button that
-        publishes and the screen is longer than any laptop.
+        A DEAD BUTTON HAS TO SAY WHAT IT IS WAITING FOR. `shortOf` names the one
+        thing, and there are only ever two. Pinned, because this is the button
+        that publishes and the screen is longer than any laptop.
       */}
       <footer className="action-bar is-pinned mt-12">
         <p className="action-note t-label max-w-[52ch]" style={{ color: 'var(--on-ink-faint)' }}>
@@ -705,14 +660,15 @@ function ReadItBack({
           className="btn btn-primary"
         >
           {publishing
-            ? 'Putting it up…'
+            ? 'Putting it up'
             : short
               ? `Add ${short} and this goes up`
               : marked
                 ? MARKED
                 : local
-                ? 'Save it on this machine'
-                : 'Put it up'}
+                  ? 'Save it on this machine'
+                  : 'Put it up'}
+          {!publishing && !short && !marked && <Icon name="arrow" size={18} />}
         </button>
       </footer>
     </main>
@@ -733,21 +689,22 @@ function Formed({
   readOnly?: boolean;
 }) {
   return (
-    <div className="rule-top mt-4 pt-4">
+    <div className="px-5 py-3">
       <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
         {label}
       </p>
       {readOnly ? (
-        <p className="mt-0.5" style={{ fontSize: 'var(--fs-read)', color: value ? 'var(--on-ink)' : 'var(--on-ink-drop)' }}>
-          {value || 'not said yet'}
+        <p className="t-read mt-0.5" style={{ color: value ? 'var(--on-ink)' : 'var(--on-ink-drop)' }}>
+          {value || 'Not said yet'}
         </p>
       ) : (
         <input
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
-          placeholder="not said yet"
-          className="mt-0.5 w-full bg-transparent outline-none"
-          style={{ fontSize: 'var(--fs-read)', color: 'var(--on-ink)' }}
+          placeholder="Not said yet"
+          aria-label={label}
+          className="t-read mt-0.5 w-full bg-transparent outline-none placeholder:text-[color:var(--on-ink-drop)]"
+          style={{ color: 'var(--on-ink)', fontWeight: 600 }}
         />
       )}
     </div>
@@ -783,51 +740,40 @@ function Line({
   const meant = reading?.(value) ?? null;
 
   return (
-    <div className="rule-top flex flex-col gap-1 py-6 md:flex-row md:gap-10">
-      <p className="t-label shrink-0 md:w-[240px]" style={{ color: 'var(--on-ink-faint)' }}>
+    <div>
+      <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
         {label}
       </p>
-      <div className="min-w-0 flex-1">
-        <input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="you did not say"
-          aria-label={label}
-          className="rule-field w-full bg-transparent"
-          style={{
-            fontSize: 'var(--fs-lede)',
-            letterSpacing: '-0.02em',
-            color: 'var(--on-ink)',
-            borderBottom: '1px solid var(--ink-rule)',
-            paddingBottom: 4
-          }}
-        />
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="You didn’t say"
+        aria-label={label}
+        className="field mt-1.5 w-full"
+      />
 
-        {meant && (
-          <button
-            type="button"
-            onClick={() => onChange(meant)}
-            className="t-label mt-2 block cursor-pointer text-left"
-            style={{ color: 'var(--accent)' }}
-          >
-            DID YOU MEAN{'  '}
-            <span className="underline decoration-1 underline-offset-4">{meant.toUpperCase()}</span>
-            ?{'  '}TAP TO USE IT
-          </button>
-        )}
+      {meant && (
+        <button
+          type="button"
+          onClick={() => onChange(meant)}
+          className="chip is-accent mt-2"
+          style={{ cursor: 'pointer' }}
+        >
+          DID YOU MEAN {meant.toUpperCase()}?
+        </button>
+      )}
 
-        {problem && (
-          <p className="settle t-label mt-2 max-w-[56ch]" style={{ color: 'var(--accent)' }}>
-            {problem}
-          </p>
-        )}
+      {problem && (
+        <p className="settle t-label mt-2 max-w-[56ch]" style={{ color: 'var(--accent)' }}>
+          {problem}
+        </p>
+      )}
 
-        {hint && (
-          <p className="t-label mt-2 max-w-[56ch]" style={{ color: 'var(--on-ink-faint)' }}>
-            {hint}
-          </p>
-        )}
-      </div>
+      {hint && (
+        <p className="t-label mt-2 max-w-[56ch]" style={{ color: 'var(--on-ink-faint)' }}>
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -846,37 +792,28 @@ function Choice<T extends string>({
   hint?: string;
 }) {
   return (
-    <div className="rule-top flex flex-col gap-1 py-6 md:flex-row md:gap-10">
-      <p className="t-label shrink-0 md:w-[240px]" style={{ color: 'var(--on-ink-faint)' }}>
+    <div>
+      <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
         {label}
       </p>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap gap-x-7 gap-y-2">
-          {options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => onChange(value === option ? null : option)}
-              className="cursor-pointer"
-              style={{
-                fontSize: 'var(--fs-read)',
-                minHeight: 44,
-                letterSpacing: '-0.016em',
-                color: value === option ? 'var(--accent)' : 'var(--on-ink-faint)',
-                textDecoration: value === option ? 'underline' : 'none',
-                textUnderlineOffset: 6
-              }}
-            >
-              {option}
-            </button>
-          ))}
-        </div>
-        {hint && (
-          <p className="t-label mt-2 max-w-[56ch]" style={{ color: 'var(--on-ink-faint)' }}>
-            {hint}
-          </p>
-        )}
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={value === option}
+            onClick={() => onChange(value === option ? null : option)}
+            className="chip pick"
+          >
+            {option}
+          </button>
+        ))}
       </div>
+      {hint && (
+        <p className="t-label mt-2 max-w-[56ch]" style={{ color: 'var(--on-ink-faint)' }}>
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

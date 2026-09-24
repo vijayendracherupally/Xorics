@@ -1,28 +1,35 @@
 'use client';
 
 /**
- * Your record.
+ * You - your profile, and your record.
  *
  * Everything we think we know, and where each of it came from. It is the only
- * durable thing in the product and, as the foot of the screen says, the only
- * thing that decides who somebody is put with - so it is shown in full, with
- * its receipts, and every line has a way out.
+ * durable thing in the product, so it is shown in full, with its receipts, and
+ * every line has a way out.
  *
- * THE DECAY IS RENDERED, NOT DESCRIBED. A belief's weight sets its type size
- * and its colour, so a month-old guess seen once is physically small and faint
- * next to something said three times last week. Nobody has to be told how much
- * we are claiming; they can see it. This is the one place the design system's
- * "confidence visibly decaying" is literal rather than a figure of speech.
+ * REBUILT 24 SEPTEMBER. His words: after a doubt or the introduction, "the
+ * amount of information that we put in the profile page is kind of not really
+ * professional... font or UI". Measured: 1,698px on a laptop for seven lines -
+ * a three-column table with receipts in lower-case caps, every line set at a
+ * different size by how sure we were, underlined NOT QUITE? and WRONG? on each
+ * row, a band announcing SOMETHING WE NOTICED, and a paper band of what we do
+ * not know. Now it reads like a profile:
  *
- * AND WHAT WE DO NOT KNOW is not modesty, it is the same promise from the other
- * side. A record that only lists what it believes reads as complete. Naming the
- * holes is what stops it being mistaken for a verdict on somebody.
+ *  - who you are at the top, then ABOUT YOU (what you told us) and WHAT WE'VE
+ *    NOTICED (what we read, and what somebody you sat with thought) as two
+ *    panels, each line one size, one weight;
+ *  - HOW SURE IS NOW A METER, NOT A FONT SIZE. The rule stays - the claim is
+ *    never bigger than the evidence, and confidence visibly decays - but it is
+ *    four small segments beside the line instead of type that shrinks, which
+ *    read as a page that could not decide on a size;
+ *  - their own words are one press away (YOUR WORDS, 2), not printed under
+ *    every line; rewrite and remove are two small icons, the same on every row;
+ *  - what we do not know is one quiet panel, not a band across the screen.
  */
 
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ACT_ABOVE,
   correct,
   correctable,
   forget,
@@ -35,8 +42,11 @@ import {
 import { update, useLedger, wipe } from '@/lib/use-ledger';
 import { canShowEvidence, worthAsking } from '@/lib/assessment';
 import { usePeople, type People } from '@/components/People';
+import { Icon } from '@/components/Icons';
+import { Panel } from '@/components/ui';
 import { useUser } from '@/lib/use-user';
 import { initials } from '@/lib/initials';
+import { quoteAdds } from '@/lib/intro';
 
 export default function RecordPage() {
   const { user, loading } = useUser();
@@ -48,6 +58,8 @@ export default function RecordPage() {
   const [fixing, setFixing] = useState<string | null>(null);
 
   const beliefs = useMemo(() => ordered(ledger, now), [ledger, now]);
+  const told = beliefs.filter((b) => b.source === 'signup' || b.source === 'said');
+  const noticed = beliefs.filter((b) => b.source === 'agreed' || b.source === 'partner');
 
   const drop = useCallback(
     (id: string) => {
@@ -79,9 +91,9 @@ export default function RecordPage() {
   if (!user) {
     return (
       <main className="flex min-h-screen flex-col justify-between">
-        <p className="t-label px-5 pt-11 md:px-16">XORICS &nbsp;/&nbsp; YOUR RECORD</p>
-        <div className="px-5 md:px-16">
-          <h1 className="t-display max-w-[18ch]">Sign in to see what we have written down.</h1>
+        <div className="stagger px-5 pt-11 md:px-16">
+          <p className="eyebrow">YOUR RECORD</p>
+          <h1 className="screen-title max-w-[18ch]">Sign in to see what we have written down.</h1>
         </div>
         <div className="action-bar">
           <Link href="/#get-in" className="btn btn-primary">
@@ -92,115 +104,122 @@ export default function RecordPage() {
     );
   }
 
+  const line = (b: Belief) => (
+    <Held
+      key={b.id}
+      belief={b}
+      now={now}
+      fixing={fixing === b.id}
+      onFix={() => setFixing(b.id)}
+      onFixed={(text) => (text === null ? setFixing(null) : fix(b.id, text))}
+      onWrong={() => drop(b.id)}
+    />
+  );
+
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
-      {/*
-        A PROFILE, NOT A FORM - 14 September, night. His words: You "became
-        congested". Measured for an account with nothing on its record: 1,310px
-        on a laptop, 1,843px on a phone - a heading about the record, a line of
-        caps about it, an empty state, the paper band of what we do not know,
-        "Delete all of it" for a record with nothing in it, then an account
-        section with its own delete. Now: who you are at the top, the way every
-        profile he named opens; the record, and its band and its delete, only
-        when there is a record; and the account's settings on /account, one
-        press from here.
-      */}
-      <header className="page-head is-row is-profile">
-        <div className="flex min-w-0 items-center gap-4">
-          <span className="avatar" aria-hidden>
+      <header className="screen-head">
+        <div className="stagger flex min-w-0 items-center gap-5">
+          <span className="avatar is-large" aria-hidden>
             {initials(user.username)}
           </span>
           <div className="min-w-0">
-            <p className="t-lede truncate" style={{ fontWeight: 700 }}>
-              {user.username}
+            <p className="eyebrow">
+              YOU <b>ONLY YOU SEE THIS PAGE</b>
             </p>
-            <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+            <h1 className="screen-title truncate" style={{ marginTop: 6 }}>
+              {user.username}
+            </h1>
+            <p className="t-label mt-1" style={{ color: 'var(--on-ink-faint)' }}>
               {ledger.sessions === 0
                 ? 'NEW HERE'
-                : `${ledger.sessions} SESSION${ledger.sessions === 1 ? '' : 'S'}${since(ledger.since)}`}
+                : `${ledger.sessions} DOUBT${ledger.sessions === 1 ? '' : 'S'}${since(ledger.since)}`}
             </p>
           </div>
         </div>
-        <Link href="/account" className="btn btn-secondary shrink-0">
+        <Link href="/account" className="btn btn-secondary mt-6 shrink-0 md:mt-0">
           Account
+          <Icon name="arrow" size={18} />
         </Link>
       </header>
 
-      <KeptList people={people} now={now} />
-
       <Ask theory={worthAsking(ledger, now)} />
 
-      <div className="mt-10 flex-1 px-5 md:mt-12 md:px-16">
-        {beliefs.length === 0 ? (
+      {beliefs.length === 0 ? (
+        <div className="px-5 pt-10 md:px-16">
           <Nothing />
-        ) : (
-          <>
-            <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-              YOUR RECORD{'  /  '}ONLY YOU CAN SEE IT{'  /  '}IT FADES ON ITS OWN
-            </p>
-            <h1 className="t-statement mt-2 mb-8 max-w-[34ch]" style={{ fontWeight: 700 }}>
-              What we think we know, and where each line came from.
-            </h1>
-            <Line
-              left={<span style={{ color: 'var(--on-ink-faint)' }}>WHEN, AND FROM WHAT</span>}
-              right={null}
+        </div>
+      ) : (
+        <div className="grid flex-1 content-start gap-5 px-5 pt-10 md:px-16 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6">
+          <div className="flex min-w-0 flex-col gap-5">
+            <Panel
+              title="WHAT WE’VE NOTICED"
+              meta={<span style={{ color: 'var(--on-ink-faint)' }}>FADES ON ITS OWN</span>}
             >
-              <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-                WHAT WE THINK
-              </p>
-            </Line>
-            {beliefs.map((belief) => (
-              <Held
-                key={belief.id}
-                belief={belief}
-                now={now}
-                fixing={fixing === belief.id}
-                onFix={() => setFixing(belief.id)}
-                onFixed={(text) => (text === null ? setFixing(null) : fix(belief.id, text))}
-                onWrong={() => drop(belief.id)}
-              />
-            ))}
-          </>
-        )}
-      </div>
+              {noticed.length === 0 ? (
+                <p className="panel-empty">
+                  Nothing yet. As you bring doubts and sit in rooms, patterns in how you think show up here,
+                  each with your own words behind it.
+                </p>
+              ) : (
+                <ul className="rows">{noticed.map(line)}</ul>
+              )}
+            </Panel>
+          </div>
 
-      {/* What we do not know, and the way to erase what we do - both only
-          once there is something written down. Before that, the band argued
-          with a record that did not exist, and the delete deleted nothing. */}
-      {beliefs.length > 0 && <Holes sessions={ledger.sessions} />}
+          <div className="flex min-w-0 flex-col gap-5">
+            <Panel
+              title="ABOUT YOU"
+              meta={
+                <Link href="/hello" className="btn-quiet" style={{ minHeight: 32 }}>
+                  REDO
+                  <Icon name="arrow" size={15} />
+                </Link>
+              }
+            >
+              {told.length === 0 ? (
+                <div className="panel-empty">
+                  <span>Four quick questions, so we can pair you with someone on the same path.</span>
+                  <Link href="/hello" className="btn btn-secondary">
+                    Introduce yourself
+                  </Link>
+                </div>
+              ) : (
+                <ul className="rows">{told.map(line)}</ul>
+              )}
+            </Panel>
+
+            <KeptList people={people} now={now} />
+
+            <Holes sessions={ledger.sessions} />
+          </div>
+        </div>
+      )}
 
       {/* Deliberately NOT pinned - you should have to reach the end of your
           own record before you can erase it. And a secondary, not the accent:
           the accent is the way on, and erasing everything is not that. */}
       {beliefs.length > 0 && (
-      <footer className="action-bar">
-        {/* It used to say this record is the only thing that decides who you
-            are put with. Since the engine (13 Sep) that is not true - hidden
-            numbers from rooms decide it too, and /privacy says so - so the
-            line says what is true about this button instead. */}
-        <p className="action-note t-label" style={{ color: 'var(--on-ink-label)' }}>
-          DELETING IT CAN&rsquo;T BE UNDONE.
-        </p>
-        <button
-          type="button"
-          onClick={() => setConfirming((c) => !c)}
-          className="btn btn-secondary"
-        >
-          {confirming ? 'No, keep it' : 'Delete all of it'}
-        </button>
-        {confirming && (
-          <button
-            type="button"
-            onClick={() => {
-              wipe(user.id);
-              setConfirming(false);
-            }}
-            className="btn btn-primary"
-          >
-            Yes &mdash; all of it, now
+        <footer className="action-bar mt-12">
+          <p className="action-note t-label" style={{ color: 'var(--on-ink-faint)' }}>
+            DELETING YOUR RECORD CAN&rsquo;T BE UNDONE.
+          </p>
+          <button type="button" onClick={() => setConfirming((c) => !c)} className="btn btn-secondary">
+            {confirming ? 'No, keep it' : 'Delete all of it'}
           </button>
-        )}
-      </footer>
+          {confirming && (
+            <button
+              type="button"
+              onClick={() => {
+                wipe(user.id);
+                setConfirming(false);
+              }}
+              className="btn btn-primary"
+            >
+              Yes, all of it, now
+            </button>
+          )}
+        </footer>
       )}
     </main>
   );
@@ -208,38 +227,10 @@ export default function RecordPage() {
 
 /* ---- pieces ------------------------------------------------------------ */
 
-
-function Line({
-  left,
-  right,
-  children,
-  className,
-  style,
-}: {
-  left: React.ReactNode;
-  right: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-  style?: React.CSSProperties;
-}) {
-  return (
-    <div
-      className={`grid items-baseline gap-x-10 gap-y-2 md:grid-cols-[250px_1fr_110px] ${className ?? ''}`}
-      style={style}
-    >
-      <div className="t-label md:text-right">{left}</div>
-      <div className="min-w-0">{children}</div>
-      <div className="t-label md:text-right">{right}</div>
-    </div>
-  );
-}
-
 /**
- * One thing we think, sized and coloured by how much we would still claim.
- *
- * The numbers are the point: 36px and full white at the top, 23px and nearly
- * background at the bottom. Somebody scanning this can see what we are actually
- * standing behind without reading a word about confidence.
+ * One line of the record. One size and one weight for every line; how much we
+ * would still claim is the meter beside it and how light the words are - never
+ * how big.
  */
 function Held({
   belief,
@@ -258,73 +249,102 @@ function Held({
   onWrong: () => void;
 }) {
   const weight = weightOf(belief, now);
-  const [when, how] = receipt(belief, now).split('|');
-  const acts = weight >= ACT_ABOVE;
+  const [when] = receipt(belief, now).split('|');
+  const [open, setOpen] = useState(false);
+  // Only words that say more than the line already does - an intro line and
+  // the sentence it came from are usually the same words twice.
+  const quotes = (belief.said ?? []).filter((q) => quoteAdds(belief.text, q.text));
+  const ours = belief.source === 'agreed' || belief.source === 'partner';
+  const guess = !belief.confident && ours;
 
   return (
-    <Line
-      className="py-5"
-      style={{ borderTop: '1px solid var(--ink-rule)' }}
-      left={
+    <li className="px-5 py-4">
+      {fixing ? (
+        <Fixing belief={belief} onFixed={onFixed} />
+      ) : (
         <>
-          <span style={{ color: acts ? 'var(--on-ink-read)' : 'var(--on-ink-faint)' }}>
-            {when.toUpperCase()}
-          </span>
-          <br />
-          <span style={{ color: acts ? 'var(--on-ink-label)' : 'var(--on-ink-drop)' }}>{how}</span>
-        </>
-      }
-      right={
-        fixing ? null : (
-          <span className="flex flex-col items-start gap-1 md:items-end">
+          <div className="flex items-start justify-between gap-3">
+            <p
+              className="t-read weigh min-w-0"
+              style={{ fontWeight: 600, lineHeight: 1.4, color: tone(weight) }}
+            >
+              {sentence(belief.text)}
+            </p>
             {/*
               DELETING WAS THE ONLY ANSWER THIS SCREEN HAD, and it is the wrong
               one most of the time. A noticing is usually not wrong so much as
-              beside the point, and somebody whose only option is to erase it
-              either erases something half true or lets something half wrong
-              stand. So the softer answer comes first, and the one that cannot
-              be undone comes second.
+              beside the point, so the softer answer comes first, and the one
+              that cannot be undone second.
             */}
-            {correctable(belief) && (
+            <div className="-mr-2 -mt-1.5 flex shrink-0">
+              {correctable(belief) && (
+                <button
+                  type="button"
+                  onClick={onFix}
+                  className="icon-btn"
+                  title="Not quite - rewrite it"
+                  aria-label={`Rewrite: ${belief.text}`}
+                >
+                  <Icon name="edit" size={17} />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onFix}
-                className="t-label cursor-pointer underline decoration-1 underline-offset-4"
-                style={{ color: 'var(--on-ink-label)' }}
+                onClick={onWrong}
+                className="icon-btn"
+                title="Wrong - take it off"
+                aria-label={`Take off: ${belief.text}`}
               >
-                NOT QUITE?
+                <Icon name="close" size={17} />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={onWrong}
-              className="t-label cursor-pointer underline decoration-1 underline-offset-4"
-              style={{ color: 'var(--on-ink-label)' }}
-            >
-              WRONG?
-            </button>
-          </span>
-        )
-      }
-    >
-      {fixing ? (
-        <Fixing belief={belief} weight={weight} onFixed={onFixed} />
-      ) : (
-        <p
-          className="weigh"
-          style={{
-            fontSize: size(weight),
-            lineHeight: 1.16,
-            letterSpacing: '-0.028em',
-            color: tone(weight)
-          }}
-        >
-          {sentence(belief.text)}
-        </p>
+            </div>
+          </div>
+          {belief.source !== 'signup' && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {ours && <Strength weight={weight} />}
+              <span className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+                {source(belief)} · {when.toUpperCase()}
+                {guess ? ' · A GUESS' : ''}
+              </span>
+            </div>
+          )}
+          {quotes.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={() => setOpen((o) => !o)}
+                aria-expanded={open}
+                className="btn-quiet"
+                style={{ minHeight: 34 }}
+              >
+                {open ? 'HIDE YOUR WORDS' : `YOUR WORDS · ${quotes.length}`}
+              </button>
+              {open && <Said quotes={quotes} />}
+            </>
+          )}
+        </>
       )}
+    </li>
+  );
+}
 
-      <Said quotes={belief.said} />
-    </Line>
+/** Where a line came from, in a few words. */
+function source(b: Belief): string {
+  if (b.source === 'said') return b.times > 1 ? `YOU SAID IT ${b.times} TIMES` : 'YOU SAID IT';
+  if (b.source === 'agreed') return b.times > 1 ? `NOTICED ${b.times} TIMES` : 'NOTICED ONCE';
+  if (b.source === 'partner') return 'SOMEONE YOU SAT WITH';
+  return 'FROM YOUR INTRO';
+}
+
+/** How much we would still claim, as four segments. Decay, drawn small. */
+function Strength({ weight }: { weight: number }) {
+  const lit = weight >= 0.75 ? 4 : weight >= 0.5 ? 3 : weight >= 0.3 ? 2 : 1;
+  return (
+    <span className="strength" role="img" aria-label={`How sure: ${lit} of 4`}>
+      {[1, 2, 3, 4].map((i) => (
+        <i key={i} className={i <= lit ? 'is-on' : ''} />
+      ))}
+    </span>
   );
 }
 
@@ -332,54 +352,22 @@ function Held({
  * Rewriting one of our lines, in place.
  *
  * His rule, 9 September: whatever the person says should just stand, and
- * anything WE assumed should be correctable rather than only deletable.
- *
- * IT IS THE SAME LINE, NOT A DIALOG. The sentence somebody is arguing with
- * turns into the field they argue in - same size, same tracking, same place on
- * the screen - so nothing moves under them and there is no second surface to
- * find their way back from. The only things that change are the ink going full
- * strength, because it is theirs now, and the accent rule under it.
- *
- * AND IT IS NOT A COPY OF `Saying`. That surface is a transparent field over a
- * weighed mirror, and it exists because a phrase can land in the middle of
- * somebody's sentence while they are fixing another part of it. Nothing lands
- * here - there is no microphone on this screen - and weighing the words would
- * be the product performing a reading on somebody's correction of a reading.
- * A plain field is the honest shape for this, and one that carries no rule
- * cannot grow a second, subtly different copy of one.
+ * anything WE assumed should be correctable rather than only deletable. The
+ * sentence they are arguing with turns into the field they argue in, in the
+ * same place, so nothing moves under them.
  */
-function Fixing({
-  belief,
-  weight,
-  onFixed,
-}: {
-  belief: Belief;
-  weight: number;
-  onFixed: (text: string | null) => void;
-}) {
+function Fixing({ belief, onFixed }: { belief: Belief; onFixed: (text: string | null) => void }) {
   /**
-   * Prefilled with the line as the screen SET it, not as it is stored.
-   *
-   * The margin writes fragments and `sentence` caps and stops them, so the
-   * stored text and the rendered text are not the same characters. Handing
-   * somebody the stored one turns their own line lower case under them at the
-   * moment they click it, which reads as a glitch. So the field opens with
-   * exactly what they were looking at, and that is also the line SAVE IT is
-   * measured against - retyping the sentence they were shown is not an edit.
+   * Prefilled with the line as the screen SET it, not as it is stored - the
+   * stored text is a fragment and `sentence` caps and stops it, and handing
+   * somebody the stored one turns their own line lower case under them.
    */
   const shown = sentence(belief.text);
   const [draft, setDraft] = useState(shown);
   const clean = draft.trim();
   const ready = clean.length > 0 && clean !== shown.trim();
 
-  /**
-   * Focus and height, after the commit rather than during it.
-   *
-   * A callback ref, because React 19 fails the build on a ref written while
-   * rendering. The caret goes to the end and nothing is selected: they are
-   * editing our sentence, not being handed a blank one, and a select-all would
-   * make the first keystroke delete it.
-   */
+  // A callback ref: React 19 fails the build on a ref written while rendering.
   const enter = useCallback((el: HTMLTextAreaElement | null) => {
     if (!el) return;
     grow(el);
@@ -402,38 +390,30 @@ function Fixing({
         }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') onFixed(null);
-          // One sentence, so return means done. Shift+Return still breaks a
-          // line for anybody who wants two.
+          // One sentence, so return means done. Shift+Return still breaks a line.
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             if (ready) onFixed(clean);
           }
         }}
-        className="rule-field w-full resize-none overflow-hidden bg-transparent pb-1.5 placeholder:text-[color:var(--on-ink-drop)]"
+        className="rule-field t-read w-full resize-none overflow-hidden bg-transparent pb-1.5 placeholder:text-[color:var(--on-ink-drop)]"
         style={{
-          fontSize: size(weight),
-          lineHeight: 1.16,
-          letterSpacing: '-0.028em',
+          fontWeight: 600,
+          lineHeight: 1.4,
           color: 'var(--on-ink)',
           caretColor: 'var(--accent)',
           borderBottom: '1px solid var(--accent)',
         }}
       />
-
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={() => onFixed(clean)}
-          className="btn btn-primary"
-        >
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button type="button" disabled={!ready} onClick={() => onFixed(clean)} className="btn btn-primary">
           Save it
         </button>
         <button type="button" onClick={() => onFixed(null)} className="btn-quiet">
           CANCEL
         </button>
         <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          THIS BECOMES YOUR LINE, DATED TODAY.
+          BECOMES YOUR LINE, DATED TODAY
         </p>
       </div>
     </div>
@@ -457,37 +437,31 @@ function KeptList({ people, now }: { people: People; now: number }) {
   if (people.kept.length === 0) return null;
 
   return (
-    <div className="mt-12 px-5 md:px-16">
-      <p className="t-label" style={{ color: 'var(--on-ink)' }}>
-        PEOPLE YOU KEPT
-      </p>
-      <ul className="mt-3 max-w-[80ch]">
+    <Panel title="PEOPLE YOU KEPT">
+      <div className="rows">
         {people.kept.map((k) => {
           const here = people.here.has(k.id);
           const fresh = people.unread.has(k.id);
           return (
-            <li key={k.id}>
-              <Link
-                href={`/people/${k.id}`}
-                className="rule-top flex items-baseline justify-between gap-6 py-4"
-              >
+            <Link key={k.id} href={`/people/${k.id}`} className="row-link">
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="seat-dot shrink-0" style={{ width: 14, height: 14 }} aria-hidden />
                 <span className="min-w-0">
-                  <span className="t-label block" style={{ color: here ? 'var(--accent)' : 'var(--on-ink-faint)' }}>
-                    {here ? 'HERE NOW' : `SAT TOGETHER ${ago(k.madeAt, now)}`}
-                  </span>
-                  <span className="t-read mt-1 block" style={{ color: 'var(--on-ink)' }}>
+                  <span className="t-read block truncate" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
                     {k.theirs || 'Somebody you sat with'}
                   </span>
+                  <span className="t-label block" style={{ color: here ? 'var(--accent)' : 'var(--on-ink-faint)' }}>
+                    {here ? 'HERE NOW' : `SAT TOGETHER ${ago(k.madeAt, now)}`}
+                    {fresh ? ' · NEW MESSAGE' : ''}
+                  </span>
                 </span>
-                <span className="t-label shrink-0" style={{ color: 'var(--accent)' }}>
-                  {fresh ? 'NEW' : ''}
-                </span>
-              </Link>
-            </li>
+              </span>
+              <Icon name="arrow" size={18} className="shrink-0" />
+            </Link>
           );
         })}
-      </ul>
-    </div>
+      </div>
+    </Panel>
   );
 }
 
@@ -503,77 +477,50 @@ function ago(at: number, now: number): string {
  *
  * It appears only when the same noticing has come up on three separate
  * occasions AND we still have their own words for at least two of them, which
- * is the same bar the invite itself enforces - offering an assessment we cannot
- * show the evidence for would be the record asking to be believed on the one
- * screen whose whole job is showing its working.
- *
- * Nothing is the normal state and stays comfortable. A record that finds a
- * reason to test somebody every week has stopped needing a reason.
+ * is the same bar the invite itself enforces. Nothing is the normal state and
+ * stays comfortable.
  */
 function Ask({ theory }: { theory: Belief | null }) {
   if (!theory || !canShowEvidence(theory)) return null;
 
   return (
-    <Link
-      href="/assessment"
-      className="mt-12 block px-5 py-7 md:px-16"
-      style={{ background: 'var(--ink-raised)', borderTop: '1px solid var(--ink-rule)' }}
-    >
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        SOMETHING WE NOTICED &mdash; AND THIS IS NOT A TEST
-      </p>
-      <p
-        className="mt-2 max-w-[30ch] t-head"
-        style={{ lineHeight: 1.12, letterSpacing: '-0.03em', fontWeight: 700 }}
-      >
-        The same thing has come up {theory.times} times.
-      </p>
-      <p className="t-label mt-2 max-w-[76ch]" style={{ color: 'var(--on-ink-label)' }}>
-        TEN MINUTES OF TALKING WOULD TELL US WHETHER WE HAVE IT RIGHT.
-      </p>
-    </Link>
+    <div className="px-5 pt-8 md:px-16">
+      <Link href="/assessment" className="card is-yours px-5 py-5 md:px-7">
+        <span className="flex items-center justify-between gap-5">
+          <span className="min-w-0">
+            <span className="eyebrow">
+              SOMETHING WE NOTICED <b>NOT A TEST</b>
+            </span>
+            <span className="t-lede mt-1.5 block" style={{ fontWeight: 650, color: 'var(--on-ink)' }}>
+              The same thing has come up {theory.times} times. Ten minutes of talking would tell us if
+              we&rsquo;ve got it right.
+            </span>
+          </span>
+          <Icon name="arrow" size={22} className="shrink-0" />
+        </span>
+      </Link>
+    </div>
   );
 }
 
 /**
- * The line above, in their own words, on the days they said it.
- *
- * This is the record showing its working. Everything else on this screen asks
- * to be believed - "we noticed it three times and you let it stand" is a claim
- * about our own book-keeping. Their sentence back, with the date, is the thing
- * that lets somebody say "no, that day I meant something else" and press WRONG?
- * with a reason rather than a feeling.
- *
- * Every one of these was checked against the transcript it came out of and
- * dropped if it was not literally in there, so nothing here is a paraphrase.
- * Records written before this existed simply have none, and a belief with no
- * words is still a belief with its source.
+ * The line above, in their own words, on the days they said it - the record
+ * showing its working. Every one was checked against the transcript it came
+ * out of and dropped if it was not literally in there, so nothing here is a
+ * paraphrase.
  */
-function Said({ quotes }: { quotes?: Quote[] }) {
-  if (!quotes || quotes.length === 0) return null;
-
+function Said({ quotes }: { quotes: Quote[] }) {
   return (
-    <ul className="mt-4 flex flex-col gap-2.5">
+    <ul className="settle mt-1 flex flex-col gap-2 pl-3" style={{ borderLeft: '2px solid var(--ink-edge)' }}>
       {[...quotes].reverse().map((q) => (
-        <li key={`${q.at}-${q.text}`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <span className="t-label shrink-0" style={{ color: 'var(--on-ink-faint)' }}>
-            {day(q.at)}
-            {q.about && ` · ${q.about}`}
-          </span>
-          {/*
-            THEIR WORDS ARE SET AT THE READING SIZE, NOT UNDER IT.
-            These were 15px in the dim label grey, directly beneath our own
-            noticing at up to 36px in the brightest ink - our opinion more than
-            twice the size of the evidence for it. The receipt is the half
-            somebody can argue with, and it was the half that was hard to read.
-            21px is the reading size; there is no size between it and a label.
-          */}
-          <span
-            className="t-read min-w-0"
-            style={{ lineHeight: 1.45, color: 'var(--on-ink-read)' }}
-          >
+        <li key={`${q.at}-${q.text}`}>
+          <p className="t-read" style={{ lineHeight: 1.45, color: 'var(--on-ink-read)' }}>
             &ldquo;{q.text}&rdquo;
-          </span>
+          </p>
+          <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+            {day(q.at)}
+            {q.about && ` · ${q.about.toUpperCase()}`}
+          </p>
         </li>
       ))}
     </ul>
@@ -582,102 +529,67 @@ function Said({ quotes }: { quotes?: Quote[] }) {
 
 /** The day something was said, short, the way somebody would write it down. */
 function day(at: number): string {
-  return new Date(at)
-    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-    .toUpperCase();
+  return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
 }
 
 /**
- * What we do not know, on paper, because it is the system speaking.
- *
- * Two of these are permanent facts about what this product can see, and stay
- * true however long somebody uses it. The third is arithmetic and will change.
+ * What we do not know - the same promise from the other side. A record that
+ * only lists what it believes reads as complete; naming the holes is what stops
+ * it being mistaken for a verdict. One quiet panel now, not a band.
  */
 function Holes({ sessions }: { sessions: number }) {
   const holes = [
-    {
-      text: 'Whether you can write the code you can now explain.',
-      why: 'we have never watched you type',
-    },
-    {
-      text: 'Anything you have done anywhere else.',
-      why:
-        sessions === 0
-          ? 'nothing here yet, against months of your prep'
-          : `${sessions} session${sessions === 1 ? '' : 's'} here, against months of your prep`,
-    },
-    {
-      text: 'Whether any of this has made you better.',
-      why: 'too few sessions to say, and we will not pretend',
-    },
+    'Whether you can write the code you can now explain. We’ve never watched you type.',
+    sessions === 0
+      ? 'Anything you’ve done anywhere else. Nothing here yet, against months of your own work.'
+      : `Anything you’ve done anywhere else. ${sessions} doubt${sessions === 1 ? '' : 's'} here, against months of your own work.`,
+    'Whether any of this has made you better. Too soon to say, and we won’t pretend.',
   ];
 
   return (
-    <div className="on-paper mt-14 px-5 py-7 md:px-16">
-      <div className="flex flex-col gap-8 md:flex-row md:gap-14">
-        <p className="t-label shrink-0 md:w-[250px] md:text-right" style={{ color: 'var(--accent)' }}>
-          AND WHAT WE
-          <br />
-          DO NOT KNOW
-        </p>
-        <div className="grid flex-1 gap-x-10 gap-y-7 md:grid-cols-3">
-          {holes.map((hole) => (
-            <div key={hole.text} style={{ borderTop: '1px solid var(--on-paper)' }} className="pt-3">
-              <p
-                style={{
-                  fontSize: 'var(--fs-read)',
-                  lineHeight: 1.35,
-                  letterSpacing: '-0.012em',
-                  fontWeight: 500,
-                  maxWidth: '28ch'
-                }}
-              >
-                {hole.text}
-              </p>
-              <p className="t-label mt-2">{hole.why}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
+    <Panel title="WHAT WE DON’T KNOW">
+      <ul className="rows">
+        {holes.map((hole) => (
+          <li key={hole} className="t-read px-5 py-3" style={{ color: 'var(--on-ink-label)', lineHeight: 1.45 }}>
+            {hole}
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 
-/** An empty record: one card, one line, one way on. The paragraph that was here explained the mechanism. */
+/** An empty record: one card, one line, one way on. */
 function Nothing() {
   return (
-    <div className="card max-w-[60ch] p-6 md:p-8">
-      <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-        YOUR RECORD
+    <div className="card max-w-[64ch] p-6 md:p-8">
+      <p className="eyebrow">YOUR RECORD</p>
+      <p className="t-head mt-2" style={{ fontWeight: 700 }}>
+        Nothing on it yet.
       </p>
-      <p className="t-statement t-head mt-2">Nothing on it yet.</p>
-      <p className="t-read mt-3">It fills in as you say what you&rsquo;re stuck on. Only you can see it.</p>
-      <Link href="/speak" className="btn btn-primary mt-6">
-        Say what you&rsquo;re stuck on
-      </Link>
+      <p className="t-read mt-3">
+        It fills in as you say what you&rsquo;re stuck on and sit in rooms. Only you can see it.
+      </p>
+      <div className="actions mt-6">
+        <Link href="/speak" className="btn btn-primary">
+          <Icon name="mic" size={18} />
+          Say what you&rsquo;re stuck on
+        </Link>
+        <Link href="/hello" className="btn btn-secondary">
+          Introduce yourself
+        </Link>
+      </div>
     </div>
   );
 }
 
 /* ---- how the decay is drawn -------------------------------------------- */
 
-/**
- * Head size at full confidence, down to the reading size at nothing - three
- * rungs of the one scale, so the decay reads on a phone as well as a laptop.
- * These were 36, 29 and 23px, three numbers that existed nowhere else.
- */
-function size(weight: number): string {
-  if (weight >= 0.75) return 'var(--fs-head)';
-  if (weight >= 0.5) return 'var(--fs-lede)';
-  return 'var(--fs-read)';
-}
-
 /** Fading toward the background, never all the way into it. */
 function tone(weight: number): string {
-  if (weight >= 0.75) return 'var(--on-ink)';
-  if (weight >= 0.5) return 'var(--on-ink-read)';
-  if (weight >= 0.3) return 'var(--on-ink-label)';
-  return 'var(--on-ink-faint)';
+  if (weight >= 0.5) return 'var(--on-ink)';
+  if (weight >= 0.3) return 'var(--on-ink-read)';
+  return 'var(--on-ink-label)';
 }
 
 /** The margin writes fragments; a line of a record is read as a sentence. */
@@ -691,7 +603,7 @@ function sentence(text: string): string {
 function since(at: number): string {
   if (!at) return '';
   const days = Math.floor((Date.now() - at) / (24 * 60 * 60 * 1000));
-  if (days <= 0) return ', STARTING TODAY';
-  if (days === 1) return ', SINCE YESTERDAY';
-  return `, OVER ${days} DAYS`;
+  if (days <= 0) return ' · SINCE TODAY';
+  if (days === 1) return ' · SINCE YESTERDAY';
+  return ` · OVER ${days} DAYS`;
 }

@@ -23,7 +23,9 @@ import {
   received,
   showable,
   stands,
+  tidied,
   toStored,
+  typing,
 } from '../src/lib/brief.ts';
 import { carriedFrom, NOTHING_CARRIED } from '../src/lib/room.ts';
 
@@ -151,6 +153,13 @@ console.log('\ntheir own corrections');
   const e = edited(b, 'stuck', '  gives 3 instead of 4   on sample two. ');
   check('an edit is flattened and loses its full stop', e.stuck === 'gives 3 instead of 4 on sample two');
   check('an edit leaves the rest alone', e.problem === b.problem && e.tried === b.tried);
+  // 24 Sep: every keystroke was tidied, so a trailing space vanished as it was typed.
+  const t = typing(b, 'stuck', 'gives 3 instead ');
+  check('typing keeps the space that starts the next word', t.stuck === 'gives 3 instead ');
+  check('typing keeps a full stop at the end', typing(b, 'tried', 'sorted it first.').tried === 'sorted it first.');
+  check('typing is still held to the limit', typing(b, 'problem', 'x'.repeat(900)).problem.length <= LIMITS.problem);
+  const done = tidied(typing(typing(b, 'stuck', '  gives 3   instead of 4. '), 'problem', ` ${b.problem}  `));
+  check('tidied flattens every part once they are done', done.stuck === 'gives 3 instead of 4' && done.problem === b.problem);
   check('an edit cannot grow past the limit', edited(b, 'problem', 'x '.repeat(900)).problem.length <= LIMITS.problem);
   check('deleting the problem means nothing stands', !stands(edited(b, 'problem', 'hi')) && stands(b));
   check('a phone number they typed is held', briefHeld(edited(b, 'tried', 'call me on 98765 43210')) === 'contact');

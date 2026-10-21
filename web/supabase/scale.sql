@@ -629,6 +629,32 @@ grant execute on function public.lobby_count() to anon, authenticated;
 revoke all on function public.spend(text) from public, anon;
 grant execute on function public.spend(text) to authenticated;
 
+-- The engine's arithmetic. Postgres lets PUBLIC execute every new function,
+-- and engine.sql only closed the ones that read tables - so since 14 Sep anybody
+-- with the public key could call these straight (found 21 Oct: engine_fit_with
+-- answered an anonymous probe). They read nothing, but engine_pair_up and
+-- engine_rooms_for are the expensive half of the matchmaker, and calling them
+-- in a loop with a big list would spend the database the pacing above saves.
+-- Every caller is a security definer function, which runs as their owner, so
+-- closing them changes nothing the site does.
+revoke all on function public.engine_ms(timestamptz) from public, anon, authenticated;
+revoke all on function public.engine_g(double precision) from public, anon, authenticated;
+revoke all on function public.engine_expected(double precision, double precision, double precision) from public, anon, authenticated;
+revoke all on function public.engine_problem(text) from public, anon, authenticated;
+revoke all on function public.engine_aged(double precision, timestamptz, timestamptz) from public, anon, authenticated;
+revoke all on function public.engine_step(double precision, double precision, text, text) from public, anon, authenticated;
+revoke all on function public.engine_key(text, text) from public, anon, authenticated;
+revoke all on function public.engine_severity(text) from public, anon, authenticated;
+revoke all on function public.engine_crack(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.engine_helps(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.engine_needs_care(jsonb) from public, anon, authenticated;
+revoke all on function public.engine_decide(jsonb) from public, anon, authenticated;
+revoke all on function public.engine_allowed(double precision, int) from public, anon, authenticated;
+revoke all on function public.engine_fit_with(jsonb, jsonb, jsonb, double precision, int) from public, anon, authenticated;
+revoke all on function public.engine_fit(jsonb, jsonb, jsonb, double precision) from public, anon, authenticated;
+revoke all on function public.engine_pair_up(jsonb, jsonb, double precision) from public, anon, authenticated;
+revoke all on function public.engine_rooms_for(jsonb, jsonb, jsonb, double precision) from public, anon, authenticated;
+
 -- A fixed search path on everything this file made or remade, as engine.sql
 -- does at its end: `create or replace` above drops it on every run.
 alter function public.engine_fit_with(jsonb, jsonb, jsonb, double precision, int) set search_path = public;

@@ -36,8 +36,14 @@ the matchmaker took 1.2s a call at 40 waiting, under one lock. Now: who is here
 is the database (`rooms_now`, `lobby_count`), knocks go to a per-person inbox
 (`lib/inbox.ts`), the matchmaker is cheap and paces itself, functions run in
 Mumbai (`web/vercel.json`, `bom1` - the database is ap-south-1; they were in
-iad1). **`supabase/scale.sql` IS HIS TO RUN** - the site works without it
-(Rooms offers every recent open room, counts hidden), properly with it. See
+iad1). **`supabase/scale.sql` WAS RUN BY HIM 21 Oct and probed**: anon
+`lobby_count` 200 `0`; `rooms_now`, `match_me`, `engine_histories`, `spend`,
+`engine_clock` 401 42501; xorics.com's front page asks `lobby_count` (79ms).
+**The probe found the engine's 17 pure helpers (engine_fit, engine_pair_up,
+engine_rooms_for...) callable by ANYBODY since 14 Sep** - Postgres grants
+PUBLIC execute and engine.sql only closed the ones that read tables. Closed at
+the end of scale.sql (every caller is a definer); **the 17 revoke lines are
+his to paste** - check after: anon `engine_fit_with` must answer 401. See
 "21 October, later". Checked live: `bom1::bom1`, /api/relay ~110ms from India
 (was ~310), every page 200, mint and /api/hear 401 signed out.
 **21 OCT 12:22 IST - DEPLOYED `dpl_91sVWKit7PfuPUCjdpq6VLdMBopm`: THE MICROPHONE

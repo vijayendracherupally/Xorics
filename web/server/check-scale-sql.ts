@@ -258,6 +258,14 @@ const somebody = await person(db);
 ok('nobody calls engine_histories but the database itself', (await refused(run(somebody, `select public.engine_histories(array[$1::uuid], now())`, [somebody]))) !== null);
 ok('nobody reads the matchmaker\'s clock', (await refused(run(somebody, 'select * from public.engine_clock'))) !== null);
 ok('signed out, nobody asks the matchmaker', (await refused(run(null, 'select public.match_me()'))) !== null);
+const openHelpers = await owner(db, `
+  select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public' and p.prokind = 'f' and p.proname like 'engine\\_%'
+     and not p.prosecdef
+     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
+ok('none of the engine\'s arithmetic can be called from outside', openHelpers.length === 0, openHelpers);
+const pairs = await refused(run(null, `select public.engine_pair_up('[]'::jsonb, '{}'::jsonb, 0)`));
+ok('signed out, nobody runs the pairing by hand', pairs !== null && /permission denied/i.test(pairs), pairs);
 const noPath = await owner(db, `
   select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prokind = 'f'

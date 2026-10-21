@@ -42,9 +42,10 @@ iad1). **`supabase/scale.sql` WAS RUN BY HIM 21 Oct and probed**: anon
 **The probe found the engine's 17 pure helpers (engine_fit, engine_pair_up,
 engine_rooms_for...) callable by ANYBODY since 14 Sep** - Postgres grants
 PUBLIC execute and engine.sql only closed the ones that read tables. Closed at
-the end of scale.sql (every caller is a definer); **the 17 revoke lines are
-his to paste** - check after: anon `engine_fit_with` must answer 401. See
-"21 October, later". Checked live: `bom1::bom1`, /api/relay ~110ms from India
+the end of scale.sql (every caller is a definer); **he pasted the 17 revoke
+lines 21 Oct and they were probed**: anon engine_fit_with, engine_fit,
+engine_pair_up, engine_rooms_for, engine_key, engine_severity, engine_g all
+401 42501; lobby_count still 200. See "21 October, later". Checked live: `bom1::bom1`, /api/relay ~110ms from India
 (was ~310), every page 200, mint and /api/hear 401 signed out.
 **21 OCT 12:22 IST - DEPLOYED `dpl_91sVWKit7PfuPUCjdpq6VLdMBopm`: THE MICROPHONE
 AND THE READING, REBUILT.** His report after a month away: the mic "holds for

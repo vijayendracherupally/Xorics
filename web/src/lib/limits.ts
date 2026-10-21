@@ -35,8 +35,13 @@ export const PER_DAY: Record<Spend, number> = {
 /** Per person, every kind together, per day. */
 export const PER_PERSON = 400;
 
-/** The whole product, per day. */
-export const EVERYONE = 6000;
+/**
+ * The whole product, per day. 6,000 in launch.sql, which two hundred people
+ * talking a few doubts through spend by lunchtime - and then the reading stops
+ * for everybody. scale.sql (21 Oct) set it here; check-scale-sql.ts holds the
+ * two to the same number.
+ */
+export const EVERYONE = 30_000;
 
 /**
  * The day it is in India, as YYYY-MM-DD. The audience is Indian, so "it comes

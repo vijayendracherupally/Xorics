@@ -153,24 +153,48 @@ function writeLocal(list: Doubt[]) {
 /* ---- what the lobby needs ------------------------------------------------- */
 
 /**
- * Every doubt still open, longest wait first.
+ * The open doubts of these people - the ones here right now, whose cards the
+ * Rooms screen needs. At most a hundred at a time.
  *
- * This is the table's order. Since 13 September the Rooms screen reorders it
- * for each reader when the engine can (`rooms_for_me()`), and keeps the
- * longest-waiting room in the top two when it does - so this order is still
- * what everybody sees whenever there is no engine to ask.
+ * UNTIL 21 OCTOBER ROOMS READ EVERY OPEN DOUBT THERE HAD EVER BEEN, every
+ * twenty seconds, for every reader. A doubt stays up until it is solved (his
+ * rule), so that list only ever grows - and Supabase's free plan allows 5 GB a
+ * month out of the database, which two hundred readers pulling a growing list
+ * would spend in an afternoon. Now the people here are read by id, once each,
+ * and kept; the away ones are `openRecent`.
  */
-export async function open(): Promise<Doubt[]> {
+export async function openOf(userIds: string[]): Promise<Doubt[]> {
+  const ids = [...new Set(userIds)].slice(0, 100);
+  if (ids.length === 0) return [];
   if ((await which()) === 'local') {
-    return readLocal().sort((a, b) => a.openedAt - b.openedAt);
+    return readLocal().filter((d) => ids.includes(d.userId));
   }
+  const client = getSupabase();
+  const { data, error } = await client!
+    .from('doubts')
+    .select('id, user_id, said, notices, opened_at')
+    .in('user_id', ids)
+    .is('closed_at', null);
+  if (error || !data) return [];
+  return (data as Row[]).map(shape);
+}
 
+/**
+ * The most recent open doubts, whoever's they are and whether or not their
+ * owner is here - newest first, at most `limit`. Rooms shows the away ones
+ * from this, so a quiet hour still has something to read.
+ */
+export async function openRecent(limit = 24): Promise<Doubt[]> {
+  if ((await which()) === 'local') {
+    return readLocal().sort((a, b) => b.openedAt - a.openedAt).slice(0, limit);
+  }
   const client = getSupabase();
   const { data, error } = await client!
     .from('doubts')
     .select('id, user_id, said, notices, opened_at')
     .is('closed_at', null)
-    .order('opened_at', { ascending: true });
+    .order('opened_at', { ascending: false })
+    .limit(limit);
 
   if (error || !data) return [];
   return (data as Row[]).map(shape);

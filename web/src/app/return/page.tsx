@@ -75,7 +75,12 @@ export default function ReturnPage() {
     return () => window.removeEventListener('keydown', down);
   }, [speech]);
 
+  // One press: it waits for the last words, and a second press meanwhile
+  // would write the same line twice.
+  const moving = useRef(false);
   const onward = useCallback(async () => {
+    if (moving.current) return;
+    moving.current = true;
     const tail = await speech.finish();
     speech.stop();
     const text = `${said} ${tail}`.trim();

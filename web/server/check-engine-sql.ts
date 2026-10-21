@@ -27,7 +27,7 @@
  * have nothing to do with what it is testing. That cost one run to learn.
  */
 
-import { as, boot, owner, person, refused, sqlFile, type Db } from './sql-harness.ts';
+import { CHAIN, as, boot, owner, person, refused, sqlFile, type Db } from './sql-harness.ts';
 import { allowed, evaluate, isFit, pairUp, play, roomsFor, type History, type Person } from '../src/lib/engine.ts';
 import { judge, type Evidence, type Report } from '../src/lib/trust.ts';
 import { AREAS, KINDS, LEVELS, type Area } from '../src/lib/filing.ts';
@@ -101,12 +101,30 @@ function history(r: ReturnType<typeof random>): History {
 
 type Answer = { state: string; partner?: string; nudge?: string[] };
 
+/**
+ * Which file the chain is run to. engine.sql by default; `ENGINE_UNTIL=scale.sql`
+ * runs every check here against the database as it stands after scale.sql (21
+ * Oct), which rewrote the matchmaker for two hundred people and must still
+ * agree with engine.ts to the last digit.
+ */
+const UNTIL = process.env.ENGINE_UNTIL ?? 'engine.sql';
+
+/**
+ * Every ask in these scenarios stands for a moment seconds apart. Since
+ * scale.sql the pairing runs at most every 1.5 seconds, so its clock is wound
+ * back before each one - check-scale-sql.ts tests the clock itself.
+ */
+async function apart(db: Db) {
+  if (UNTIL !== 'scale.sql') return;
+  await owner(db, `update public.engine_clock set paired_at = 'epoch', took_ms = 0`);
+}
+
 async function main() {
   /* ------------------------------------------------------------------ 1 */
   console.log('It runs\n');
   let db: Db;
   try {
-    db = await boot('engine.sql');
+    db = await boot(UNTIL);
     check('engine.sql runs on real Postgres after the other six', true);
   } catch (error) {
     check('engine.sql runs on real Postgres after the other six', false, String(error));
@@ -117,6 +135,9 @@ async function main() {
   const people = await refused(db.exec(sqlFile('people.sql')));
   check('and people.sql still runs after it', people === null, people);
   await db.exec(sqlFile('engine.sql'));
+  // And whatever came after it in the chain, so what is tested below is the
+  // database as it stands at UNTIL rather than engine.sql's own versions.
+  for (const later of CHAIN.slice(CHAIN.indexOf('engine.sql') + 1, CHAIN.indexOf(UNTIL) + 1)) await db.exec(sqlFile(later));
 
   const domain = /create domain public\.engine_area as text check \(value in \(([\s\S]*?)\)\);/.exec(sqlFile('engine.sql'));
   const sqlAreas = domain ? [...domain[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : [];
@@ -303,7 +324,7 @@ async function main() {
 
   /* ------------------------------------------------------------------ 5 */
   console.log('\nTwo browsers become a room only when both have said yes');
-  const db2 = await boot('engine.sql');
+  const db2 = await boot(UNTIL);
   const clear = async () => {
     await owner(db2, `update public.doubts set closed_at = now(), closed_why = 'withdrew' where closed_at is null`);
     await owner(db2, `update public.proposals set state = 'lapsed' where state = 'pending'`);
@@ -315,8 +336,8 @@ async function main() {
     if (area) await as(db2, uid, (q) => q(`select public.file_doubt($1, $2, 'medium', 'idea')`, [id, area]));
     return uid;
   };
-  const match = (uid: string, refusals: string[] = []) =>
-    as(db2, uid, (q) => q(`select public.match_me($1::text[], '{}'::text[]) as r`, [refusals])).then((r) => r[0].r as Answer);
+  const match = async (uid: string, refusals: string[] = []) =>
+    (await apart(db2), as(db2, uid, (q) => q(`select public.match_me($1::text[], '{}'::text[]) as r`, [refusals])).then((r) => r[0].r as Answer));
   const settleIn = (uids: string[], ago = '20 seconds') =>
     owner(db2, `update public.lobby_here set here_since = now() - $2::interval where user_id = any($1::uuid[])`, [uids, ago]);
 
@@ -386,7 +407,7 @@ async function main() {
   check('and wes is no longer in the lobby', (await one<number>(db2, `select count(*)::int from public.lobby_here where user_id = $1`, [wes])) === 0);
 
   console.log('\nThe swap comes first, and the browser that asks can pair other people');
-  const db3 = await boot('engine.sql');
+  const db3 = await boot(UNTIL);
   const mk = async (area: string, opened: string) => {
     const uid = await person(db3);
     const id = await as(db3, uid, (q) => q(`insert into public.doubts (user_id, said) values ($1, $2) returning id`, [uid, area])).then((r) => r[0].id as string);
@@ -394,7 +415,7 @@ async function main() {
     await as(db3, uid, (q) => q(`select public.file_doubt($1, $2, 'medium', 'why')`, [id, area]));
     return uid;
   };
-  const m3 = (uid: string) => as(db3, uid, (q) => q(`select public.match_me() as r`)).then((r) => r[0].r as Answer);
+  const m3 = async (uid: string) => (await apart(db3), as(db3, uid, (q) => q(`select public.match_me() as r`)).then((r) => r[0].r as Answer));
   const yan = await mk('dp', '10 minutes');
   const zed = await mk('graphs', '9 minutes');
   const odd = await mk('trees', '1 minute');
@@ -416,7 +437,7 @@ async function main() {
 
   /* ------------------------------------------------------------------ 6 */
   console.log('\nReports are judged from the whole of it, by us');
-  const db4 = await boot('engine.sql');
+  const db4 = await boot(UNTIL);
   const suspendedUntil = (uid: string) => one<number | null>(db4, `select suspended_until from public.standing where user_id = $1`, [uid]);
   const kay = await person(db4);
   const rooms = async (uid: string, n: number) => {

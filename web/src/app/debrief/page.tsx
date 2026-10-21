@@ -111,6 +111,8 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
 
   const [answers, setAnswers] = useState<Answers>(NOT_YET);
   const [finishing, setFinishing] = useState(false);
+  // The answer did not reach the table. They stay, and Done tries again.
+  const [unsaved, setUnsaved] = useState(false);
   /** Suggestions they have told us are no use. We do not offer them again. */
   const [refused, setRefused] = useState<string[]>([]);
   /** Lines they have taken out of the record panel. Gone, not down-weighted. */
@@ -226,9 +228,20 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
       if (lacking || finishing) return;
       setFinishing(true);
       // Words still being heard count: they are part of what was said.
+      setUnsaved(false);
       const tail = await speech.finish();
       const spokeAll = tail ? `${text} ${tail}`.trim() : text;
       speech.stop();
+
+      // The answer about the room first: if it does not land, nothing else is
+      // written and they stay here to try again - moving on would leave the
+      // room owed, and owing keeps them out of Rooms.
+      const { pair, saved } = await answerSitting(sat.room, answers, partner);
+      if (!saved) {
+        setUnsaved(true);
+        setFinishing(false);
+        return;
+      }
 
       if (user && ask.speak) {
         update(user.id, (l) =>
@@ -251,8 +264,6 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
         );
         if (remind && step) later(user.id, { what: step.what, because: step.because, from: now });
       }
-
-      const { pair } = await answerSitting(sat.room, answers, partner);
 
       // Solved is a moment the engine may want to build on (checkin.ts). Asked
       // within its limits and never waited for: an offer, if one comes, is a
@@ -439,11 +450,11 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
               </button>
             ) : null
           }
-          right={<Done lacking={lacking} finishing={finishing} onDone={() => void finish(false)} />}
+          right={<Done lacking={lacking} finishing={finishing} unsaved={unsaved} onDone={() => void finish(false)} />}
         />
       ) : (
         <div className="action-bar is-pinned">
-          <Done lacking={lacking} finishing={finishing} onDone={() => void finish(false)} />
+          <Done lacking={lacking} finishing={finishing} unsaved={unsaved} onDone={() => void finish(false)} />
         </div>
       )}
     </main>
@@ -589,22 +600,32 @@ function Choice({
 function Done({
   lacking,
   finishing,
+  unsaved,
   onDone,
 }: {
   lacking: string | null;
   finishing: boolean;
+  /** The last press did not save. */
+  unsaved: boolean;
   onDone: () => void;
 }) {
   return (
+    <>
+    {unsaved && !finishing && (
+      <p className="settle t-label" style={{ color: 'var(--accent)' }}>
+        THAT DIDN&rsquo;T SAVE. CHECK YOUR CONNECTION.
+      </p>
+    )}
     <button
       type="button"
       onClick={onDone}
       disabled={Boolean(lacking) || finishing}
       className={lacking ? 'btn btn-secondary' : 'btn btn-primary act-accent'}
     >
-      {lacking ?? (finishing ? 'Saving' : 'Done')}
+      {lacking ?? (finishing ? 'Saving' : unsaved ? 'Try again' : 'Done')}
       {!lacking && !finishing && <Icon name="check" size={18} />}
     </button>
+    </>
   );
 }
 

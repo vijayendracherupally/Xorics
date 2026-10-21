@@ -67,11 +67,14 @@ section('a room is the one place you are not in the lobby');
 ok('inside a room it is OFF even with a room up', modeFor(facts('/room/ABC', true)) === 'off');
 ok('and there is no connection to keep', keyAt('/room/ABC', true) === '');
 
-section('without a room up you watch, and only where there is something to watch');
-ok('Home watches', modeFor(facts('/home', false)) === 'watching');
-ok('the front page does not (it is for strangers too)', modeFor(facts('/', false)) === 'off');
+section('without a room up you watch on Rooms, where you may knock, and nowhere else');
 ok('Rooms watches', modeFor(facts('/lobby', false)) === 'watching');
-ok('Home and Rooms share one connection', keyAt('/home', false) === keyAt('/lobby', false));
+// 21 October: Home asks for the count instead of holding a connection that is
+// sent every arrival and departure - see waiting.ts.
+ok('Home does not hold a connection to count the lobby', modeFor(facts('/home', false)) === 'off');
+ok('the front page does not (it is for strangers too)', modeFor(facts('/', false)) === 'off');
+ok('a door open keeps the connection whatever the screen behind it', ['/home', '/experiences', '/record'].every((p) => modeFor(facts(p, false, { atDoor: true })) === 'watching'));
+ok('and with a room up, a door changes nothing about waiting', modeFor(facts('/speak', true, { atDoor: true })) === 'waiting');
 ok(
   'everywhere else is OFF - nobody is counted for reading a write-up',
   ['/speak', '/experiences', '/record', '/write-up'].every((p) => modeFor(facts(p, false)) === 'off'),
@@ -93,7 +96,6 @@ ok(
   EVERYWHERE.every((p) => modeFor(facts(p, true, { owed: true })) !== 'waiting'),
 );
 ok('you can still read who is here on Rooms', modeFor(facts('/lobby', true, { owed: true })) === 'watching');
-ok('and on Home', modeFor(facts('/home', true, { owed: true })) === 'watching');
 ok('answering puts you straight back to waiting', modeFor(facts('/lobby', true, { owed: false })) === 'waiting');
 ok('not knowing yet is not owing - a slow read never takes a room down', modeFor(facts('/lobby', true)) === 'waiting');
 

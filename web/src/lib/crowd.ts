@@ -1,37 +1,30 @@
 'use client';
 
 /**
- * How many people have a room open, right now.
+ * How many people have a room open, right now - for the front page.
  *
  * The one live number the front door shows, and the reason it exists is a
  * promise the product makes on its own landing page: some hours it is nobody,
  * and we say so. A spinner turning over an empty lobby to make it feel busier
  * is the oldest lie in software and this is the screen that refuses to tell it.
  *
- * WHAT IT ACTUALLY COUNTS is people standing in the lobby with a room open,
- * because that is the only thing presence can tell us. People already inside a
- * room have untracked and are invisible here, which is correct - they are not
- * available to talk to. So the copy says "have a room open", not "are online".
- * Counting something and describing it as something adjacent is how a number
- * stops meaning anything.
+ * WHAT IT COUNTS is rooms with somebody here right now - a doubt up, its owner
+ * heard from in the last ninety seconds (`lobby_count()`, scale.sql). People
+ * already inside a room are not counted; they are not available to talk to.
+ * So the copy says "have a room open", not "are online".
  *
- * IT WATCHES WITHOUT JOINING. Being in the lobby means having posted a doubt;
- * the front door has not, and must not appear in anybody's waiting list just
- * for being looked at. So this subscribes to presence and never tracks.
+ * IT ASKS, IT DOES NOT JOIN - since 21 October. It used to join the lobby's live
+ * channel, so every stranger on the front page was sent every arrival and
+ * departure in the lobby, and Supabase's free plan disconnects the whole
+ * project past a hundred such messages a second. Now it is one small question
+ * every half minute, and none at all while the tab is hidden.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase-client';
+import { lobbyCount } from '@/lib/matchmaker';
 
-const LOBBY_CHANNEL = 'lobby';
-
-/**
- * Presence takes two to three seconds to converge - measured, not guessed - so
- * for the first few seconds an empty state is indistinguishable from a state
- * that has not arrived. Four seconds before we are willing to say nobody, which
- * is the same grace period the lobby itself uses.
- */
-const GRACE_MS = 4_000;
+const EVERY_MS = 30_000;
 
 export type Crowd = {
   /**
@@ -44,63 +37,38 @@ export type Crowd = {
   live: boolean;
 };
 
+function subscribeVisibility(fire: () => void) {
+  document.addEventListener('visibilitychange', fire);
+  return () => document.removeEventListener('visibilitychange', fire);
+}
+const isVisible = () => document.visibilityState === 'visible';
+const alwaysVisible = () => true;
+
 /**
- * `enabled` false opens nothing: the landing is drawn before we know whether
- * anybody is signed in (so it is in the server's HTML), and if they are, the
- * frame's own lobby is about to own this topic.
+ * `enabled` false asks nothing: the landing is drawn before we know whether
+ * anybody is signed in (so it is in the server's HTML), and signed in, the
+ * frame asks for the same number itself.
  */
 export function useCrowd(enabled = true): Crowd {
-  // Whether there is anything to count at all is an environment fact, known
-  // before the first paint. Writing it from an effect would be a render
-  // triggered by something that never changes.
-  const [crowd, setCrowd] = useState<Crowd>(() => ({
-    count: null,
-    live: isSupabaseConfigured,
-  }));
+  const [count, setCount] = useState<number | null>(null);
+  const visible = useSyncExternalStore(subscribeVisibility, isVisible, alwaysVisible);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !visible) return;
     const client = getSupabase();
     if (!client) return;
-
-    // Supabase caches channels by topic and returns the SAME already-subscribed
-    // object the second time, and `.on()` after subscribe() throws. React
-    // double-mounts every effect in development, so this is every single load.
-    for (const existing of client.getChannels()) {
-      if (existing.topic === LOBBY_CHANNEL || existing.topic === `realtime:${LOBBY_CHANNEL}`) {
-        void client.removeChannel(existing);
-      }
-    }
-
-    const channel = client.channel(LOBBY_CHANNEL, {
-      config: {
-        // Not optional. Without it presenceState() stays empty forever while
-        // broadcast carries on working perfectly, which looks exactly like an
-        // empty lobby and is the failure that wasted days once already.
-        presence: { enabled: true },
-      },
-    });
-
-    let settled = false;
-    const read = () => {
-      if (!settled) return;
-      setCrowd({ count: Object.keys(channel.presenceState()).length, live: true });
+    let alive = true;
+    const read = async () => {
+      const n = await lobbyCount(client);
+      if (alive && n !== null) setCount(n);
     };
-
-    channel.on('presence', { event: 'sync' }, read);
-
-    const grace = setTimeout(() => {
-      settled = true;
-      read();
-    }, GRACE_MS);
-
-    void channel.subscribe();
-
+    void read();
+    const id = setInterval(() => void read(), EVERY_MS);
     return () => {
-      clearTimeout(grace);
-      void client.removeChannel(channel);
+      alive = false;
+      clearInterval(id);
     };
-  }, [enabled]);
+  }, [enabled, visible]);
 
-  return crowd;
+  return { count, live: isSupabaseConfigured };
 }

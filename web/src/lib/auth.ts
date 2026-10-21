@@ -69,6 +69,25 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
+/**
+ * What the auth service says, in words that make sense to somebody who never
+ * gave us an email address. Its own messages ("email rate limit exceeded",
+ * "Failed to fetch") reached the sign-up form raw until 21 Oct - and with a
+ * class signing up from one college network, a rate limit is the likely one.
+ */
+function plainly(message: string): string {
+  if (/rate limit|too many|after \d+ seconds|over_request_rate_limit|429/i.test(message)) {
+    return 'Too many tries from this network just now. Give it a minute and try again.';
+  }
+  if (/failed to fetch|network|load failed|fetch failed|timed? ?out/i.test(message)) {
+    return 'We couldn’t reach the server. Check your connection and try again.';
+  }
+  if (/weak|pwned|leaked|known to be/i.test(message)) {
+    return 'That password is too easy to guess. Try a longer one.';
+  }
+  return 'Something went wrong on our side. Try again in a moment.';
+}
+
 function internalEmail(username: string): string {
   return `${normalizeUsername(username)}@${INTERNAL_DOMAIN}`;
 }
@@ -114,7 +133,8 @@ export async function signUp(
         error: 'Signup is not fully set up yet. Email confirmation must be turned off in Supabase.',
       };
     }
-    return { ok: false, error: error.message };
+    console.warn('[auth] sign-up refused:', error.message);
+    return { ok: false, error: plainly(error.message) };
   }
 
   return { ok: true };
@@ -140,7 +160,8 @@ export async function signIn(rawUsername: string, password: string): Promise<Aut
     if (/invalid login credentials/i.test(error.message)) {
       return { ok: false, error: 'That username and password do not match.' };
     }
-    return { ok: false, error: error.message };
+    console.warn('[auth] sign-in refused:', error.message);
+    return { ok: false, error: plainly(error.message) };
   }
 
   return { ok: true };

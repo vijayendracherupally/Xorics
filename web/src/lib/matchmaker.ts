@@ -138,3 +138,38 @@ export async function seed(
     /* no seed is the middle, knowing nothing - which is where everybody else starts */
   }
 }
+
+/** Who is here now, for the Rooms screen, and the order best for this reader. */
+export type HereNow = { here: string[]; order: string[] };
+
+/**
+ * `rooms_now()` (scale.sql): who has a room up and is here right now - minus
+ * anybody this reader may not see - and the order best for them. 'absent'
+ * when the function is not there (scale.sql not run yet); null on a failure,
+ * so the screen keeps what it had.
+ */
+export async function roomsNow(client: SupabaseClient): Promise<HereNow | 'absent' | null> {
+  try {
+    const { data, error } = await client.rpc('rooms_now');
+    if (error) return error.code === 'PGRST202' ? 'absent' : null;
+    const d = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+    const here = Array.isArray(d.here) ? d.here.filter((v): v is string => typeof v === 'string').slice(0, 200) : [];
+    return { here, order: ids(d.order) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * How many rooms have somebody here right now (`lobby_count()`, scale.sql).
+ * Anybody may ask - the front page does, signed out. Null when it cannot say.
+ */
+export async function lobbyCount(client: SupabaseClient): Promise<number | null> {
+  try {
+    const { data, error } = await client.rpc('lobby_count');
+    if (error || typeof data !== 'number') return null;
+    return Math.max(0, data);
+  } catch {
+    return null;
+  }
+}

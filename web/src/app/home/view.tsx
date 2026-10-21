@@ -99,17 +99,13 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
   const router = useRouter();
   const { ledger, ready } = useLedger(userId);
   /**
-   * The room and the count both come from the lobby the frame is holding - see
-   * Waiting.tsx. Home used to open its own channel on the same topic, and with
-   * the lobby now alive on every screen the two would tear each other down.
-   * The count is everybody else: your own room is the card underneath it.
+   * The room and the count both come from the frame - see Waiting.tsx, which
+   * asks the database how many rooms have somebody here. The count is
+   * everybody else: your own room is the card underneath it.
    */
   const waiting = useWaiting();
   const room = waiting.mine;
-  const crowd = {
-    count: waiting.settled ? waiting.peers.filter((p) => p.id !== userId).length : null,
-    live: true,
-  };
+  const crowd = { count: waiting.count, live: true };
   // Read once at mount. Calling Date.now() during render is impure under the
   // React 19 rules and fails the build.
   const [now] = useState(() => Date.now());

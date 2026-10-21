@@ -61,16 +61,10 @@ type CrowdCount = { count: number | null; live: boolean };
 export function FrontDoor() {
   const { user, loading } = useUser();
   const stranger = !loading && !user;
-  // Only a stranger's page opens its own channel on the lobby's topic.
+  // A stranger's page asks for the count itself; signed in, the frame does.
   const watched = useCrowd(stranger);
   const waiting = useWaiting();
-  const crowd: CrowdCount = user
-    ? {
-        count:
-          waiting.mode !== 'off' && waiting.settled ? waiting.peers.filter((p) => p.id !== user.id).length : null,
-        live: waiting.mode !== 'off',
-      }
-    : watched;
+  const crowd: CrowdCount = user ? { count: waiting.count, live: true } : watched;
   return <Landing signedIn={Boolean(user)} guess={loading} crowd={crowd} />;
 }
 

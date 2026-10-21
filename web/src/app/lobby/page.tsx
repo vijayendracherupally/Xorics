@@ -213,6 +213,8 @@ export default function LobbyPage() {
         <aside className="flex min-w-0 flex-col gap-5">
           <Mine
             me={me}
+            failed={waiting.postFailed}
+            onRetry={waiting.postAgain}
             now={now}
             suspended={whySuspended(standing, now)}
             canOffer={!offered && mayAsk()}
@@ -286,6 +288,8 @@ function Room({
 /** Your own room, with the ways to take it down. */
 function Mine({
   me,
+  failed,
+  onRetry,
   now,
   suspended,
   canOffer,
@@ -294,6 +298,9 @@ function Mine({
   onSolved,
 }: {
   me: WaitingPeer | null;
+  /** The last post never reached the table. */
+  failed: boolean;
+  onRetry: () => void;
   now: number;
   /** Why they cannot post right now, or null. Their receipt, not a telling-off. */
   suspended: string | null;
@@ -307,6 +314,19 @@ function Mine({
     return (
       <Panel title={<span style={{ color: 'var(--accent)' }}>YOU CAN&rsquo;T POST RIGHT NOW</span>}>
         <p className="panel-body t-read">{suspended}</p>
+      </Panel>
+    );
+  }
+
+  if (!me && failed) {
+    return (
+      <Panel title={<span style={{ color: 'var(--accent)' }}>YOUR DOUBT DIDN&rsquo;T GO UP</span>}>
+        <div className="panel-empty">
+          <span>The connection dropped on the way. Your words are still here.</span>
+          <button type="button" onClick={onRetry} className="btn btn-primary">
+            Try again
+          </button>
+        </div>
       </Panel>
     );
   }

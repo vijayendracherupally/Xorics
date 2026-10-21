@@ -106,26 +106,31 @@ export async function owed(userId: string): Promise<Owed | null> {
  * Returns the pair id when this answer is the second "yes" - the moment two
  * people keep each other. Anything else is null, and null says nothing about
  * what the other person answered; see `answer_sitting` in people.sql.
+ *
+ * `saved` is false when the answer did not reach the table, after one more
+ * try. The screen must then stay put: an answer that never landed leaves the
+ * room owed, and owing keeps somebody out of Rooms until it is given.
  */
 export async function answer(
   room: string,
   answers: Answers,
   partner: boolean,
   reported = false,
-): Promise<{ pair: string | null }> {
-  if (!(await here())) return { pair: null };
+): Promise<{ pair: string | null; saved: boolean }> {
+  if (!(await here())) return { pair: null, saved: true };
   const s = stored(answers, partner);
-  const { data, error } = await getSupabase()!.rpc('answer_sitting', {
-    room,
-    happened: s.happened,
-    helped: s.helped,
-    engaged: s.engaged,
-    again: s.again,
-    reported,
-  });
-  if (error) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const { data, error } = await getSupabase()!.rpc('answer_sitting', {
+      room,
+      happened: s.happened,
+      helped: s.helped,
+      engaged: s.engaged,
+      again: s.again,
+      reported,
+    });
+    if (!error) return { pair: typeof data === 'string' && data ? data : null, saved: true };
     console.warn('[sittings] could not answer:', error.message);
-    return { pair: null };
+    await new Promise((r) => setTimeout(r, 1200));
   }
-  return { pair: typeof data === 'string' && data ? data : null };
+  return { pair: null, saved: false };
 }

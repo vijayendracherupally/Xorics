@@ -89,9 +89,16 @@ function Hello({ userId }: { userId: string }) {
    * being heard, claimed now so they land here and not under the next one.
    * The microphone stays on across questions: it is one conversation.
    */
+  // A press waits for the last words (up to a few seconds); a second press in
+  // that time must not move twice or file the answer twice.
+  const moving = useRef(false);
   const go = useCallback(
     async (to: number) => {
-      const tail = await speech.finish();
+      if (moving.current) return;
+      moving.current = true;
+      const tail = await speech.finish().finally(() => {
+        moving.current = false;
+      });
       const mine = [text, tail].filter((s) => s.trim()).join(' ').trim();
       const next = answers.map((a, i) => (i === step ? mine : a));
       setAnswers(next);

@@ -86,6 +86,10 @@ function Speak() {
   const { text, speech, seconds, focus } = saying;
 
   const [waved, setWaved] = useState<Set<string>>(new Set());
+  // Read it back has been pressed and is waiting for the last words. One press
+  // is one read-back: a second one used to start the wait again and could lose
+  // the end of the sentence.
+  const [moving, setMoving] = useState(false);
 
   /**
    * The sentence survives leaving this screen, and survives a reload.
@@ -188,6 +192,8 @@ function Speak() {
    * to say we do not keep it.
    */
   const readBack = useCallback(async () => {
+    if (moving) return;
+    setMoving(true);
     // Words still being heard go with it - pressing mid-sentence must not
     // cost the end of the sentence. Since 21 Oct the last phrase is still
     // with the speech model for half a second, so this waits for it.
@@ -195,14 +201,17 @@ function Speak() {
     const all = tail ? `${text} ${tail}`.trim() : text;
     speech.stop();
     // Pressed mid-word and nothing came of it: stay, rather than reading back nothing.
-    if (!all.trim()) return;
+    if (!all.trim()) {
+      setMoving(false);
+      return;
+    }
     // Anything waved away in the margin travels with it. Being told "that is
     // not it" here and then being shown it again one screen later would make
     // the refusal look decorative.
     const out = Array.from(new Set([...(spoken?.takenOut ?? []), ...waved]));
     keep({ text: all, seconds, takenOut: out });
     router.push('/understood');
-  }, [speech, text, seconds, spoken, waved, router]);
+  }, [moving, speech, text, seconds, spoken, waved, router]);
 
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -220,7 +229,13 @@ function Speak() {
           {/* "NOTHING YOU SAY LEAVES THIS BROWSER" stood here for the
               browser's engine until 21 Oct, and it was false: Chrome sends
               the audio to Google to be turned into text. */}
-          {speech.engine === 'model' ? 'WE NEVER KEEP YOUR VOICE' : 'NOTHING SAID IN A ROOM EVER LEAVES'}
+          {/* The browser's own engine sends the audio to its maker's speech
+              service - so that is what is said when it is the one hearing. */}
+          {speech.engine === 'model'
+            ? 'WE NEVER KEEP YOUR VOICE'
+            : speech.engine === 'browser'
+              ? 'YOUR BROWSER’S OWN SPEECH SERVICE HEARS THIS'
+              : 'TYPE IT HERE'}
         </p>
       </header>
 
@@ -279,6 +294,7 @@ function Speak() {
         supported={speech.supported}
         said={said}
         hearing={speech.interim.length > 0}
+        moving={moving}
         barred={flagged.level === 'mostly' || held || junk}
         onListen={listen}
         onStop={speech.stop}
@@ -499,6 +515,7 @@ function Footer({
   supported,
   said,
   hearing,
+  moving,
   barred,
   onListen,
   onStop,
@@ -510,6 +527,8 @@ function Footer({
   said: number;
   /** Words still on their way from the speech model - pressing now waits for them. */
   hearing: boolean;
+  /** Pressed, and waiting for the last words. */
+  moving: boolean;
   /** Abuse rather than a doubt, or a number, email or handle in it. It does not go to a room. */
   barred: boolean;
   onListen: () => void;
@@ -537,8 +556,8 @@ function Footer({
           ) : null
         }
         right={
-          <button type="button" disabled={!ready} onClick={onRead} className="btn btn-primary">
-            Read it back
+          <button type="button" disabled={!ready || moving} onClick={onRead} className="btn btn-primary">
+            {moving ? 'Reading it…' : 'Read it back'}
             <Icon name="arrow" size={18} />
           </button>
         }

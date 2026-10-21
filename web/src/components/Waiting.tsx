@@ -3,46 +3,30 @@
 /**
  * Waiting, wherever you are in the product.
  *
- * THE LOBBY USED TO LIVE INSIDE `/lobby`, AND LEAVING THE PAGE LEFT THE LOBBY.
- * The presence channel was opened by the page's own effect and torn down when
- * it unmounted, so somebody waiting who tapped Write-ups to read while they
- * waited vanished from everybody else's list: their room went NOT HERE NOW,
- * the matcher stopped considering them, and a knock had nowhere to land. That
- * was survivable when the only way off the page was a small wordmark. With a
- * tab bar on every screen it is one press - and it is exactly what his rule
- * says people should do: check in, then go and do your own work until a sound
- * brings you back. Uber keeps a ride request alive while you use the rest of
- * the app. This is the same.
+ * THE LOBBY USED TO LIVE INSIDE `/lobby`, AND LEAVING THE PAGE LEFT THE LOBBY:
+ * somebody waiting who tapped Write-ups to read while they waited vanished
+ * from everybody else's list. His rule is that people check in and go and do
+ * their own work until a sound brings them back - Uber keeps a ride request
+ * alive while you use the rest of the app. So the lobby is owned here, in the
+ * root layout, and outlives every route except a room. `/lobby` is a view of it.
  *
- * SO THE LOBBY IS OWNED HERE, in the root layout, and outlives every route
- * except a room. `/lobby` is a view of it.
- *
- * WHEN THIS BROWSER IS IN THE LOBBY, AND AS WHAT:
+ * WHEN THIS BROWSER IS IN THE LOBBY, AND AS WHAT (`waiting.ts`):
  *  - WAITING when this person has a room up - an open doubt in the table - on
- *    any screen but a room. Tracked, matchable, knockable. The sentence comes
- *    from the table, not from this tab's storage, which also fixes a quieter
- *    bug: somebody who closed the tab and came back to their open room used to
- *    sit on `/lobby` as a WATCHER, invisible, while their own room told
- *    everybody else NOT HERE NOW.
- *  - WATCHING on Home and Rooms without a room up: reading who is here, never
- *    tracked, never auto-matched (see `watching` in lobby.ts). Home's count
- *    comes from here rather than from a second channel on the same topic -
- *    Supabase keeps one channel per topic, and two owners tear each other down.
+ *    any screen but a room. In the matchmaker's lobby, knockable.
+ *  - WATCHING on Rooms without a room up: able to knock and be answered, never
+ *    matched (see `watching` in lobby.ts).
  *  - OFF everywhere else, and always inside a room.
  *
- * WHO IS PAIRED WITH WHOM IS THE ENGINE'S, SINCE 13 SEPTEMBER. The lobby asks
- * the database's matchmaker (`server: true`, see lobby.ts and engine.sql), and
- * pairs locally only where that has not been run. The Rooms list is ordered
- * for the person reading it the same way (`order`), with the longest-waiting
- * room never below second.
+ * WHO IS HERE COMES FROM THE DATABASE, SINCE 21 OCTOBER, not from a live
+ * channel everybody joined (see lobby.ts for why that could not hold two
+ * hundred people). While Rooms is on screen it asks `rooms_now()` every ten
+ * seconds - who is here, in the order best for this reader - and reads each
+ * new person's card once. Home and the front page ask `lobby_count()`. Nothing
+ * is asked from a hidden tab.
  *
- * POSTING IS AN ACT, NOT A SIDE EFFECT OF LOOKING. The lobby page used to put
- * up whatever sentence was in this tab every time it opened - harmless while
- * getting there took deliberate clicks, wrong the moment Rooms is a tab: after
- * sitting with somebody, which takes a doubt down (his rule), the next glance
- * at Rooms would have put the same doubt straight back up. It goes up now from
- * the places somebody says so - "put it in the lobby", "put my room back up" -
- * and from the abort path, which the room page already owns.
+ * POSTING IS AN ACT, NOT A SIDE EFFECT OF LOOKING. A doubt goes up from the
+ * places somebody says so - "put it in the lobby", "put my room back up" - and
+ * from the abort path, which the room page already owns.
  *
  * THE DOOR OPENS OVER WHATEVER YOU ARE LOOKING AT. A knock can land while
  * somebody is reading a write-up, so the two door screens are an overlay from
@@ -72,11 +56,12 @@ import { briefKey, type Brief } from '@/lib/brief';
 import {
   close as closeDoubt,
   mine as myDoubt,
-  open as openDoubts,
+  openOf,
+  openRecent,
   post as postDoubt,
   type Doubt,
 } from '@/lib/doubts';
-import { roomsOrder } from '@/lib/matchmaker';
+import { lobbyCount, roomsNow } from '@/lib/matchmaker';
 import { CLEAR, canPost, type Standing } from '@/lib/standing';
 import { useStanding } from '@/lib/use-standing';
 import { arm, callThemBack, unflash } from '@/lib/alarm';
@@ -85,17 +70,14 @@ import { canMeet, checksOn, mustCheck, useChecks } from '@/lib/checks';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase-client';
 import { connectionKey, modeFor, type WaitMode } from '@/lib/waiting';
 
-/**
- * Presence takes two to three seconds to converge - measured, not guessed - so
- * nothing says "nobody is here" before this. See the note in CLAUDE.md.
- */
-const GRACE_MS = 4000;
-
-/**
- * The open list is re-read this often while somebody is on Rooms. Presence
- * pushes; a doubt whose owner is not here is not urgent by definition.
- */
-const REFRESH_MS = 20_000;
+/** Who is here, re-read this often while Rooms is on screen. */
+const HERE_EVERY_MS = 10_000;
+/** The away rooms, and every card read again (a revised doubt), this often. */
+const CARDS_EVERY_MS = 90_000;
+/** How many rooms have somebody here, re-read this often on Home and the front page. */
+const COUNT_EVERY_MS = 30_000;
+/** At most this many away rooms on Rooms: the newest. */
+const AWAY_SHOWN = 24;
 
 type Mode = WaitMode;
 type Door = { side: 'mine' | 'theirs'; peer: WaitingPeer; at: number };
@@ -103,8 +85,6 @@ type Door = { side: 'mine' | 'theirs'; peer: WaitingPeer; at: number };
 /** Everything one connection has learned. Keyed, so a new one starts clean. */
 type Conn = {
   key: string;
-  peers: WaitingPeer[];
-  settled: boolean;
   error: string | null;
   door: Door | null;
   turned: TurnedAway | null;
@@ -112,17 +92,17 @@ type Conn = {
 };
 
 function blank(key: string): Conn {
-  return { key, peers: [], settled: false, error: null, door: null, turned: null, avoid: [] };
+  return { key, error: null, door: null, turned: null, avoid: [] };
 }
 
 export type Waiting = {
   mode: Mode;
-  /** Everyone tracked right now, this person included when they are waiting. */
+  /** Everybody else here right now with a room up, with their cards. Rooms only. */
   peers: WaitingPeer[];
-  /** Presence has had its grace period. Until then no count is a claim. */
+  /** Rooms has heard who is here at least once. Until then no count is a claim. */
   settled: boolean;
   error: string | null;
-  /** Every open doubt, whether or not its owner is here. Read on Rooms only. */
+  /** Open doubts to show on Rooms: everybody here, and the newest away ones. */
   posted: Doubt[];
   /**
    * The order the engine would put the rooms in for this reader, as user ids -
@@ -130,6 +110,11 @@ export type Waiting = {
    * engine to ask, and then the list stays longest-waiting first.
    */
   order: string[] | null;
+  /**
+   * How many rooms have somebody here right now, not counting yours. Null when
+   * we do not know - which the screens show as nothing, never as zero.
+   */
+  count: number | null;
   /** This person's open doubt, if they have a room up. */
   mine: Doubt | null;
   /** Rooms this person has turned away, so they vanish from their own list too. */
@@ -159,6 +144,14 @@ export type Waiting = {
   tellMe: () => void;
   /** Take the room down: sorted, or just not any more. Kept apart on purpose. */
   takeDown: (why: 'solved' | 'withdrew') => void;
+  /**
+   * The last post did not reach the table - a dropped connection, usually.
+   * Said on Rooms with a way to try again, rather than leaving somebody
+   * reading "you haven't put a doubt up" about the doubt they just put up.
+   */
+  postFailed: boolean;
+  /** Try the last post again, exactly as it was. */
+  postAgain: () => void;
 };
 
 const OFF: Waiting = {
@@ -168,6 +161,7 @@ const OFF: Waiting = {
   error: null,
   posted: [],
   order: null,
+  count: null,
   mine: null,
   myAvoid: [],
   turned: null,
@@ -178,12 +172,27 @@ const OFF: Waiting = {
   goIn: () => {},
   tellMe: () => {},
   takeDown: () => {},
+  postFailed: false,
+  postAgain: () => {},
 };
 
 const WaitingContext = createContext<Waiting>(OFF);
 
 export function useWaiting(): Waiting {
   return useContext(WaitingContext);
+}
+
+/** A row of the table, in the shape the door and the list use. */
+export function asPeer(d: Doubt): WaitingPeer {
+  return {
+    id: d.userId,
+    said: d.said,
+    asks: d.asks,
+    brief: d.brief,
+    notices: d.notices,
+    joinedAt: d.openedAt,
+    avoid: [],
+  };
 }
 
 /**
@@ -196,6 +205,18 @@ function subscribeVisibility(fire: () => void) {
 }
 const isVisible = () => document.visibilityState === 'visible';
 const alwaysVisible = () => true;
+
+/** Who is here, as Rooms last heard it. `here` null: not heard yet. */
+type Room = {
+  here: string[] | null;
+  /** True when the database could not say who is here (scale.sql not run) - then every open room is offered. */
+  unknown: boolean;
+  order: string[] | null;
+  cards: Record<string, Doubt>;
+  away: Doubt[];
+  failed: number;
+};
+const NO_ROOM: Room = { here: null, unknown: false, order: null, cards: {}, away: [], failed: 0 };
 
 export function WaitingProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -215,9 +236,12 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
   const inFlight = useRef(0);
   const lastWrite = useRef(0);
 
-  const [posted, setPosted] = useState<Doubt[]>([]);
-  const [order, setOrder] = useState<string[] | null>(null);
+  const [room, setRoom] = useState<{ for: string; room: Room } | null>(null);
+  const rooms = room && room.for === userId ? room.room : NO_ROOM;
+  const [counted, setCounted] = useState<{ for: string | null; n: number | null }>({ for: null, n: null });
   const [offered, setOffered] = useState(false);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const lastPost = useRef<Parameters<Waiting['post']> | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [conn, setConn] = useState<Conn>(() => blank(''));
   const lobby = useRef<Lobby | null>(null);
@@ -247,13 +271,14 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
     roomUp: Boolean(mine),
     owed: owes,
     unchecked,
+    atDoor: Boolean(conn.door),
   });
 
   // What the connection is FOR. The path is not in it, so moving between tabs
   // does not touch the channel at all - `check-waiting.ts` pins that.
   const said = mode === 'waiting' && mine ? mine.said.trim() : '';
-  // The titles are in the key too: a card whose title changed has to be
-  // re-announced, or everybody else goes on reading the old one.
+  // The titles are in the key too: a card whose title changed has to go into
+  // the next knock as it is now.
   const connKey = connectionKey(
     mode,
     userId,
@@ -275,13 +300,19 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
   }, [mine]);
 
   /**
-   * Whether there is a room up, asked again on every screen change.
+   * Whether there is a room up, asked again on screen changes.
    *
-   * Cheap, and it is what notices a room going back up somewhere this provider
-   * did not see - the room page re-posting after an abort, another tab.
+   * It is what notices a room going back up somewhere this provider did not
+   * see - the room page re-posting after an abort, another tab. Rooms and Home
+   * always ask; elsewhere at most every twenty seconds, because two hundred
+   * people moving between tabs made it a steady stream of the same question.
    */
+  const askedMine = useRef<{ for: string | null; at: number }>({ for: null, at: 0 });
   useEffect(() => {
     if (!userId || !isSupabaseConfigured) return;
+    const matters = path === '/lobby' || path === '/home';
+    if (!matters && askedMine.current.for === userId && Date.now() - askedMine.current.at < 20_000) return;
+    askedMine.current = { for: userId, at: Date.now() };
     let alive = true;
     const started = Date.now();
     void myDoubt(userId).then((doubt) => {
@@ -305,12 +336,9 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
       if (alive) setConn((was) => ({ ...(was.key === key ? was : blank(key)), ...next }));
     };
 
-    const grace = setTimeout(() => patch({ settled: true }), GRACE_MS);
-
     const joined = new Lobby(
       supabase,
       {
-        onWaitingChange: (peers) => patch({ peers }),
         onMatched: (roomId, partnerId) => {
           // The moment he described: they went and did their own work, and this
           // is what brings them back.
@@ -343,8 +371,7 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
         onTurnedAway: (why) => patch({ door: null, turned: why, avoid: [...joined.avoidKeys()] }),
         onError: (message) => patch({ error: message }),
       },
-      undefined,
-      // The engine pairs people, where engine.sql has been run. See lobby.ts.
+      // The engine pairs people. See lobby.ts.
       { server: true },
     );
 
@@ -366,13 +393,102 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       alive = false;
-      clearTimeout(grace);
       joined.leave();
       if (lobby.current === joined) lobby.current = null;
     };
   }, [connKey, userId, said, router]);
 
   const door = c.door;
+
+  // The last answer, read by the refresh below and by goIn - neither should
+  // restart or change identity every time the list does.
+  const roomsRef = useRef<Room>(NO_ROOM);
+  useEffect(() => {
+    roomsRef.current = rooms;
+  }, [rooms]);
+
+  /**
+   * Who is here, while Rooms is on screen and the tab is in front of them.
+   * Each new person's card is read once and kept; the away rooms and every
+   * card are read again now and then, for a revised doubt.
+   */
+  useEffect(() => {
+    if (!userId || !onLobby || !visible || !isSupabaseConfigured) return;
+    const supabase = getSupabase();
+    if (!supabase) return;
+    let alive = true;
+    let lastCards = 0;
+
+    const refresh = async () => {
+      const answer = await roomsNow(supabase);
+      if (!alive) return;
+      // scale.sql not run yet: nobody can say who is here, so every open room
+      // is offered and a knock on an empty one simply goes unanswered.
+      const unknown = answer === 'absent';
+      const full = unknown || Date.now() - lastCards > CARDS_EVERY_MS;
+      const away = full ? await openRecent(AWAY_SHOWN) : null;
+      if (!alive) return;
+      if (full) lastCards = Date.now();
+
+      if (answer === null) {
+        setRoom((was) => {
+          const r = was && was.for === userId ? was.room : NO_ROOM;
+          return { for: userId, room: { ...r, failed: r.failed + 1, away: away ?? r.away } };
+        });
+        return;
+      }
+
+      const known = roomsRef.current.cards;
+      const here = unknown ? (away ?? []).map((d) => d.userId).filter((id) => id !== userId) : answer.here;
+      const missing = here.filter((id) => full || !known[id]);
+      const read = missing.length ? await openOf(missing) : [];
+      if (!alive) return;
+      const cards: Record<string, Doubt> = {};
+      for (const id of here) if (known[id]) cards[id] = known[id];
+      for (const d of read) cards[d.userId] = d;
+      for (const d of away ?? []) if (here.includes(d.userId)) cards[d.userId] = d;
+      setRoom((was) => {
+        const r = was && was.for === userId ? was.room : NO_ROOM;
+        return {
+          for: userId,
+          room: {
+            here,
+            unknown,
+            order: unknown ? null : answer.order,
+            cards,
+            away: away ?? r.away,
+            failed: 0,
+          },
+        };
+      });
+    };
+
+    void refresh();
+    const id = setInterval(() => void refresh(), HERE_EVERY_MS);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [userId, onLobby, visible]);
+
+  /** How many, on Home and the front page - one small question, now and then. */
+  const counting = Boolean(userId) && isSupabaseConfigured && visible && (path === '/home' || path === '/');
+  useEffect(() => {
+    if (!counting) return;
+    const supabase = getSupabase();
+    if (!supabase) return;
+    let alive = true;
+    const read = async () => {
+      const n = await lobbyCount(supabase);
+      if (alive && n !== null) setCounted({ for: userId, n });
+    };
+    void read();
+    const id = setInterval(() => void read(), COUNT_EVERY_MS);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [counting, userId]);
 
   /**
    * A second hand, while there is something on screen that counts. Kicked
@@ -394,7 +510,7 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
 
   /**
    * The two clocks at a door, carried out here because this is what holds the
-   * channel they are carried out over.
+   * connection they are carried out over.
    *
    * THE AUTO-ACCEPT DOES NOT RUN WHILE THE TAB IS HIDDEN. Waiting in another
    * tab plus a twelve-second default yes is a trap: the room opens against an
@@ -417,32 +533,6 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
       'They are waiting on you.',
     );
   }, [door, visible]);
-
-  /**
-   * The open list, while somebody is looking at it - and the order the engine
-   * would put it in for them, asked at the same moment so the two never
-   * disagree about who is in the list.
-   */
-  useEffect(() => {
-    if (!userId || !onLobby) return;
-    let alive = true;
-    const refresh = async () => {
-      const supabase = getSupabase();
-      const [list, ranked] = await Promise.all([
-        openDoubts(),
-        supabase ? roomsOrder(supabase) : Promise.resolve(null),
-      ]);
-      if (!alive) return;
-      setPosted(list);
-      setOrder(ranked);
-    };
-    void refresh();
-    const id = setInterval(() => void refresh(), REFRESH_MS);
-    return () => {
-      alive = false;
-      clearInterval(id);
-    };
-  }, [userId, onLobby]);
 
   /**
    * Unlock the sound on the first touch of any page. Browsers will not play
@@ -477,6 +567,8 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
       // not done the checks (`can_meet()`), whom /understood sends to them.
       if (owes || unchecked) return;
 
+      lastPost.current = [text, notices, asks, filing, brief];
+      setFailedFor(null);
       inFlight.current += 1;
       lastWrite.current = Date.now();
       // Up at once, so the lobby that opens next already has them in it.
@@ -497,6 +589,7 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
         const saved =
           (await postDoubt(userId, clean, notices, asks, filing, brief)) ?? (await myDoubt(userId));
         setHeld({ userId, doubt: saved });
+        if (!saved) setFailedFor(userId);
       } finally {
         inFlight.current -= 1;
         lastWrite.current = Date.now();
@@ -512,18 +605,27 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
         router.push('/verify?next=/lobby');
         return;
       }
+      const r = roomsRef.current;
+      const card = r.cards[peerId] ?? r.away.find((d) => d.userId === peerId);
+      if (!card) return;
+      const peer = asPeer(card);
       if (!gateOn) {
-        lobby.current?.walkIn(peerId);
+        lobby.current?.walkIn(peer);
         return;
       }
       // Their room should not be on the list at all (the read policy hides
       // it), so this only ever stops a room a hand-made client put there.
       void canMeet(peerId).then((yes) => {
-        if (yes) lobby.current?.walkIn(peerId);
+        if (yes) lobby.current?.walkIn(peer);
       });
     },
     [owes, unchecked, gateOn, router],
   );
+
+  const postAgain = useCallback(() => {
+    const was = lastPost.current;
+    if (was) void post(...was);
+  }, [post]);
 
   /** A real click, which is the only thing a browser accepts for this. */
   const tellMe = useCallback(() => {
@@ -541,7 +643,11 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
       lastWrite.current = Date.now();
       void closeDoubt(userId, why);
       setHeld({ userId, doubt: null });
-      setPosted((list) => list.filter((d) => d.userId !== userId));
+      setRoom((was) =>
+        was && was.for === userId
+          ? { for: userId, room: { ...was.room, away: was.room.away.filter((d) => d.userId !== userId) } }
+          : was,
+      );
     },
     [userId],
   );
@@ -565,14 +671,39 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
     setConn((was) => ({ ...was, door: null }));
   }, []);
 
+  // What Rooms draws: everybody here with a card, and the newest away rooms.
+  const peers = useMemo(
+    () =>
+      (rooms.here ?? [])
+        .filter((id) => id !== userId && rooms.cards[id])
+        .map((id) => asPeer(rooms.cards[id])),
+    [rooms, userId],
+  );
+  const posted = useMemo(() => {
+    const byUser = new Map<string, Doubt>();
+    for (const d of rooms.away) byUser.set(d.userId, d);
+    for (const d of Object.values(rooms.cards)) byUser.set(d.userId, d);
+    return [...byUser.values()];
+  }, [rooms]);
+  // Rooms knows exactly; elsewhere the count, less your own room if it is up.
+  const count = onLobby
+    ? rooms.here === null
+      ? null
+      : peers.length
+    : counted.for === userId && counted.n !== null
+      ? Math.max(0, counted.n - (mode === 'waiting' ? 1 : 0))
+      : null;
+  const error = c.error ?? (rooms.failed >= 3 ? 'Could not read who is here right now.' : null);
+
   const value = useMemo<Waiting>(
     () => ({
       mode,
-      peers: c.peers,
-      settled: c.settled,
-      error: c.error,
+      peers,
+      settled: rooms.here !== null,
+      error,
       posted,
-      order,
+      order: rooms.order,
+      count,
       mine,
       myAvoid: c.avoid,
       turned: c.turned,
@@ -583,8 +714,10 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
       goIn,
       tellMe,
       takeDown,
+      postFailed: failedFor === userId && !mine,
+      postAgain,
     }),
-    [mode, c.peers, c.settled, c.error, posted, order, mine, c.avoid, c.turned, standing, now, offered, post, goIn, tellMe, takeDown],
+    [mode, peers, rooms.here, rooms.order, error, posted, count, mine, c.avoid, c.turned, standing, now, offered, post, goIn, tellMe, takeDown, failedFor, userId, postAgain],
   );
 
   return (

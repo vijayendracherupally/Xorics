@@ -46,6 +46,9 @@ export const CHAIN = [
   'advisor.sql',
   // 15 Sep: a checked number, inbox and age before anybody meets anybody.
   'checks.sql',
+  // 21 Oct: the lobby for two hundred people at once - a cheap matchmaker,
+  // who is here from the table, and a higher ceiling on the day's reading.
+  'scale.sql',
 ];
 
 // launch.sql (14 Sep) needs what Supabase has and the earlier files did not:

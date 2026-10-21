@@ -27,6 +27,19 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**21 OCT, LATER - DEPLOYED `dpl_55DCrz6WCWWtKsi8zxmn4GdwmoJg`: READY FOR TWO
+HUNDRED AT ONCE.** His ask: real users are coming, "at max 200 concurrent".
+The lobby was one live presence channel everybody joined (waiters, Rooms,
+Home, every stranger on the front page) - Supabase's free plan allows 100
+messages a second for the whole project and DISCONNECTS EVERYBODY past it, and
+the matchmaker took 1.2s a call at 40 waiting, under one lock. Now: who is here
+is the database (`rooms_now`, `lobby_count`), knocks go to a per-person inbox
+(`lib/inbox.ts`), the matchmaker is cheap and paces itself, functions run in
+Mumbai (`web/vercel.json`, `bom1` - the database is ap-south-1; they were in
+iad1). **`supabase/scale.sql` IS HIS TO RUN** - the site works without it
+(Rooms offers every recent open room, counts hidden), properly with it. See
+"21 October, later". Checked live: `bom1::bom1`, /api/relay ~110ms from India
+(was ~310), every page 200, mint and /api/hear 401 signed out.
 **21 OCT 12:22 IST - DEPLOYED `dpl_91sVWKit7PfuPUCjdpq6VLdMBopm`: THE MICROPHONE
 AND THE READING, REBUILT.** His report after a month away: the mic "holds for
 5-6 seconds" then "0% accuracy", and five or six doubts at once "still fail".
@@ -299,12 +312,14 @@ node server/check-answer.ts                             # the ladder, what to le
 node server/check-checkin.ts                            # the engine's spoken check: limits, what a model may put on screen
 node server/check-brief.ts                              # the problem said back: nothing about the person, what travels, storage
 node server/check-phrases.ts                            # where a phrase ends, the .wav, invented words dropped, too-few-words
+node server/check-scale-sql.ts                          # scale.sql EXECUTED: the paced matchmaker, rooms_now, lobby_count, 30,000 a day
+ENGINE_UNTIL=scale.sql node server/check-engine-sql.ts  # the whole engine suite against the database after scale.sql
+node server/bench-match.ts scale.sql                    # (not a suite) what match_me / rooms_now cost with 10-200 waiting
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
-node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
-node --env-file=.env.local server/check-door.ts        # the consent protocol, real network
+node --env-file=.env.local server/check-door.ts        # the door + the matchmaker's answers, over per-person inboxes, real network
 node server/check-standing.ts                          # turning up, and what it costs not to
-node --env-file=.env.local server/check-watching.ts    # reading the lobby without being in it
+node --env-file=.env.local server/check-watching.ts    # here = asking every few seconds; a watcher never asks
 ```
 
 **`check-door.ts` is the only way the lobby gets tested, and it is worth
@@ -2512,6 +2527,88 @@ xorics.com, the laptop preview (this pane has no Web Speech), Safari/iOS.
 `server/listen-relay.js` (the old Deepgram dev relay) still starts with
 `npm run dev` and is now used by nothing.
 
+## 21 October, later - two hundred at once (DEPLOYED `dpl_55DCrz6W…`; scale.sql HIS TO RUN)
+
+His words: users are coming, "at max 200 concurrent users", "be ready for
+everything", think like big tech, fix what is messy. Measured first, then
+fixed, in order of what would have broken first.
+
+**1. THE LOBBY WOULD HAVE DISCONNECTED EVERYBODY.** Supabase Realtime limits
+(docs, checked 21 Oct) on the FREE plan: 200 concurrent connections, **100
+messages a second for the whole project - and "an event is a WebSocket message
+delivered to, or sent from a client", so a broadcast to N listeners is N** -
+20 presence messages a second; past them Supabase disconnects every connection
+(`tenant_events`). The lobby was ONE presence channel joined by everybody
+waiting, everybody on Rooms or Home, and every stranger on the front page
+(`crowd.ts`); every arrival, departure, card change, knock and matchmaker
+nudge went to all of them. At ~150 listeners that is one event every 1.5s.
+**Now:** no presence in the lobby at all. *Being here* = asking `match_me`
+every 4s (it always doubled as the heartbeat; 90s silent = gone). *Who is
+here*, for Rooms = `rooms_now()` polled every 10s while Rooms is visible, cards
+read once per person (`openOf`) plus the 24 newest away rooms (`openRecent`)
+every 90s. *How many*, for Home and the front page = `lobby_count()` (anon
+may call it) every 30s while visible. *Knocks / let / no / look* = the
+recipient's own channel `inbox:<id>` (`lib/inbox.ts`), sent over Supabase's
+REST broadcast endpoint in batches (`realtime.httpEndpoint` IS already
+`.../api/broadcast` - appending it again 404s; measured 80-200ms delivery). A
+browser holds a realtime connection only while waiting, on Rooms, at a door,
+in a room, or with kept people - Home no longer does (`waiting.ts`, `atDoor`
+keeps a door's connection whatever the screen). `doubts.open()` (every open
+doubt ever, every 20s, every reader - the free plan's 5 GB egress gone in an
+afternoon) is gone.
+**2. THE MATCHMAKER STALLED THE DATABASE.** `server/bench-match.ts` on PGlite:
+40 waiting = 1.2s per `match_me`, every call under one advisory lock, one call
+per waiter every 4s - a queue that never empties, ahead of every other query.
+`scale.sql`: the heartbeat and saying yes run unlocked (~5ms at 200 waiting);
+the pairing runs under `pg_try_advisory_xact_lock` (never queued), at most every
+max(1.5s, 3x the last run's own time - `engine_clock.took_ms`), over the 40
+who have waited longest; `engine_histories` reads all pairs' history in one
+query; `engine_fit_with` is engine_fit with the shared topic words counted once
+per run (engine_fit wraps it - still one rule). A full run for 40: ~350-500ms
+on PGlite. A lapsed proposal (>12s) can no longer be said yes to.
+`rooms_now` filters blocks, door refusals (the owner's `lobby_here.avoid`),
+`can_meet`, and pairs already on their way into a room; ranks the 40 longest
+here. **The whole engine suite passes against it** (`ENGINE_UNTIL=scale.sql`,
+the clock wound back between asks - `apart()`), plus `check-scale-sql.ts`.
+**3. THE DAY'S CEILING.** `spend()`'s 6,000 for the whole product is two
+hundred people's morning; 30,000 now (scale.sql redefines spend, launch.sql
+untouched so check-advisor-sql still proves its delta; limits.ts mirrors).
+**4. THE API WAS IN WASHINGTON.** Functions ran in iad1; the database is
+ap-south-1 (its IPv6 is 2406:da1a::, Mumbai) and the users are in India.
+`web/vercel.json` `"regions": ["bom1"]`. Live: `x-vercel-id bom1::bom1`,
+/api/relay TTFB ~110ms from India (was ~310), and every `spend()` call no
+longer crosses the world.
+**Smaller, found on the way:** Read it back could be pressed twice while it
+waited for the last words (could lose the end of the sentence) - one press now,
+"Reading it..."; same guard on /hello's Next and /return; /speak's header said
+"NOTHING SAID IN A ROOM EVER LEAVES" while the BROWSER's engine was hearing
+them - now says the browser's speech service hears it; sign-up/log-in showed
+Supabase's raw errors ("email rate limit exceeded" to people who gave no
+email) - `plainly()` in auth.ts; a post that failed left Rooms saying "you
+haven't put a doubt up" - now YOUR DOUBT DIDN'T GO UP + Try again
+(`postFailed`/`postAgain`); the debrief moved on even when its answer did not
+save, leaving the room OWED (locked out of Rooms) - it now saves the answer
+first, retries once, and stays with "Try again"; the open-doubt check ran on
+every tab change - now at most every 20s outside Rooms and Home.
+**Verified:** all 30 pure suites, every SQL suite, check-scale-sql, the engine
+suite at scale.sql, check-door (50 checks over real Realtime inboxes, with a
+stand-in matchmaker that has match_me's contract: nudge, `let` from the second
+yes, the door, refusals honoured, forged letters ignored), check-watching
+(heartbeat every ~4s, watchers never ask), tsc, lint, build; dev browser with a
+`useUser` stub (removed, identical to git) - Rooms and /hello render, rooms_now
+absent falls back. **NOT verified: scale.sql on his project (his to run); two
+real accounts in the new lobby; anything at real load.** Room setup (offer,
+answer, ~10 ICE candidates) still goes over `room:<id>` presence/broadcast,
+~30 events a call - fine now the lobby is not burning the budget; batching
+candidates would halve it (not done: mixed-version tabs during a deploy would
+drop them).
+**His, for two hundred people:** run scale.sql; the Cloudflare TURN key (calls
+across networks fail without it); Groq's Developer tier (the free reading pool
+tops out ~25-30 reads a minute); check Deepgram's balance (it carries speech
+once Groq's free Whisper - 20 requests a minute - is busy); Supabase Pro ($25)
+if realtime connections approach 200; Supabase Auth's sign-up rate limit per IP
+(a class on one college network).
+
 ## Environment traps
 
 **HIS OWN `npm run dev` MAY ALREADY HOLD 3000–3002.** `preview_start` by name
@@ -2583,7 +2680,7 @@ the app's own server code with the real keys is jiti from a scratch script:
 (Earlier sessions found no outbound internet except Supabase and diagnosed
 through temporary probe routes; if a script hangs again, that is why.)
 **Supabase Realtime and PostgREST reach fine from Bash**, which is what makes
-`check-lobby.ts` and `check-door.ts` possible.
+`check-door.ts` and `check-watching.ts` possible.
 **Vercel's runtime logs on this plan keep almost nothing** (two entries for a
 week on 21 Oct) - reproduce a failure here rather than hoping to read it.
 **The Vercel CLI via `npx vercel` re-downloads (v65) and can time out**; the
@@ -2908,6 +3005,9 @@ is now kept until you close it. The claim had to go rather than quietly become
 untrue; what is left is the part that is still true and matters most — nothing
 said inside a room ever reaches us.
 
+**SINCE 21 OCTOBER THE LOBBY HAS NO PRESENCE** - who is here is the database,
+knocks go to per-person inboxes; see "21 October, later". Where the notes
+below say presence, tracked or watching-by-subscribing, read that section.
 **THE LOBBY IS OWNED BY THE ROOT LAYOUT, NOT BY `/lobby`** (since 10 September;
 `components/Waiting.tsx`, the rule in `lib/waiting.ts`, pinned by
 `check-waiting.ts`). It lived in the page's own effect, so a person waiting who

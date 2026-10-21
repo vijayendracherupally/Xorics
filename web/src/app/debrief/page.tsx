@@ -226,7 +226,7 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
       if (lacking || finishing) return;
       setFinishing(true);
       // Words still being heard count: they are part of what was said.
-      const tail = speech.claim();
+      const tail = await speech.finish();
       const spokeAll = tail ? `${text} ${tail}`.trim() : text;
       speech.stop();
 

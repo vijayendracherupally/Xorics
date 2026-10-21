@@ -75,8 +75,8 @@ export default function ReturnPage() {
     return () => window.removeEventListener('keydown', down);
   }, [speech]);
 
-  const onward = useCallback(() => {
-    const tail = speech.claim();
+  const onward = useCallback(async () => {
+    const tail = await speech.finish();
     speech.stop();
     const text = `${said} ${tail}`.trim();
     // What somebody tells us they have done since is the firmest thing in the

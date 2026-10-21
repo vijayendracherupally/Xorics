@@ -870,6 +870,18 @@ type Task = {
    * "failed to generate JSON" that looks like a broken key.
    */
   budget: number;
+  /**
+   * How hard the thinking models think first (21 Oct). MEASURED on the intake
+   * read: gpt-oss-120b at its default effort spent 1,524 tokens thinking and
+   * took 4.1s; at 'low' it spent 230 and took 1.4s, with the same problem said
+   * back. Gemini at 'minimal' answered in 2.3-3.5s against 7-10s at 'low'.
+   * The free tiers are counted in tokens a minute, so this is also how many
+   * people can be read at once. Only the answer ladder thinks harder: wrong
+   * code costs more than a slower screen.
+   */
+  effort?: 'low' | 'medium';
+  /** Whether somebody is watching a screen for this one. Short attempts, quick backups. */
+  urgent?: boolean;
 };
 
 const NOTICES_SCHEMA = {
@@ -888,7 +900,7 @@ const NOTICES_SCHEMA = {
   },
 };
 
-const READING: Task = {
+export const READING: Task = {
   system: SYSTEM,
   shape: READ_SHAPE,
   schema: {
@@ -930,6 +942,7 @@ const READING: Task = {
   // A budget set for the shorter reply is exactly how the debrief once
   // truncated mid-JSON on Groq.
   budget: 2300,
+  urgent: true,
 };
 
 const DEBRIEFING: Task = {
@@ -983,6 +996,7 @@ const WATCHING: Task = {
   // that looks exactly like a broken key. The reply is short; the thinking is
   // not, and both come out of this number.
   budget: 1600,
+  urgent: true,
 };
 
 const CONCLUDING: Task = {
@@ -1110,6 +1124,7 @@ const ANSWERING: Task = {
   // Three rungs, one of them code, from models that think before they write -
   // the biggest reply in the product, and truncated code is worse than none.
   budget: 4000,
+  effort: 'medium',
 };
 
 const FIRSTING: Task = {
@@ -1194,21 +1209,55 @@ const WRAPPING: Task = {
 
 type Provider = {
   by: string;
+  /** Which company, for a rest that covers all of its models (a key refused). */
+  family: string;
   /** Returns the raw text the model produced, JSON inside it. */
-  ask: (said: string, task?: Task) => Promise<string>;
+  ask: (said: string, task: Task, signal: AbortSignal) => Promise<string>;
 };
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
-const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+/**
+ * THE POOL, 21 OCTOBER - and why it is a pool. His report: five or six doubts
+ * at once and the reading "still fails". Reproduced here exactly: six reads at
+ * once were all answered, and the six after them were all answered by the
+ * word list. Three things, all measured:
+ *  - each free tier is counted PER MODEL, per minute: gemini-3.6-flash takes 5
+ *    requests a minute, each Groq model 8,000 tokens a minute - and one intake
+ *    read at Groq's default thinking was most of that;
+ *  - a refusal benched the provider for twenty MINUTES, when the limit it hit
+ *    reopens in seconds ("Please retry in 16s");
+ *  - and the last one in line, OpenAI, answered "Incorrect API key" to every
+ *    read, so when the first two were busy there was nothing behind them.
+ * So: every model each key can use is its own entry, each with its own limit;
+ * a refusal rests only as long as the provider says; and a model that is busy
+ * for a few seconds is waited for rather than given up on (see `run`).
+ * `GEMINI_MODELS` / `GROQ_MODELS` (comma-separated) replace the lists.
+ */
+// Measured 21 Oct with the intake prompt: flash-lite 2.3s, 3.5-flash and
+// 3-flash-preview about 4s, all restating the problem cleanly; 3.6-flash the
+// best writer but answering "high demand" or 500 half the time. Left out:
+// 3.1-flash-lite (copied the prompt's own "achha, so the problem is" into
+// the problem), 2.5-flash (closed to new accounts).
+const GEMINI_MODELS = list(process.env.GEMINI_MODELS ?? process.env.GEMINI_MODEL, [
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-3.5-flash',
+  'gemini-3-flash-preview',
+]);
+const GROQ_MODELS = list(process.env.GROQ_MODELS ?? process.env.GROQ_MODEL, [
+  'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'qwen/qwen3.8-27b',
+]);
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
 const NVIDIA_MODEL = process.env.NVIDIA_MODEL || 'openai/gpt-oss-120b';
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-5-nano';
 
-/** Twenty-five seconds is longer than anybody will wait at a screen. */
-const PATIENCE = 25_000;
-
-async function post(url: string, init: RequestInit): Promise<Response> {
-  return fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(PATIENCE) });
+function list(set: string | undefined, fallback: string[]): string[] {
+  const named = (set ?? '')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return named.length ? named : fallback;
 }
 
 /** Carries the status, so a quota that will come back can be told from a key that will not. */
@@ -1216,9 +1265,22 @@ class Refused extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** How long the provider itself said to wait, when it said. */
+    readonly retryMs: number | null,
   ) {
     super(message);
   }
+}
+
+/**
+ * How long the provider asked us to wait. Groq says it in a `retry-after`
+ * header, in seconds; Gemini in the body, as "retryDelay": "16s".
+ */
+function retryOf(response: Response, body: string): number | null {
+  const header = Number(response.headers.get('retry-after'));
+  if (Number.isFinite(header) && header > 0) return header * 1000;
+  const said = body.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/) ?? body.match(/retry in (\d+(?:\.\d+)?)s/i);
+  return said ? Number(said[1]) * 1000 : null;
 }
 
 async function textOrThrow(response: Response): Promise<string> {
@@ -1226,40 +1288,50 @@ async function textOrThrow(response: Response): Promise<string> {
   // Long enough to carry the part that says WHY. Groq puts what it actually
   // produced in `failed_generation`, several hundred characters in, and without
   // it a refusal is indistinguishable from any other refusal.
-  if (!response.ok) throw new Refused(`${response.status} ${body.slice(0, 700)}`, response.status);
+  if (!response.ok) {
+    throw new Refused(`${response.status} ${body.slice(0, 700)}`, response.status, retryOf(response, body));
+  }
   return body;
 }
 
 /** Google AI Studio. Free tier, and its own request shape. */
-function gemini(key: string): Provider {
+function gemini(key: string, model: string): Provider {
   return {
-    by: `${GEMINI_MODEL}`,
-    ask: async (said, task = READING) => {
-      const response = await post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-        {
+    by: model,
+    family: 'gemini',
+    ask: async (said, task, signal) => {
+      const call = (thinkingLevel: string) =>
+        fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: 'POST',
+          cache: 'no-store',
+          signal,
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: task.system }] },
             contents: [{ role: 'user', parts: [{ text: said }] }],
             generationConfig: {
-              // Thinking on this model costs about ten seconds and this is a
-              // short extraction somebody is watching a screen for. If a future
-              // model rejects the field, ?check=1 says so in one line.
-              thinkingConfig: { thinkingLevel: 'low' },
+              // 'minimal' unless the task needs the thinking (see Task.effort).
+              thinkingConfig: { thinkingLevel },
               responseMimeType: 'application/json',
               responseSchema: task.schema,
             },
           }),
-        },
-      );
+        });
+      const level = task.effort === 'medium' ? 'low' : 'minimal';
+      let response = await call(level);
+      // Some models refuse 'minimal' outright ("Thinking level MINIMAL is not
+      // supported for this model") - a 400 that is about the setting, not the
+      // request, so it is asked once more the way it accepts.
+      if (response.status === 400 && level === 'minimal') {
+        const why = await response.clone().text();
+        if (/thinking level/i.test(why)) response = await call('low');
+      }
 
       const body = await textOrThrow(response);
       const json = JSON.parse(body) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
+        candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
       };
-      const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+      const text = json.candidates?.[0]?.content?.parts?.find((p) => !p.thought && p.text)?.text;
       if (!text) throw new Error(`no text in reply: ${body.slice(0, 300)}`);
       return text;
     },
@@ -1275,17 +1347,24 @@ function chatCompletions(
   base: string,
   model: string,
   by: string,
+  family: string,
   // The GPT-5 family speaks a slightly different dialect of the same endpoint:
   // the output budget is `max_completion_tokens`, and any temperature but the
   // default is refused. Both come back as a bare 400 that reads exactly like a
   // dead key, so they are said here rather than rediscovered.
   newStyle = false,
 ): Provider {
+  // gpt-oss thinks before it writes and takes an effort; the others are
+  // refused or ignore it, so it is only sent where it is understood.
+  const thinks = /gpt-oss/.test(model);
   return {
     by,
-    ask: async (said, task = READING) => {
-      const response = await post(`${base}/chat/completions`, {
+    family,
+    ask: async (said, task, signal) => {
+      const response = await fetch(`${base}/chat/completions`, {
         method: 'POST',
+        cache: 'no-store',
+        signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
         body: JSON.stringify({
           model,
@@ -1303,7 +1382,11 @@ function chatCompletions(
                 reasoning_effort: 'minimal',
                 max_completion_tokens: Math.round(task.budget * 1.6),
               }
-            : { temperature: 0.4, max_tokens: task.budget }),
+            : {
+                temperature: 0.4,
+                max_tokens: task.budget,
+                ...(thinks ? { reasoning_effort: task.effort ?? 'low' } : {}),
+              }),
           messages: [
             { role: 'system', content: task.system + task.shape },
             { role: 'user', content: said },
@@ -1332,15 +1415,19 @@ function claude(): Provider {
   const model = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5';
   return {
     by: model,
-    ask: async (said, task = READING) => {
-      const client = new Anthropic({ timeout: PATIENCE, maxRetries: 1 });
-      const response = await client.messages.parse({
-        model,
-        max_tokens: task.budget,
-        system: task.system,
-        output_config: { format: zodOutputFormat(task.zod) },
-        messages: [{ role: 'user', content: said }],
-      });
+    family: 'claude',
+    ask: async (said, task, signal) => {
+      const client = new Anthropic({ maxRetries: 0 });
+      const response = await client.messages.parse(
+        {
+          model,
+          max_tokens: task.budget,
+          system: task.system,
+          output_config: { format: zodOutputFormat(task.zod) },
+          messages: [{ role: 'user', content: said }],
+        },
+        { signal },
+      );
       if (!response.parsed_output) throw new Error(`stopped: ${response.stop_reason}`);
       return JSON.stringify(response.parsed_output);
     },
@@ -1352,67 +1439,79 @@ function claude(): Provider {
  *
  * Not "the first one configured" - free tiers run out, usually in the middle of
  * a session and always without warning, and the person talking should never
- * find that out. So this is a list and `readIt` walks it.
+ * find that out. So this is a list and `run` walks it.
  *
- * `READING_ORDER` overrides the order: a comma-separated list of gemini, groq,
- * openrouter, claude.
+ * Groq's largest model leads since 21 Oct: at low effort it reads a doubt in
+ * about 1.5s, and on the day this was written Gemini's main free model was
+ * answering "high demand" or not at all. `READING_ORDER` overrides the order:
+ * a comma-separated list of gemini, groq, nvidia, openrouter, openai, claude.
  */
-const ORDER = ['gemini', 'groq', 'nvidia', 'openrouter', 'openai', 'claude'] as const;
+const ORDER = ['groq', 'gemini', 'nvidia', 'openrouter', 'openai', 'claude'] as const;
 type Name = (typeof ORDER)[number];
 
-function build(name: Name): Provider | null {
+function build(name: Name): Provider[] {
   switch (name) {
     case 'gemini': {
       const key = process.env.GEMINI_API_KEY;
-      return key ? gemini(key) : null;
+      return key ? GEMINI_MODELS.map((m) => gemini(key, m)) : [];
     }
     case 'groq': {
       const key = process.env.GROQ_API_KEY;
       return key
-        ? chatCompletions(key, 'https://api.groq.com/openai/v1', GROQ_MODEL, `${GROQ_MODEL} on Groq`)
-        : null;
+        ? GROQ_MODELS.map((m) =>
+            chatCompletions(key, 'https://api.groq.com/openai/v1', m, `${m} on Groq`, 'groq'),
+          )
+        : [];
     }
     case 'nvidia': {
       // NVIDIA's own free developer tier, serving full-size open models over
       // the same OpenAI-compatible endpoint. His own account, his own credits.
       const key = process.env.NVIDIA_API_KEY;
       return key
-        ? chatCompletions(
-            key,
-            process.env.NVIDIA_BASE || 'https://integrate.api.nvidia.com/v1',
-            NVIDIA_MODEL,
-            `${NVIDIA_MODEL} on NVIDIA`,
-          )
-        : null;
+        ? [
+            chatCompletions(
+              key,
+              process.env.NVIDIA_BASE || 'https://integrate.api.nvidia.com/v1',
+              NVIDIA_MODEL,
+              `${NVIDIA_MODEL} on NVIDIA`,
+              'nvidia',
+            ),
+          ]
+        : [];
     }
     case 'openai': {
-      // Second to last: the grant key is gpt-5-nano, the smallest model in the
-      // list, so it answers only once everything larger has refused. `OPENAI_BASE`
-      // is for a grant that hands out its own gateway rather than OpenAI's.
+      // `OPENAI_BASE` is for a grant that hands out its own gateway rather
+      // than OpenAI's.
       const key = process.env.OPENAI_API_KEY;
       return key
-        ? chatCompletions(
-            key,
-            process.env.OPENAI_BASE || 'https://api.openai.com/v1',
-            OPENAI_MODEL,
-            `${OPENAI_MODEL} on OpenAI`,
-            true,
-          )
-        : null;
+        ? [
+            chatCompletions(
+              key,
+              process.env.OPENAI_BASE || 'https://api.openai.com/v1',
+              OPENAI_MODEL,
+              `${OPENAI_MODEL} on OpenAI`,
+              'openai',
+              true,
+            ),
+          ]
+        : [];
     }
     case 'openrouter': {
       const key = process.env.OPENROUTER_API_KEY;
       return key
-        ? chatCompletions(
-            key,
-            'https://openrouter.ai/api/v1',
-            OPENROUTER_MODEL,
-            `${OPENROUTER_MODEL} on OpenRouter`,
-          )
-        : null;
+        ? [
+            chatCompletions(
+              key,
+              'https://openrouter.ai/api/v1',
+              OPENROUTER_MODEL,
+              `${OPENROUTER_MODEL} on OpenRouter`,
+              'openrouter',
+            ),
+          ]
+        : [];
     }
     case 'claude':
-      return process.env.ANTHROPIC_API_KEY ? claude() : null;
+      return process.env.ANTHROPIC_API_KEY ? [claude()] : [];
   }
 }
 
@@ -1423,68 +1522,183 @@ export function providers(): Provider[] {
     .filter((n): n is Name => (ORDER as readonly string[]).includes(n));
 
   const order = wanted.length ? wanted : ORDER;
-  return order.map(build).filter((p): p is Provider => p !== null);
+  return order.flatMap(build);
 }
 
 /**
- * A provider that has just refused is not asked again for a while.
+ * A provider that has just refused is not asked again until it can answer.
  *
- * Without this, a key that ran out this morning costs a wasted second on the
- * front of every single read for the rest of the day. Quota comes back, so the
- * rest is short; a key that is simply wrong will not, so it is skipped rather
- * than fixed here - `?check=1` is where you find out which.
+ * How long is the provider's own answer whenever it gives one: a per-minute
+ * limit says "retry in 16s" and means it, and a daily one says hours. Benching
+ * every refusal for twenty minutes - what this did until 21 Oct - turned a
+ * sixteen-second wait into a failed read for everybody after it.
  */
 const resting = new Map<string, number>();
 
-function restUntil(status: number): number {
-  // 429 is a quota window closing; it reopens. 401/403/404 is a key or a model
-  // name being wrong and will not fix itself, but is still re-checked in case
-  // somebody has just fixed it.
-  const minutes = status === 429 ? 20 : status >= 400 && status < 500 ? 15 : 2;
-  return Date.now() + minutes * 60_000;
+/** Keyed by model, or by the whole company when the key itself was refused. */
+function restKey(p: Provider, status: number): string {
+  return status === 401 || status === 403 ? `family:${p.family}` : p.by;
 }
+
+function restFor(error: unknown): number {
+  if (error instanceof Refused) {
+    const { status, retryMs } = error;
+    if (status === 429) return Math.min(retryMs ?? 30_000, 6 * 3_600_000) + 500;
+    if (status === 401 || status === 403) return 30 * 60_000; // a key that is wrong stays wrong
+    if (status === 404) return 6 * 3_600_000; // a model that is gone
+    if (status === 413) return 60_000; // larger than a minute's allowance
+    if (status >= 500) return 45_000; // "high demand"
+    return 0; // a 400 is about this request, not the model
+  }
+  // Timed out or unreachable: give it a minute before the next person waits on it.
+  return 60_000;
+}
+
+function awakeAt(p: Provider): number {
+  return Math.max(resting.get(p.by) ?? 0, resting.get(`family:${p.family}`) ?? 0);
+}
+
+/** How long one attempt may take, and when a second is started beside it. */
+function timing(task: Task, family: string): { attempt: number; backup: number } {
+  // Groq answers a read in one to three seconds; Gemini in two to eight, and
+  // when it is overloaded it can sit for forty (measured) - so it is cut off.
+  if (task.urgent) return { attempt: family === 'groq' ? 12_000 : 15_000, backup: 4_500 };
+  return { attempt: 40_000, backup: 12_000 };
+}
+
+/** The whole of one read, every attempt included. Under the browser's own 30s. */
+const DEADLINE_URGENT = 26_000;
+const DEADLINE = 55_000;
+/** A busy model reopening within this is waited for, rather than given up on. */
+const WAIT_FOR_ROOM_MS = 9_000;
 
 /* ---- asking whoever answers --------------------------------------------- */
 
 /**
- * Walk every configured key until one answers, and hand back what it said.
+ * Ask the pool until one answers, and hand back what it said.
  *
- * The order, the resting and the silence are the whole point: a free tier that
- * ran out this morning must cost neither a wasted second on the front of every
- * read nor a single word on anybody's screen.
+ * In order, but never only one at a time when somebody is waiting: if the
+ * first attempt has not answered within a few seconds, the next one is started
+ * beside it and whichever answers first is used (the other is cancelled). When
+ * every model is resting, it waits for the first to reopen if that is soon -
+ * a limit that reopens in sixteen seconds is not a reason to say we could not
+ * read somebody. `quick` is for a preview while somebody is still talking:
+ * whatever can answer now, or nothing, never a queue.
  */
 async function run<T>(
   task: Task,
   said: string,
   parse: (raw: string) => T,
+  quick = false,
 ): Promise<{ value: T | null; by: string | null; tried: { by: string; error: string }[] }> {
   const all = providers();
   const tried: { by: string; error: string }[] = [];
   if (all.length === 0) return { value: null, by: null, tried };
 
-  const now = Date.now();
-  const awake = all.filter((p) => (resting.get(p.by) ?? 0) < now);
-  // If every one of them is resting, ask anyway. A tired guess from a model
-  // still beats the word list, and the alternative is refusing to try at all.
-  const queue = awake.length ? awake : all;
+  const began = Date.now();
+  const deadline = began + (task.urgent ? DEADLINE_URGENT : DEADLINE);
+  const used = new Set<string>();
 
-  for (const which of queue) {
-    try {
-      const value = parse(await which.ask(said, task));
-      resting.delete(which.by);
-      return { value, by: which.by, tried };
-    } catch (error) {
-      const status = error instanceof Refused ? error.status : 0;
-      const message = error instanceof Error ? error.message.slice(0, 200) : 'unreachable';
-      if (status) resting.set(which.by, restUntil(status));
-      tried.push({ by: which.by, error: message });
-      // Straight to the terminal, never to the screen. Somebody talking about
-      // a problem they are stuck on does not need our vendor's error code.
-      console.warn(`[read] ${which.by} refused: ${message}`);
-    }
-  }
+  return new Promise((resolve) => {
+    let done = false;
+    let running = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const live = new Set<AbortController>();
 
-  return { value: null, by: null, tried };
+    const finish = (value: T | null, by: string | null) => {
+      if (done) return;
+      done = true;
+      if (timer) clearTimeout(timer);
+      live.forEach((c) => c.abort());
+      resolve({ value, by, tried });
+    };
+
+    /** The first model not yet asked that is awake now, or when it next will be. */
+    const next = (): { p: Provider; at: number } | null => {
+      let soonest: { p: Provider; at: number } | null = null;
+      for (const p of all) {
+        if (used.has(p.by)) continue;
+        const at = awakeAt(p);
+        if (at <= Date.now()) return { p, at };
+        if (!soonest || at < soonest.at) soonest = { p, at };
+      }
+      return soonest;
+    };
+
+    const launch = (p: Provider) => {
+      used.add(p.by);
+      running += 1;
+      const { attempt, backup } = timing(task, p.family);
+      const stop = new AbortController();
+      live.add(stop);
+      const cut = setTimeout(() => stop.abort(), Math.min(attempt, Math.max(1000, deadline - Date.now())));
+      // A slow answer gets company: the next model starts beside it.
+      const company = quick ? null : setTimeout(() => step(), backup);
+
+      p.ask(said, task, stop.signal)
+        .then((raw) => {
+          const value = parse(raw);
+          resting.delete(p.by);
+          finish(value, p.by);
+        })
+        .catch((error: unknown) => {
+          if (done) return;
+          const status = error instanceof Refused ? error.status : 0;
+          const rest = restFor(error);
+          if (rest > 0) resting.set(restKey(p, status), Date.now() + rest);
+          const message = stop.signal.aborted
+            ? 'took too long'
+            : error instanceof Error
+              ? error.message.slice(0, 200)
+              : 'unreachable';
+          tried.push({ by: p.by, error: message });
+          // Straight to the terminal, never to the screen. Somebody talking about
+          // a problem they are stuck on does not need our vendor's error code.
+          console.warn(`[read] ${p.by} refused: ${message}`);
+        })
+        .finally(() => {
+          clearTimeout(cut);
+          if (company) clearTimeout(company);
+          live.delete(stop);
+          running -= 1;
+          if (!done) step();
+        });
+    };
+
+    const step = () => {
+      if (done) return;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      const left = deadline - Date.now();
+      const up = next();
+      if (up && up.at <= Date.now() && left > 1500) {
+        launch(up.p);
+        return;
+      }
+      if (running > 0) return; // whatever is out may still answer
+      if (!quick && up && up.at - Date.now() <= Math.min(WAIT_FOR_ROOM_MS, left - 4000)) {
+        // Every model is busy, and one reopens soon. Wait for it.
+        timer = setTimeout(step, Math.max(50, up.at - Date.now()));
+        return;
+      }
+      if (!quick && !up && used.size > 0 && left > 6000) {
+        // Every model has been asked once. One that rested briefly may be back.
+        const again = all
+          .filter((p) => awakeAt(p) - Date.now() <= Math.min(WAIT_FOR_ROOM_MS, left - 4000))
+          .sort((a, b) => awakeAt(a) - awakeAt(b))[0];
+        if (again && tried.filter((t) => t.by === again.by).length < 2) {
+          used.delete(again.by);
+          timer = setTimeout(step, Math.max(50, awakeAt(again) - Date.now()));
+          return;
+        }
+      }
+      finish(null, null);
+    };
+
+    step();
+  });
 }
 
 /* ---- the two things the routes call ------------------------------------- */
@@ -1492,6 +1706,8 @@ async function run<T>(
 export async function readIt(
   transcript: string,
   refused: string[],
+  /** A preview while they are still talking: whatever answers now, or the word list. */
+  quick = false,
 ): Promise<Reading & { brief: Brief | null; file: Filing | null; leans: Leans | null }> {
   const dropped = refused.length
     ? `\n\nThis person has already told us the following readings were wrong. Do not say them again, and do not say the same thing in different words:\n${refused.map((r) => `- ${r}`).join('\n')}`
@@ -1499,8 +1715,11 @@ export async function readIt(
 
   // Quotes are checked against what they SAID, not against the prompt we built
   // around it - otherwise a model could "quote" our own instructions back.
-  const { value, by, tried } = await run(READING, `${transcript}${dropped}`, (raw) =>
-    cleanRead(raw, transcript),
+  const { value, by, tried } = await run(
+    READING,
+    `${transcript}${dropped}`,
+    (raw) => cleanRead(raw, transcript),
+    quick,
   );
 
   // Nothing configured, or everything configured said no. The word list is

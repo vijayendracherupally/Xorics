@@ -90,8 +90,8 @@ function Hello({ userId }: { userId: string }) {
    * The microphone stays on across questions: it is one conversation.
    */
   const go = useCallback(
-    (to: number) => {
-      const tail = speech.claim();
+    async (to: number) => {
+      const tail = await speech.finish();
       const mine = [text, tail].filter((s) => s.trim()).join(' ').trim();
       const next = answers.map((a, i) => (i === step ? mine : a));
       setAnswers(next);

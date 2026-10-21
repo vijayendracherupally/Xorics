@@ -27,11 +27,19 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
-**24 SEP EVENING - EVERY MIC IS ON CHROME'S OWN ENGINE (HIS CALL, MID-DEMO; `dpl_JDvu1YkAoJXcjuxXkYxyWs3gCH6B`).**
-`MODEL_SPEECH = false` in listen.ts: the Pulse line kept dropping live, cause
-unknown. Pulse, Deepgram and the failure report stay in the code; set it back
-to true (then read the Vercel log after one try) once he is done recording.
-Remind him - memory `mic-on-chrome-engine`.
+**21 OCT 12:22 IST - DEPLOYED `dpl_91sVWKit7PfuPUCjdpq6VLdMBopm`: THE MICROPHONE
+AND THE READING, REBUILT.** His report after a month away: the mic "holds for
+5-6 seconds" then "0% accuracy", and five or six doubts at once "still fail".
+Both reproduced and fixed - see "21 October". Speech is now phrase by phrase
+through `/api/hear` (Whisper on Groq, Deepgram behind it), measured 98% on
+Indian-accented doubts; the Pulse/Deepgram streaming code and
+`MODEL_SPEECH` are GONE (the Chrome-engine stopgap of 24 Sep is over). The
+reading is a pool of 7 free models with real retry times: 0/6 -> 24/24 under
+load. **THE OPENAI KEY IS DEAD** ("Incorrect API key", checked locally; prod
+almost certainly the same key) - his to replace or remove. Checked live:
+/api/hear 401 without a ticket, mint 401 signed out, /privacy 21 Oct.
+**A signed-in mic on xorics.com with a REAL microphone is NOT verified** -
+his first check.
 **24 SEP 18:21 IST - DEPLOYED `dpl_BYN41714km35E8bbf1Csve9eADKS` WITH KEYS.**
 He added GEMINI, GROQ, OPENAI, SMALLEST and DEEPGRAM keys to Vercel
 (Production only, not Preview; `vercel env ls` checked, names only). The
@@ -290,6 +298,7 @@ node server/check-follow.ts                             # no doubt left hanging:
 node server/check-answer.ts                             # the ladder, what to learn first, teaching vs judging
 node server/check-checkin.ts                            # the engine's spoken check: limits, what a model may put on screen
 node server/check-brief.ts                              # the problem said back: nothing about the person, what travels, storage
+node server/check-phrases.ts                            # where a phrase ends, the .wav, invented words dropped, too-few-words
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-lobby.ts       # the lobby over real presence
@@ -591,6 +600,12 @@ preference.
 ---
 
 ## Hearing people
+
+**SUPERSEDED IN PART ON 21 OCTOBER - read "21 October" first.** The model
+path below (a browser socket streaming to Deepgram or Pulse, the dev relay,
+session tokens) is gone; speech now goes phrase by phrase through `/api/hear`.
+What still stands: the browser engine as the fallback with `en-IN`, the
+voice gate, never charging for silence, `MISHEARD`, and saying where audio goes.
 
 `src/lib/listen.ts` picks between two engines and always tells the user which
 one is hearing them.
@@ -2406,6 +2421,97 @@ cut on purpose: report logged, engine switched. Also fixed: `pcm-capture.js`
 under 16 kHz (a headset in call mode, 8 kHz) emitted one sample per input and
 sent audio at double speed; now 16000 samples a second at 8/16/44.1/48 kHz.
 
+## 21 October - the microphone and the reading, rebuilt (DEPLOYED 12:22 IST, `dpl_91sVWKit7PfuPUCjdpq6VLdMBopm`)
+
+He came back after a month of applications with two users ready and one
+demand: the two core features "fail at every moment" - fix them before the
+link goes out. Both were reproduced before anything was changed.
+
+**THE READING: 0 of 6 -> 24 of 24.** `server`-side harness (jiti loading the
+real `reader.ts` with the real keys - the Bash tool HAS internet now) ran six
+reads at once: fine on a cold start, then 0/6 on the next wave. Three causes,
+all measured: (1) free tiers are PER MODEL PER MINUTE - gemini-3.6-flash 5
+requests a minute, each Groq model 8,000 tokens a minute, and one intake read
+at gpt-oss's default thinking used most of that; (2) any 429 benched the
+provider for TWENTY MINUTES when the provider said "retry in 16s"; (3) the
+OpenAI key, last in line, answers "Incorrect API key". Also: Gemini 3.6-flash
+was answering 503/500 or hanging 40s, and the reader waited 25s on it.
+**What `reader.ts` does now:** a pool - Groq gpt-oss-120b, gpt-oss-20b,
+qwen3.8-27b, then Gemini 3.5-flash-lite, 3.6-flash, 3.5-flash, 3-flash-preview
+(`GROQ_MODELS` / `GEMINI_MODELS` override; 3.1-flash-lite left out - it copied
+the prompt's "achha, so the problem is"); `reasoning_effort: 'low'` on gpt-oss
+(1.4s and ~600 tokens instead of 4.1s and ~4,300) and Gemini `thinkingLevel:
+'minimal'` (2.3s vs 10.5s; falls back to 'low' where a model refuses it), with
+`Task.effort: 'medium'` only for the answer ladder; rests follow the
+provider's own retry time (`retry-after`, Gemini's `retryDelay`), 5xx/timeout
+45-60s, a dead key 30 min for its whole family; a per-attempt timeout (12s
+Groq / 15s Gemini for a screen somebody is watching); a SECOND attempt starts
+beside a slow first one after 4.5s; when everything is busy it waits for the
+first model to reopen if that is within 9s. `Task.urgent` marks the reads a
+screen waits on (intake, watching). Margin previews on /speak send
+`preview: true` -> `readIt(..., quick)`: whatever is free now or the word
+list, never queued ahead of a read-back. **Measured:** 3 waves of 6 at once
+18/18 in 1-5s; six people talking for a minute each (3 previews + a read-back)
+24/24, read-backs 1.0-2.3s; ladder 1.9s, debrief 0.5s. **The free ceiling is
+about 25-30 reads a minute in total** (10 at once every 15s ran out); Groq's
+Developer tier (pay per use, ~₹0.15 a read) is the way past it - his call.
+
+**THE MICROPHONE: Chrome's engine -> a real model, phrase by phrase.** "0%
+accuracy" and "holds 5-6 seconds" were the browser engine (Brave, which he
+uses, has none that works: it fails with `network` and retries silently).
+Test audio: eight DSA doubts in Indian-accent voices from smallest.ai's TTS
+(the SMALLEST key), clean and with a fan at 8 dB. Batch WER: whisper-large-v3-
+turbo 1.5-1.9%, v3 2.0-2.6%, Deepgram nova-2 en-IN 2.5-3.4%, nova-3 +keyterms
+2.0-3.0%; Pulse streaming noticeably worse ("Dikstra", "priority Q", "time
+limiting ceded") though it did NOT drop in 88s from node. The Deepgram key
+still cannot mint browser tokens (403 on /auth/grant) but works server-side.
+**Built:** `public/phrase-capture.js` (one worklet: 16 kHz PCM in 100ms chunks
++ the voice.ts levels every 20ms, so they cannot drift; a 7.2 kHz low-pass
+before it), `lib/phrases.ts` (pure cutter: a phrase ends at a 700ms pause,
+300ms past 15s, always by 28s; 500ms kept before the voice, 300ms after; under
+300ms of voice is never sent; a phrase is open from the press for 2.5s so
+press-then-think keeps the first word), `lib/heard.ts` (pure: drops what
+Whisper invents from noise - "Thank you." from a fan, measured - our own term
+list read back (3+ terms), the previous words repeated, loops; `tooFew`: under
+1.1 words a second of voice from 3s up asks a second model and keeps the
+fuller answer - Whisper once returned an 8s sentence as its last clause),
+`lib/hearing.ts` (server: whisper-large-v3-turbo -> whisper-large-v3 ->
+Deepgram nova-3 prerecorded with keyterms and `mip_opt_out=true`; a hint of
+DSA spellings THEN the last 20 words said, in that order - with the list last
+it once started a phrase "DSA,"; HMAC tickets, 15 min, 300 phrases / 20 min of
+audio each), `/api/hear` (wav in, words out, nothing kept), `/api/listen`
+(POST now mints a ticket, counted once per session against the daily 'listen'
+limit; Pulse/Deepgram minting deleted; `?check=1` sends a hum through the
+chain). `listen.ts` rewritten: mic + ticket requested together; phrases sent
+in order, retried, delivered in order; on a LAPTOP's Chrome/Edge the browser's
+engine runs beside it as a grey PREVIEW only (never kept, replaced at each
+pause); never on a phone (two things on one phone mic can leave the model with
+silence); `finish()` (async) replaces `claim()` on the four screens that move
+on mid-sentence (/speak, /debrief, /hello, /return) - it cuts the open phrase
+and waits up to 6s for the words; `claim()` on a tap now just ends the phrase
+early. Signed out / no ticket -> the browser engine, as before. Read it back
+is enabled while words are in flight (the field is empty until the first
+pause). **Cost rules** (his ask, "like Claude Code"; `phrases.ts`): only
+voiced phrases are sent; 30s with nothing said -> off; tab hidden 60s -> off;
+2 minutes of speech in one press -> pauses, one tap goes on (NOT a limit on
+talking - a ceiling on a TV left on); 4 phrases in a row heard as no words ->
+off. Each says why in `micLine`. **The promise changed and is said**: audio
+now passes through our server (never stored) - /speak's header "WE NEVER
+KEEP YOUR VOICE" (the old "NOTHING YOU SAY LEAVES THIS BROWSER" was FALSE for
+Chrome's engine, which sends audio to Google), /privacy rewritten, dated 21
+Oct. **Verified:** check-phrases (40), all 30 pure suites, tsc, lint, build;
+node end to end (real voice.ts + cutter + hearIt on 79s of the eight doubts
+with a fan) 4 words wrong of 209, 0.23-0.53s a phrase; in the browser on /speak
+with a faked microphone and a temporary dev-only gate bypass (removed;
+gate.ts identical to git; test clips deleted from public/): three clips ->
+five phrases, all words right; Read it back pressed 5.5s into the FIRST
+sentence (field still empty) -> /understood in 0.9s with the half-sentence;
+a fan alone for 45s -> 0 phrases sent, off at 30.4s; signed out -> ticket 401
+-> browser engine. **NOT verified:** a real microphone, a signed-in session on
+xorics.com, the laptop preview (this pane has no Web Speech), Safari/iOS.
+`server/listen-relay.js` (the old Deepgram dev relay) still starts with
+`npm run dev` and is now used by nothing.
+
 ## Environment traps
 
 **HIS OWN `npm run dev` MAY ALREADY HOLD 3000–3002.** `preview_start` by name
@@ -2469,13 +2575,20 @@ target contains `
 ` will match nothing and report success. Anything with an
 escape in it goes through the Edit tool, which is exact.
 
-**The Bash tool has no outbound internet — except Supabase, which works.** A
-standalone `node` script that calls a *model* API will hang until it is killed,
-while the same call from a route handler works fine. Diagnose third-party APIs
-*through the running app* — add a temporary probe to a route and call it from
-the browser — never with a throwaway script. **Supabase Realtime and PostgREST
-reach fine from Bash**, which is what makes `check-lobby.ts` and `check-door.ts`
-possible; do not assume otherwise and reimplement things in a browser harness.
+**THE BASH TOOL HAS INTERNET NOW (21 Oct)** - Groq, Gemini, OpenAI, Deepgram
+and smallest.ai all answered `curl` and node scripts. The fast way to test
+the app's own server code with the real keys is jiti from a scratch script:
+`createJiti(<web>/src/x.ts, { alias: { '@': '<web>/src' } })`, then
+`jiti.import('<web>/src/lib/reader.ts')` after `process.loadEnvFile('.env.local')`.
+(Earlier sessions found no outbound internet except Supabase and diagnosed
+through temporary probe routes; if a script hangs again, that is why.)
+**Supabase Realtime and PostgREST reach fine from Bash**, which is what makes
+`check-lobby.ts` and `check-door.ts` possible.
+**Vercel's runtime logs on this plan keep almost nothing** (two entries for a
+week on 21 Oct) - reproduce a failure here rather than hoping to read it.
+**The Vercel CLI via `npx vercel` re-downloads (v65) and can time out**; the
+cached v59 at `~/AppData/Local/npm-cache/_npx/69f9afb961c37556/node_modules/.bin/vercel`
+works with the same `--global-config`.
 
 **Node's type stripping refuses TypeScript that `tsc` accepts.** Constructor
 parameter properties (`constructor(private x: T) {}`) fail outright with

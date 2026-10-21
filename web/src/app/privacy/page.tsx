@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       <header className="page-head">
         <p className="eyebrow">PRIVACY</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          19 SEPTEMBER 2026
+          21 OCTOBER 2026
         </p>
       </header>
 
@@ -62,9 +62,13 @@ export default function PrivacyPage() {
         </Part>
 
         <Part title="When you speak">
-          Your browser turns speech into text &mdash; with its own built-in engine, or with a
-          speech-to-text service it connects to directly. Audio doesn&rsquo;t pass through our
-          servers and we don&rsquo;t keep it.
+          When you&rsquo;re signed in, each phrase you say goes from your browser, through our
+          server, to a speech-to-text service, and comes back as words. Only phrases with a voice in
+          them are sent &mdash; silence and background noise stay in your browser &mdash; and the
+          microphone turns itself off when nobody is talking. We never store the audio, and we opt
+          out of the speech service using it to improve its models. Signed out, your browser&rsquo;s own engine does it instead, which for Chrome and
+          Edge means their company&rsquo;s service. Nothing said inside a room is ever sent to
+          either.
         </Part>
 
         <Part title="What gets read, and by what">

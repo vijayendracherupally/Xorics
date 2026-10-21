@@ -187,12 +187,15 @@ function Speak() {
    * and into every log between here and the server, for a screen that exists
    * to say we do not keep it.
    */
-  const readBack = useCallback(() => {
+  const readBack = useCallback(async () => {
     // Words still being heard go with it - pressing mid-sentence must not
-    // cost the end of the sentence.
-    const tail = speech.claim();
+    // cost the end of the sentence. Since 21 Oct the last phrase is still
+    // with the speech model for half a second, so this waits for it.
+    const tail = await speech.finish();
     const all = tail ? `${text} ${tail}`.trim() : text;
     speech.stop();
+    // Pressed mid-word and nothing came of it: stay, rather than reading back nothing.
+    if (!all.trim()) return;
     // Anything waved away in the margin travels with it. Being told "that is
     // not it" here and then being shown it again one screen later would make
     // the refusal look decorative.
@@ -214,7 +217,10 @@ function Speak() {
             true and the part that matters most: a room is peer to peer and
             never reaches us. */}
         <p className="t-label hidden md:block md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          {speech.engine !== 'model' ? 'NOTHING YOU SAY LEAVES THIS BROWSER' : 'NOTHING SAID IN A ROOM EVER LEAVES'}
+          {/* "NOTHING YOU SAY LEAVES THIS BROWSER" stood here for the
+              browser's engine until 21 Oct, and it was false: Chrome sends
+              the audio to Google to be turned into text. */}
+          {speech.engine === 'model' ? 'WE NEVER KEEP YOUR VOICE' : 'NOTHING SAID IN A ROOM EVER LEAVES'}
         </p>
       </header>
 
@@ -272,6 +278,7 @@ function Speak() {
         listening={speech.listening}
         supported={speech.supported}
         said={said}
+        hearing={speech.interim.length > 0}
         barred={flagged.level === 'mostly' || held || junk}
         onListen={listen}
         onStop={speech.stop}
@@ -491,6 +498,7 @@ function Footer({
   listening,
   supported,
   said,
+  hearing,
   barred,
   onListen,
   onStop,
@@ -500,6 +508,8 @@ function Footer({
   listening: boolean;
   supported: boolean;
   said: number;
+  /** Words still on their way from the speech model - pressing now waits for them. */
+  hearing: boolean;
   /** Abuse rather than a doubt, or a number, email or handle in it. It does not go to a room. */
   barred: boolean;
   onListen: () => void;
@@ -509,7 +519,7 @@ function Footer({
 }) {
   // Barred is not "you have not said enough" - that judgement is never ours.
   // It is that there is a person on the other end of this.
-  const ready = said > 0 && !barred;
+  const ready = (said > 0 || hearing) && !barred;
 
   return (
     <>

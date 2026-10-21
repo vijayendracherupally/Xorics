@@ -16,7 +16,7 @@
  * answers and every screen says so, in vermilion, along with the reason.
  */
 
-import { cleanRead, providers, readIt } from '@/lib/reader';
+import { cleanRead, providers, readIt, READING } from '@/lib/reader';
 import { wordCount } from '@/lib/reading';
 import { admit } from '@/lib/gate';
 
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
   for (const which of all) {
     const began = Date.now();
     try {
-      const raw = await which.ask(sample);
+      const raw = await which.ask(sample, READING, AbortSignal.timeout(30_000));
       results.push({
         by: which.by,
         ok: true,
@@ -83,9 +83,14 @@ export async function POST(request: Request) {
 
   let transcript = '';
   let refused: string[] = [];
+  let preview = false;
 
   try {
-    const body = (await request.json()) as { transcript?: unknown; refused?: unknown };
+    const body = (await request.json()) as { transcript?: unknown; refused?: unknown; preview?: unknown };
+    // A margin preview while they are still talking: answered by whatever is
+    // free right now, or by the word list - never queued in front of somebody
+    // who has pressed Read it back (21 Oct).
+    preview = body.preview === true;
     transcript = typeof body.transcript === 'string' ? body.transcript.slice(0, TOO_LONG) : '';
     refused = Array.isArray(body.refused)
       ? body.refused.filter((r): r is string => typeof r === 'string').slice(0, 12)
@@ -98,7 +103,7 @@ export async function POST(request: Request) {
     return Response.json({ notices: [], source: 'words' });
   }
 
-  const reading = await readIt(transcript, refused);
+  const reading = await readIt(transcript, refused, preview);
 
   // Only what the screen needs. Which vendor answered, and what the ones before
   // it said, stay on this side - they are plumbing, they change between reads,

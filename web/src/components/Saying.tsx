@@ -377,8 +377,14 @@ function countTokens(tokens: Token[], chars: number): number {
  * the more they say, the more there is to read.
  */
 export function micLine(speech: Listening): { text: string; tone: 'quiet' | 'label' | 'warn' } {
-  const { blocked, reconnecting, confidence, idled, listening } = speech;
-  if (idled) return { text: 'NOTHING SAID FOR A WHILE, SO WE STOPPED THE MICROPHONE.', tone: 'label' };
+  const { blocked, reconnecting, confidence, stopped, listening, missed } = speech;
+  // Turned itself off (lib/phrases.ts says when). Never "you've said enough":
+  // each one says what happened and that one tap goes on.
+  if (stopped === 'quiet') return { text: 'NOTHING SAID FOR A WHILE, SO THE MIC TURNED OFF. TAP IT TO GO ON.', tone: 'label' };
+  if (stopped === 'away') return { text: 'YOU LEFT THIS TAB, SO THE MIC TURNED OFF. TAP IT TO GO ON.', tone: 'label' };
+  if (stopped === 'long') return { text: 'THE MIC PAUSES AFTER TWO MINUTES OF TALKING. TAP IT TO KEEP GOING.', tone: 'label' };
+  if (stopped === 'noise') return { text: 'WE COULD ONLY HEAR NOISE, SO THE MIC TURNED OFF.', tone: 'label' };
+  if (missed) return { text: 'A FEW WORDS DIDN’T COME THROUGH. SAY THAT PART AGAIN.', tone: 'warn' };
   // A dropped service is a thing that is being dealt with, not a wall. It reads
   // in the ordinary label colour, and it says the only thing anybody actually
   // wants to know at that moment.

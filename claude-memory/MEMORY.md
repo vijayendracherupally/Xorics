@@ -44,4 +44,4 @@
 - [Design: generic dark was rejected](design-direction-rejected-generic-dark.md) — superseded, kept for the reasoning about why safe design fails here
 - [Artifacts](honest-room-artifacts.md) — the approved 37-screen canvas and the superseded ones
 - [Free first, then paid](free-first-before-paid.md) — 17 Sep: he felt I anchored on 3 paid vendors + big budgets; show the free/self-hostable map first, then what money adds
-- [Positioning + YC, 21 Oct](positioning-and-yc-oct-21.md) — he lost clarity after a month of blind applications; my framing (learning product: say it, then understand it); YC honest no (zero users, not "too simple"); he is DMing Redditors himself
+- [Positioning + YC, 21 Oct](positioning-and-yc-oct-21.md) — he lost clarity after a month of blind applications; my framing (learning product: say it, then understand it); YC honest no (zero users, not "too simple"); he is DMing Redditors himself. Answer bank on his phone: artifact ALWFDJDJuthsCzXjfy5sEJ + applications/Xorics-Answer-Bank-phone.pdf (facts updated 21 Oct)

@@ -8,6 +8,14 @@ Vijayendra Cherupally · Founder, Xorics · https://xorics.com
 
 ---
 
+## WHAT CHANGED SINCE 24 SEPTEMBER (updated 21 October 2026)
+
+- **The microphone was rebuilt.** Signed in, your words are transcribed phrase by phrase by a speech model (Whisper), about 98% accurate on Indian-accented test doubts. **Your voice now passes through our server** on its way to the model and is never stored, so never write "audio never leaves your browser". Parts 1, 5, 15 and 17 are updated.
+- **The reading is a pool of seven free models.** In testing, six people reading at once all got answers in 1–5 seconds.
+- **PearX (4 Oct) and EF's first round (5 Oct) have passed.** Next up: WISE closes 31 Oct, a16z Speedrun's priority window ends 1 Nov, YC W27 closes 2 Nov.
+- **First users:** you are inviting people from Reddit (the r/Btechtards study-room threads). Once they have used it, put the real numbers in Part 1 and use only those.
+- **Not yet in these answers:** the 21 Oct framing, "a learning product: say it, then understand it". The rewrite around it is waiting for your yes. The one-line version is already in Part 3 as an option.
+
 ## HOW TO USE THIS FILE
 
 1. **Find the question in the Question Finder (Part 2).** Every programme asks the same forty or so questions in different words. The finder maps the wording to the answer.
@@ -125,7 +133,7 @@ Copy from here. Update here first.
 | Cash in the company | $0 (not incorporated; personal money so far) | |
 | Money spent so far | `[about ₹___]` | your bills |
 
-## What is built and live on xorics.com (as of 24 September 2026)
+## What is built and live on xorics.com (as of 21 October 2026)
 
 1. **Say it.** Speak the doubt (or type it), messy and out of order. The words weigh themselves as you talk.
 2. **Said back.** The AI rebuilds it into a problem a stranger can act on: PROBLEM / TRIED / STUCK AT, and the problem's usual name when it's sure (e.g. "looks like Floyd's cycle detection"). Plus "a partner will want to know", listing what you left out. You fix anything before it goes.
@@ -142,7 +150,7 @@ Copy from here. Update here first.
 13. **Public write-ups** that anyone can read and search.
 14. **A private analytics dashboard** (/stats).
 
-**Under the hood:** Next.js 16, React 19, TypeScript, Tailwind; Supabase (Postgres with row-level security, Realtime, Auth); WebRTC with perfect negotiation, ICE restart and a TURN relay ready to switch on; several AI models behind one fallback chain (Gemini, Groq, OpenAI); speech via the browser's engine, with streaming speech models (Pulse, Deepgram) integrated; about 40 automated test suites, including SQL executed on a real Postgres engine before it touches production.
+**Under the hood:** Next.js 16, React 19, TypeScript, Tailwind; Supabase (Postgres with row-level security, Realtime, Auth); WebRTC with perfect negotiation, ICE restart and a TURN relay ready to switch on; a pool of seven free AI models (Groq and Google) for reading doubts and the step-by-step answers; speech transcribed phrase by phrase by Whisper on Groq, with Deepgram behind it; about 40 automated test suites, including SQL executed on a real Postgres engine before it touches production.
 
 **Not built yet (say "next", never "live"):** visual and graphical answers for a doubt; taking the AI's step-by-step answer straight away, without a room (today the ladder comes after a room, from "Not yet"); screen share on phones (no mobile browser allows it); the relay switched on for hard networks (needs a key); phone and email checks switched on (needs the text-message provider); notifications when the browser is closed.
 
@@ -203,6 +211,10 @@ One place for any coding doubt: a person first, then an AI that walks you throug
 Best (the whole product) `[42 chars]`:
 ```
 Every coding doubt solved: a peer, then AI
+```
+The framing suggested on 21 Oct (a learning product: say it, then understand it) `[46 chars]`:
+```
+Talk your coding doubt through till it clicks.
 ```
 Alternatives:
 ```
@@ -405,7 +417,7 @@ Safety was built before launch, not after an incident. Everything one stranger c
 
 ### Is anything recorded? (privacy)
 ```
-No. Calls go browser to browser, encrypted end to end, so there is nothing passing through us to record: we cannot keep it, rather than choosing not to. What we keep: the doubt you posted, who you sat with and for how long, your answers after the room, and a private record of what you told us about yourself, which you can correct or delete. You can delete your account at any time.
+No. Calls go browser to browser, encrypted end to end, so there is nothing passing through us to record: we cannot keep it, rather than choosing not to. When you speak a doubt, your voice goes through our server to a speech model to get the words, and is never stored. What we keep: the doubt you posted, who you sat with and for how long, your answers after the room, and a private record of what you told us about yourself, which you can correct or delete. You can delete your account at any time.
 ```
 
 ---
@@ -1138,7 +1150,7 @@ Since the first week of September 2026. None of it full-time by YC's definition:
 
 **Tech stack**
 ```
-Next.js and React in TypeScript on Vercel; Supabase for Postgres (with row-level security on every table), realtime presence and auth; WebRTC for browser-to-browser voice, screen share and notes, with ICE restart for recovery and a TURN relay ready; several language models behind one fallback chain (Gemini, Groq, OpenAI) for reading doubts and the step-by-step answers; the browser's speech engine, with streaming speech models integrated. About 40 automated test suites, including our SQL executed on a real Postgres engine before it reaches production. The code is written by an AI coding agent under my direction.
+Next.js and React in TypeScript on Vercel; Supabase for Postgres (with row-level security on every table), realtime presence and auth; WebRTC for browser-to-browser voice, screen share and notes, with ICE restart for recovery and a TURN relay ready; a pool of seven language models from Groq and Google for reading doubts and the step-by-step answers; speech transcribed phrase by phrase by Whisper (on Groq), with Deepgram behind it. About 40 automated test suites, including our SQL executed on a real Postgres engine before it reaches production. The code is written by an AI coding agent under my direction.
 ```
 
 **Why did you pick this idea? Do you have domain expertise? How do you know people need it?**
@@ -1158,7 +1170,7 @@ People use ChatGPT, Reddit, Discord, Stack Overflow, tutors and Chegg; the close
 YC funds very early technical founders, including solo founders, and Early Decision is built for exactly my situation: a final-year student with a live product. [Add anything specific and true: a YC talk, essay or founder that shaped how you built this.]
 ```
 
-## PearX (Pear VC) (4 Oct 2026, 11:59pm PT; $500k–$2M; Bay Area for the programme)
+## PearX (Pear VC) (W27 closed 4 Oct 2026; $500k–$2M; Bay Area for the programme; reuse for the next batch)
 
 | PearX field | Answer |
 |---|---|
@@ -1177,7 +1189,7 @@ YC funds very early technical founders, including solo founders, and Early Decis
 | A time you tackled a problem in a novel way | Part 12 |
 | What makes you an outlier? | Part 12 |
 
-## Entrepreneur First (Bangalore, 5 Oct 2026 first round, rolling after)
+## Entrepreneur First (Bangalore; the 5 Oct first round has passed, applications stay open on a rolling basis)
 
 EF admits **individuals** and pairs them with a co-founder. Being solo is the entry condition, not the objection. Expect them to push you towards a co-founder and possibly a different idea. Decide before you apply how open you are.
 
@@ -1506,12 +1518,14 @@ You didn't hand-write the code, so you need to be able to explain every part in 
 - **Every AI route checks you're signed in and counts a daily limit** per person and for the whole product, so nobody can run up the bill with a script.
 
 ### Speaking
-- The microphone is read by the **browser's own speech engine** (Chrome), which is free. Streaming speech models (Pulse by smallest.ai, and Deepgram) are also built in: the browser gets a short-lived token from our server and streams audio **directly** to the speech service, so **audio never passes through our servers**.
-- A small voice detector runs in the browser 50 times a second and **only sends audio while someone is actually speaking**, so we never pay for silence or fan noise.
+- Signed in, the microphone sends your speech to our server **one phrase at a time** (a phrase ends at a short pause). The server passes it to a speech model - **Whisper, running on Groq, with Deepgram behind it** - and sends the words back. **Nothing is stored**: the audio is used to get the words and dropped. Tested at about 98% accuracy on doubts spoken in Indian-accented English, including with a fan running.
+- Signed out, or if the speech service can't be reached, the browser's own speech engine is used instead.
+- A small voice detector runs in the browser 50 times a second, and **only phrases with real speech in them are sent**: silence and fan noise never leave your machine, and the microphone turns itself off after 30 seconds with nothing said.
+- Speech models invent words from noise (Whisper hears a fan as "Thank you."), so those are filtered out before they reach the screen.
 
 ### Reading a doubt ("said back")
 - The text goes to a server route, which sends it to a language model with a fixed prompt and asks for structured JSON: the problem, what they tried, where they're stuck, the usual name if the model is sure, and what a partner will want to know.
-- **Several providers in a fallback chain** (Gemini, Groq, OpenAI). If one refuses or runs out, the next is tried, and a failing key is rested for 15–20 minutes. No vendor name is ever shown to users.
+- **A pool of seven free models** from Groq and Google. Each read goes to whichever model is free; one that is rate-limited rests exactly as long as the provider says, and a slow answer gets a second attempt started beside it. In testing, six people reading at once all got answers in 1–5 seconds. No vendor name is ever shown to users.
 - **The humility rule is enforced in code, not asked for in the prompt.** Anything the model writes about a person that sounds like a verdict ("you are…", "you never…") is dropped before it reaches a screen. **Every quotation is checked character by character against what the person actually said**, so the product can never put words in someone's mouth.
 
 ### Matching
@@ -1624,7 +1638,7 @@ What I need from Techstars is not engineering. It is the first thousand people.
 ```
 
 ### 4. The product demo video (≤2 minutes; screen recording)
-Record on **xorics.com in Chrome, signed in** (the microphone uses Chrome's speech engine). You need **two accounts on two devices** (phone and laptop) for the room scene. No talk about architecture; short captions are fine.
+Record on **xorics.com, signed in** (on a laptop, Chrome or Edge shows grey preview words while you speak; the real words land at each pause). You need **two accounts on two devices** (phone and laptop) for the room scene. No talk about architecture; short captions are fine.
 
 | Time | On screen | Say or caption |
 |---|---|---|
@@ -1692,12 +1706,12 @@ Record on **xorics.com in Chrome, signed in** (the microphone uses Chrome's spee
 
 # PART 20 — WHERE TO APPLY, WHEN, AND WHAT WENT OUT
 
-### The dates (check each one on the programme's own page before relying on it)
+### The dates, as of 21 October 2026 (check each one on the programme's own page before relying on it)
 
 | Date | Programme | Money | Equity |
 |---|---|---|---|
-| **4 Oct 2026, 11:59pm PT** | PearX (Pear VC), Palo Alto | $500k–$2M | pre-seed |
-| **5 Oct 2026** (first round; rolling after) | Entrepreneur First, Bangalore | ~$250k | ~10% |
+| 4 Oct 2026 (passed) | PearX (Pear VC), Palo Alto: next batch | $500k–$2M | pre-seed |
+| 5 Oct 2026 first round (passed; rolling after) | Entrepreneur First, Bangalore | ~$250k | ~10% |
 | **12 Oct – 1 Nov 2026** (priority) | a16z Speedrun | $1M | 10% |
 | **31 Oct 2026** (opens 28 Sep) | WISE EdTech Accelerator, Qatar Foundation | equity-free | none |
 | **2 Nov 2026, 8pm PT** | Y Combinator W27 (+ Early Decision) | $500k | 7% + MFN |
@@ -1779,4 +1793,4 @@ These drafts, written 21–23 September, contained lines that are now wrong. If 
 
 ---
 
-*Last updated 24 September 2026. When something changes, update Part 1 first, then search for the old value.*
+*Last updated 21 October 2026. When something changes, update Part 1 first, then search for the old value.*

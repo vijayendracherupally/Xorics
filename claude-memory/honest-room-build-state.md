@@ -1,6 +1,6 @@
 ---
 name: honest-room-build-state
-description: "START HERE. 16 Sep: leaner reads DEPLOYED (4 model calls a doubt not 7, read-back now instant, margin.ts rules all three screens); vendor + credits research done, see vendors-and-credits. Xorics, 14 Sep - moderation + the mark + animations built, moderation.sql RUN, DEPLOYED 12:23 IST. 13 Sep 2026 late night - THE MATCHING ENGINE IS BUILT (hidden ratings, swap-first, safety judged by us, owed = reminder not mark); engine.sql RUN 14 Sep + probed, DEPLOYED 14 Sep 00:08 IST (no key in prod, so nothing filed yet); SQL executed locally on PGlite first. Still owed: /api sign-in, one read per doubt, his paid key, TURN, two-device test, classmates"
+description: "START HERE. 21 Oct: mic rebuilt (Whisper phrase by phrase, 98%) + reading pool (0/6 -> 24/24) DEPLOYED dpl_91sVWKit; OpenAI key dead. 16 Sep: leaner reads DEPLOYED (4 model calls a doubt not 7, read-back now instant, margin.ts rules all three screens); vendor + credits research done, see vendors-and-credits. Xorics, 14 Sep - moderation + the mark + animations built, moderation.sql RUN, DEPLOYED 12:23 IST. 13 Sep 2026 late night - THE MATCHING ENGINE IS BUILT (hidden ratings, swap-first, safety judged by us, owed = reminder not mark); engine.sql RUN 14 Sep + probed, DEPLOYED 14 Sep 00:08 IST (no key in prod, so nothing filed yet); SQL executed locally on PGlite first. Still owed: /api sign-in, one read per doubt, his paid key, TURN, two-device test, classmates"
 metadata: 
   node_type: memory
   type: project
@@ -16,6 +16,15 @@ carries the commands, the design system, the speech setup and every trap.
 
 This file is long and mostly history. The current state is short:
 
+- **21 OCT 12:22 IST - DEPLOYED dpl_91sVWKit7PfuPUCjdpq6VLdMBopm: MIC + READING
+  REBUILT** (his report after a month away: mic "0% accuracy", 5-6 doubts at once
+  "still fail"; he has a couple of users waiting for the link). Speech: phrase by
+  phrase via /api/hear (Whisper on Groq -> Deepgram), 98% on Indian-accent test
+  doubts; the Chrome-engine stopgap and all Pulse/Deepgram streaming code are gone.
+  Reading: 7-model free pool with real retry times, 0/6 -> 24/24. OPENAI KEY IS
+  DEAD (his to replace/remove). Free ceiling ~25-30 reads/min total; Groq
+  Developer tier is the way past it (his call). NOT verified: a real mic, a
+  signed-in session on xorics.com - his first check. Details: CLAUDE.md "21 October".
 - **24 SEP ~19:10 - DEPLOYED dpl_FEMyjwy6by17QABKH8MuZxVucZdT**: his first live mic try
   failed (Pulse socket closed after a good token; cause UNKNOWN). Now a dead Pulse
   line falls back to the browser engine and logs why to Vercel ("[listen] a session

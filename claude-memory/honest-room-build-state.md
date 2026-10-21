@@ -1,6 +1,6 @@
 ---
 name: honest-room-build-state
-description: "START HERE. 21 Oct later: READY FOR 200 AT ONCE DEPLOYED dpl_55DCrz6W (lobby off presence -> DB + per-person inboxes, paced matchmaker, functions in bom1); scale.sql HIS TO RUN. 21 Oct: mic rebuilt (Whisper phrase by phrase, 98%) + reading pool (0/6 -> 24/24) DEPLOYED dpl_91sVWKit; OpenAI key dead. 16 Sep: leaner reads DEPLOYED (4 model calls a doubt not 7, read-back now instant, margin.ts rules all three screens); vendor + credits research done, see vendors-and-credits. Xorics, 14 Sep - moderation + the mark + animations built, moderation.sql RUN, DEPLOYED 12:23 IST. 13 Sep 2026 late night - THE MATCHING ENGINE IS BUILT (hidden ratings, swap-first, safety judged by us, owed = reminder not mark); engine.sql RUN 14 Sep + probed, DEPLOYED 14 Sep 00:08 IST (no key in prod, so nothing filed yet); SQL executed locally on PGlite first. Still owed: /api sign-in, one read per doubt, his paid key, TURN, two-device test, classmates"
+description: "START HERE. 21 Oct later: READY FOR 200 AT ONCE DEPLOYED dpl_55DCrz6W (lobby off presence -> DB + per-person inboxes, paced matchmaker, functions in bom1); scale.sql RUN by him 21 Oct + probed; 17 engine-helper revokes (found open to anon since 14 Sep) HIS TO PASTE. 21 Oct: mic rebuilt (Whisper phrase by phrase, 98%) + reading pool (0/6 -> 24/24) DEPLOYED dpl_91sVWKit; OpenAI key dead. 16 Sep: leaner reads DEPLOYED (4 model calls a doubt not 7, read-back now instant, margin.ts rules all three screens); vendor + credits research done, see vendors-and-credits. Xorics, 14 Sep - moderation + the mark + animations built, moderation.sql RUN, DEPLOYED 12:23 IST. 13 Sep 2026 late night - THE MATCHING ENGINE IS BUILT (hidden ratings, swap-first, safety judged by us, owed = reminder not mark); engine.sql RUN 14 Sep + probed, DEPLOYED 14 Sep 00:08 IST (no key in prod, so nothing filed yet); SQL executed locally on PGlite first. Still owed: /api sign-in, one read per doubt, his paid key, TURN, two-device test, classmates"
 metadata: 
   node_type: memory
   type: project
@@ -23,8 +23,7 @@ This file is long and mostly history. The current state is short:
   the DB (rooms_now, lobby_count), knocks go to inbox:<id> over REST, match_me
   is cheap + paced (40 window), spend ceiling 30,000/day, functions in bom1 (DB
   is Mumbai; were iad1). Plus: Read-it-back double press, raw auth errors,
-  silent failed post, debrief answer not saved -> locked out. **scale.sql IS
-  HIS TO RUN** (site works without it, degraded). His list: scale.sql, TURN
+  silent failed post, debrief answer not saved -> locked out. **scale.sql RUN 21 Oct,probed; the engine-helper revokes at its end are HIS TO PASTE** (site works without it, degraded). His list: scale.sql, TURN
   key, Groq Developer tier, Deepgram balance, Supabase Pro if near 200
   connections. Details: CLAUDE.md "21 October, later".
 - **21 OCT 12:22 IST - DEPLOYED dpl_91sVWKit7PfuPUCjdpq6VLdMBopm: MIC + READING

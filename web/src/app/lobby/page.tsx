@@ -48,6 +48,7 @@ import { mustCheck, useChecks } from '@/lib/checks';
 import { isSupabaseConfigured } from '@/lib/supabase-client';
 import { SoloPuzzle } from '@/components/Puzzle';
 import { Panel, ScreenHead } from '@/components/ui';
+import { carryToTalk, TALK_ABOUT_IT, TALK_OFF, useTalkAvailable } from '@/lib/talk-entry';
 
 /** A row of the table, in the shape presence uses, so the two can be merged. */
 function asPeer(d: Doubt): WaitingPeer {
@@ -108,6 +109,20 @@ export default function LobbyPage() {
   // Your room is up if the table says so - not if this tab still holds a sentence.
   const me = waiting.mine ? (byId.get(mine) ?? asPeer(waiting.mine)) : null;
   const open = others.filter((p) => hereNow.has(p.id)).length;
+
+  // His idea (22 October): when there is nobody to talk it through with, a
+  // voice partner instead of something to read. Offered while their room is
+  // up - it stays up, so a person still comes first - and first on the screen
+  // when nobody else is here this minute.
+  const talkNow = me ? (
+    <TalkNow
+      alone={open === 0}
+      onTalk={() => {
+        carryToTalk({ said: me.said, asks: me.asks ?? [], from: 'lobby' });
+        router.push(TALK_ABOUT_IT);
+      }}
+    />
+  ) : null;
 
   /*
    * LAID OUT 24 SEPTEMBER with the rest: a heading that says what this is,
@@ -195,7 +210,9 @@ export default function LobbyPage() {
             </p>
           )}
 
-          {others.length === 0 && !error && <Empty settled={settled} />}
+          {open === 0 && !owed && talkNow}
+
+          {others.length === 0 && !error && <Empty settled={settled} yoursUp={Boolean(me)} />}
 
           {others.length > 0 &&
             others.map((peer, i) => (
@@ -228,6 +245,7 @@ export default function LobbyPage() {
               router.push('/home');
             }}
           />
+          {open > 0 && !owed && talkNow}
           {/* Waiting for somebody is not watching a list. */}
           <SoloPuzzle userId={mine} label={waiting.mine ? 'WHILE YOU WAIT' : 'WHILE IT’S QUIET'} />
         </aside>
@@ -375,7 +393,40 @@ function Mine({
   );
 }
 
-function Empty({ settled }: { settled: boolean }) {
+/**
+ * The voice partner, offered while somebody waits. Paper, because it is the
+ * system offering to speak. Shown with the reason when it is switched off,
+ * never hidden (his 19 Sep rule).
+ */
+function TalkNow({ alone, onTalk }: { alone: boolean; onTalk: () => void }) {
+  const available = useTalkAvailable();
+  return (
+    <section className="settle card on-paper flex flex-col gap-4 p-5 md:p-6">
+      <div>
+        <p className="eyebrow">{alone ? 'NOBODY FREE THIS MINUTE' : 'WHILE YOU WAIT'}</p>
+        <p className="t-lede mt-2" style={{ fontWeight: 650 }}>
+          Talk it through out loud, now.
+        </p>
+        <p className="t-read mt-1 max-w-[52ch]">
+          An AI study partner, by voice. It starts from your doubt, asks one thing at a time and waits while you think.
+          Your room stays up.
+        </p>
+      </div>
+      {available === false ? (
+        <p className="t-label" style={{ color: 'var(--accent)' }}>
+          {TALK_OFF}
+        </p>
+      ) : (
+        <button type="button" onClick={onTalk} className="btn btn-primary act-accent self-start">
+          <Icon name="mic" size={18} />
+          Talk it through
+        </button>
+      )}
+    </section>
+  );
+}
+
+function Empty({ settled, yoursUp }: { settled: boolean; yoursUp: boolean }) {
   if (!settled) {
     return (
       <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
@@ -396,7 +447,9 @@ function Empty({ settled }: { settled: boolean }) {
           No rooms open this minute.
         </p>
         <p className="t-read mt-1" style={{ color: 'var(--on-ink-label)' }}>
-          Put yours up and you&rsquo;re first in line when somebody comes.
+          {yoursUp
+            ? 'Yours is up. You’re first in line when somebody comes.'
+            : 'Put yours up and you’re first in line when somebody comes.'}
         </p>
       </div>
     </div>

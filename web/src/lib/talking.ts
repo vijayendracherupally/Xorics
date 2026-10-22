@@ -29,6 +29,8 @@ import {
   asked,
   BARGE_IN_MS,
   beforeReply,
+  CARRIED_LINE,
+  CARRIED_LOST,
   echoOf,
   LOST_LINE,
   OPENING_LINE,
@@ -104,6 +106,8 @@ export function useTalk() {
   const staleRef = useRef(false);
   const busyRef = useRef(false);
   const ackRef = useRef(0);
+  /** A person is at the door: nothing is said out loud until they come back to it. */
+  const quietRef = useRef(false);
 
   const ctxRef = useRef<AudioContext | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
@@ -237,6 +241,11 @@ export function useTalk() {
       const token = (tokenRef.current += 1);
       saidRef.current = lines.join(' ');
       lastAudio.current = { lines, audio };
+      // Still on screen as the last thing it said, and "say that again" has it.
+      if (quietRef.current) {
+        go('listening');
+        return;
+      }
       go('speaking');
       for (let i = 0; i < lines.length; i += 1) {
         if (token !== tokenRef.current) return;
@@ -391,24 +400,110 @@ export function useTalk() {
     return () => clearTimeout(timer);
   }, [phase, heard, listen.voiced, holding, speak, clip]);
 
+  /**
+   * Started from a doubt they already put into words (Rooms, /doubt). It never
+   * asks them to say it again: hello while the plan is made, then the problem
+   * said back. Their words are the first thing they "said", so if the plan
+   * does not come, the next turn plans from them and from whatever they add.
+   */
+  const begin = useCallback(
+    async (said: string, ticket: string) => {
+      busyRef.current = true;
+      try {
+        setTurnsBoth([
+          { who: 'it', text: CARRIED_LINE },
+          { who: 'them', text: said },
+        ]);
+        const hello = speak([CARRIED_LINE], [clip('hello')]);
+        const replying = fetch('/api/talk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-hear': ticket },
+          body: JSON.stringify({ mode: 'plan', said, voice: voiceRef.current }),
+          signal: AbortSignal.timeout(REPLY_DEADLINE_MS),
+        })
+          .then(async (r) => (r.status === 401 ? 'signed-out' : r.ok ? ((await r.json()) as Reply) : null))
+          .catch(() => null);
+        // Read through a function: after an await it may have changed under us.
+        const ended = () => phaseRef.current === 'ended';
+        await hello;
+        if (ended()) return;
+        go('thinking');
+        const reply = await replying;
+        if (ended()) return;
+        if (reply === 'signed-out') {
+          setRefused('signed-out');
+          go('ended');
+          return;
+        }
+        if (!reply) {
+          setTurnsBoth([...turnsRef.current, { who: 'it', text: CARRIED_LOST }]);
+          await speak([CARRIED_LOST], [sayLine(CARRIED_LOST)]);
+          return;
+        }
+        setTiming(reply.ms);
+        planRef.current = reply.plan ?? null;
+        setTalkBoth(reply.plan ? afterReply(START, reply.flags) : START);
+        setTurnsBoth([...turnsRef.current, { who: 'it', text: reply.say.join(' ') }]);
+        const audio = reply.say.map((s, i) =>
+          i === 0 && reply.audio ? Promise.resolve(bufferOf(reply.audio)) : sayLine(s),
+        );
+        await speak(reply.say, audio);
+      } finally {
+        busyRef.current = false;
+      }
+    },
+    [speak, clip, go, sayLine, setTalkBoth, setTurnsBoth],
+  );
+
   /* ---- what the screen presses ---- */
 
-  const start = useCallback(async () => {
-    if (phaseRef.current !== 'ready') return;
-    // Made on the press itself: a phone will not play sound that a press did not start.
-    const ctx = ctxRef.current ?? new AudioContext();
-    ctxRef.current = ctx;
-    void ctx.resume().catch(() => {});
-    const ticket = await listen.ticket();
-    if (!ticket) {
-      setRefused('signed-out');
+  /** `carried`: the doubt they already said, when they came from one. */
+  const start = useCallback(
+    async (carried?: string) => {
+      if (phaseRef.current !== 'ready') return;
+      // Made on the press itself: a phone will not play sound that a press did not start.
+      const ctx = ctxRef.current ?? new AudioContext();
+      ctxRef.current = ctx;
+      void ctx.resume().catch(() => {});
+      const ticket = await listen.ticket();
+      if (!ticket) {
+        setRefused('signed-out');
+        return;
+      }
+      listen.start();
+      if (carried?.trim()) {
+        await begin(carried.trim(), ticket);
+        return;
+      }
+      // The first thing it said stays on screen as the first line of the conversation.
+      setTurnsBoth([{ who: 'it', text: OPENING_LINE }]);
+      await speak([OPENING_LINE], [clip('opening')]);
+    },
+    [listen, begin, speak, clip, setTurnsBoth],
+  );
+
+  /**
+   * A person knocked on their room (the door opens over this screen). Stop
+   * talking and stop listening at once; whatever it was about to say stays on
+   * screen, unsaid. Pressing the microphone carries on.
+   */
+  const pause = useCallback(() => {
+    if (phaseRef.current === 'ready' || phaseRef.current === 'ended') return;
+    quietRef.current = true;
+    hush();
+    listen.stop();
+    go('listening');
+  }, [hush, listen, go]);
+
+  /** The microphone pressed: off, or back on - and after a pause, out loud again. */
+  const mic = useCallback(() => {
+    if (listen.listening) {
+      listen.stop();
       return;
     }
+    quietRef.current = false;
     listen.start();
-    // The first thing it said stays on screen as the first line of the conversation.
-    setTurnsBoth([{ who: 'it', text: OPENING_LINE }]);
-    await speak([OPENING_LINE], [clip('opening')]);
-  }, [listen, speak, clip, setTurnsBoth]);
+  }, [listen]);
 
   const end = useCallback(() => {
     hush();
@@ -457,6 +552,8 @@ export function useTalk() {
     listen,
     start,
     end,
+    pause,
+    mic,
     yourTurn: () => void take(false),
     nudge: () => void take(true),
     type,

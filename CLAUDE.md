@@ -27,6 +27,13 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**22 OCT 23:05 IST - DEPLOYED `dpl_5Eyp9RSJfPv8JQKUYPBysTytE5XQ`: THE VOICE
+PARTNER IS NOW OFFERED IN THE FLOW** (his report: he put a doubt up, landed in
+Rooms, and the partner was nowhere). Rooms offers "Talk it through" while your
+room is up (first on screen when nobody is here), `/doubt` offers it as 02, and
+it starts from the doubt already said - says it back instead of asking again.
+Checked live: /api/talk available, the hello clips served, POST 401 without a
+ticket. See "22 October, later - offered where nobody is free".
 **22 OCT 19:24 IST - DEPLOYED `dpl_DgAPW1wXBE24Wn7WmBAVYH3dLQgC`: THE VOICE
 PARTNER, AT `/talk` (HIDDEN: linked from nowhere, signed in, noindex).** His
 idea: a voice agent that talks a doubt through like a patient peer, talking
@@ -2685,6 +2692,46 @@ out of HIS speakers ("i can hear the voice outside of app"). Test with every
 `destination`), never out loud.
 **NOT verified:** a real microphone, echo on real laptop speakers, a phone,
 Safari/iOS audio, a signed-in session on xorics.com.
+
+## 22 October, later - offered where nobody is free (DEPLOYED 23:05 IST `dpl_5Eyp9RSJ…`)
+
+He went through the whole flow the evening it went live: said a doubt, put it
+up, landed in Rooms - and "I just can't see the voice agent". `/talk` was linked
+from nothing. His idea was always that it is there WHEN NOBODY ELSE IS, so:
+- **Rooms** (`TalkNow` in lobby/page.tsx, a paper card): shown while your room
+  is up - first in the main column when nobody else is here this minute
+  ("NOBODY FREE THIS MINUTE"), under your room otherwise ("WHILE YOU WAIT").
+  YOUR ROOM STAYS UP: a person still comes first. The empty state no longer
+  says "Put yours up" to somebody whose room is up.
+- **`/doubt`** (a room did not solve it): "Talk it through out loud, now" is
+  02, ahead of the worked answer (his "why are we again shifting it to a
+  ChatGPT-based solution").
+- **It never asks them to say it again** (`lib/talk-entry.ts`): the screen
+  leaves the doubt in sessionStorage (`honest-room.talk.doubt`, with a time;
+  good for 5 minutes, dropped on Start / Not now / a new conversation), the
+  Ready screen shows YOUR DOUBT, and `useTalk.start(carried)` -> `begin()`
+  says `CARRIED_LINE` (files `public/talk/{her,him}-hello.mp3`) WHILE the plan
+  is made, then says the problem back. **TRAP FOUND IN THE BROWSER: on an
+  in-app move the new page renders before the address changes**, so the first
+  version's `?with=doubt` check read /lobby's address and showed nothing;
+  freshness is the time now, the query is only for people to read.
+- **A knock while talking**: the door opens over /talk (the lobby lives in the
+  root layout) and `Waiting.atDoor` (new) makes the partner `pause()` - hush,
+  mic off, and anything it was about to say lands on screen unsaid; the mic
+  press (`mic()`) carries on out loud. Let in -> the room route unmounts it.
+- **Solved here is solved everywhere**: from Rooms it takes the room down; from
+  /doubt it lets the open doubt go and asks the check-in engine, like those
+  screens' own buttons. "Talk another one through" remounts (`key`) instead
+  of reloading. The Ready screen's action bar is pinned (a phone put Start
+  41px under the fold with the doubt on screen).
+**Verified** (dev, `useUser` + gate bypass + a stubbed room, all removed;
+gate.ts and use-user.ts identical to git; audio muted): Rooms card at 1440 and
+375 (0 sideways, 52px button), Talk it through -> YOUR DOUBT on /talk, Start ->
+hello, plan back in 3.9s ("So you're saying the fast pointer moves two... Did
+I get that right?"), a typed reply -> the next question in 1.7s. check-talk,
+all 31 pure suites, tsc, lint, build. **NOT verified:** the pause on a real
+knock (needs two accounts), /doubt's option on screen (needs an open doubt on
+an account), a real microphone, a signed-in session on xorics.com.
 
 ## Environment traps
 

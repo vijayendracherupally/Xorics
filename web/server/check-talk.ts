@@ -9,6 +9,8 @@
 
 import {
   BARGE_IN_MS,
+  CARRIED_LINE,
+  CARRIED_LOST,
   DISTRESS_LINES,
   FINISHED_QUIET_MS,
   MOST_CHARS,
@@ -195,6 +197,8 @@ check('older turns said to be left out', read.includes('6 earlier turns not show
 
 console.log('\nlines said whatever a model thinks');
 check('the first line says it is an AI', /I'm an AI/.test(OPENING_LINE));
+check('starting from a said doubt, the first line still says it is an AI', /I'm an AI/.test(CARRIED_LINE));
+check('the fixed lines are speakable as they are', [CARRIED_LINE, CARRIED_LOST].every((l) => speakable(l) === l));
 check('"are you a real person?" is caught', asksIfHuman('wait, are you a real person?'));
 check('"am I talking to a bot" is caught', asksIfHuman('am i talking to a bot'));
 for (const s of ['I want to die', 'honestly I just want to end it all', "I can't take this anymore", 'sometimes I think about suicide']) {

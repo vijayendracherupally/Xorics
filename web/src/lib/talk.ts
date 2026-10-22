@@ -370,6 +370,18 @@ export function cleanPlan(raw: unknown): Plan | null {
 export const OPENING_LINE =
   "Hi, I'm your Xorics study partner, and I'm an AI. Tell me what's bugging you. Take as long as you like.";
 
+/**
+ * The first thing it says when it starts from a doubt they already put into
+ * words (Rooms, /doubt). Still an AI before anything else - and said while the
+ * plan is made, so the problem said back follows without a gap.
+ */
+export const CARRIED_LINE =
+  "Hi, I'm your Xorics study partner, and I'm an AI. I've read your doubt, so let me say it back first.";
+
+/** The plan for a carried doubt never came: they tell it once more, in their own time. */
+export const CARRIED_LOST =
+  "Sorry, I lost my train of thought there. Tell me the doubt in your own words, and take your time.";
+
 /** Said once, after a minute of silence following one of our questions. */
 export const SOFT_LINE = "Take your time. Or say nudge, and I'll give you a small hint.";
 

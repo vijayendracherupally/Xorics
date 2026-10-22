@@ -13,39 +13,69 @@
  * here turn by turn, because this is the one screen where the system really
  * does speak.
  *
- * A HIDDEN ADDRESS FOR NOW: linked from nowhere, signed in only, while he tries
- * it out loud. Nothing about it is kept.
+ * WHERE IT IS OFFERED (22 October, his report that it was nowhere): Rooms,
+ * while somebody's room is up and nobody has come yet, and `/doubt`, when a
+ * room did not solve it. Both hand over the doubt they already said
+ * (`talk-entry.ts`), so it starts by saying it back. Their room stays up
+ * meanwhile - a person still comes first - and when somebody knocks, the door
+ * opens over this screen and the partner goes quiet. Nothing about it is kept.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Dock } from '@/components/Dock';
+import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
 import { ScreenHead } from '@/components/ui';
+import { useWaiting } from '@/components/Waiting';
 import { useChrome } from '@/lib/chrome';
+import { letGo } from '@/lib/following';
 import { useTalk, type Phase } from '@/lib/talking';
 import type { Rung } from '@/lib/talk';
+import { dropCarried, readCarried, type Carried } from '@/lib/talk-entry';
+import { consider } from '@/lib/use-checkin';
 import { useUser } from '@/lib/use-user';
 
 export default function TalkPage() {
   const router = useRouter();
   const { user, loading } = useUser();
+  // A new conversation is a new partner: everything the last one held goes.
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
     if (!loading && !user) router.replace('/');
   }, [loading, user, router]);
 
   if (!user) return <main className="min-h-dvh" />;
-  return <Talking />;
+  return (
+    <Talking
+      key={round}
+      userId={user.id}
+      onAgain={() => {
+        router.replace('/talk');
+        setRound((r) => r + 1);
+      }}
+    />
+  );
 }
 
 type Outcome = 'solved' | 'not-yet' | null;
 
-function Talking() {
+function Talking({ userId, onAgain }: { userId: string; onAgain: () => void }) {
   const t = useTalk();
+  const waiting = useWaiting();
   const [outcome, setOutcome] = useState<Outcome>(null);
+  // Mounted only in the browser (the page waits for the session), so reading
+  // this tab's storage here never differs from a server render.
+  const [carried] = useState<Carried | null>(() => readCarried());
   useChrome({ paper: t.phase === 'speaking' });
+
+  // Somebody is at their room: a person comes first.
+  const { pause } = t;
+  useEffect(() => {
+    if (waiting.atDoor) pause();
+  }, [waiting.atDoor, pause]);
 
   if (t.phase === 'ready') {
     return (
@@ -53,14 +83,40 @@ function Talking() {
         voice={t.voice}
         onVoice={t.setVoice}
         refused={t.refused}
-        onStart={() => void t.start()}
+        carried={carried}
+        onStart={() => {
+          // Taken: a later visit to this screen starts fresh.
+          dropCarried();
+          void t.start(carried?.said);
+        }}
       />
     );
   }
-  if (t.phase === 'ended') return <Ended outcome={outcome} signedOut={t.refused === 'signed-out'} />;
+  if (t.phase === 'ended') {
+    return (
+      <Ended
+        outcome={outcome}
+        signedOut={t.refused === 'signed-out'}
+        roomUp={Boolean(waiting.mine)}
+        from={carried?.from ?? null}
+        onAgain={() => {
+          dropCarried();
+          onAgain();
+        }}
+      />
+    );
+  }
 
   const done = (o: Outcome) => {
     setOutcome(o);
+    // Solved here is solved everywhere: the room comes down, or the doubt
+    // they were holding is let go - exactly what those screens' own buttons do.
+    if (o === 'solved' && carried?.from === 'lobby' && waiting.mine) waiting.takeDown('solved');
+    if (o === 'solved' && carried?.from === 'doubt' && carried.key) {
+      letGo(userId, carried.key);
+      void consider(userId, 'solved');
+    }
+    dropCarried();
     t.end();
   };
   return <Conversation t={t} onDone={done} />;
@@ -72,21 +128,39 @@ function Ready({
   voice,
   onVoice,
   refused,
+  carried,
   onStart,
 }: {
   voice: 'her' | 'him';
   onVoice: (v: 'her' | 'him') => void;
   refused: ReturnType<typeof useTalk>['refused'];
+  carried: Carried | null;
   onStart: () => void;
 }) {
+  const back = carried?.from === 'lobby' ? '/lobby' : carried?.from === 'doubt' ? '/doubt' : '/home';
   return (
     <main className="flex min-h-screen flex-col">
       <div className="flex-1 px-5 pt-10 md:px-16 md:pt-14">
         <ScreenHead
           eyebrow="TALK IT THROUGH"
-          title="Say your doubt out loud. It talks back."
-          sub="An AI study partner. It asks one thing at a time, waits while you think, and won’t hand you the answer unless you ask for it."
+          title={carried ? 'Talk it through out loud, now.' : 'Say your doubt out loud. It talks back.'}
+          sub={
+            carried
+              ? 'An AI study partner. It starts from your doubt, so you won’t say it twice. It asks one thing at a time, waits while you think, and gives the answer only if you ask.'
+              : 'An AI study partner. It asks one thing at a time, waits while you think, and won’t hand you the answer unless you ask for it.'
+          }
         />
+        {carried && (
+          <section className="panel mt-8 max-w-[64ch]">
+            <div className="panel-head">
+              <span>YOUR DOUBT</span>
+              {carried.from === 'lobby' && <span style={{ color: 'var(--on-ink-faint)' }}>STAYS UP IN ROOMS</span>}
+            </div>
+            <div className="panel-body">
+              <DoubtCard asks={carried.asks} said={carried.said} />
+            </div>
+          </section>
+        )}
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <span className="t-label">VOICE</span>
           {(['her', 'him'] as const).map((v) => (
@@ -113,8 +187,9 @@ function Ready({
           </p>
         )}
       </div>
-      <footer className="action-bar">
-        <Link href="/home" className="btn btn-secondary">
+      {/* Pinned: with their doubt on screen, a phone put Start under the fold. */}
+      <footer className="action-bar is-pinned">
+        <Link href={back} className="btn btn-secondary" onClick={dropCarried}>
           Not now
         </Link>
         <button
@@ -247,7 +322,7 @@ function Conversation({ t, onDone }: { t: ReturnType<typeof useTalk>; onDone: (o
       <Dock
         listening={micOn}
         supported={!blocked}
-        onMic={micOn ? t.listen.stop : t.listen.start}
+        onMic={t.mic}
         left={
           <button
             type="button"
@@ -305,7 +380,20 @@ function Typing({ onType, disabled, paper }: { onType: (s: string) => void; disa
 
 /* ---- after ---------------------------------------------------------------- */
 
-function Ended({ outcome, signedOut }: { outcome: Outcome; signedOut: boolean }) {
+function Ended({
+  outcome,
+  signedOut,
+  roomUp,
+  from,
+  onAgain,
+}: {
+  outcome: Outcome;
+  signedOut: boolean;
+  /** Their doubt is still up in Rooms - not solved here, so a person may yet come. */
+  roomUp: boolean;
+  from: Carried['from'] | null;
+  onAgain: () => void;
+}) {
   const title = signedOut
     ? 'Sign in again to keep talking.'
     : outcome === 'solved'
@@ -313,19 +401,32 @@ function Ended({ outcome, signedOut }: { outcome: Outcome; signedOut: boolean })
       : outcome === 'not-yet'
         ? 'Not yet. Bring it back any time.'
         : 'Stopped here.';
+  const where = roomUp
+    ? 'Your doubt is still up in Rooms. '
+    : from === 'doubt' && outcome !== 'solved'
+      ? 'Your doubt stays open on Home. '
+      : '';
   return (
     <main className="flex min-h-screen flex-col">
       <div className="flex-1 px-5 pt-10 md:px-16 md:pt-14">
-        <ScreenHead eyebrow="TALK IT THROUGH" title={title} sub="Nothing from this conversation is kept." />
+        <ScreenHead eyebrow="TALK IT THROUGH" title={title} sub={`${where}Nothing from this conversation is kept.`} />
       </div>
       <footer className="action-bar">
         <Link href="/home" className="btn btn-secondary">
           Home
         </Link>
-        <button type="button" className="btn btn-primary act-accent" onClick={() => window.location.reload()}>
-          Talk another one through
-          <Icon name="mic" size={18} />
-        </button>
+        {roomUp ? (
+          <Link href="/lobby" className="btn btn-primary act-accent">
+            Back to Rooms
+            <Icon name="arrow" size={18} />
+          </Link>
+        ) : (
+          // A fresh start: the doubt this one came with is done with.
+          <button type="button" className="btn btn-primary act-accent" onClick={onAgain}>
+            Talk another one through
+            <Icon name="mic" size={18} />
+          </button>
+        )}
       </footer>
     </main>
   );

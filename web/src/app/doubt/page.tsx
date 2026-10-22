@@ -32,6 +32,7 @@ import { letGo, rememberLeans, useStillOpen } from '@/lib/following';
 import { consider } from '@/lib/use-checkin';
 import { READING_OFF, useAnswersAvailable, useFirst } from '@/lib/answering';
 import { canNotify, mayAsk } from '@/lib/alarm';
+import { carryToTalk, TALK_ABOUT_IT, TALK_OFF, useTalkAvailable } from '@/lib/talk-entry';
 import { useUser } from '@/lib/use-user';
 
 export default function DoubtPage() {
@@ -121,6 +122,14 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
     router.push('/lobby');
   }, [going, waiting, said, row, asks, router]);
 
+  // His idea, 22 October: talking it through again, out loud, with the voice
+  // partner - before anything to read. It starts from these words.
+  const talking = useTalkAvailable();
+  const talkNow = useCallback(() => {
+    carryToTalk({ said, asks, from: 'doubt', key });
+    router.push(TALK_ABOUT_IT);
+  }, [said, asks, key, router]);
+
   const close = useCallback(() => {
     letGo(userId, key);
     router.push('/home');
@@ -166,10 +175,18 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
             onPick={() => void backUp()}
             busy={going}
           />
+          <Option
+            n="02"
+            title="Talk it through out loud, now"
+            line="An AI study partner, by voice. It asks one thing at a time, and gives the answer only if you ask."
+            onPick={talkNow}
+            off={talking === false}
+            offLine={TALK_OFF}
+          />
           {/* Shown whether or not the reading is on (19 September): with no key
               it says so instead of vanishing. */}
           <Option
-            n="02"
+            n="03"
             title="Show me a worked answer"
             line="A nudge first, then the approach, then the solution. Stop when it clicks."
             href={`/answer?key=${encodeURIComponent(key)}`}
@@ -177,7 +194,7 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
           />
           {leans?.gap && (
             <Option
-              n="03"
+              n="04"
               title="What to learn first"
               line={`It builds on ${leans.on.join(', ')}.`}
               href={`/answer?key=${encodeURIComponent(key)}&mode=first`}
@@ -225,6 +242,7 @@ function Option({
   onPick,
   busy,
   off,
+  offLine = READING_OFF,
 }: {
   n: string;
   title: string;
@@ -232,8 +250,10 @@ function Option({
   href?: string;
   onPick?: () => void;
   busy?: boolean;
-  /** The reading it needs is not switched on: on screen, not pressable. */
+  /** What it needs is not switched on: on screen, not pressable. */
   off?: boolean;
+  /** What to say when it is off. */
+  offLine?: string;
 }) {
   const inner = (
     <span className="flex items-center justify-between gap-6">
@@ -250,7 +270,7 @@ function Option({
       </span>
       {off ? (
         <span className="t-label shrink-0 text-right" style={{ color: 'var(--accent)', maxWidth: '16ch' }}>
-          {READING_OFF}
+          {offLine}
         </span>
       ) : (
         <Icon name="arrow" size={22} className="shrink-0" />

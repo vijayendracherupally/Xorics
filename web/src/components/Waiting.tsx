@@ -117,6 +117,11 @@ export type Waiting = {
   count: number | null;
   /** This person's open doubt, if they have a room up. */
   mine: Doubt | null;
+  /**
+   * A door is open over whatever screen they are on - somebody knocking, or
+   * them knocking. The voice partner goes quiet for it (`/talk`).
+   */
+  atDoor: boolean;
   /** Rooms this person has turned away, so they vanish from their own list too. */
   myAvoid: string[];
   /** The last door that did not open. Said once, never which way it went. */
@@ -163,6 +168,7 @@ const OFF: Waiting = {
   order: null,
   count: null,
   mine: null,
+  atDoor: false,
   myAvoid: [],
   turned: null,
   standing: CLEAR,
@@ -705,6 +711,7 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
       order: rooms.order,
       count,
       mine,
+      atDoor: Boolean(door),
       myAvoid: c.avoid,
       turned: c.turned,
       standing,
@@ -717,7 +724,7 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
       postFailed: failedFor === userId && !mine,
       postAgain,
     }),
-    [mode, peers, rooms.here, rooms.order, error, posted, count, mine, c.avoid, c.turned, standing, now, offered, post, goIn, tellMe, takeDown, failedFor, userId, postAgain],
+    [mode, peers, rooms.here, rooms.order, error, posted, count, mine, door, c.avoid, c.turned, standing, now, offered, post, goIn, tellMe, takeDown, failedFor, userId, postAgain],
   );
 
   return (

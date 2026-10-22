@@ -58,7 +58,7 @@ const TABS: Tab[] = [
     href: '/speak',
     label: 'Speak',
     icon: 'mic',
-    owns: (p) => p === '/speak' || p === '/understood',
+    owns: (p) => p === '/speak' || p === '/understood' || p === '/talk',
     speak: true,
   },
   {

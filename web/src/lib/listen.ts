@@ -70,6 +70,20 @@ export type Listening = SpeechState & {
   /** A phrase was lost on the way (every service refused it). Cleared by the next one heard. */
   missed: boolean;
   /**
+   * Somebody is speaking this moment, by the local voice detector - no
+   * hangover, so it goes false within a tenth of a second of them stopping.
+   * The voice partner times its turns on this (talk.ts).
+   */
+  voiced: boolean;
+  /** Phrases sent and not yet heard back. */
+  pending: number;
+  /**
+   * This session's ticket (`/api/listen`), minted on first ask and again
+   * before it runs out. The voice partner's replies ride on it too, so one
+   * session counts once against somebody's day. Null when refused.
+   */
+  ticket: () => Promise<string | null>;
+  /**
    * Everything said up to this moment, as text - including the phrase still
    * being spoken and the ones still being heard - instead of through
    * `onPhrase`. Waits for them, a second or two at most. The microphone stays
@@ -111,9 +125,20 @@ function handheld(): boolean {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * For a screen where the microphone stays open through a conversation (the
+ * voice partner): silence there is somebody thinking after a question, so it
+ * may last longer before the microphone gives up, and two minutes of speech is
+ * not a television left on but twenty minutes of talking something through.
+ */
+export type ListenOptions = { quietStopMs?: number; spokenPerPressMs?: number; leastVoiceMs?: number };
+
 /* ---- the model, phrase by phrase ----------------------------------------- */
 
-function usePhrases(onPhrase: (phrase: string) => void) {
+function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions = {}) {
+  const quietStopMs = options.quietStopMs ?? QUIET_STOP_MS;
+  const spokenPerPressMs = options.spokenPerPressMs ?? SPOKEN_PER_PRESS_MS;
+  const leastVoiceMs = options.leastVoiceMs;
   const [available, setAvailable] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
   const [failure, setFailure] = useState<SpeechBlock>(null);
@@ -460,7 +485,7 @@ function usePhrases(onPhrase: (phrase: string) => void) {
     graph.current = { ctx, mic, node };
 
     const voice = newVoice();
-    cutter.current = newCutter();
+    cutter.current = newCutter(leastVoiceMs);
     let lastVoiced = false;
     node.port.onmessage = (e: MessageEvent<{ pcm: ArrayBuffer; frames: ArrayBuffer }>) => {
       if (!wanted.current) return;
@@ -478,15 +503,15 @@ function usePhrases(onPhrase: (phrase: string) => void) {
       const phrase = feed(cutter.current, new Int16Array(e.data.pcm), heardMs);
       if (phrase) void send(phrase);
 
-      if (voice.quiet >= QUIET_STOP_MS) halt('quiet');
+      if (voice.quiet >= quietStopMs) halt('quiet');
       else if (hiddenAt.current !== null && Date.now() - hiddenAt.current >= AWAY_STOP_MS) halt('away');
-      else if (spoken.current + cutter.current.chunks.length * CHUNK_MS >= SPOKEN_PER_PRESS_MS) halt('long');
+      else if (spoken.current + cutter.current.chunks.length * CHUNK_MS >= spokenPerPressMs) halt('long');
     };
 
     setListening(true);
     startPreview();
     return true;
-  }, [ticketNow, send, halt, startPreview]);
+  }, [ticketNow, send, halt, startPreview, quietStopMs, spokenPerPressMs, leastVoiceMs]);
 
   const stop = useCallback(() => {
     if (!wanted.current) return;
@@ -543,6 +568,9 @@ function usePhrases(onPhrase: (phrase: string) => void) {
     stopped,
     missed,
     interim,
+    voiced: listening && voiced,
+    pending: waiting,
+    ticket: ticketNow,
     start,
     stop,
     claim,
@@ -552,8 +580,8 @@ function usePhrases(onPhrase: (phrase: string) => void) {
 
 /* ---- picking one ------------------------------------------------------- */
 
-export function useListen(onPhrase: (phrase: string) => void): Listening {
-  const model = usePhrases(onPhrase);
+export function useListen(onPhrase: (phrase: string) => void, options?: ListenOptions): Listening {
+  const model = usePhrases(onPhrase, options);
   const browser = useSpeech(onPhrase);
   // Pressed while the model could not be reached: the browser's engine for
   // the rest of this screen. Set in an event, never during render.
@@ -598,6 +626,9 @@ export function useListen(onPhrase: (phrase: string) => void): Listening {
       idled: model.stopped !== null,
       stopped: model.stopped,
       missed: model.missed,
+      voiced: model.voiced,
+      pending: model.pending,
+      ticket: model.ticket,
       interim: model.interim,
       confidence: 1,
       blocked: model.blocked,
@@ -616,6 +647,11 @@ export function useListen(onPhrase: (phrase: string) => void): Listening {
     idled: browser.idled,
     stopped: browser.idled ? 'quiet' : null,
     missed: false,
+    // The browser's engine says nothing about voice, only words: words still
+    // arriving is the nearest thing to somebody speaking.
+    voiced: browser.listening && Boolean(browser.interim),
+    pending: 0,
+    ticket: model.ticket,
     interim: browser.interim,
     confidence: browser.confidence,
     blocked: browser.blocked,

@@ -37,6 +37,13 @@ export const MOST_MS = 28_000;
 export const TAIL_MS = 300;
 /** Less voice than this in a phrase is a cough, a knock or a chair - never sent. */
 export const LEAST_VOICE_MS = 300;
+/**
+ * In a conversation (the voice partner, 22 Oct) the floor is lower: "Yes.",
+ * "No." and "Give me a hint." are whole turns there, and a quick "Give me a
+ * hint" MEASURED at about 300ms of voice - on the line, so it was dropped
+ * every time. What Whisper invents from a short noise is dropped by heard.ts.
+ */
+export const LEAST_VOICE_TALKING_MS = 150;
 /** Right after the press, a pause does not end anything: people press, then think. */
 export const OPENING_MS = 2_500;
 
@@ -81,6 +88,8 @@ export type Cutter = {
   last: number;
   /** Time left in the opening grace (see OPENING_MS). */
   opening: number;
+  /** Less voice than this is never sent (LEAST_VOICE_MS, or less in a conversation). */
+  least: number;
 };
 
 /**
@@ -88,8 +97,8 @@ export type Cutter = {
  * at once is the commonest case and the first word must not be the price of
  * deciding whether anybody is speaking.
  */
-export function newCutter(): Cutter {
-  return { pre: [], chunks: [], on: true, voiced: 0, since: 0, last: -1, opening: OPENING_MS };
+export function newCutter(least = LEAST_VOICE_MS): Cutter {
+  return { pre: [], chunks: [], on: true, voiced: 0, since: 0, last: -1, opening: OPENING_MS, least };
 }
 
 /** Joins chunks into one recording. */
@@ -114,7 +123,7 @@ function close(c: Cutter, stillSpeaking: boolean): Phrase | null {
   const kept = c.chunks.slice(0, end);
   const rest = c.chunks.slice(end);
   const phrase: Phrase | null =
-    c.voiced >= LEAST_VOICE_MS && kept.length > 0
+    c.voiced >= c.least && kept.length > 0
       ? { pcm: joined(kept), ms: kept.length * CHUNK_MS, voiced: c.voiced }
       : null;
   c.chunks = [];

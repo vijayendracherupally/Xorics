@@ -27,6 +27,15 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**22 OCT 19:24 IST - DEPLOYED `dpl_DgAPW1wXBE24Wn7WmBAVYH3dLQgC`: THE VOICE
+PARTNER, AT `/talk` (HIDDEN: linked from nowhere, signed in, noindex).** His
+idea: a voice agent that talks a doubt through like a patient peer, talking
+only. Checked live signed out: `/api/talk` `{"available":true}`, `/api/talk`
+and `/api/say` 401 without a ticket, the mint 401, /talk 200 noindex, robots
+disallows it, bom1. **A real microphone, signed in, on xorics.com/talk is NOT
+verified** - his first try. Groq's free allowance runs out inside about one
+conversation (turns then take 8-12s): pay-as-you-go is his. See "22 October -
+the voice partner" and VOICE-PARTNER.md.
 **21 OCT, LATER - DEPLOYED `dpl_55DCrz6WCWWtKsi8zxmn4GdwmoJg`: READY FOR TWO
 HUNDRED AT ONCE.** His ask: real users are coming, "at max 200 concurrent".
 The lobby was one live presence channel everybody joined (waiters, Rooms,
@@ -320,6 +329,7 @@ node server/check-checkin.ts                            # the engine's spoken ch
 node server/check-brief.ts                              # the problem said back: nothing about the person, what travels, storage
 node server/check-phrases.ts                            # where a phrase ends, the .wav, invented words dropped, too-few-words
 node server/check-scale-sql.ts                          # scale.sql EXECUTED: the paced matchmaker, rooms_now, lobby_count, 30,000 a day
+node server/check-talk.ts                               # the voice partner: turns, the ladder, what may be spoken, distress, echo
 ENGINE_UNTIL=scale.sql node server/check-engine-sql.ts  # the whole engine suite against the database after scale.sql
 node server/bench-match.ts scale.sql                    # (not a suite) what match_me / rooms_now cost with 10-200 waiting
 node server/check-signaling.js                         # local ws server (needs dev running)
@@ -2615,6 +2625,66 @@ tops out ~25-30 reads a minute); check Deepgram's balance (it carries speech
 once Groq's free Whisper - 20 requests a minute - is busy); Supabase Pro ($25)
 if realtime connections approach 200; Supabase Auth's sign-up rate limit per IP
 (a class on one college network).
+
+## 22 October - the voice partner (`/talk`, hidden; DEPLOYED 19:24 IST `dpl_DgAPW1wX…`; design in VOICE-PARTNER.md)
+
+His idea: somebody who came to talk a doubt out should never be handed
+something to read. A voice partner that listens, asks one thing at a time,
+waits while they think and never hands over the answer first - TALKING ONLY,
+no code editor ("maybe in future, not now"). His reference: Ethos's AI voice
+interviewer, for its patience. He rejected fixed "doubt hours" the same day.
+Then, mid-build: put the voice agent "wherever it is possible" as long as it
+does not hurt the experience and we get to know the person -
+VOICE-PARTNER.md section 16 holds the order (/hello, the debrief, the spoken
+check, doubts nobody picked up). **Not built yet; the core comes first.**
+
+**Where it lives.** `lib/talk.ts` (pure, `check-talk.ts`): when it is their
+turn and ours (a finished thought + 1.5s of quiet, a trailing one 8s, 60s of
+silence after our question then ONE soft line, 2 min pauses the mic), the
+ladder (rung 0 questions only -> 1 hint -> 2 approach -> 3 the whole idea;
+"just tell me" goes to 3 at once; three stuck turns climb one; their own "I
+don't know" counts as stuck whatever the model says), the stages (opening ->
+working -> back, where THEY explain it to a "friend who has never seen it" ->
+closing, Solved / Not yet), `speakable` (no markdown, code, empty praise,
+judging; "O(n²)" said as "O of n squared", "[1,2,3]" as numbers),
+`spokenParts` (a long first sentence split at a comma), `echoOf` (our own
+voice heard back), distress -> fixed lines with Tele-MANAS 14416, "are you a
+real person?" -> always "No, I'm an AI", `fallbackFor`. `lib/reader.ts`:
+`planIt` (the private plan: key idea, three hints, wrong turns, a tiny
+example, plus the problem said back), `talkIt` (one spoken turn), `judgeIt`
+(does this reply give the idea away?), new `Task.live` (6s Groq / 2.2s
+backup / 12s deadline) and `Task.light` (small models first). `lib/speaking.ts`
+(server): smallest.ai lightning-v3.1, MP3, voices `anuja` (hers) and
+`lakshya` (his); lightning-v2 answers 410 RETIRED. `/api/talk` (plan | turn;
+the first spoken part comes back as base64 audio, checked by the judge IN
+PARALLEL with the voice), `/api/say` (one sentence). Both ride the
+microphone's `/api/listen` ticket, so one session counts once against the
+person's day, plus a per-ticket ceiling. `lib/talking.ts` (browser):
+`useTalk` - turn timing off `listen.voiced` (new), an "okay"/"hmm"/"right"
+from `public/talk/*.mp3` played at once while the reply is made, barge-in
+after 250ms of their voice, typing as a route. `listen.ts` gained `voiced`,
+`pending`, `ticket` and `ListenOptions` (quiet stop, per-press ceiling,
+`leastVoiceMs`); `phrases.ts` `LEAST_VOICE_TALKING_MS` = 150 (a quick "Give
+me a hint" MEASURED at ~300ms of voice, on the old line, dropped every
+time). The screen: black while they talk, paper while it speaks; earlier
+lines hidden on a phone so the current one is first.
+
+**MEASURED (dev, a fake microphone of TTS student lines, muted output):**
+from the student stopping: the turn taken at 1.3-1.4s ("okay" plays then);
+the server 2.0-2.2s when Groq's free allowance has room (reply 0.7-0.9s,
+then check and voice side by side 1.2-1.5s); first word ~3.5s after they
+stop. **When the free per-minute allowance is spent (about one conversation's
+worth) a turn took 8.5-12s** - Groq's pay-as-you-go tier is what fixes it
+(his). Barge-in stopped the voice in 0.56s. The plan-only prompt leaked the
+key idea in its first reply; with the judge, 0 leaks in 11 checked turns of
+three scripted doubts. A redraw after a leak took 8.3s, so a leak is now
+replaced at once by the plan's own line (`fallbackFor`).
+**MY MISTAKE IN TESTING:** the first browser runs played the partner's voice
+out of HIS speakers ("i can hear the voice outside of app"). Test with every
+`AudioContext` patched to a zero-gain destination (a subclass overriding
+`destination`), never out loud.
+**NOT verified:** a real microphone, echo on real laptop speakers, a phone,
+Safari/iOS audio, a signed-in session on xorics.com.
 
 ## Environment traps
 

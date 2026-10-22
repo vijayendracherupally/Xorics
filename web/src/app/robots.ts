@@ -8,7 +8,7 @@ import type { MetadataRoute } from 'next';
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/stats', '/room/'] },
+    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/stats', '/room/', '/talk'] },
     sitemap: 'https://xorics.com/sitemap.xml',
     host: 'https://xorics.com',
   };

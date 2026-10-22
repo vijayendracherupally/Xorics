@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: e3a31906-176a-44e4-9c91-60aa55b44eca
-  modified: 2026-10-22T11:52:47.909Z
+  modified: 2026-10-22T17:38:15.991Z
 ---
 
 **22 Oct 2026.** After I named "the empty room" as Xorics' biggest problem and
@@ -68,3 +68,11 @@ allowance has room; 8.5-12s once it is spent -> Groq pay-as-you-go is HIS to add
 **Mid-build he widened it:** the voice agent "wherever it is possible" to know the
 user - VOICE-PARTNER.md section 16 (/hello, debrief, spoken check, unpicked doubts),
 NOT built.
+
+**22 Oct 23:05, his first walk-through: "it went straight into lobby and I just
+can't see the voice agent".** Hiding it behind a URL he never used was my call
+and it read as "not built". DEPLOYED dpl_5Eyp9RSJ...: Rooms offers it while your
+room is up (first when nobody is here), /doubt as option 02, and it starts from
+the doubt already said (never "say it again"). Lesson: when something new ships
+hidden, say WHERE it is in the first line, and wire it into the flow he will
+actually walk.

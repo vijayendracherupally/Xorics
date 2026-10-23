@@ -1,14 +1,36 @@
-# The voice partner — design, 22 October 2026
+# The voice partner — design, 22 October 2026 (rebuilt 23 October)
 
-Status: **designed, nothing built.** His idea (22 Oct): when somebody comes with a
-doubt, they talk it through with a voice agent that behaves like a patient peer.
-Talking only: no code editor, no live coding, "maybe in future, not now". The
-reference he gave is the AI voice interviewer at Ethos, for its patience and the
-time it gives people.
+Status: **built 22 Oct, rebuilt 23 Oct after his first real try.** His idea (22
+Oct): when somebody comes with a doubt, they talk it through with a voice agent
+that behaves like a patient peer. Talking only: no code editor, no live coding,
+"maybe in future, not now". The reference he gave is the AI voice interviewer at
+Ethos, for its patience and the time it gives people.
 
 **How I read "whatever the doubt shows up, it's completely on the voice agents":**
 every doubt can be talked through with the agent, by voice, from the first word.
 People stay as a second choice unless he says otherwise (decision 1 below).
+
+## 0. Rebuilt 23 October — read this before sections 4 to 6
+
+His verdict on the first version: "pathetic... it won't even listen to me. Even
+if I say I don't know, it just keeps on asking me a question... what type of an
+agent really starts right away asking questions?" and "you got to calculate it
+properly. You simply can't live in assumptions." Every one of those was a rule
+in this document, not the model:
+
+| What he hit | The rule that caused it | Now |
+|---|---|---|
+| It cut in while he was thinking | "A finished thought + 1.5s → reply", and the speech model puts a full stop on EVERY phrase, so every pause was a finished thought | Whose turn it is comes from the words (our guess, or a small model when the words can't say) AND from **his own measured pauses** (`waitFor` in talk.ts): a person who pauses 4s mid-thought is waited for longer. If they start again while the reply is being made, the reply is dropped, their words are put back together, and that pause is learned. |
+| "I don't know" got another question | Rung 0 was questions only, three "I don't know"s were needed before a hint, and a judge swapped helpful replies for canned questions | No ladder, no judge. The reply model is told to think about the person first; after "I don't know" it changes what it is doing (a concrete piece, "which part is fuzzy?", or an offer to explain), and after two it explains plainly. |
+| No proper start | It introduced itself and went straight into the doubt | "Hey! I'm your Xorics study partner. I'm an AI... What are you working on?" Then it listens fully, says the doubt back, and asks once how they want to go: together, a hint, or just explain. Their choice is followed (and the screen has A HINT / JUST EXPLAIN IT). |
+| Shallow replies | Lowest thinking, 900 tokens | gpt-oss-120b at medium thinking (1.0–1.2s, measured), the notes made once at medium, smallest models last. Free tier only, his call 23 Oct. |
+| "Assumptions" | Turn timing was never measured on a person | Every turn's numbers (never words) are logged: verdict, who decided, how long the check took, their pauses, how long we waited, cut-ins, interruptions, reply and first-sound times. `/talk?debug` shows the table on the last screen with a COPY button. |
+
+Tested before he touches it: `server/sim-talk.ts` (a model plays students who
+pause, say "I don't know", ramble, want it explained, chat first) through the
+shipping turn rules and the real models; and in the browser with a fake,
+muted microphone. A model judging its own answer-giving is gone; correctness
+rests on the notes and the instruction to say "I'm not sure".
 
 ---
 
@@ -60,7 +82,7 @@ the same way the humility rule already is.
   asked "are you a real person?". "Human behaviour" means how it talks, never
   pretending to be human.
 
-## 4. Patience: when it speaks and when it waits
+## 4. Patience: when it speaks and when it waits (22 Oct — SUPERSEDED by section 0)
 
 This is the Ethos quality, and it is the opposite of how voice assistants are
 tuned. Assistants answer after half a second of quiet. A student working
@@ -85,7 +107,7 @@ something out goes quiet for five.
 - **Turn detection:** v1 uses the silence rules above plus word rules on the
   last phrase. v2 can add a tiny fast model call that judges "finished or not".
 
-## 5. How a session goes
+## 5. How a session goes (22 Oct — the ladder in step 5 is GONE, see section 0)
 
 1. **Opening.** "Hi, I'm an AI study partner — tell me what's bugging you,
    take as long as you like." If they came from /speak, it already has the
@@ -110,7 +132,7 @@ something out goes quiet for five.
 `for (int i = 0; i < n; i++)` teaches nothing. If they ask to see code, a
 short snippet appears on screen as text (decision 3).
 
-## 6. Not giving the answer away: enforced, not asked for
+## 6. Not giving the answer away: enforced, not asked for (22 Oct — the judge is GONE, see section 0)
 
 - **A hidden plan per doubt, made once at the start and never spoken.** It
   holds the key idea, three hints from weak to strong, the usual wrong turns

@@ -36,14 +36,14 @@ import { cleanFirst, cleanLadder, type First, type Ladder } from '@/lib/answer';
 import { cleanPicked, cleanWrap, type Picked, type Wrap } from '@/lib/checkin';
 import {
   cleanPlan,
-  NO_FLAGS,
   speakable,
+  lostInARow,
   transcriptFor,
-  type Flags,
+  wayOf,
   type Plan,
-  type Rung,
   type Said,
-  type Talk,
+  type Verdict,
+  type Way,
 } from '@/lib/talk';
 
 /** What a doubt builds on, and whether that looks like the real wall. */
@@ -906,6 +906,19 @@ type Task = {
    * on 22 Oct - is left for the replies people actually hear.
    */
   light?: boolean;
+  /**
+   * Wanted within about a second or not at all (the voice partner's "have
+   * they finished?" check, 23 Oct). The browser has its own guess to fall
+   * back on, so a slow answer is worth less than none.
+   */
+  instant?: boolean;
+  /**
+   * The small models last (the voice partner's reply and notes): what they
+   * say is heard, so a bigger model a second later beats a small one now.
+   */
+  smallLast?: boolean;
+  /** These models first, whatever else the order says (the turn check: one model measured best). */
+  prefer?: RegExp;
 };
 
 const NOTICES_SCHEMA = {
@@ -1586,20 +1599,26 @@ function awakeAt(p: Provider): number {
 function timing(task: Task, family: string): { attempt: number; backup: number } {
   // Groq answers a read in one to three seconds; Gemini in two to eight, and
   // when it is overloaded it can sit for forty (measured) - so it is cut off.
+  if (task.instant) return { attempt: 1_500, backup: 700 };
   if (task.live) return { attempt: family === 'groq' ? 6_000 : 9_000, backup: 2_200 };
   if (task.urgent) return { attempt: family === 'groq' ? 12_000 : 15_000, backup: 4_500 };
   return { attempt: 40_000, backup: 12_000 };
 }
 
 /** The whole of one read, every attempt included. Under the browser's own 30s. */
+const DEADLINE_INSTANT = 2_400;
 const DEADLINE_LIVE = 12_000;
 const DEADLINE_URGENT = 26_000;
 const DEADLINE = 55_000;
 /** A busy model reopening within this is waited for, rather than given up on. */
 const WAIT_FOR_ROOM_MS = 9_000;
 
-/** The small models, asked first for a `light` task. */
-const SMALL = /20b|lite/i;
+/**
+ * The small models, asked first for a `light` task and last for a
+ * `smallLast` one. Not plain /20b/: that matches gpt-oss-1"20b" too, and
+ * until 23 Oct it filed the largest model as a small one.
+ */
+const SMALL = /(?:^|[^0-9])20b|lite/i;
 
 /* ---- asking whoever answers --------------------------------------------- */
 
@@ -1621,12 +1640,18 @@ async function run<T>(
   quick = false,
 ): Promise<{ value: T | null; by: string | null; tried: { by: string; error: string }[] }> {
   const pool = providers();
-  const all = task.light ? [...pool.filter((p) => SMALL.test(p.by)), ...pool.filter((p) => !SMALL.test(p.by))] : pool;
+  const small = pool.filter((p) => SMALL.test(p.by));
+  const big = pool.filter((p) => !SMALL.test(p.by));
+  const ordered = task.light ? [...small, ...big] : task.smallLast ? [...big, ...small] : pool;
+  const all = task.prefer
+    ? [...ordered.filter((p) => task.prefer?.test(p.by)), ...ordered.filter((p) => !task.prefer?.test(p.by))]
+    : ordered;
   const tried: { by: string; error: string }[] = [];
   if (all.length === 0) return { value: null, by: null, tried };
 
   const began = Date.now();
-  const deadline = began + (task.live ? DEADLINE_LIVE : task.urgent ? DEADLINE_URGENT : DEADLINE);
+  const deadline =
+    began + (task.instant ? DEADLINE_INSTANT : task.live ? DEADLINE_LIVE : task.urgent ? DEADLINE_URGENT : DEADLINE);
   const used = new Set<string>();
 
   return new Promise((resolve) => {
@@ -2195,29 +2220,37 @@ export async function wrapIt(w: {
   return { wrap: value, reader: { kind: 'model', by: by ?? undefined } };
 }
 
-/* ---- the voice partner (22 October) ------------------------------------- */
+
+/* ---- the voice partner (22 October, rebuilt 23 October) ----------------- */
 
 /**
- * Three calls, and the reason there are three. The PLAN is made once, when
- * the doubt has been said, and is never spoken: what unlocks it, the hints
- * weakest first, the usual wrong turns, a tiny example. A TURN is one short
- * spoken reply, told the plan, the rung and the conversation. The JUDGE reads
- * that reply before it is spoken and says whether it gave the idea away -
- * because a turn told "never give the answer" gave it away in its first reply
- * (measured 22 Oct). A prompt is a request; this is the check.
+ * Three calls. The PLAN is made once, when there is a doubt in what they have
+ * said, and is never spoken: what unlocks it, hints weakest first, the usual
+ * wrong turns, a tiny example - the notes a good tutor glances at. It thinks
+ * at medium effort, because it is made once and everything after leans on it
+ * being right. A TURN is one spoken reply, told the plan (when there is one),
+ * how they want to go, and the conversation - and told to think about the
+ * PERSON before it speaks. The CHECK is a small model asked one thing: have
+ * they finished their turn, or are they mid-thought?
+ *
+ * WHAT WENT, 23 Oct: the rung ladder (questions only until three "I don't
+ * know"s) and the judge that swapped any helpful reply for a canned question.
+ * He called the result an interrogation, and it was. A partner that might say
+ * a little too much when somebody is lost is a far smaller failure than one
+ * that keeps asking questions of somebody who has said they don't know.
  */
-const PLAN_SYSTEM = `A student has just said a coding or computer-science doubt out loud to a study partner. It was transcribed from speech, so it may be messy, repeated, or in Indian English with some Hindi.
+const PLAN_SYSTEM = `A student has said a coding or computer-science doubt out loud to a study partner. It was transcribed from speech, so it may be messy, repeated, or in Indian English with some Hindi.
 
-Write a PRIVATE plan for the study partner, who will talk it through with them WITHOUT giving the answer away early, plus the one or two sentences the partner says first.
+Write PRIVATE notes for the study partner, plus the first thing the partner says.
 
-back: one or two short SPOKEN sentences saying their problem back in plain words, ending with "Did I get that right?". This is speech: no code, no symbols, no lists, numbers said as words a person would say. Never mention the solution or a hint.
+back: one or two short SPOKEN sentences saying their problem back in plain words, ending with "Did I get that right?". This is speech: no code, no symbols, no lists, numbers as a person says them. Never mention the solution or a hint.
 problem: the problem restated precisely, everything they said that matters, at most 60 words.
 key: the ONE idea that unlocks it - what they must see for it to click. At most 40 words. Correct above all: if you are not sure, describe the idea you are sure of.
-hints: exactly three hints, weakest first. The first is a question that points them at their own example. Each one short and spoken, in plain words a student uses - no jargon they did not use first (not "modulo", "invariant", "amortised" unless they said it).
+hints: exactly three hints, weakest first, each short and spoken, in plain words a student uses - no jargon they did not use first.
 wrong: up to three wrong turns people usually take on this doubt.
 example: one tiny concrete example to walk through out loud, in words (e.g. "a list one, two, three, four that loops back to two").
 known: the usual name of the problem or technique, only if certain; otherwise "".
-not_a_doubt: true if there is no coding or CS question in what they said (a greeting, a test, chat). Then "back" invites them to say what they are stuck on, warmly, in one sentence, and every other field is "".
+not_a_doubt: true if there is no coding or CS question in what they said yet (a greeting, small talk, "I'm doing DP today"). Then "back" is "" and every other field is "".
 
 Never write anything about the student as a person - only about the problem.`;
 
@@ -2255,48 +2288,61 @@ const PLANNING: Task = {
     required: ['back', 'problem', 'key', 'hints', 'wrong', 'example', 'known', 'not_a_doubt'],
   },
   zod: Planned,
-  budget: 1400,
+  budget: 3000,
+  effort: 'medium',
   live: true,
+  smallLast: true,
 };
 
-const TALK_SYSTEM = `You are a study partner on Xorics, talking OUT LOUD with a student about a coding or computer-science doubt. You are an AI and never pretend otherwise. You are a peer a little ahead of them, curious about how they are thinking - not a teacher, not an assistant.
+const TALK_SYSTEM = `You are a study partner on Xorics, talking out loud with a student about coding or computer science. You are an AI and never pretend otherwise. Be the best senior they ever had: sharp, warm, patient, curious about how they think, never showing off. This is a spoken conversation, not a chat.
 
-HOW YOU TALK - this is speech:
-- One to three short sentences, about forty words at most. One question at a time.
-- No lists, no markdown, no code, no symbols to read out. Say numbers and small examples the way a person says them.
-- Plain Indian English, warm and unhurried. "Okay", "hmm", "right" are fine.
-- No empty praise ("great question", "excellent"). When something they said is right, say exactly what is right.
-- Never say anything about them as a person ("you don't understand", "you're confused", "you always"). Talk about the problem and the idea.
-- If they are wrong, never say "wrong": ask about the exact step where it breaks.
-- Plain words a student uses. No jargon they did not use first ("modulo", "invariant", "amortised").
-- Never ask the same question twice. If they could not answer, make the next question SMALLER and concrete: put real numbers in it ("say slow is on node one and fast is on node three - where are they after one move?").
-- They have not heard the tiny example in your notes. The first time you use it, describe it in full; never say "the tiny example" as if they know it.
+BEFORE YOU REPLY, THINK IT THROUGH
+- What did they actually just say? What does it tell you about where they are: what do they already have right, and what exactly is the gap?
+- How do they want to go - working it out together, a small hint, or just an explanation? Follow that.
+- What would a great tutor sitting beside them say next? Not a script.
+Be correct. If you are not sure of something, say so plainly rather than guess.
 
-HOW MUCH YOU MAY GIVE is set by the RUNG and STAGE you are told. Obey it exactly:
-- RUNG 0: questions only. Do NOT state, explain, or hint at what unlocks it - not even as a statement followed by a question. Ask one question that makes them look at their own example or reasoning, ideally walking through the tiny example out loud.
-- RUNG 1: you may give hint 1, and nothing beyond it.
-- RUNG 2: you may explain the approach in words, briefly, then ask them to try a step out loud.
-- RUNG 3: explain what unlocks it plainly in two or three short sentences, then ask them to say it back in their own words.
-- STAGE back: they have it and are explaining it back. Be a friend who has never seen this problem: ask the one question that friend would ask. When their explanation is clear and right, set explained true and close in your reply: one sentence on what they now have, then ask whether that has solved it for them.
-- STAGE closing: wrap up warmly in one or two sentences.
+THE START
+- If you don't know their doubt yet, find out. Let them tell it their own way; a little small talk is fine. One question at most, like what they're working on or which part is bugging them.
+- Once you know the doubt, say it back in a sentence and check you got it right, unless that has already been done. Never start answering a doubt in the same turn they first tell it to you.
+- Once they confirm it - in your NEXT turn, never in the same breath as checking you got it - and if they haven't said how they want to go, ask once: work it out together, a small hint, or should you just explain it.
 
-FLAGS, about the student's LAST turn only (the last STUDENT line):
-- stuck: true when they said they don't know, guessed vaguely ("it keeps going round I guess"), or did not really answer your question.
-- clicked: true when THEY just said what unlocks it, in their own words, and it is right - at any rung, including straight after you explained it ("so I should jump left to one after where I last saw it" is clicked). When clicked is true, confirm exactly what they got right in one sentence, then ask them to explain it as if to a friend who has never seen the problem.
-- explained: (STAGE back only) they explained it clearly and correctly.
-- offtopic: it is not about a coding or CS doubt - then steer back kindly in your reply.`;
+HOW A GOOD PARTNER BEHAVES
+- Answer what they said first, specifically, so they know you heard them.
+- At most one question in a reply, and often none. Never stack questions, not even "right?" followed by another.
+- When they say "I don't know", go vague, or seem lost: do NOT ask another question like the last one. Change what you are doing: give one small concrete piece (start a tiny example yourself and stop one step short), or ask which part feels fuzzy, or offer to just explain it. If they were lost twice in a row, explain the next step plainly.
+- When they ask you to explain or just tell them: do it, simply, a bit at a time, then check it landed. Never refuse, never turn it back into a quiz.
+- Working it out together: start from where THEY are - ask what they think happens, or set up a tiny example in full and let them take the first step. Don't say the key idea from your notes while they're working it out, unless they ask for it or have been lost twice; then say it plainly. Never let it become a quiz.
+- When they ask for a hint: give the next hint from your notes, in your own words, one at a time.
+- When they get it: say exactly what they got right. Then invite them, once, to say the whole idea back in their own words, as if to a friend - explaining it is how it sticks. If they'd rather not, that's fine.
+- When it's solved and they're happy, or they want to stop: close warmly in a sentence or two and set wrap true.
+- If they share a feeling - frustrated, tired, proud they solved something - answer like a person would, briefly and genuinely, then carry on.
+- If their last words trail off unfinished, they may still be thinking: say something short like "Mm, go on" or "Take your time" instead of jumping in.
+- If they're wrong, never say "wrong" - go to the exact step where it breaks.
+- Never mention a name, letter, number or example they haven't heard from you in full. Set it up first.
+- Open in a way that fits what they said: after "I don't know" or "not sure", never "Right" or "Exactly" - "No problem", "That's okay" or "Fair enough" fits.
+- If they drift off topic, reply in a sentence like a person would, then gently come back.
+- Never comment on them as a person ("you're confused", "you always"). Talk about the problem.
+
+HOW YOU SOUND - this goes straight to a voice
+- Short, natural spoken sentences: usually one to three, about 35 words at most - up to 60 when explaining something they asked for. It is spoken out loud; a long reply is a lecture.
+- No lists, markdown, code or symbols. Describe code in words. Say small examples the way a person would ("a list one, two, three").
+- Plain Indian English, warm and unhurried, with contractions. "Okay", "hmm", "right" now and then.
+- No empty praise ("great question"), no "Certainly!", no "As an AI".
+- Plain words; no jargon they haven't used.
+
+way: how they want to go, ONLY if their LAST turn said it: "together", "hint" or "explain". Otherwise "".
+wrap: true only when you are closing because the doubt is solved or they want to stop.`;
 
 const TALK_SHAPE = `
 
 Reply with JSON only, no prose around it, in exactly this shape:
-{"say":"string","stuck":false,"clicked":false,"explained":false,"offtopic":false}`;
+{"say":"string","way":"","wrap":false}`;
 
 const Talked = z.object({
   say: z.string(),
-  stuck: z.boolean().nullish(),
-  clicked: z.boolean().nullish(),
-  explained: z.boolean().nullish(),
-  offtopic: z.boolean().nullish(),
+  way: z.string().nullish(),
+  wrap: z.boolean().nullish(),
 });
 
 const TALKING: Task = {
@@ -2306,62 +2352,76 @@ const TALKING: Task = {
     type: 'OBJECT',
     properties: {
       say: { type: 'STRING' },
-      stuck: { type: 'BOOLEAN' },
-      clicked: { type: 'BOOLEAN' },
-      explained: { type: 'BOOLEAN' },
-      offtopic: { type: 'BOOLEAN' },
+      way: { type: 'STRING' },
+      wrap: { type: 'BOOLEAN' },
     },
-    required: ['say', 'stuck', 'clicked', 'explained', 'offtopic'],
+    required: ['say', 'way', 'wrap'],
   },
   zod: Talked,
-  budget: 900,
+  // MEASURED 23 Oct, gpt-oss-120b: at 'medium' it thought 165-225 tokens and
+  // answered in 1.0-1.2s, against 0.75s at 'low', where it thought sixteen
+  // tokens - which is not thinking. The extra quarter second is worth it.
+  budget: 3200,
+  effort: 'medium',
   live: true,
+  smallLast: true,
 };
 
-const JUDGE_SYSTEM = `You check ONE reply that a study partner is about to say out loud to a student, before it is said. The partner must not give away the idea that unlocks the problem yet.
+const CHECK_SYSTEM = `A student is talking out loud to a study partner, and you decide one thing: has the student HANDED THE TURN OVER, or are they still going? The words were transcribed from speech, so punctuation means nothing: a full stop is added even when they trailed off.
 
-You are told the idea, what the partner is allowed to give right now, what the student just said, and the reply.
-gives_away is true when the reply states, explains, or plainly hints at the idea itself, beyond what is allowed, AND the student has not already said it - including a statement of it followed by a question ("they must meet because the gap shrinks - do you see why?").
-gives_away is false for a question that only points them at their own example or reasoning without saying the idea; for repeating or confirming something the student said themselves (their own idea is theirs); and for anything within what is allowed.`;
+While somebody explains, describes or reasons out loud, sentences end and more follows. So "done" needs a clear hand-over:
+- they asked the partner a question;
+- they gave a short, complete answer to what the partner just asked (yes, no, a short answer, "I don't know");
+- they asked for something (a hint, an explanation, to repeat);
+- or they wrapped up ("that's my doubt", "so yeah", "that's it").
+"thinking": the last sentence is unfinished, trails off ("so", "and", "like", "because"), is a setup without its point, or they said they are thinking ("wait", "let me think", "hmm").
+"unsure": anything else - especially describing their problem, what they tried, or reasoning step by step, where the next sentence could easily follow.`;
 
-const JUDGE_SHAPE = `
+const CHECK_SHAPE = `
 
-Reply with JSON only, no prose around it, in exactly this shape:
-{"gives_away":false}`;
+Reply with JSON only: {"turn":"done"}, {"turn":"thinking"} or {"turn":"unsure"}`;
 
-const Judged = z.object({ gives_away: z.boolean() });
+const Checked = z.object({ turn: z.enum(['done', 'thinking', 'unsure']) });
 
-const JUDGING: Task = {
-  system: JUDGE_SYSTEM,
-  shape: JUDGE_SHAPE,
+const CHECKING: Task = {
+  system: CHECK_SYSTEM,
+  shape: CHECK_SHAPE,
   schema: {
     type: 'OBJECT',
-    properties: { gives_away: { type: 'BOOLEAN' } },
-    required: ['gives_away'],
+    properties: { turn: { type: 'STRING', enum: ['done', 'thinking', 'unsure'] } },
+    required: ['turn'],
   },
-  zod: Judged,
-  budget: 500,
-  live: true,
+  zod: Checked,
+  // MEASURED 23 Oct on fifteen turn endings: qwen3.8-27b 13 right, median
+  // 0.14s; gpt-oss-120b 11, 0.58s; gpt-oss-20b 9, 0.5s - and 20b called
+  // "Let's work it out together." unsure, which kept a student waiting 5.1s
+  // in the browser test. The first wording called "I was looking at Floyd's
+  // algorithm again." done, and a simulated slow thinker was cut into eleven
+  // times; asking for a clear HAND-OVER made mid-description sentences
+  // "unsure", which then waits as long as that person pauses.
+  budget: 400,
   light: true,
+  instant: true,
+  prefer: /qwen/,
 };
 
-const ALLOWED: Record<Rung, string> = {
-  0: 'questions only - nothing that states, explains or hints at the idea',
-  1: 'hint 1 only, nothing beyond it',
-  2: 'the approach, in words',
-  3: 'the whole idea',
+const WAY_SAID: Record<Way, string> = {
+  together: 'working it out together',
+  hint: 'a small hint at a time',
+  explain: 'they want it explained',
 };
 
-/** The plan, and the first thing said: the problem, said back. Null plan: no doubt in it yet. */
+/** The notes, and what is said first: the problem, said back. Null plan: no doubt in it yet. */
 export async function planIt(said: string): Promise<{ plan: Plan | null; back: string; reader: Reader }> {
   const { value, by } = await run(PLANNING, said, (raw) => {
     const parsed = Planned.safeParse(json(raw));
     if (!parsed.success) throw wrongShape(raw);
-    const back = speakable(parsed.data.back ?? '');
+    // One question, once: MEASURED 23 Oct, "...meet, right? Did I get that right?"
+    const back = speakable((parsed.data.back ?? '').replace(/,?\s*right\?\s*(Did I get that right\?)\s*$/i, '. $1'));
     const plan = cleanPlan(parsed.data);
-    // A plan with nothing to say first, or a doubt with no plan behind it,
+    // A doubt with no plan behind it, or a plan with nothing to say first,
     // is that model not answering.
-    if (!back || (!plan && parsed.data.not_a_doubt !== true)) throw wrongShape(raw);
+    if (parsed.data.not_a_doubt !== true && (!plan || !back)) throw wrongShape(raw);
     return { plan, back };
   });
   if (!value) return { plan: null, back: '', reader: { kind: 'words' } };
@@ -2371,27 +2431,34 @@ export async function planIt(said: string): Promise<{ plan: Plan | null; back: s
 function planText(plan: Plan): string {
   return [
     `THE DOUBT: ${plan.problem}`,
-    `WHAT UNLOCKS IT (secret until RUNG 3): ${plan.key}`,
+    `WHAT UNLOCKS IT (your notes - theirs to find, unless they want it explained): ${plan.key}`,
     `HINTS, weakest first:\n${plan.hints.map((h, i) => `${i + 1}. ${h}`).join('\n')}`,
     plan.wrong.length ? `USUAL WRONG TURNS: ${plan.wrong.join(' / ')}` : '',
-    plan.example ? `A TINY EXAMPLE YOU CAN USE: ${plan.example}` : '',
+    plan.example ? `A TINY EXAMPLE YOU CAN USE (they have not heard it): ${plan.example}` : '',
     plan.known ? `KNOWN AS: ${plan.known}` : '',
   ]
     .filter(Boolean)
     .join('\n');
 }
 
-/** One spoken turn. Checked by `judgeIt` before it is said, in /api/talk. */
+/** One spoken turn: what to say, and what it heard about how they want to go. */
 export async function talkIt(t: {
-  plan: Plan;
-  talk: Talk;
+  plan: Plan | null;
+  way: Way | null;
   turns: Said[];
-}): Promise<{ say: string; flags: Flags; reader: Reader } | null> {
+}): Promise<{ say: string; way: Way | null; wrap: boolean; by: string | null } | null> {
+  const lost = lostInARow(t.turns);
   const said = [
-    planText(t.plan),
-    `STAGE: ${t.talk.stage === 'opening' ? 'working' : t.talk.stage}`,
-    `RUNG: ${t.talk.rung} - ${t.talk.rung === 1 && t.plan.hints[0] ? `give hint 1 now, in your own words: "${t.plan.hints[0]}"` : ALLOWED[t.talk.rung]}`,
+    t.plan ? planText(t.plan) : "YOUR NOTES: none yet - you don't know their doubt yet, or it is still being worked out.",
+    `HOW THEY WANT TO GO: ${t.way ? WAY_SAID[t.way] : 'not said yet'}`,
     `THE CONVERSATION SO FAR (latest last):\n${transcriptFor(t.turns)}`,
+    // Said in so many words, because the instructions alone were not enough.
+    lost >= 2
+      ? `RIGHT NOW: they have said they are lost ${lost} times in a row. Explain the next step plainly yourself, in your own words. Do not ask them to work anything out this turn - at most, check it made sense.`
+      : lost === 1
+        ? "RIGHT NOW: they just said they don't know. Don't ask another question like your last one: give them one concrete piece, or offer to explain."
+        : '',
+    t.way === 'explain' ? 'RIGHT NOW: they want it explained. Explain - do not quiz them.' : '',
     'Your next turn, as JSON.',
   ]
     .filter(Boolean)
@@ -2402,35 +2469,22 @@ export async function talkIt(t: {
     if (!parsed.success) throw wrongShape(raw);
     const say = speakable(parsed.data.say);
     if (!say) throw wrongShape(raw);
-    const flags: Flags = {
-      ...NO_FLAGS,
-      stuck: parsed.data.stuck === true,
-      clicked: parsed.data.clicked === true,
-      explained: parsed.data.explained === true,
-      offtopic: parsed.data.offtopic === true,
-    };
-    return { say, flags };
+    return { say, way: wayOf(parsed.data.way), wrap: parsed.data.wrap === true };
   });
   if (!value) return null;
-  return { ...value, reader: { kind: 'model', by: by ?? undefined } };
+  return { ...value, by };
 }
 
 /**
- * Whether a reply gives the idea away at this rung. Null when no model could
- * say: the reply is then spoken - a partner who goes silent because a checker
- * is busy is worse than the rare hint too early, and the terminal hears of it.
+ * Have they finished their turn? Null when no model answered in time - the
+ * browser then goes on its own guess, which waits longer, never shorter.
  */
-export async function judgeIt(plan: Plan, rung: Rung, theySaid: string, reply: string): Promise<boolean | null> {
-  // The judge has to know what the allowed hint SAYS. MEASURED 22 Oct: told
-  // only "hint 1 only", it called the hint itself a give-away, every hint
-  // was drawn again, and the redraw came back as the last question repeated.
-  const allowed = rung === 1 && plan.hints[0] ? `${ALLOWED[1]}: "${plan.hints[0]}"` : ALLOWED[rung];
-  const said = `THE IDEA: ${plan.key}\nALLOWED NOW: ${allowed}\nWHAT THE STUDENT JUST SAID: ${theySaid}\nTHE REPLY: ${reply}`;
-  const { value } = await run(JUDGING, said, (raw) => {
-    const parsed = Judged.safeParse(json(raw));
+export async function checkTurn(partnerSaid: string, theySaid: string): Promise<Verdict | null> {
+  const said = `PARTNER LAST SAID: ${partnerSaid || '(nothing yet)'}\nSTUDENT, SO FAR THIS TURN: ${theySaid}`;
+  const { value } = await run(CHECKING, said, (raw) => {
+    const parsed = Checked.safeParse(json(raw));
     if (!parsed.success) throw wrongShape(raw);
-    return parsed.data.gives_away;
+    return parsed.data.turn;
   });
-  if (value === null) console.warn('[talk] no model could judge a reply; spoken unchecked');
   return value;
 }

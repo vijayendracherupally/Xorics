@@ -32,7 +32,7 @@ import { useWaiting } from '@/components/Waiting';
 import { useChrome } from '@/lib/chrome';
 import { letGo } from '@/lib/following';
 import { useTalk, type Phase } from '@/lib/talking';
-import type { Rung } from '@/lib/talk';
+import { summarise, type TurnLog } from '@/lib/talk';
 import { dropCarried, readCarried, type Carried } from '@/lib/talk-entry';
 import { consider } from '@/lib/use-checkin';
 import { useUser } from '@/lib/use-user';
@@ -69,6 +69,9 @@ function Talking({ userId, onAgain }: { userId: string; onAgain: () => void }) {
   // Mounted only in the browser (the page waits for the session), so reading
   // this tab's storage here never differs from a server render.
   const [carried] = useState<Carried | null>(() => readCarried());
+  // The turn-by-turn timing on the last screen, for whoever is tuning it:
+  // /talk?debug once, and it stays on in this browser.
+  const [debug] = useState(() => debugOn());
   useChrome({ paper: t.phase === 'speaking' });
 
   // Somebody is at their room: a person comes first.
@@ -99,6 +102,7 @@ function Talking({ userId, onAgain }: { userId: string; onAgain: () => void }) {
         signedOut={t.refused === 'signed-out'}
         roomUp={Boolean(waiting.mine)}
         from={carried?.from ?? null}
+        log={debug ? t.log : null}
         onAgain={() => {
           dropCarried();
           onAgain();
@@ -146,8 +150,8 @@ function Ready({
           title={carried ? 'Talk it through out loud, now.' : 'Say your doubt out loud. It talks back.'}
           sub={
             carried
-              ? 'An AI study partner. It starts from your doubt, so you won’t say it twice. It asks one thing at a time, waits while you think, and gives the answer only if you ask.'
-              : 'An AI study partner. It asks one thing at a time, waits while you think, and won’t hand you the answer unless you ask for it.'
+              ? 'An AI study partner. It starts from your doubt, so you won’t say it twice, and it waits till you’re done before it speaks. Work it out together, take a hint, or just ask it to explain.'
+              : 'An AI study partner. Talk to it like you’d talk to a friend - it waits till you’re done before it speaks. Work it out together, take a hint, or just ask it to explain.'
           }
         />
         {carried && (
@@ -208,13 +212,6 @@ function Ready({
 
 /* ---- the conversation ---------------------------------------------------- */
 
-const NUDGE_LABEL: Record<Rung, string | null> = {
-  0: 'NUDGE',
-  1: 'ANOTHER HINT',
-  2: 'THE WHOLE IDEA',
-  3: null,
-};
-
 function statusOf(phase: Phase, micOn: boolean, holding: boolean): string {
   if (phase === 'speaking') return 'SPEAKING';
   if (phase === 'thinking') return 'THINKING';
@@ -229,8 +226,9 @@ function Conversation({ t, onDone }: { t: ReturnType<typeof useTalk>; onDone: (o
   const lastIt = [...t.turns].reverse().find((x) => x.who === 'it')?.text ?? '';
   const caption = speaking ? t.line : lastIt;
   const earlier = t.turns.slice(0, Math.max(0, t.turns.length - 2)).slice(-6);
-  const nudgeLabel = t.talk.stage === 'working' ? NUDGE_LABEL[t.talk.rung] : null;
-  const closing = t.talk.stage === 'closing' && t.phase === 'listening';
+  // Once it knows the doubt, either way of asking for help is one press away.
+  const helping = t.stage !== 'opening' && t.phase === 'listening';
+  const closing = t.stage === 'closing' && t.phase === 'listening';
   const blocked = t.listen.blocked === 'denied' || t.listen.blocked === 'no-mic';
 
   const placeholder = blocked
@@ -295,10 +293,17 @@ function Conversation({ t, onDone }: { t: ReturnType<typeof useTalk>; onDone: (o
           )}
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            {nudgeLabel && t.phase === 'listening' && (
-              <button type="button" className="btn-quiet" onClick={t.nudge}>
-                {nudgeLabel}
-              </button>
+            {helping && (
+              <>
+                <button type="button" className="btn-quiet" onClick={t.hint}>
+                  A HINT
+                </button>
+                {t.way !== 'explain' && (
+                  <button type="button" className="btn-quiet" onClick={t.explain}>
+                    JUST EXPLAIN IT
+                  </button>
+                )}
+              </>
             )}
           </div>
 
@@ -385,6 +390,7 @@ function Ended({
   signedOut,
   roomUp,
   from,
+  log,
   onAgain,
 }: {
   outcome: Outcome;
@@ -392,6 +398,8 @@ function Ended({
   /** Their doubt is still up in Rooms - not solved here, so a person may yet come. */
   roomUp: boolean;
   from: Carried['from'] | null;
+  /** The timing of every turn, shown only with debug on. */
+  log: TurnLog[] | null;
   onAgain: () => void;
 }) {
   const title = signedOut
@@ -410,6 +418,7 @@ function Ended({
     <main className="flex min-h-screen flex-col">
       <div className="flex-1 px-5 pt-10 md:px-16 md:pt-14">
         <ScreenHead eyebrow="TALK IT THROUGH" title={title} sub={`${where}Nothing from this conversation is kept.`} />
+        {log && log.length > 0 && <Timing log={log} />}
       </div>
       <footer className="action-bar">
         <Link href="/home" className="btn btn-secondary">
@@ -429,5 +438,83 @@ function Ended({
         )}
       </footer>
     </main>
+  );
+}
+
+/* ---- the timing, for whoever is tuning it -------------------------------- */
+
+const DEBUG_KEY = 'honest-room.talk.debug';
+
+function debugOn(): boolean {
+  try {
+    if (new URLSearchParams(window.location.search).has('debug')) localStorage.setItem(DEBUG_KEY, '1');
+    return localStorage.getItem(DEBUG_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+const secs = (ms: number | null) => (ms === null ? '-' : `${(ms / 1000).toFixed(1)}s`);
+
+/** Every turn's numbers - never a word - and a way to copy them out. */
+function Timing({ log }: { log: TurnLog[] }) {
+  const [copied, setCopied] = useState(false);
+  const s = summarise(log);
+  return (
+    <section className="panel mt-8 max-w-[64ch]">
+      <div className="panel-head">
+        <span>TIMING</span>
+        <button
+          type="button"
+          className="btn-quiet"
+          onClick={() => {
+            void navigator.clipboard
+              .writeText(JSON.stringify({ summary: s, turns: log }))
+              .then(() => setCopied(true))
+              .catch(() => {});
+          }}
+        >
+          {copied ? 'COPIED' : 'COPY'}
+        </button>
+      </div>
+      <div className="panel-body">
+        <p className="t-label">
+          {s.turns} TURNS · CUT IN {s.cutIns} · STOPPED {s.stopped} · WAITED {secs(s.medianWaitMs)} · REPLY{' '}
+          {secs(s.medianReplyMs)} · FIRST SOUND {secs(s.medianFirstSoundMs)} · LONGEST PAUSE {secs(s.longestPauseMs)}
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="t-label w-full" style={{ borderSpacing: '12px 4px', borderCollapse: 'separate' }}>
+            <thead>
+              <tr style={{ color: 'var(--on-ink-faint)' }}>
+                <th align="left">#</th>
+                <th align="left">HOW</th>
+                <th align="left">BY</th>
+                <th align="right">WAITED</th>
+                <th align="right">PAUSES</th>
+                <th align="right">REPLY</th>
+                <th align="right">SOUND</th>
+                <th align="left" />
+              </tr>
+            </thead>
+            <tbody>
+              {log.map((x, i) => (
+                <tr key={i}>
+                  <td>{i + 1}</td>
+                  <td>{x.how.toUpperCase()}</td>
+                  <td>{x.decidedBy === 'check' ? `CHECK ${secs(x.checkMs)}` : x.decidedBy.toUpperCase()}</td>
+                  <td align="right">{x.decidedBy === 'them' ? '-' : secs(x.waitedMs)}</td>
+                  <td align="right">{x.pauses.length ? x.pauses.map((p) => secs(p)).join(' ') : '-'}</td>
+                  <td align="right">{secs(x.replyMs)}</td>
+                  <td align="right">{secs(x.firstSoundMs)}</td>
+                  <td style={{ color: 'var(--accent)' }}>
+                    {[x.cutIn && 'CUT IN', x.stopped && 'STOPPED'].filter(Boolean).join(' ')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }

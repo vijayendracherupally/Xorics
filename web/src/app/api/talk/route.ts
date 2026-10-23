@@ -1,25 +1,33 @@
 /**
- * The voice partner's side of the conversation (22 Oct). The rules are in
- * `lib/talk.ts`, the three model calls in `lib/reader.ts`, the voice in
- * `lib/speaking.ts`; the whole design is VOICE-PARTNER.md.
+ * The voice partner's side of the conversation (22 Oct, rebuilt 23 Oct). The
+ * rules are in `lib/talk.ts`, the three model calls in `lib/reader.ts`, the
+ * voice in `lib/speaking.ts`; the design is VOICE-PARTNER.md.
  *
  * GET  - is there a partner to talk to at all (a model and a voice)? Public:
  *        it spends nothing.
  * POST - with the microphone's ticket in `x-hear` (counted once per session
  *        against the person's day by `/api/listen`):
- *   `{ mode: 'plan', said, voice }` - the doubt has been said: make the plan
- *        and say the problem back.
- *   `{ mode: 'turn', plan, talk, turns, voice }` - their turn is over: our
- *        reply, CHECKED for giving the idea away before it is spoken.
- * Both answer `{ say: string[], audio }`: the reply in the sentences it is
- * spoken in, and the first one already spoken (base64 MP3), so the browser
- * can start talking while it asks for the rest from `/api/say`.
+ *   `{ mode: 'check', said, it }` - have they finished their turn? A small
+ *        model's verdict, or null; no voice.
+ *   `{ mode: 'plan', said, voice, speak? }` - there is a doubt in what they
+ *        said: the private notes, and the problem said back (spoken unless
+ *        `speak` is false - the notes made beside a conversation are silent).
+ *   `{ mode: 'open', way, turns, voice }` - their turn is over and there are
+ *        no notes yet: if what they have said holds a doubt, the notes are made
+ *        and the doubt is SAID BACK - never answered on the spot (23 Oct, the
+ *        browser test: a reply made before the notes answered the whole doubt
+ *        in three long sentences); if not, an ordinary reply.
+ *   `{ mode: 'turn', plan, way, turns, voice }` - their turn is over: our reply.
+ * A spoken answer is `{ say: string[], audio }`: the reply in the sentences it
+ * is spoken in, the first one already spoken (base64 MP3), so the browser can
+ * start talking while it asks for the rest from `/api/say`.
  *
- * Nothing here is kept. What they said is sent to a model and dropped.
+ * Nothing here is kept. What they said is sent to a model and dropped. The
+ * server log gets one line of numbers per turn, never their words.
  */
 
 import { ticketOk } from '@/lib/hearing';
-import { judgeIt, planIt, providers, talkIt } from '@/lib/reader';
+import { checkTurn, planIt, providers, talkIt } from '@/lib/reader';
 import { speakIt, talkSpend, voiceAvailable, voiceOf, type VoiceName } from '@/lib/speaking';
 import {
   asksIfHuman,
@@ -27,21 +35,18 @@ import {
   distressed,
   DISTRESS_LINES,
   LOST_LINE,
-  mustGuard,
-  NO_FLAGS,
   NOT_A_PERSON,
-  fallbackFor,
   sentencesOf,
-  soundsStuck,
   spokenParts,
-  type Flags,
+  theirWords,
+  wayOf,
+  wordCount,
   type Plan,
   type Said,
-  type Stage,
-  type Talk,
+  type Way,
 } from '@/lib/talk';
 
-/** Most turns sent back to us; the reader keeps the latest fourteen anyway. */
+/** Most turns sent back to us; the reader keeps the latest two dozen anyway. */
 const MOST_TURNS = 60;
 const MOST_TURN_CHARS = 2000;
 const MOST_SAID_CHARS = 8000;
@@ -50,14 +55,12 @@ export async function GET() {
   return Response.json({ available: providers().length > 0 && voiceAvailable() });
 }
 
-type Guarded = 'unchecked' | 'ok' | 'replaced' | 'unjudged';
-
 type Reply = {
   say: string[];
   audio: string | null;
   plan?: Plan | null;
-  flags: Flags;
-  guarded: Guarded;
+  way?: Way | null;
+  wrap?: boolean;
   /** Where the time went, for measuring. Never a vendor's name. */
   ms: Record<string, number>;
 };
@@ -81,121 +84,92 @@ function turnsOf(raw: unknown): Said[] {
     .filter((t) => t.text);
 }
 
-const STAGES: Stage[] = ['opening', 'working', 'back', 'closing'];
-
-function talkOf(raw: unknown): Talk {
-  const o = (raw ?? {}) as { stage?: unknown; rung?: unknown; stuck?: unknown };
-  const stage = STAGES.includes(o.stage as Stage) ? (o.stage as Stage) : 'working';
-  const rung = [0, 1, 2, 3].includes(o.rung as number) ? (o.rung as Talk['rung']) : 0;
-  const stuck = typeof o.stuck === 'number' && o.stuck >= 0 ? Math.min(9, Math.floor(o.stuck)) : 0;
-  return { stage, rung, stuck };
-}
+const textOf = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /** Said whatever a model thinks: distress, and "are you a real person?". */
 async function fixed(lines: string[], voice: VoiceName, began: number): Promise<Reply> {
-  return {
-    say: lines,
-    audio: await spoken(lines, voice),
-    flags: NO_FLAGS,
-    guarded: 'unchecked',
-    ms: { total: Date.now() - began },
-  };
+  return { say: lines, audio: await spoken(lines, voice), ms: { total: Date.now() - began } };
 }
 
 export async function POST(request: Request) {
   const began = Date.now();
   const ticket = request.headers.get('x-hear');
   if (!ticket || !ticketOk(ticket)) return Response.json({ error: 'ticket' }, { status: 401 });
-  if (!talkSpend(ticket, 'turn')) return Response.json({ error: 'ticket' }, { status: 401 });
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return Response.json({ error: 'empty' }, { status: 400 });
   const voice = voiceOf(body.voice);
 
-  if (body.mode === 'plan') {
-    const said = typeof body.said === 'string' ? body.said.trim().slice(0, MOST_SAID_CHARS) : '';
+  if (body.mode === 'check') {
+    if (!talkSpend(ticket, 'check')) return Response.json({ error: 'ticket' }, { status: 401 });
+    const said = textOf(body.said, MOST_TURN_CHARS);
     if (!said) return Response.json({ error: 'empty' }, { status: 400 });
-    if (distressed(said)) return Response.json(await fixed(DISTRESS_LINES, voice, began));
+    const turn = await checkTurn(textOf(body.it, MOST_TURN_CHARS), said);
+    return Response.json({ turn, ms: { total: Date.now() - began } });
+  }
+
+  if (!talkSpend(ticket, 'turn')) return Response.json({ error: 'ticket' }, { status: 401 });
+
+  if (body.mode === 'plan') {
+    const said = textOf(body.said, MOST_SAID_CHARS);
+    if (!said) return Response.json({ error: 'empty' }, { status: 400 });
+    const aloud = body.speak !== false;
+    if (aloud && distressed(said)) return Response.json(await fixed(DISTRESS_LINES, voice, began));
 
     const { plan, back } = await planIt(said);
     const planned = Date.now();
+    if (!aloud) return Response.json({ say: [], audio: null, plan, ms: { plan: planned - began } } satisfies Reply);
     const say = sentencesOf(back || LOST_LINE);
     const reply: Reply = {
       say,
       audio: await spoken(say, voice),
       plan,
-      flags: NO_FLAGS,
-      guarded: 'unchecked',
       ms: { plan: planned - began, voice: Date.now() - planned, total: Date.now() - began },
     };
     return Response.json(reply);
   }
 
-  // A turn.
-  const plan = cleanPlan(body.plan);
-  const talk = talkOf(body.talk);
+  // A turn, or the first one with a doubt in it.
+  const way = wayOf(body.way);
   const turns = turnsOf(body.turns);
   const last = [...turns].reverse().find((t) => t.who === 'them')?.text ?? '';
-  if (!plan || !last) return Response.json({ error: 'empty' }, { status: 400 });
+  if (!last) return Response.json({ error: 'empty' }, { status: 400 });
 
   if (distressed(last)) return Response.json(await fixed(DISTRESS_LINES, voice, began));
   if (asksIfHuman(last)) return Response.json(await fixed(sentencesOf(NOT_A_PERSON), voice, began));
 
-  // Their own "I don't know" counts as stuck whatever a model thought - on
-  // the first draft and on a redrawn one.
-  const theirStuck = soundsStuck(last);
-  const withStuck = (f: Flags): Flags => ({ ...f, stuck: f.stuck || theirStuck });
-  const drawn = await talkIt({ plan, talk, turns });
+  let plan = cleanPlan(body.plan);
+  if (body.mode === 'open' && !plan) {
+    const made = await planIt(theirWords(turns));
+    if (made.plan && made.back) {
+      const planned = Date.now();
+      const say = sentencesOf(made.back);
+      console.log(`[talk] open ${JSON.stringify({ by: made.reader.by ?? 'none', plan: planned - began, turns: turns.length })}`);
+      return Response.json({
+        say,
+        audio: await spoken(say, voice),
+        plan: made.plan,
+        ms: { plan: planned - began, voice: Date.now() - planned, total: Date.now() - began },
+      } satisfies Reply);
+    }
+    plan = null;
+  }
+
+  const drawn = await talkIt({ plan, way, turns });
   const talked = Date.now();
-  const first = drawn && { ...drawn, flags: withStuck(drawn.flags) };
-  if (!first) {
-    const say = sentencesOf(LOST_LINE);
-    return Response.json({
-      say,
-      audio: await spoken(say, voice),
-      flags: NO_FLAGS,
-      guarded: 'unchecked',
-      ms: { talk: talked - began, total: Date.now() - began },
-    } satisfies Reply);
-  }
-
-  // They said the idea themselves: confirming it is theirs, not ours to give away.
-  if (!mustGuard(talk) || first.flags.clicked) {
-    const say = spokenParts(first.say);
-    return Response.json({
-      say,
-      audio: await spoken(say, voice),
-      flags: first.flags,
-      guarded: 'unchecked',
-      ms: { talk: talked - began, voice: Date.now() - talked, total: Date.now() - began },
-    } satisfies Reply);
-  }
-
-  // The check and the voice at once: speaking the first sentence takes about
-  // as long as judging the reply, so the check costs almost nothing in time.
-  const firstSay = spokenParts(first.say);
-  const [gives, audio] = await Promise.all([judgeIt(plan, talk.rung, last, first.say), spoken(firstSay, voice)]);
-  const judged = Date.now();
-  if (gives !== true) {
-    return Response.json({
-      say: firstSay,
-      audio,
-      flags: first.flags,
-      guarded: gives === false ? 'ok' : 'unjudged',
-      ms: { talk: talked - began, check: judged - talked, total: judged - began },
-    } satisfies Reply);
-  }
-
-  // It gave the idea away. Not drawn again - that took eight seconds (22 Oct) -
-  // but replaced at once by a line the plan made for this moment.
-  console.warn(`[talk] a reply gave the idea away at rung ${talk.rung}; replaced from the plan`);
-  const lastIt = [...turns].reverse().find((t) => t.who === 'it')?.text ?? '';
-  const say = spokenParts(fallbackFor(plan, talk.rung, lastIt));
+  const say = spokenParts(drawn?.say || LOST_LINE);
+  const audio = await spoken(say, voice);
+  const ms = { talk: talked - began, voice: Date.now() - talked, total: Date.now() - began };
+  // Numbers only - which model answered, how long each part took, how many
+  // words each side said. Never the words.
+  console.log(
+    `[talk] turn ${JSON.stringify({ by: drawn?.by ?? 'none', ...ms, turns: turns.length, theirWords: wordCount(last), ourWords: wordCount(say.join(' ')), plan: Boolean(plan), way })}`,
+  );
   return Response.json({
     say,
-    audio: await spoken(say, voice),
-    flags: first.flags,
-    guarded: 'replaced',
-    ms: { talk: talked - began, check: judged - talked, total: Date.now() - began },
+    audio,
+    way: drawn?.way ?? null,
+    wrap: drawn?.wrap ?? false,
+    ms,
   } satisfies Reply);
 }

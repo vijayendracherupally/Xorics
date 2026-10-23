@@ -339,6 +339,7 @@ node server/check-scale-sql.ts                          # scale.sql EXECUTED: th
 node server/check-talk.ts                               # the voice partner: turns, the ladder, what may be spoken, distress, echo
 ENGINE_UNTIL=scale.sql node server/check-engine-sql.ts  # the whole engine suite against the database after scale.sql
 node server/bench-match.ts scale.sql                    # (not a suite) what match_me / rooms_now cost with 10-200 waiting
+node --no-warnings server/sim-talk.ts [pauser]          # (not a suite, spends free allowance) simulated students vs the voice partner
 node server/check-signaling.js                         # local ws server (needs dev running)
 node --env-file=.env.local server/check-supabase.js    # Supabase transport
 node --env-file=.env.local server/check-door.ts        # the door + the matchmaker's answers, over per-person inboxes, real network
@@ -2732,6 +2733,65 @@ I get that right?"), a typed reply -> the next question in 1.7s. check-talk,
 all 31 pure suites, tsc, lint, build. **NOT verified:** the pause on a real
 knock (needs two accounts), /doubt's option on screen (needs an open doubt on
 an account), a real microphone, a signed-in session on xorics.com.
+
+## 23 October - the voice partner, rebuilt (free models only, his call)
+
+His first real try: "pathetic... it won't even listen to me. Even if I say I
+don't know, it just keeps on asking me a question... what type of an agent
+really starts right away asking questions?", and "you got to calculate it
+properly. You simply can't live in assumptions." Every fault was OUR rules,
+none the model's, and he chose to stay on the free tier ("no money right
+now"). VOICE-PARTNER.md section 0 has the table; the short version:
+- **Whose turn** (`guessTurn`, `waitFor` in talk.ts; the check in reader.ts):
+  the old rule trusted the full stop Whisper puts on EVERY phrase, so it spoke
+  1.5s into any pause. Now the words decide where they plainly can (a
+  question, "I don't know", "wait, let me think", a dangling "and"), a small
+  model is asked where they cannot (`mode: 'check'`, qwen3.8-27b first:
+  MEASURED 13/15 right at 0.14s median vs gpt-oss-120b 11/15, gpt-oss-20b
+  9/15), and the WAIT comes from this person's own pauses (median and 90th
+  percentile, with three made-up priors 0.9/1.8/3.2s that real ones outweigh).
+  A pause they carry on after is learned; starting again while the reply is
+  made drops the reply and puts their words back together (a "cut-in",
+  recovered). The "okay" waits 500ms and is skipped if they are talking again.
+- **No ladder, no judge.** `beforeReply`/`afterReply`/rungs/`STUCK_CLIMB`/
+  `mustGuard`/`judgeIt`/`fallbackFor` are GONE. One reply call
+  (gpt-oss-120b at MEDIUM thinking, 1.0-1.2s measured; smallest models last),
+  told to think about the person first. `lostInARow` tells it in so many words
+  when they have said "I don't know" once (a concrete piece, no similar
+  question) or twice (explain the step plainly) - the instructions alone
+  still produced a question after two (measured in the browser).
+- **A person's opening:** "Hey! I'm your Xorics study partner. I'm an AI, so
+  just talk to me like you'd talk to a friend. What are you working on?"; the
+  first turn with a doubt in it goes through the notes (`mode: 'open'`) and is
+  SAID BACK, never answered on the spot (a reply made before the notes
+  answered the whole doubt, measured); then "work it out together, a hint, or
+  should I just explain it?" once; `way` is kept and the screen has A HINT /
+  JUST EXPLAIN IT (the NUDGE/ANOTHER HINT/THE WHOLE IDEA labels are gone).
+  Replies capped at 400 characters (four long sentences took 27-35s to say).
+- **Measured, not assumed:** every turn logs numbers, never words (`TurnLog`:
+  verdict, who decided, check ms, their pauses, wait, cut-in, interrupted,
+  reply ms, first-sound ms, server ms). `/talk?debug` once turns on a TIMING
+  table on the last screen with COPY (sticky: `honest-room.talk.debug`); the
+  last 300 turns stay in `honest-room.talk.timing`; the server logs one
+  `[talk] turn {...}` line of numbers per turn (which model, ms, word counts).
+- **Found on the way:** `SMALL = /20b|lite/` matched gpt-oss-1"20b", so the
+  largest model had been filed as a small one (light tasks asked it first,
+  and it would have been asked LAST for replies). Fixed.
+**Verified:** check-talk (rewritten), all 31 pure suites, tsc, lint, build;
+`server/sim-talk.ts` (NOT a suite - a model plays students who pause, say
+"I don't know", want it explained, chat first, through the shipping turn
+rules and real models): cut-ins on a slow thinker 11 -> 4, spoke over them 0;
+in the browser (dev, a `useUser` stub + dev-only gate bypass, both removed,
+identical to git; a fake microphone of TTS student lines with real pauses;
+audio MUTED): third run 0 cut-ins through 3.1-3.7s pauses, clear endings
+answered 1.2-1.5s after they stopped, first sound 2.0-3.5s after that, the
+doubt said back, the way asked, "I don't know" met with the step itself.
+**The free ceiling, said plainly:** gpt-oss-120b is 8,000 tokens a minute and
+a turn is ~2,000, so in a real conversation some turns are answered by
+qwen3.8-27b instead (instantly - a 429 rests the model only as long as Groq
+says). My testing used up today's GEMINI free allowance (23 Oct); Groq leads
+the pool, so reading still works. **NOT verified: a real microphone, a real
+person, a phone, xorics.com signed in** - his first test, with `?debug`.
 
 ## Environment traps
 

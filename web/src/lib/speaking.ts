@@ -71,15 +71,23 @@ export async function speakIt(text: string, voice: VoiceName): Promise<Uint8Arra
  */
 const MOST_TURNS = 240;
 const MOST_SAYS = 720;
-const spentOn = new Map<string, { turns: number; says: number; until: number }>();
+/** "Have they finished?" is asked at most once a pause - see checkTurn in reader.ts. */
+const MOST_CHECKS = 900;
+type Spent = { turns: number; says: number; checks: number; until: number };
+const spentOn = new Map<string, Spent>();
 
-export function talkSpend(ticket: string, what: 'turn' | 'say'): boolean {
+export function talkSpend(ticket: string, what: 'turn' | 'say' | 'check'): boolean {
   const now = Date.now();
   if (spentOn.size > 5000) for (const [k, v] of spentOn) if (v.until < now) spentOn.delete(k);
   const until = Number(ticket.split('.')[0]) * 1000;
-  const was = spentOn.get(ticket) ?? { turns: 0, says: 0, until };
-  const next = what === 'turn' ? { ...was, turns: was.turns + 1 } : { ...was, says: was.says + 1 };
-  if (next.turns > MOST_TURNS || next.says > MOST_SAYS) return false;
+  const was = spentOn.get(ticket) ?? { turns: 0, says: 0, checks: 0, until };
+  const next: Spent =
+    what === 'turn'
+      ? { ...was, turns: was.turns + 1 }
+      : what === 'say'
+        ? { ...was, says: was.says + 1 }
+        : { ...was, checks: was.checks + 1 };
+  if (next.turns > MOST_TURNS || next.says > MOST_SAYS || next.checks > MOST_CHECKS) return false;
   spentOn.set(ticket, next);
   return true;
 }

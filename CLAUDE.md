@@ -27,6 +27,13 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**23 OCT, LATER - DEPLOYED `dpl_F1BhJCKPjhYYSdyCCsC6s2Y7siSW`: LIVE WORDS
+WHILE YOU SPEAK** (the phrase so far heard every 1.2s, on every browser),
+sentences paused over stay one sentence, every heard word readable, and no
+scrollbar sliding in the speaking box - his notes on /speak and /hello.
+Checked live: /api/hear 401 without a ticket (live and final), /privacy
+dated 23 Oct with the new sentence, the new styles served. **A real voice
+in Brave is NOT verified** - his test. See "23 October, later - live words".
 **23 OCT - DEPLOYED `dpl_7iiXJT9NtuHtZ34DXMVMH1jwdDec`: THE VOICE PARTNER,
 REBUILT** after his first try ("won't listen", "keeps asking questions after
 I don't know", no proper start). Turn-taking from the words + a small model +

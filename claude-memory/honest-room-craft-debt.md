@@ -202,3 +202,13 @@ flat" is not something you can act on.
 
 See [[honest-room-build-state]], [[vijayendra-founder]],
 [[content-before-container]].
+
+**23 Oct 2026, his note: "that sidebar of sliding... you gotta be better at
+design."** A speaking box with a native scrollbar whose thumb slid with every
+phrase, type that stepped down in jumps, and most words drawn near-black (the
+`drop` weight) - each a screen that moves or hides while somebody uses it.
+**How to apply:** before shipping any surface that fills while someone talks
+or types, watch it fill (fake mic in the browser): no scrollbar inside it
+(fade the edge instead), no size jumps (ease them, size by settled content),
+every word the person said readable, and measure the page height at 1440x900
+and 390x844 after the change - a bigger box once made /hello 949px tall.

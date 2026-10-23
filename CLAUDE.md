@@ -27,6 +27,19 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**23 OCT, EVENING - DEPLOYED `dpl_A7jxELmHPxtJWqE9b9vaF65Avg8x`: XORICS,
+LIVE - ONE MODEL THAT HEARS AND SPEAKS (Gemini Live, free key), at the heart
+of the product.** His verdict on the partner: "stops for every minute sound"
+(the log: 7 of 13 turns answered ONE word), "the accent seems illiterate",
+nothing kept, nowhere on Home, and a Start button after saying a doubt. Now:
+the centre tab is TALK (one press, it greets you - no start screen), Home
+leads with the living mark, "Talk it through now" on /understood, six voices
+picked by ear, every conversation KEPT (/talks) with a note it remembers.
+**`supabase/talks.sql` IS HIS TO RUN** - until then conversations are kept on
+the device only (screens say so). Checked live: /api/live available, token +
+note POST 401 signed out, voices served, bom1. **A real mic, real speakers
+(echo), a phone and a signed-in xorics.com are NOT verified.** See "23
+October, evening - Xorics, live".
 **23 OCT, LATER - DEPLOYED `dpl_F1BhJCKPjhYYSdyCCsC6s2Y7siSW`: LIVE WORDS
 WHILE YOU SPEAK** (the phrase so far heard every 1.2s, on every browser),
 sentences paused over stay one sentence, every heard word readable, and no
@@ -352,7 +365,9 @@ node server/check-checkin.ts                            # the engine's spoken ch
 node server/check-brief.ts                              # the problem said back: nothing about the person, what travels, storage
 node server/check-phrases.ts                            # where a phrase ends, the .wav, invented words dropped, too-few-words
 node server/check-scale-sql.ts                          # scale.sql EXECUTED: the paced matchmaker, rooms_now, lobby_count, 30,000 a day
-node server/check-talk.ts                               # the voice partner: turns, the ladder, what may be spoken, distress, echo
+node server/check-talk.ts                               # the older partner (the fallback): turns, what may be spoken, distress, echo
+node server/check-live.ts                               # Xorics live: the gate ("yeah" never stops it), what it is told, the setup, the note
+node server/check-talks-sql.ts                          # talks.sql EXECUTED: only the owner reads/changes/deletes, cascade on delete
 ENGINE_UNTIL=scale.sql node server/check-engine-sql.ts  # the whole engine suite against the database after scale.sql
 node server/bench-match.ts scale.sql                    # (not a suite) what match_me / rooms_now cost with 10-200 waiting
 node --no-warnings server/sim-talk.ts [pauser]          # (not a suite, spends free allowance) simulated students vs the voice partner
@@ -2865,6 +2880,93 @@ joined into one, the new question kept its capital, single spaces; 1440x900:
 are sent while you talk (dated 23 Oct). **NOT verified: a real voice, Brave
 itself, a phone.** Live words can guess ahead for a moment on cut-off audio
 ("...all the time") until the final words land a second later.
+
+## 23 October, evening - Xorics, live (DEPLOYED `dpl_A7jxELmH…`)
+
+His test of the rebuilt partner, in his words: "it's just stopping at every
+moment, even for a very, very minute sound", "the accent seems way too
+illiterate" (Ethos's voice is "damn good"), "why is the conversation not
+kept?", "why is there no voice agent at homepage?", "why are we not even
+highlighting" it - "it's not even like a study partner... we can talk
+anything through it" - and after saying a doubt, "I just have to click
+through... start talking button. All this is kind of extra nonsense." The
+production log of that test (30 min retention - read it FIRST next time):
+7 of 13 turns answered after ONE word of his - a breath or a cough Whisper
+turned into a word became a turn; the voice stopped for any 0.25s sound; and
+live words hit Groq Whisper's 20-a-minute limit.
+
+**One model hears and speaks now: Gemini Live (`gemini-3.8-live`, free key,
+MEASURED 23 Oct).** 0.85-1.8s from the end of speech to its voice; four
+sessions at once on the free key; a 3s thinking pause mid-sentence NOT
+answered (it judges unfinished speech itself - "proactive audio" is always on
+for 3.8); a cough over its voice ignored (START_SENSITIVITY_LOW); a real
+cut-in stops it and it answers the correction; resumption across a dropped
+line keeps every word; Hinglish transcribed in Latin letters with
+`languageCodes: ['en-IN']` (without it a cut-in once came back in Devanagari).
+**What it got wrong, fixed on our side:** a "yeah" over its voice stopped it
+dead and it never carried on. `gateStep` (`lib/live-talk.ts`): while it talks
+the mic's audio is HELD (silence goes up) until 0.6s of voice in the last
+second, counted per 100ms chunk (`voicedChunk` - counted per 20ms frame,
+"Wait wait, sorry" took 2.9s to add up), then the held 1.5s goes up and OUR
+playback stops at once (waiting for the model's `interrupted` took 3s). In
+the browser: "yeah" over it -> carries on; a real cut-in -> stopped 1.5s
+after the clip began, the whole "Wait, wait. Sorry, I mean..." heard.
+
+**Where it lives.** `lib/live-talk.ts` (pure, `check-live.ts`): who it is
+(`systemText` - the senior friend, anything in their coding life, say the
+doubt back and check before helping, one question at most, "I don't know" ->
+a concrete piece, explain when asked, feelings first, Tele-MANAS 14416,
+always an AI, Rooms for a person), the ways in (`STARTERS`: a problem I
+solved / stuck / what to learn next / how today went; `doubt`; `again`),
+what it remembers (`Remembered`, the last 6 notes), the setup locked into the
+token (`setupFor`), the gate, the transcript, `cleanSummary`.
+`/api/live`: GET available; POST mints an ephemeral token
+(`v1beta/auth_tokens`, `bidiGenerateContentSetup` - the WHOLE setup is
+locked: a client setup saying "only say banana" changed nothing), counted as
+'listen', retried once (a mint took >8s once and dropped him onto the old
+partner); POST `{sum}` -> the note (`sumTalk` in reader.ts, ~0.8s, counted
+'read'). `lib/live-talking.ts` (`useLiveTalk`): browser -> Google directly
+(`BidiGenerateContentConstrained?access_token=`), the same `phrase-capture.js`
+worklet, 24 kHz playback, levels for the screen, the gate, words in order,
+kept every turn, reconnect from the resumption handle on `goAway`/drop, voice
+change mid-call (reconnect with the handle), distress matched on their words
+and a Tele-MANAS card with Call 14416, idle 3 min -> mic pauses.
+**React dev double-mount trap**: the unmount-ends-it effect ended every
+conversation as it began in dev; it ends only on a REAL unmount now
+(`mounted` ref + setTimeout 0).
+`lib/talks.ts`: conversations, on this device (`honest-room.talks.<uid>`, 40)
+and in `talks` (supabase/talks.sql - owner only, `check-talks-sql.ts` 16
+checks, cascade on account delete; deleting the account clears the local key
+via recovery.ts). Until talks.sql runs, device only; the first time the table
+answers, the device's go up. `noteTalk` writes the note after it ends (also
+when the screen is left mid-call, and on opening one that has none).
+`components/Living.tsx` (NOT Presence.tsx - that is the lobby's squares; I
+overwrote it once by mistake and restored it): the mark alive - breathes,
+dots swell with each voice, glows thinking, rings speaking.
+**Screens.** /talk starts on arrival (no Ready, no Start; a tap only if the
+browser held the sound back): the mark, its words on paper, yours on ink,
+THE CONVERSATION beside (laptop) / folded (phone), VOICE sheet (six, a sample
+each, `public/talk/voices/*.wav`, made by the model itself saying the line),
+TYPE, End -> "SAVED TO YOUR CONVERSATIONS" + title + note + still open; from a
+doubt, Solved / Not yet as before. The Talk tab pressed on an ended screen
+starts the next (`TALK_AGAIN` event - same address, so nothing else would).
+/talks + /talks/[id] (flows; read back, Carry on talking, Delete). Home:
+"What's on your mind?", the hero (mark, four starters, Start talking), YOUR
+CONVERSATIONS, "Rather talk to a person?". You: Conversations. Rooms and
+/doubt offers say Xorics. /understood: SAY IT AGAIN / Put it up for a person /
+**Talk it through now** (primary). The front page: NOBODY FREE? TALK TO XORICS
+under the hero. **The centre tab is Talk -> /talk** (agent first, people
+second - VOICE-PARTNER.md decision 1); /speak and /understood light Rooms.
+The old pipeline is `app/talk/legacy.tsx`, auto-started, used only when the
+live voice cannot be reached. /privacy: "When you talk to Xorics" + kept list.
+**Free-tier unknowns**: Google publishes no Live free limits (AI Studio's
+rate-limit page needs his login). Audio streams while the line is open (room
+tone too) - free now; for cost later, stop sending after the voice gate's
+hangover and send `audioStreamEnd` (untested: may make it answer mid-pause).
+**NOT verified:** a real microphone, laptop speakers (echo - the gate wants
+0.6s of voice at twice the usual margin while it talks, plus the browser's
+echo cancelling), a phone, Safari/iOS audio, signed in on xorics.com,
+talks.sql on his project. The voice samples: I cannot hear - he picks.
 
 ## Environment traps
 

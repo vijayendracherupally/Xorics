@@ -10,6 +10,21 @@ Ethos, for its patience and the time it gives people.
 every doubt can be talked through with the agent, by voice, from the first word.
 People stay as a second choice unless he says otherwise (decision 1 below).
 
+## 00. Rebuilt again, 23 October evening - read this first
+
+Sections 0 to 6 describe a pipeline (Whisper phrase by phrase, a turn check,
+a reply model, smallest.ai voices) that is now ONLY the fallback
+(`app/talk/legacy.tsx`). His test of it: it stopped "for every minute sound"
+(7 of 13 turns answered one word), the voice sounded "illiterate" next to
+Ethos's, nothing was kept, it was nowhere on Home, and there was a Start
+button after saying a doubt. What runs now is ONE model that hears and
+speaks - Gemini Live (`gemini-3.8-live`, free key) - called Xorics, the
+centre tab, starting the moment it is opened, keeping every conversation
+(`/talks`) and remembering the notes. Measured numbers, the gate that stops a
+"yeah" from interrupting it, and what is not yet verified: CLAUDE.md, "23
+October, evening - Xorics, live". Decision 1 below (agent first, people
+second) is what put it in the centre of the tab bar.
+
 ## 0. Rebuilt 23 October — read this before sections 4 to 6
 
 His verdict on the first version: "pathetic... it won't even listen to me. Even

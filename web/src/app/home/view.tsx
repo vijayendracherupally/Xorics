@@ -30,6 +30,15 @@
  * set-up still to do as rows in ONE panel instead of a card each, and the side
  * column holds what is worth a glance - the newest write-ups and the room code.
  *
+ * 23 OCTOBER - XORICS AT THE HEART OF IT. His words: "why is there no voice
+ * agent at homepage?... why are we not even highlighting" it, and it is not
+ * only for doubts - "anything that they have done throughout the day... the
+ * different coding problems they have done in different platforms". So the
+ * first thing under the greeting is the mark, alive, to talk to: one press
+ * and it is talking (no start screen), with four ways to begin if they want
+ * one, and the conversations they have had under it. A person is still a
+ * press away: Rooms, and "put it up for a person".
+ *
  * It still routes. Away for a few days with things on the record means the
  * return screen is the one thing offered, so neither screen has to know about
  * the other.
@@ -42,6 +51,10 @@ import { Crowd } from '@/components/Landing';
 import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
 import { Presence } from '@/components/Presence';
+import { Living } from '@/components/Living';
+import { STARTERS, type Intent } from '@/lib/live-talk';
+import { startTalk, useTalkAvailable, TALK_OFF } from '@/lib/talk-entry';
+import { nameOf, useTalks, whenOf } from '@/lib/talks';
 import { usePeople } from '@/components/People';
 import { Panel, ScreenHead } from '@/components/ui';
 import { howLong } from '@/lib/debrief';
@@ -206,7 +219,7 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
               ? 'Welcome back.'
               : room
                 ? 'Your room is open.'
-                : 'What are you stuck on?'
+                : 'What’s on your mind?'
         }
         sub={
           <span className="t-label flex items-center gap-3" style={{ color: 'var(--on-ink-label)' }}>
@@ -220,12 +233,12 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
         <div className="stagger flex min-w-0 flex-col gap-4">
           {owed ? (
             <Owed seconds={owed.seconds} />
-          ) : returning ? (
-            <Returning away={away ?? 0} />
-          ) : room ? (
-            <YourRoom room={room} now={now} />
           ) : (
-            <Compose />
+            <>
+              <TalkToXorics onTalk={(about) => router.push(startTalk({ about }))} />
+              <Conversations userId={userId} />
+              {returning ? <Returning away={away ?? 0} /> : room ? <YourRoom room={room} now={now} /> : <Compose />}
+            </>
           )}
 
           {picked && <PickedForYou picked={picked} onNotNow={() => dismiss(userId)} />}
@@ -258,30 +271,106 @@ function greeting(now: number): string {
 }
 
 /**
- * The way in, when there is no room up: one card that IS the microphone. The
- * headline already asks the question; this is where you answer it. The
- * square lights up under the cursor the way the real microphone does.
+ * Xorics, there to talk to: the mark, alive, and the press that starts it
+ * talking - no screen in between. Four ways to begin, for whoever wants one;
+ * the mark itself just opens the conversation.
+ */
+function TalkToXorics({ onTalk }: { onTalk: (about: Intent) => void }) {
+  const available = useTalkAvailable();
+  return (
+    <section className="card xo-hero max-w-[72ch]">
+      <button type="button" className="living-door justify-self-start" onClick={() => onTalk('open')} aria-label="Talk to Xorics">
+        <Living state="idle" size="clamp(108px, 18vw, 156px)" />
+      </button>
+      <div className="relative flex min-w-0 flex-col gap-4">
+        <div>
+          <p className="eyebrow">XORICS &middot; ANY TIME</p>
+          <p className="t-head mt-2" style={{ fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.08 }}>
+            Talk it through, out loud.
+          </p>
+          <p className="t-read mt-2" style={{ color: 'var(--on-ink-read)' }}>
+            A problem you cracked, one that&rsquo;s stuck, a rough contest, what to learn next. It waits while you
+            think, and it remembers.
+          </p>
+        </div>
+        {available === false ? (
+          <p className="t-label" style={{ color: 'var(--accent)' }}>
+            {TALK_OFF}
+          </p>
+        ) : (
+          <>
+            <div className="xo-starters">
+              {STARTERS.map((s) => (
+                <button key={s.id} type="button" className="chip" onClick={() => onTalk(s.id)}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="btn btn-primary act-accent self-start" onClick={() => onTalk('open')}>
+              <Icon name="mic" size={18} />
+              Start talking
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** The latest conversations with Xorics, kept - every one a press from here. */
+function Conversations({ userId }: { userId: string }) {
+  const { talks } = useTalks(userId);
+  if (!talks.length) return null;
+  return (
+    <Panel
+      title="YOUR CONVERSATIONS"
+      className="max-w-[72ch]"
+      meta={
+        <Link href="/talks" className="btn-quiet" style={{ minHeight: 32 }}>
+          ALL {talks.length}
+          <Icon name="arrow" size={16} />
+        </Link>
+      }
+    >
+      <div className="rows">
+        {talks.slice(0, 3).map((t) => (
+          <Link key={t.id} href={`/talks/${t.id}`} className="row-link">
+            <span className="min-w-0">
+              <span className="t-read block truncate" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+                {nameOf(t)}
+              </span>
+              <span className="t-label block truncate" style={{ color: 'var(--on-ink-faint)' }}>
+                {t.summary ?? whenOf(t)}
+              </span>
+            </span>
+            <Icon name="arrow" size={18} className="shrink-0" />
+          </Link>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+/**
+ * Or a person: say the doubt, and it goes up in Rooms. Second since 23
+ * October - Xorics is first, a person is the other mind when one is free.
  */
 function Compose() {
   return (
     <div className="flex flex-col gap-3">
-      <Link href="/speak" className="card compose">
+      <Link href="/speak" className="card compose max-w-[72ch]">
         <span className="compose-mic" aria-hidden>
-          <Icon name="mic" size={28} />
+          <Icon name="rooms" size={26} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="t-lede block" style={{ fontWeight: 650, color: 'var(--on-ink)' }}>
-            Say it the way you&rsquo;d tell a friend.
+            Rather talk to a person?
           </span>
           <span className="t-label mt-1 block" style={{ color: 'var(--on-ink-label)' }}>
-            MESSY IS FINE. WE SAY IT BACK BEFORE ANYBODY READS IT.
+            SAY YOUR DOUBT. IT GOES UP IN ROOMS.
           </span>
         </span>
         <Icon name="arrow" size={22} className="hidden shrink-0 sm:block" />
-      </Link>
-      <Link href="/lobby" className="btn-quiet self-start">
-        OR SEE WHO&rsquo;S IN THE ROOMS
-        <Icon name="arrow" size={16} />
       </Link>
     </div>
   );

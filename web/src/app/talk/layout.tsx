@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
  * loud: linked from nowhere, signed in only, kept out of search results.
  */
 export const metadata: Metadata = {
-  title: 'Talk it through — Xorics',
+  title: 'Talk to Xorics',
   robots: { index: false, follow: false },
 };
 

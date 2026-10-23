@@ -19,17 +19,60 @@
  */
 
 import { useSyncExternalStore } from 'react';
+import { voiceOf, type Intent, type VoiceId } from './live-talk';
 
 const KEY = 'honest-room.talk.doubt';
+const START_KEY = 'honest-room.talk.start';
+
+/** The Talk tab pressed while already on Talk (Shell.tsx): the screen starts another if one has ended. */
+export const TALK_AGAIN = 'xorics:talk-again';
 
 /** Where the partner opens when it starts from a doubt already said. */
 export const TALK_ABOUT_IT = '/talk?with=doubt';
+
+/**
+ * How a conversation was started from another screen (23 October): a tap on
+ * Home ("a problem I solved"), or "carry on" from an earlier conversation.
+ * Left here for the same reason as the doubt below - the address is not read
+ * yet when the new page first draws - and only for a minute.
+ */
+export type TalkStart = { about: Intent; again?: string };
+const START_FRESH_MS = 60_000;
+
+export function startTalk(s: TalkStart): string {
+  try {
+    sessionStorage.setItem(START_KEY, JSON.stringify({ ...s, at: Date.now() }));
+  } catch {
+    // Storage off: it opens the plain way, and asks what is on their mind.
+  }
+  return s.about === 'open' ? '/talk' : `/talk?about=${s.about}`;
+}
+
+export function readStart(): TalkStart | null {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(START_KEY) ?? 'null') as (Partial<TalkStart> & { at?: unknown }) | null;
+    if (!s || typeof s.about !== 'string' || typeof s.at !== 'number' || Date.now() - s.at > START_FRESH_MS) return null;
+    return { about: s.about as Intent, again: typeof s.again === 'string' ? s.again : undefined };
+  } catch {
+    return null;
+  }
+}
+
+export function dropStart(): void {
+  try {
+    sessionStorage.removeItem(START_KEY);
+  } catch {
+    // Nothing to drop.
+  }
+}
 
 export type Carried = {
   said: string;
   asks: string[];
   /** Where it came from, so the way back and "solved" do the right thing there. */
-  from: 'lobby' | 'doubt';
+  from: 'lobby' | 'doubt' | 'speak';
+  /** The problem as it was said back to them, when there was one. */
+  problem?: string;
   /** The still-open entry it came from (`follow.ts`), when it came from /doubt. */
   key?: string;
 };
@@ -59,8 +102,9 @@ export function readCarried(): Carried | null {
     return {
       said: c.said.trim(),
       asks: Array.isArray(c.asks) ? c.asks.filter((a): a is string => typeof a === 'string') : [],
-      from: c.from === 'doubt' ? 'doubt' : 'lobby',
+      from: c.from === 'doubt' ? 'doubt' : c.from === 'speak' ? 'speak' : 'lobby',
       key: typeof c.key === 'string' ? c.key : undefined,
+      problem: typeof c.problem === 'string' ? c.problem : undefined,
     };
   } catch {
     return null;
@@ -85,10 +129,15 @@ const listeners = new Set<() => void>();
 function subscribe(fire: () => void) {
   listeners.add(fire);
   if (available === null && !checking) {
-    checking = fetch('/api/talk', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : { available: false }))
-      .then((d: { available?: unknown }) => {
-        available = d.available === true;
+    // The live voice (23 Oct) or the older partner behind it: either will do.
+    const ask = (url: string) =>
+      fetch(url, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : { available: false }))
+        .then((d: { available?: unknown }) => d.available === true)
+        .catch(() => false);
+    checking = Promise.all([ask('/api/live'), ask('/api/talk')])
+      .then(([live, older]) => {
+        available = live || older;
       })
       .catch(() => {
         available = false;
@@ -108,4 +157,35 @@ export function useTalkAvailable(): boolean | null {
   return useSyncExternalStore(subscribe, () => available, () => null);
 }
 
-export const TALK_OFF = 'THE PARTNER ISN’T SWITCHED ON YET';
+export const TALK_OFF = 'TALKING TO XORICS ISN’T SWITCHED ON YET';
+
+/** Whether the live voice itself is there (the older partner is the fallback). */
+let live: Promise<boolean> | null = null;
+export function liveAvailable(): Promise<boolean> {
+  live ??= fetch('/api/live', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : { available: false }))
+    .then((d: { available?: unknown }) => d.available === true)
+    .catch(() => false);
+  return live;
+}
+
+/* ---- the voice they chose ------------------------------------------------- */
+
+const VOICE_KEY = 'honest-room.talk.voice';
+
+/** Their voice, on this device. A taste, not a record - so local is the right home. */
+export function readVoice(): VoiceId {
+  try {
+    return voiceOf(localStorage.getItem(VOICE_KEY));
+  } catch {
+    return voiceOf(null);
+  }
+}
+
+export function keepVoice(v: VoiceId): void {
+  try {
+    localStorage.setItem(VOICE_KEY, v);
+  } catch {
+    // Blocked storage: it is used for this conversation and forgotten.
+  }
+}

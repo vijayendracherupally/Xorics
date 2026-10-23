@@ -124,3 +124,13 @@ export function hear(v: Voice, f: Frame, ms: number): boolean {
   v.quiet = v.speaking && voice ? 0 : v.quiet + ms;
   return v.speaking;
 }
+
+/**
+ * The room's level as it stands - the quiet the voice is measured against.
+ * Infinity until anything has been learned. (23 Oct: the live partner holds
+ * the microphone to a stricter line while its own voice is playing.)
+ */
+export function roomOf(v: Voice): number {
+  const heard = v.recent.filter((level) => level !== Infinity).sort((a, b) => a - b);
+  return heard.length > 0 ? heard[Math.floor(heard.length * ROOM_QUANTILE)] : Infinity;
+}

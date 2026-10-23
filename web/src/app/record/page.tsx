@@ -137,10 +137,17 @@ export default function RecordPage() {
             </p>
           </div>
         </div>
-        <Link href="/account" className="btn btn-secondary mt-6 shrink-0 md:mt-0">
-          Account
-          <Icon name="arrow" size={18} />
-        </Link>
+        <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">
+          {/* Every conversation with Xorics, kept (23 Oct): "accessible at any way". */}
+          <Link href="/talks" className="btn btn-secondary">
+            <Icon name="mic" size={18} />
+            Conversations
+          </Link>
+          <Link href="/account" className="btn btn-secondary">
+            Account
+            <Icon name="arrow" size={18} />
+          </Link>
+        </div>
       </header>
 
       <Ask theory={worthAsking(ledger, now)} />

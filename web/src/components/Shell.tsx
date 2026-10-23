@@ -40,9 +40,10 @@ import { FollowUp } from './FollowUp';
 import { lastTab, noteTab, useClaims } from '@/lib/chrome';
 import { initials } from '@/lib/initials';
 import { useUser } from '@/lib/use-user';
+import { TALK_AGAIN } from '@/lib/talk-entry';
 
 type Tab = {
-  href: '/home' | '/lobby' | '/speak' | '/experiences' | '/record';
+  href: '/home' | '/lobby' | '/talk' | '/experiences' | '/record';
   label: string;
   icon: IconName;
   /** Which paths light this tab up. A write-up in progress is under Write-ups. */
@@ -53,12 +54,22 @@ type Tab = {
 const TABS: Tab[] = [
   // A doubt still open lives on Home, so its screens light Home.
   { href: '/home', label: 'Home', icon: 'home', owns: (p) => p === '/home' || p === '/doubt' || p === '/answer' },
-  { href: '/lobby', label: 'Rooms', icon: 'rooms', owns: (p) => p.startsWith('/lobby') },
+  // Saying a doubt for a person is the way into Rooms, so its screens light Rooms.
   {
-    href: '/speak',
-    label: 'Speak',
+    href: '/lobby',
+    label: 'Rooms',
+    icon: 'rooms',
+    owns: (p) => p.startsWith('/lobby') || p === '/speak' || p === '/understood',
+  },
+  // THE CENTRE IS XORICS (23 October). His words: the voice "should be
+  // accessible at any way", and highlighted - and the agreed order since 22
+  // Oct is the voice first, people second. One press from every screen and it
+  // is talking: no start screen.
+  {
+    href: '/talk',
+    label: 'Talk',
     icon: 'mic',
-    owns: (p) => p === '/speak' || p === '/understood' || p === '/talk',
+    owns: (p) => p === '/talk' || p.startsWith('/talks'),
     speak: true,
   },
   {
@@ -380,6 +391,9 @@ function TabLink({
       aria-label={live ? `${tab.label} - ${why}` : undefined}
       // The folded rail is icons only; each one names itself on hover.
       title={tab.label}
+      // Already on Talk, with a conversation over: the press is "again" (the
+      // address does not change, so the screen would not either).
+      onClick={tab.href === '/talk' && path === '/talk' ? () => window.dispatchEvent(new Event(TALK_AGAIN)) : undefined}
     >
       {live && <span className="tab-dot breathe" aria-hidden />}
       {tab.speak ? (

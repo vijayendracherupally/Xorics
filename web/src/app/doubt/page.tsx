@@ -177,8 +177,8 @@ function Choices({ userId, open }: { userId: string; open: Open }) {
           />
           <Option
             n="02"
-            title="Talk it through out loud, now"
-            line="An AI study partner, by voice. It asks one thing at a time, and gives the answer only if you ask."
+            title="Talk it through with Xorics, now"
+            line="Out loud, starting from your doubt. It waits while you think, and explains it if you ask."
             onPick={talkNow}
             off={talking === false}
             offLine={TALK_OFF}

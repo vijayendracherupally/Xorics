@@ -45,6 +45,7 @@ import {
   type Verdict,
   type Way,
 } from '@/lib/talk';
+import { cleanSummary, type Summary } from '@/lib/live-talk';
 
 /** What a doubt builds on, and whether that looks like the real wall. */
 export type Leans = { on: string[]; gap: boolean };
@@ -2487,4 +2488,44 @@ export async function checkTurn(partnerSaid: string, theySaid: string): Promise<
     return parsed.data.turn;
   });
   return value;
+}
+
+/* ---- a conversation with Xorics, remembered (23 October) --------------------- */
+
+const SUM_SYSTEM = `You read one spoken conversation between a person and Xorics, a voice they talk to about their coding life, and write the note it is remembered by. The person will see this note in their list of conversations, and Xorics reads it before the next one, the way a friend remembers what you talked about. It was transcribed from speech, so technical words may be mis-heard: write them the way they were meant.
+
+title: what it was about, 2 to 6 words, like a chat title ("Why Floyd's pointers meet", "Rough Codeforces round", "Planning DP next"). No quotes, no full stop.
+summary: one or two plain sentences, at most 45 words, with no subject pronoun: what was talked about, and what moved or clicked ("Talked through why the fast and slow pointers always meet; it clicked that the gap shrinks by one each step."). Say what happened, never what the person is like: no judgement of them, no praise of them, no "the student", no "the user".
+open: what is still unresolved and worth picking up next time, in at most 15 words - or an empty string when nothing is.`;
+
+const SUM_SHAPE = `
+
+Reply with JSON only, in exactly this shape:
+{"title":"string","summary":"string","open":"string"}`;
+
+const Summed = z.object({ title: z.string(), summary: z.string(), open: z.string().nullish() });
+
+const SUMMING: Task = {
+  system: SUM_SYSTEM,
+  shape: SUM_SHAPE,
+  schema: {
+    type: 'OBJECT',
+    properties: { title: { type: 'STRING' }, summary: { type: 'STRING' }, open: { type: 'STRING' } },
+    required: ['title', 'summary', 'open'],
+  },
+  zod: Summed,
+  budget: 1200,
+  urgent: true,
+};
+
+/** The note a conversation is remembered by. Null: no model, or nothing fit to keep. */
+export async function sumTalk(transcript: string): Promise<{ summary: Summary | null; by: string | null }> {
+  const { value, by } = await run(SUMMING, transcript, (raw) => {
+    const parsed = Summed.safeParse(json(raw));
+    if (!parsed.success) throw wrongShape(raw);
+    const summary = cleanSummary(parsed.data);
+    if (!summary) throw wrongShape(raw);
+    return summary;
+  });
+  return { summary: value, by };
 }

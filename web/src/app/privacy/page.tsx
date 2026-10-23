@@ -4,6 +4,8 @@
  * WRITTEN FROM THE CODE, NOT FROM A TEMPLATE, 14 September 2026, the day before
  * going public. Every line is something the build actually does; where it
  * changes, this page changes with it or it becomes the one lie on the site.
+ * 23 October: talking to Xorics - voice straight to the voice service, the
+ * words kept on the account (`lib/live-talking.ts`, `supabase/talks.sql`).
  * 15 September: the checks before meeting anybody - a number, an email, 18 or
  * older (`supabase/checks.sql`, `lib/checks.ts`) - and the room's own safety
  * controls.
@@ -73,6 +75,17 @@ export default function PrivacyPage() {
           either.
         </Part>
 
+        <Part title="When you talk to Xorics">
+          Your voice goes from your browser straight to an AI voice service, which hears it and
+          answers out loud. It never passes through our servers, and we never have the audio. What
+          was said, both ways, comes back as words: we keep those words on your account with a short
+          note on what it was about, so you can read any conversation back, and so Xorics remembers
+          what you&rsquo;ve talked about before. Your username is never sent. Delete a conversation
+          and it&rsquo;s gone - the words, the note, and what it remembered from it. Some AI services
+          have free plans whose terms let the provider use what is sent to improve their models;
+          while we use a free plan, that applies here too.
+        </Part>
+
         <Part title="What gets read, and by what">
           The text of what you say on Speak, after a room, when you introduce yourself, and in a
           write-up is sent to an AI model to be read: what you are asking, the problem said back
@@ -110,6 +123,10 @@ export default function PrivacyPage() {
             </li>
             <li>People you kept: the messages between the two of you, until either lets the other go.</li>
             <li>Write-ups, which are public &mdash; without your username or your college.</li>
+            <li>
+              Your conversations with Xorics: the words both ways and a short note on each, until you
+              delete them - one at a time, or all of them with your account.
+            </li>
             <li>Reports and blocks you make.</li>
             <li>
               Which puzzles you have had, so the same one doesn&rsquo;t come round again &mdash;
@@ -147,7 +164,7 @@ export default function PrivacyPage() {
 
         <Part title="Leaving">
           Delete my account, on You, removes the account and everything tied to it: record, doubts,
-          rooms, kept threads, write-ups, reports you made. It can&rsquo;t be undone. If the account
+          rooms, conversations with Xorics, kept threads, write-ups, reports you made. It can&rsquo;t be undone. If the account
           is suspended at the time, a one-way fingerprint of its number and email is kept until the
           suspension would have ended &mdash; so it can&rsquo;t be used to come straight back
           &mdash; and nothing else.

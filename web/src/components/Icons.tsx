@@ -31,7 +31,8 @@ export type IconName =
   | 'info'
   | 'trash'
   | 'notes'
-  | 'search';
+  | 'search'
+  | 'play';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   home: <path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z" />,
@@ -90,6 +91,7 @@ const PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  play: <path d="M8 5.5v13l10.5-6.5z" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   // The sidebar's own toggle: a panel with its edge, the way ChatGPT draws it.
   sidebar: (

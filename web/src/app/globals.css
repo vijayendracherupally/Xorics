@@ -3472,3 +3472,336 @@ textarea.field {
   row-gap: 2px;
   padding-block: 10px;
 }
+
+/* ---- Xorics, there to talk to (23 October) --------------------------------
+ * components/Living.tsx. The mark, alive: it breathes while it waits, the
+ * dots swell with whoever is talking (set from script, every frame), and it
+ * glows while it thinks. One easing curve, waiting loops only, still under
+ * reduced motion - the motion rule above. */
+.living {
+  position: relative;
+  color: var(--on-ink);
+  flex-shrink: 0;
+}
+.living svg {
+  overflow: visible;
+}
+.living-you,
+.living-them,
+.living-glow,
+.living-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.living-glow {
+  opacity: 0.18;
+  transition: opacity 400ms var(--ease);
+}
+.living-ring {
+  opacity: 0;
+}
+.living-you {
+  transition: opacity 300ms var(--ease);
+}
+/* Waiting: its dot breathes, and the light behind it with it. */
+.living[data-state='idle'] .living-them,
+.living[data-state='quiet'] .living-them {
+  animation: living-breathe 2600ms ease-in-out infinite;
+}
+.living[data-state='idle'] .living-glow,
+.living[data-state='quiet'] .living-glow {
+  animation: living-glow 2600ms ease-in-out infinite;
+}
+/* Waking up: the room is drawn, then the two of you arrive. */
+.living[data-state='waking'] .living-room {
+  stroke-dasharray: 100;
+  animation: mark-draw 700ms var(--ease) both;
+}
+.living[data-state='waking'] .living-you {
+  animation: mark-arrive 420ms var(--ease) 420ms both;
+}
+.living[data-state='waking'] .living-them {
+  animation:
+    mark-arrive 420ms var(--ease) 640ms both,
+    living-breathe 1300ms ease-in-out 1100ms infinite;
+}
+/* Thinking: a quicker pulse, the light coming up. */
+.living[data-state='thinking'] .living-them {
+  animation: living-think 900ms ease-in-out infinite;
+}
+.living[data-state='thinking'] .living-glow {
+  animation: living-glow 900ms ease-in-out infinite;
+}
+/* Speaking: rings go out from its dot. */
+.living[data-state='xo'] .living-ring {
+  animation: living-ring 1600ms var(--ease) infinite;
+}
+.living[data-state='xo'] .living-ring.is-late {
+  animation-delay: 800ms;
+}
+/* Microphone off: you are not in the room for now. */
+.living[data-state='off'] .living-you {
+  opacity: 0.3;
+}
+@keyframes living-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.16);
+  }
+}
+@keyframes living-think {
+  0%,
+  100% {
+    transform: scale(0.92);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+}
+@keyframes living-glow {
+  0%,
+  100% {
+    opacity: 0.16;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+@keyframes living-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+/* On Home the whole mark is the way in: it leans in when touched. */
+.living-door {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 260ms var(--ease);
+}
+.living-door:hover {
+  transform: scale(1.04);
+}
+.living-door:active {
+  transform: scale(0.97);
+}
+.living-door:hover .living-glow {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .living *,
+  .living-door {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---- the conversation screen (23 October) ----------------------------------
+ * app/talk/page.tsx. The mark in the middle, what is being said under it - its
+ * words on paper, theirs on ink - and everything said beside it on a laptop,
+ * folded under it on a phone. */
+.talk-stage {
+  display: grid;
+  flex: 1;
+  gap: 24px;
+  padding: 8px 20px 0;
+  min-height: 0;
+}
+@media (min-width: 1024px) {
+  .talk-stage {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    padding: 8px var(--gutter) 0;
+    gap: 40px;
+  }
+}
+.talk-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(4px, 2vh, 28px);
+}
+.talk-now {
+  display: flex;
+  width: 100%;
+  max-width: 60ch;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-top: clamp(12px, 3vh, 32px);
+  text-align: center;
+}
+.talk-said {
+  width: 100%;
+  padding: 20px 24px;
+  text-align: left;
+}
+.talk-you {
+  max-width: 52ch;
+  text-wrap: balance;
+}
+.talk-said-all {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-self: start;
+}
+.talk-said-all.is-empty {
+  display: none;
+}
+.talk-said-all .panel-head {
+  cursor: pointer;
+  background: none;
+  text-align: left;
+}
+.talk-lines {
+  display: none;
+  max-height: 40vh;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.talk-said-all.is-open .talk-lines {
+  display: flex;
+}
+@media (min-width: 1024px) {
+  .talk-said-all {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 220px);
+  }
+  .talk-said-all .panel-head {
+    cursor: default;
+  }
+  .talk-lines {
+    display: flex;
+    max-height: none;
+    flex: 1;
+  }
+}
+.talk-line {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.talk-line .t-label {
+  color: var(--on-ink-faint);
+}
+.talk-line.is-xo .t-label {
+  color: var(--accent);
+}
+.talk-line.is-you .t-read {
+  color: var(--on-ink-read);
+}
+
+/* A sheet over the screen: the voices. From the bottom on a phone. */
+.sheet-back {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(11 11 12 / 0.6);
+  backdrop-filter: blur(6px);
+}
+@media (min-width: 768px) {
+  .sheet-back {
+    align-items: center;
+  }
+}
+.sheet {
+  width: 100%;
+  max-width: 460px;
+  max-height: 86dvh;
+  overflow-y: auto;
+  padding: 0 0 8px;
+}
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+}
+
+/* ---- a conversation, read back (/talks) ---------------------------------- */
+.convo {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.convo-line {
+  display: flex;
+  max-width: 62ch;
+  flex-direction: column;
+  gap: 4px;
+}
+.convo-line.is-you {
+  align-self: flex-end;
+  text-align: right;
+}
+.convo-line.is-you .t-read {
+  color: var(--on-ink-read);
+}
+.convo-line .t-label {
+  color: var(--on-ink-faint);
+}
+.convo-line.is-xo .t-label {
+  color: var(--accent);
+}
+.talk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  text-align: left;
+  transition: background-color 200ms var(--ease);
+}
+.talk-row:hover {
+  background: rgb(239 235 227 / 0.04);
+}
+
+/* ---- Home: Xorics, there to talk to -------------------------------------- */
+.xo-hero {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  align-items: center;
+  padding: 28px 22px;
+  overflow: hidden;
+}
+@media (min-width: 768px) {
+  .xo-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 40px;
+    padding: 36px 40px;
+  }
+}
+.xo-hero::before {
+  content: '';
+  position: absolute;
+  inset: -40% auto auto -20%;
+  width: 70%;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(255 74 28 / 0.16), transparent);
+  pointer-events: none;
+}
+.xo-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* The mark on paper (Rooms' offer): its room and your dot take the ink. */
+.living.living-on-paper {
+  color: var(--on-paper);
+}

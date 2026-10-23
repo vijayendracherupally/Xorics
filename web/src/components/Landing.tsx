@@ -50,6 +50,7 @@ import Link from 'next/link';
 import { AuthForm } from '@/components/AuthForm';
 import { Mark } from '@/components/Mark';
 import { Presence } from '@/components/Presence';
+import { Living } from '@/components/Living';
 import { useWaiting } from '@/components/Waiting';
 import { useCrowd } from '@/lib/crowd';
 import { useUser } from '@/lib/use-user';
@@ -170,6 +171,34 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
           )}
         </div>
         <Example />
+      </section>
+
+      {/* ---- Xorics, there to talk to (23 October) -------------------------
+          His words: "why are we not even highlighting" it - and it is not only
+          for doubts. Right under the first screen: when nobody is free, you
+          are still not thinking alone. */}
+      <section id="xorics" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
+        <div className="card xo-hero">
+          <Living state="idle" size="clamp(112px, 18vw, 188px)" />
+          <div className="relative min-w-0">
+            <p className="t-label" style={{ color: 'var(--accent)' }}>
+              NOBODY FREE? TALK TO XORICS
+            </p>
+            <h2 className="t-statement mt-3 max-w-[24ch] text-balance" style={{ fontWeight: 700 }}>
+              A voice that talks it through with you, any time.
+            </h2>
+            <p className="t-read mt-4 max-w-[54ch]" style={{ color: 'var(--on-ink-read)' }}>
+              A problem you cracked, one that&rsquo;s stuck, a rough contest, what to learn next. Talk the way
+              you would to a friend: it answers out loud, waits while you think, and remembers what you talked
+              about. It&rsquo;s an AI, and it says so.
+            </p>
+            <p className="t-label mt-5 flex flex-wrap gap-x-6 gap-y-1" style={{ color: 'var(--on-ink-label)' }}>
+              <span>OUT LOUD</span>
+              <span>WAITS WHILE YOU THINK</span>
+              <span>EVERY CONVERSATION KEPT FOR YOU</span>
+            </p>
+          </div>
+        </div>
       </section>
 
       {/* ---- how it works -------------------------------------------------- */}

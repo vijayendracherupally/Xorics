@@ -38,6 +38,7 @@ import { mustCheck, useChecks } from '@/lib/checks';
 import { briefHeld, briefKey, stands, tidied, typing, type Brief, type Part } from '@/lib/brief';
 import { DOUBT_HELD } from '@/lib/moderation';
 import { READING_OFF, useReadingOn } from '@/lib/answering';
+import { carryToTalk, TALK_ABOUT_IT } from '@/lib/talk-entry';
 
 /**
  * The words inside a wall that carry it, so the vermilion lands on the part
@@ -180,6 +181,13 @@ function Understood({ spoken }: { spoken: Spoken }) {
     router.push('/lobby');
   }, [spoken, live, asks, router, user, waiting, modelRead, reading.file, brief]);
 
+  /** Straight to Xorics, which starts by saying this doubt back - never "say it again". */
+  const talkNow = useCallback(() => {
+    keep({ ...spoken, notices: live, asks });
+    carryToTalk({ said: spoken.text, asks, from: 'speak', problem: brief?.problem || undefined });
+    router.push(TALK_ABOUT_IT);
+  }, [spoken, live, asks, brief, router]);
+
   /**
    * THE LAYOUT, 24 SEPTEMBER. His words about this screen: "just so many
    * things look very messy". It was one long column of rules of three
@@ -295,30 +303,37 @@ function Understood({ spoken }: { spoken: Spoken }) {
 
       {/* Pinned since 19 September: the problem restated made this screen
           taller than one screen, and the way on is the point of it. */}
+      {/* 23 OCTOBER: TALKING IT THROUGH NOW IS THE WAY ON. His words: after
+          saying a doubt he had to press through Rooms to a card to a Start
+          button - "all this is kind of extra nonsense". Now one press and
+          Xorics is saying it back. A person is the other choice, beside it. */}
       <footer className="action-bar is-pinned mt-10">
-        <button type="button" onClick={() => sayAgain()} className="btn btn-secondary">
-          Let me say it again
+        <button type="button" onClick={() => sayAgain()} className="btn-quiet">
+          SAY IT AGAIN
         </button>
         {unchecked ? (
           <button
             type="button"
             onClick={() => router.push('/verify?next=/understood')}
-            className="btn btn-primary"
+            className="btn btn-secondary"
           >
-            Do the checks first
+            Checks, then a person
           </button>
         ) : held ? (
           // Their own edit carries something a stranger should not be handed.
           // The warning sits on the summary; the button says where to go.
-          <button type="button" onClick={() => setFixing(true)} className="btn btn-primary">
+          <button type="button" onClick={() => setFixing(true)} className="btn btn-secondary">
             Fix the summary first
           </button>
         ) : (
-          <button type="button" onClick={post} className="btn btn-primary">
-            Put it in the lobby
-            <Icon name="arrow" size={18} />
+          <button type="button" onClick={post} className="btn btn-secondary">
+            Put it up for a person
           </button>
         )}
+        <button type="button" onClick={talkNow} className="btn btn-primary act-accent">
+          <Icon name="mic" size={18} />
+          Talk it through now
+        </button>
       </footer>
     </main>
   );

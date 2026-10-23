@@ -49,6 +49,7 @@ import { isSupabaseConfigured } from '@/lib/supabase-client';
 import { SoloPuzzle } from '@/components/Puzzle';
 import { Panel, ScreenHead } from '@/components/ui';
 import { carryToTalk, TALK_ABOUT_IT, TALK_OFF, useTalkAvailable } from '@/lib/talk-entry';
+import { Living } from '@/components/Living';
 
 /** A row of the table, in the shape presence uses, so the two can be merged. */
 function asPeer(d: Doubt): WaitingPeer {
@@ -401,15 +402,15 @@ function Mine({
 function TalkNow({ alone, onTalk }: { alone: boolean; onTalk: () => void }) {
   const available = useTalkAvailable();
   return (
-    <section className="settle card on-paper flex flex-col gap-4 p-5 md:p-6">
-      <div>
+    <section className="settle card on-paper flex flex-col gap-4 p-5 md:flex-row md:items-center md:p-6">
+      <Living state="idle" size={72} className="living-on-paper" />
+      <div className="flex-1">
         <p className="eyebrow">{alone ? 'NOBODY FREE THIS MINUTE' : 'WHILE YOU WAIT'}</p>
         <p className="t-lede mt-2" style={{ fontWeight: 650 }}>
-          Talk it through out loud, now.
+          Talk it through with Xorics, now.
         </p>
         <p className="t-read mt-1 max-w-[52ch]">
-          An AI study partner, by voice. It starts from your doubt, asks one thing at a time and waits while you think.
-          Your room stays up.
+          Out loud, starting from your doubt - it waits while you think. Your room stays up.
         </p>
       </div>
       {available === false ? (
@@ -417,7 +418,7 @@ function TalkNow({ alone, onTalk }: { alone: boolean; onTalk: () => void }) {
           {TALK_OFF}
         </p>
       ) : (
-        <button type="button" onClick={onTalk} className="btn btn-primary act-accent self-start">
+        <button type="button" onClick={onTalk} className="btn btn-primary act-accent self-start md:self-center">
           <Icon name="mic" size={18} />
           Talk it through
         </button>

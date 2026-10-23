@@ -30,11 +30,16 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { authHeaders, refusalOf } from './api';
 import { ABOVE_ROOM, hear, MIN_LEVEL, newVoice, roomOf, VOICE_SHARE } from './voice';
 import { distressed } from './talk';
+import { asBefore } from './heard';
+import { joined, tailOf, wav } from './phrases';
 import {
   CHUNK_MS,
+  englishOnly,
+  foreign,
   gateStep,
   joinPiece,
   LIVE_MODEL,
+  mended,
   newGate,
   said as addLine,
   START,
@@ -46,6 +51,7 @@ import {
   type Line,
   type Remembered,
   type VoiceId,
+  voicedSpan,
 } from './live-talk';
 import { keepTalk, newTalkId, noteTalk, type Talk } from './talks';
 
@@ -59,6 +65,8 @@ export type StartWith = {
   carried?: Carried | null;
   continued?: Continued | null;
   memory: Remembered[];
+  /** Their own lines about themselves (/hello, and since): who it is talking to. */
+  about?: string[];
   first: boolean;
 };
 
@@ -97,6 +105,29 @@ function b64(buf: ArrayBuffer): string {
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x2000) s += String.fromCharCode(...bytes.subarray(i, i + 0x2000));
   return btoa(s);
+}
+
+/** Their audio kept for hearing again: the last 30 seconds of a turn at most. */
+const TURN_AUDIO_MOST = 300;
+
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/** One chunk as it went up, back to 16-bit samples. */
+function pcmOf(data: string): Int16Array {
+  const bin = atob(data);
+  const out = new Int16Array(bin.length >> 1);
+  for (let i = 0; i < out.length; i += 1) {
+    const v = bin.charCodeAt(i * 2) | (bin.charCodeAt(i * 2 + 1) << 8);
+    out[i] = v >= 0x8000 ? v - 0x10000 : v;
+  }
+  return out;
+}
+
+/** How loud a chunk is, 0-1. */
+function levelOf(pcm: Int16Array): number {
+  let sum = 0;
+  for (let i = 0; i < pcm.length; i += 1) sum += pcm[i] * pcm[i];
+  return pcm.length ? Math.sqrt(sum / pcm.length) / 0x8000 : 0;
 }
 
 function samplesOf(data: string): Float32Array {
@@ -175,6 +206,12 @@ export function useLiveTalk(uid: string | null) {
   const distressTurn = useRef('');
   /** They talked over it: its voice stopped here at once, and the rest of that turn is dropped. */
   const barged = useRef(false);
+  /** What went up of theirs since their last line was written down: heard again if it came back in another script. */
+  const turnAudio = useRef<string[]>([]);
+  /** For our own English-only hearing, from the same key. */
+  const hearTicket = useRef<string | null>(null);
+  /** Lines being heard again; the end waits for them, briefly. */
+  const fixes = useRef(new Set<Promise<void>>());
 
   const sources = useRef(new Set<AudioBufferSourceNode>());
   const playEnd = useRef(0);
@@ -191,14 +228,58 @@ export function useLiveTalk(uid: string | null) {
 
   /* ---- the words ---- */
 
+  /**
+   * English, always (live-talk.ts, "English, always"): a turn the voice model
+   * wrote down in another script is heard again from the same audio by our
+   * own model, locked to English, and its words replace the "…" it showed.
+   */
+  const rehear = useCallback(async (audio: string[], part: string) => {
+    const pass = hearTicket.current;
+    if (!pass || audio.length === 0) return;
+    const chunks = audio.map(pcmOf);
+    const span = voicedSpan(chunks.map(levelOf));
+    if (!span) return;
+    const lastXo = [...linesRef.current].reverse().find((l) => l.who === 'xo')?.text ?? '';
+    try {
+      const r = await fetch('/api/hear', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'audio/wav',
+          'x-hear': pass,
+          'x-hear-before': encodeURIComponent(asBefore(tailOf(lastXo))),
+          'x-hear-voiced': String(span.voiced),
+        },
+        body: wav(joined(chunks.slice(span.from, span.to))) as BodyInit,
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!r.ok) return;
+      const words = ((await r.json()) as { text?: string }).text ?? '';
+      const next = mended(linesRef.current, part, words);
+      if (next === linesRef.current) return;
+      linesRef.current = next;
+      setLines(next);
+      keptAt.current = 0;
+    } catch {
+      // Not heard again: the line keeps its "…", never the other script.
+    }
+  }, []);
+
   const commitYou = useCallback(() => {
     const t = youBuf.current.trim();
     youBuf.current = '';
     setYouNow('');
+    const audio = turnAudio.current;
+    turnAudio.current = [];
     if (!t) return;
-    linesRef.current = addLine(linesRef.current, 'you', t, Date.now() - startedAt.current);
+    const shown = foreign(t) ? englishOnly(t) : t;
+    linesRef.current = addLine(linesRef.current, 'you', shown, Date.now() - startedAt.current);
     setLines(linesRef.current);
-  }, []);
+    if (shown !== t) {
+      const fix = rehear(audio, shown);
+      fixes.current.add(fix);
+      void fix.finally(() => fixes.current.delete(fix));
+    }
+  }, [rehear]);
 
   const commitXo = useCallback(() => {
     const t = xoBuf.current.trim();
@@ -302,6 +383,7 @@ export function useLiveTalk(uid: string | null) {
           carried: w.carried ?? null,
           continued: w.continued ?? null,
           memory: w.memory,
+          about: w.about ?? [],
           first: w.first,
           handle: resume,
         }),
@@ -310,7 +392,8 @@ export function useLiveTalk(uid: string | null) {
       const refused = refusalOf(r.status);
       if (refused) return refused;
       if (!r.ok) return 'busy';
-      const d = (await r.json()) as { token?: string };
+      const d = (await r.json()) as { token?: string; hear?: string };
+      if (d.hear) hearTicket.current = d.hear;
       return d.token ?? 'busy';
     } catch {
       return 'busy';
@@ -346,7 +429,7 @@ export function useLiveTalk(uid: string | null) {
       if (!c) return;
       if (c.inputTranscription?.text) {
         youBuf.current = joinPiece(youBuf.current, c.inputTranscription.text);
-        setYouNow(youBuf.current);
+        setYouNow(englishOnly(youBuf.current));
         anyoneAt.current = Date.now();
         const recent = `${linesRef.current.at(-1)?.who === 'you' ? linesRef.current.at(-1)?.text : ''} ${youBuf.current}`;
         if (distressed(recent) && distressTurn.current !== recent.slice(0, 40)) {
@@ -541,6 +624,9 @@ export function useLiveTalk(uid: string | null) {
         return;
       }
       for (const d of step.up) send({ realtimeInput: { audio: { data: d, mimeType: 'audio/pcm;rate=16000' } } });
+      // What it heard of them, kept until their line is written down.
+      turnAudio.current.push(...step.up);
+      if (turnAudio.current.length > TURN_AUDIO_MOST) turnAudio.current.splice(0, turnAudio.current.length - TURN_AUDIO_MOST);
     };
     return null;
   }, [send, talking, hush, commitXo]);
@@ -675,6 +761,8 @@ export function useLiveTalk(uid: string | null) {
     commitXo();
     setPhase('ended');
     setFloor('quiet');
+    // A line still being heard again in English lands before it is kept.
+    if (fixes.current.size > 0) await Promise.race([Promise.allSettled([...fixes.current]), wait(5000)]);
     if (!was || !uid || !worthKeeping(linesRef.current)) return null;
     const talk = talkNow();
     await keepTalk(uid, talk).catch(() => {});

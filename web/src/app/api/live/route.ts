@@ -9,6 +9,8 @@
  *        locked: a page that sends its own instructions is ignored
  *        (MEASURED 23 Oct: a client setup saying "only say banana" changed
  *        nothing). Counted once against the person's day, like a microphone.
+ *        With it, a ticket for `/api/hear`: anything of theirs the voice
+ *        model writes down in another script is heard again, in English.
  * POST with `{ sum }` - the note a finished conversation is remembered by,
  *        from the reading pool. Counted as a read.
  *
@@ -16,7 +18,9 @@
  */
 
 import { admit } from '@/lib/gate';
+import { mintTicket } from '@/lib/hearing';
 import {
+  aboutOf,
   DEFAULT_VOICE,
   intentOf,
   REMEMBER,
@@ -90,6 +94,7 @@ export async function POST(request: Request) {
     intent,
     first: body.first === true,
     memory,
+    about: aboutOf(body.about),
     carried: carried && text(carried.said, 4000).trim() ? { said: text(carried.said, 4000), problem: text(carried.problem, 1000) || null } : null,
     continued:
       continued && text(continued.title, 120)
@@ -133,7 +138,10 @@ export async function POST(request: Request) {
     return Response.json({ error: 'busy' }, { status: 503 });
   }
   console.log(
-    `[live] token ${JSON.stringify({ intent, voice, memory: memory.length, resumed: Boolean(handle), first: body.first === true, ms: Date.now() - began })}`,
+    `[live] token ${JSON.stringify({ intent, voice, memory: memory.length, about: aboutOf(body.about).length, resumed: Boolean(handle), first: body.first === true, ms: Date.now() - began })}`,
   );
-  return Response.json({ token: got.name, expiresAt: now + 30 * 60_000 });
+  // With it, a ticket for our own English-only hearing (`/api/hear`): a turn
+  // the voice model wrote down in another script is heard again in English.
+  // Part of the same conversation, so it is not counted a second time.
+  return Response.json({ token: got.name, expiresAt: now + 30 * 60_000, hear: mintTicket().ticket });
 }

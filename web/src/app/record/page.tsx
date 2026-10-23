@@ -9,26 +9,34 @@
  *
  * REBUILT 24 SEPTEMBER. His words: after a doubt or the introduction, "the
  * amount of information that we put in the profile page is kind of not really
- * professional... font or UI". Measured: 1,698px on a laptop for seven lines -
- * a three-column table with receipts in lower-case caps, every line set at a
- * different size by how sure we were, underlined NOT QUITE? and WRONG? on each
- * row, a band announcing SOMETHING WE NOTICED, and a paper band of what we do
- * not know. Now it reads like a profile:
+ * professional... font or UI". It became a profile: who you are at the top,
+ * then ABOUT YOU and WHAT WE'VE NOTICED as panels, how sure as a meter rather
+ * than a font size, your own words one press away.
  *
- *  - who you are at the top, then ABOUT YOU (what you told us) and WHAT WE'VE
- *    NOTICED (what we read, and what somebody you sat with thought) as two
- *    panels, each line one size, one weight;
- *  - HOW SURE IS NOW A METER, NOT A FONT SIZE. The rule stays - the claim is
- *    never bigger than the evidence, and confidence visibly decays - but it is
- *    four small segments beside the line instead of type that shrinks, which
- *    read as a page that could not decide on a size;
- *  - their own words are one press away (YOUR WORDS, 2), not printed under
- *    every line; rewrite and remove are two small icons, the same on every row;
- *  - what we do not know is one quiet panel, not a band across the screen.
+ * REBUILT AGAIN 23 OCTOBER, NIGHT, in the look the rest of the product took
+ * that evening. His words: "you have put a lot of effort into home screen that
+ * you forgot about the profile section. You just kept that same old fashioned
+ * look." What was old was measurable: every heading a caps code label, every
+ * receipt in caps, panels with hard edges, and nothing on the page about the
+ * two things people now do here - talk to Xorics, and sit with a person. Now:
+ *
+ *  - you, in light: your initials in a ring, your name, and four plain facts
+ *    about your time here - conversations, minutes talked, doubts brought,
+ *    people kept. Counts of what you did, never a score of how good you are;
+ *  - ABOUT YOU says that Xorics knows it when you talk (it does since the same
+ *    night - live-talk.ts, "who they are"), so what you change here changes
+ *    how it talks to you;
+ *  - your conversations and your people beside the record, each one press
+ *    from here;
+ *  - every heading and receipt in sentence case, in the display face. The
+ *    rules stay: the claim is never bigger than the evidence (a meter, not a
+ *    font size), our guesses say they are guesses, and every line we wrote can
+ *    be rewritten or taken off.
  */
 
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { Aurora } from '@/components/Aurora';
 import {
   correct,
   correctable,
@@ -43,14 +51,17 @@ import { update, useLedger, wipe } from '@/lib/use-ledger';
 import { canShowEvidence, worthAsking } from '@/lib/assessment';
 import { usePeople, type People } from '@/components/People';
 import { Icon } from '@/components/Icons';
-import { Panel } from '@/components/ui';
+import { KindTag } from '@/components/TalkKind';
 import { useUser } from '@/lib/use-user';
 import { initials } from '@/lib/initials';
 import { quoteAdds } from '@/lib/intro';
+import { agoOf, lengthOf } from '@/lib/talk-list';
+import { nameOf, useTalks, type Talk } from '@/lib/talks';
 
 export default function RecordPage() {
   const { user, loading } = useUser();
   const { ledger, ready } = useLedger(user?.id ?? null);
+  const { talks } = useTalks(user?.id ?? null);
   const people = usePeople();
   const [now] = useState(() => Date.now());
   const [confirming, setConfirming] = useState(false);
@@ -60,6 +71,7 @@ export default function RecordPage() {
   const beliefs = useMemo(() => ordered(ledger, now), [ledger, now]);
   const told = beliefs.filter((b) => b.source === 'signup' || b.source === 'said');
   const noticed = beliefs.filter((b) => b.source === 'agreed' || b.source === 'partner');
+  const minutes = Math.round(talks.reduce((n, t) => n + (t.seconds || 0), 0) / 60);
 
   const drop = useCallback(
     (id: string) => {
@@ -117,122 +129,174 @@ export default function RecordPage() {
   );
 
   return (
-    <main className="flex min-h-screen shrink-0 flex-col">
-      <header className="screen-head">
-        <div className="stagger flex min-w-0 items-center gap-5">
-          <span className="avatar is-large" aria-hidden>
-            {initials(user.username)}
+    <main className="profile flex min-h-screen shrink-0 flex-col pb-16">
+      <section className="profile-hero">
+        <Aurora />
+        <div className="profile-id rise">
+          <span className="profile-avatar" aria-hidden>
+            <span>{initials(user.username)}</span>
           </span>
-          <div className="min-w-0">
-            <p className="eyebrow">
-              YOU <b>ONLY YOU SEE THIS PAGE</b>
-            </p>
-            <h1 className="screen-title truncate" style={{ marginTop: 6 }}>
-              {user.username}
-            </h1>
-            <p className="t-label mt-1" style={{ color: 'var(--on-ink-faint)' }}>
-              {ledger.sessions === 0
-                ? 'NEW HERE'
-                : `${ledger.sessions} DOUBT${ledger.sessions === 1 ? '' : 'S'}${since(ledger.since)}`}
+          <div className="min-w-0 flex-1">
+            <h1 className="profile-name">{user.username}</h1>
+            <p className="profile-sub">
+              Only you can see this page{ledger.since ? ` · here ${since(ledger.since, now)}` : ''}
             </p>
           </div>
-        </div>
-        <div className="mt-6 flex shrink-0 flex-wrap gap-3 md:mt-0">
-          {/* Every conversation with Xorics, kept (23 Oct): "accessible at any way". */}
-          <Link href="/talks" className="btn btn-secondary">
-            <Icon name="mic" size={18} />
-            Conversations
-          </Link>
-          <Link href="/account" className="btn btn-secondary">
-            Account
-            <Icon name="arrow" size={18} />
+          <Link href="/account" className="pill-btn profile-account" aria-label="Account and settings">
+            <Icon name="you" size={16} />
+            <span>Account</span>
           </Link>
         </div>
-      </header>
 
-      <Ask theory={worthAsking(ledger, now)} />
-
-      {beliefs.length === 0 ? (
-        <div className="px-5 pt-10 md:px-16">
-          <Nothing />
+        <div className="profile-stats rise rise-1">
+          <Fact n={talks.length} one="conversation" many="conversations" href="/talks" />
+          <Fact n={minutes} one="minute talked" many="minutes talked" href="/talks" />
+          <Fact n={ledger.sessions} one="doubt brought" many="doubts brought" href="/lobby" />
+          <Fact n={people.kept.length} one="person kept" many="people kept" href="/lobby" />
         </div>
-      ) : (
-        <div className="grid flex-1 content-start gap-5 px-5 pt-10 md:px-16 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6">
-          <div className="flex min-w-0 flex-col gap-5">
-            <Panel
-              title="WHAT WE’VE NOTICED"
-              meta={<span style={{ color: 'var(--on-ink-faint)' }}>FADES ON ITS OWN</span>}
-            >
-              {noticed.length === 0 ? (
-                <p className="panel-empty">
-                  Nothing yet. As you bring doubts and sit in rooms, patterns in how you think show up here,
-                  each with your own words behind it.
-                </p>
-              ) : (
-                <ul className="rows">{noticed.map(line)}</ul>
-              )}
-            </Panel>
-          </div>
+      </section>
 
+      <div className="profile-body">
+        <Ask theory={worthAsking(ledger, now)} />
+
+        <div className="profile-cols">
           <div className="flex min-w-0 flex-col gap-5">
-            <Panel
-              title="ABOUT YOU"
-              meta={
-                <Link href="/hello" className="btn-quiet" style={{ minHeight: 32 }}>
-                  REDO
-                  <Icon name="arrow" size={15} />
+            <section className="card profile-card rise rise-2">
+              <div className="section-head">
+                <h2 className="section-title">About you</h2>
+                <Link href="/hello" className="section-link">
+                  {told.length ? 'Redo' : 'Introduce yourself'}
+                  <Icon name="arrow" size={16} />
                 </Link>
-              }
-            >
+              </div>
+              <p className="profile-note">
+                <i className="door-dot" aria-hidden />
+                Xorics knows this when you talk to it, so it can talk to you as you. Change a line and it changes.
+              </p>
               {told.length === 0 ? (
-                <div className="panel-empty">
-                  <span>Four quick questions, so we can pair you with someone on the same path.</span>
+                <div className="profile-empty">
+                  <p>Four quick questions: where you are, what you&rsquo;re learning, the last problem that made you stop, and what you want to get better at.</p>
                   <Link href="/hello" className="btn btn-secondary">
                     Introduce yourself
                   </Link>
                 </div>
               ) : (
-                <ul className="rows">{told.map(line)}</ul>
+                <ul className="lines">{told.map(line)}</ul>
               )}
-            </Panel>
+            </section>
 
+            <section className="card profile-card rise rise-3">
+              <div className="section-head">
+                <h2 className="section-title">What we&rsquo;ve noticed</h2>
+                <span className="section-meta">Fades on its own</span>
+              </div>
+              {noticed.length === 0 ? (
+                <p className="profile-empty">
+                  Nothing yet. As you bring doubts and sit in rooms, patterns in how you think show up here, each
+                  with your own words behind it.
+                </p>
+              ) : (
+                <ul className="lines">{noticed.map(line)}</ul>
+              )}
+            </section>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-5">
+            <Conversations talks={talks} now={now} />
             <KeptList people={people} now={now} />
-
             <Holes sessions={ledger.sessions} />
           </div>
         </div>
-      )}
 
-      {/* Deliberately NOT pinned - you should have to reach the end of your
-          own record before you can erase it. And a secondary, not the accent:
-          the accent is the way on, and erasing everything is not that. */}
-      {beliefs.length > 0 && (
-        <footer className="action-bar mt-12">
-          <p className="action-note t-label" style={{ color: 'var(--on-ink-faint)' }}>
-            DELETING YOUR RECORD CAN&rsquo;T BE UNDONE.
-          </p>
-          <button type="button" onClick={() => setConfirming((c) => !c)} className="btn btn-secondary">
-            {confirming ? 'No, keep it' : 'Delete all of it'}
-          </button>
-          {confirming && (
-            <button
-              type="button"
-              onClick={() => {
-                wipe(user.id);
-                setConfirming(false);
-              }}
-              className="btn btn-primary"
-            >
-              Yes, all of it, now
-            </button>
-          )}
-        </footer>
-      )}
+        {/* Deliberately NOT pinned - you should have to reach the end of your
+            own record before you can erase it. And a secondary, not the accent:
+            the accent is the way on, and erasing everything is not that. */}
+        {beliefs.length > 0 && (
+          <section className="profile-erase">
+            <div className="min-w-0">
+              <p className="font-semibold" style={{ color: 'var(--on-ink)' }}>
+                Delete your record
+              </p>
+              <p className="text-[14px]" style={{ color: 'var(--on-ink-faint)' }}>
+                Everything on this page that we noticed or you told us. It can&rsquo;t be undone.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <button type="button" onClick={() => setConfirming((c) => !c)} className="btn btn-secondary">
+                {confirming ? 'No, keep it' : 'Delete all of it'}
+              </button>
+              {confirming && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    wipe(user.id);
+                    setConfirming(false);
+                  }}
+                  className="btn btn-primary"
+                >
+                  Yes, all of it, now
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
     </main>
   );
 }
 
 /* ---- pieces ------------------------------------------------------------ */
+
+/** One plain fact about their time here: a count of what they did, never a score. */
+function Fact({ n, one, many, href }: { n: number; one: string; many: string; href: string }) {
+  return (
+    <Link href={href} className="profile-fact">
+      <b>{n}</b>
+      <span>{n === 1 ? one : many}</span>
+    </Link>
+  );
+}
+
+/** Their conversations with Xorics, the three newest, one press to all of them. */
+function Conversations({ talks, now }: { talks: Talk[]; now: number }) {
+  return (
+    <section className="card profile-card rise rise-2">
+      <div className="section-head">
+        <h2 className="section-title">Conversations</h2>
+        <Link href="/talks" className="section-link">
+          {talks.length ? `All ${talks.length}` : 'Open'}
+          <Icon name="arrow" size={16} />
+        </Link>
+      </div>
+      {talks.length === 0 ? (
+        <div className="profile-empty">
+          <p>Everything you talk through with Xorics is kept here, with a short note on each.</p>
+          <Link href="/talk" className="btn btn-secondary">
+            <Icon name="mic" size={18} />
+            Start talking
+          </Link>
+        </div>
+      ) : (
+        <div className="flex flex-col">
+          {talks.slice(0, 3).map((t) => (
+            <Link key={t.id} href={`/talks/${t.id}`} className="person-row">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold" style={{ color: 'var(--on-ink)' }}>
+                  {nameOf(t)}
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]" style={{ color: 'var(--on-ink-faint)' }}>
+                  <KindTag kind={t.source} />
+                  {agoOf(t.startedAt, now)} · {lengthOf(t.seconds)}
+                </span>
+              </span>
+              <Icon name="arrow" size={16} className="shrink-0" />
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 /**
  * One line of the record. One size and one weight for every line; how much we
@@ -265,16 +329,13 @@ function Held({
   const guess = !belief.confident && ours;
 
   return (
-    <li className="px-5 py-4">
+    <li className="line">
       {fixing ? (
         <Fixing belief={belief} onFixed={onFixed} />
       ) : (
         <>
           <div className="flex items-start justify-between gap-3">
-            <p
-              className="t-read weigh min-w-0"
-              style={{ fontWeight: 600, lineHeight: 1.4, color: tone(weight) }}
-            >
+            <p className="line-text" style={{ color: tone(weight) }}>
               {sentence(belief.text)}
             </p>
             {/*
@@ -283,7 +344,7 @@ function Held({
               beside the point, so the softer answer comes first, and the one
               that cannot be undone second.
             */}
-            <div className="-mr-2 -mt-1.5 flex shrink-0">
+            <div className="line-tools">
               {correctable(belief) && (
                 <button
                   type="button"
@@ -292,7 +353,7 @@ function Held({
                   title="Not quite - rewrite it"
                   aria-label={`Rewrite: ${belief.text}`}
                 >
-                  <Icon name="edit" size={17} />
+                  <Icon name="edit" size={16} />
                 </button>
               )}
               <button
@@ -302,16 +363,16 @@ function Held({
                 title="Wrong - take it off"
                 aria-label={`Take off: ${belief.text}`}
               >
-                <Icon name="close" size={17} />
+                <Icon name="close" size={16} />
               </button>
             </div>
           </div>
           {belief.source !== 'signup' && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="line-meta">
               {ours && <Strength weight={weight} />}
-              <span className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-                {source(belief)} · {when.toUpperCase()}
-                {guess ? ' · A GUESS' : ''}
+              <span>
+                {source(belief)} · {when}
+                {guess ? ' · a guess' : ''}
               </span>
             </div>
           )}
@@ -321,10 +382,9 @@ function Held({
                 type="button"
                 onClick={() => setOpen((o) => !o)}
                 aria-expanded={open}
-                className="btn-quiet"
-                style={{ minHeight: 34 }}
+                className="section-link mt-2"
               >
-                {open ? 'HIDE YOUR WORDS' : `YOUR WORDS · ${quotes.length}`}
+                {open ? 'Hide your words' : `Your words · ${quotes.length}`}
               </button>
               {open && <Said quotes={quotes} />}
             </>
@@ -337,10 +397,10 @@ function Held({
 
 /** Where a line came from, in a few words. */
 function source(b: Belief): string {
-  if (b.source === 'said') return b.times > 1 ? `YOU SAID IT ${b.times} TIMES` : 'YOU SAID IT';
-  if (b.source === 'agreed') return b.times > 1 ? `NOTICED ${b.times} TIMES` : 'NOTICED ONCE';
-  if (b.source === 'partner') return 'SOMEONE YOU SAT WITH';
-  return 'FROM YOUR INTRO';
+  if (b.source === 'said') return b.times > 1 ? `You said it ${b.times} times` : 'You said it';
+  if (b.source === 'agreed') return b.times > 1 ? `Noticed ${b.times} times` : 'Noticed once';
+  if (b.source === 'partner') return 'Someone you sat with';
+  return 'From your intro';
 }
 
 /** How much we would still claim, as four segments. Decay, drawn small. */
@@ -403,24 +463,22 @@ function Fixing({ belief, onFixed }: { belief: Belief; onFixed: (text: string | 
             if (ready) onFixed(clean);
           }
         }}
-        className="rule-field t-read w-full resize-none overflow-hidden bg-transparent pb-1.5 placeholder:text-[color:var(--on-ink-drop)]"
+        className="rule-field line-text w-full resize-none overflow-hidden bg-transparent pb-1.5 placeholder:text-[color:var(--on-ink-drop)]"
         style={{
-          fontWeight: 600,
-          lineHeight: 1.4,
           color: 'var(--on-ink)',
           caretColor: 'var(--accent)',
           borderBottom: '1px solid var(--accent)',
         }}
       />
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button type="button" disabled={!ready} onClick={() => onFixed(clean)} className="btn btn-primary">
           Save it
         </button>
-        <button type="button" onClick={() => onFixed(null)} className="btn-quiet">
-          CANCEL
+        <button type="button" onClick={() => onFixed(null)} className="pill-btn">
+          Cancel
         </button>
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          BECOMES YOUR LINE, DATED TODAY
+        <p className="text-[13.5px]" style={{ color: 'var(--on-ink-faint)' }}>
+          Becomes your line, dated today
         </p>
       </div>
     </div>
@@ -441,42 +499,55 @@ function grow(el: HTMLTextAreaElement) {
  * room with, never a name: that is all either of you ever showed the other.
  */
 function KeptList({ people, now }: { people: People; now: number }) {
-  if (people.kept.length === 0) return null;
-
   return (
-    <Panel title="PEOPLE YOU KEPT">
-      <div className="rows">
-        {people.kept.map((k) => {
-          const here = people.here.has(k.id);
-          const fresh = people.unread.has(k.id);
-          return (
-            <Link key={k.id} href={`/people/${k.id}`} className="row-link">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="seat-dot shrink-0" style={{ width: 14, height: 14 }} aria-hidden />
-                <span className="min-w-0">
-                  <span className="t-read block truncate" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
+    <section className="card profile-card rise rise-3">
+      <div className="section-head">
+        <h2 className="section-title">People you kept</h2>
+        <Link href="/lobby" className="section-link">
+          Rooms
+          <Icon name="arrow" size={16} />
+        </Link>
+      </div>
+      {people.kept.length === 0 ? (
+        <div className="profile-empty">
+          <p>Sat with someone who really got it? Both say yes after the room, and you&rsquo;ll find each other here.</p>
+          <Link href="/speak" className="btn btn-secondary">
+            <Icon name="rooms" size={18} />
+            Talk to a person
+          </Link>
+        </div>
+      ) : (
+        <div className="flex flex-col">
+          {people.kept.map((k) => {
+            const here = people.here.has(k.id);
+            const fresh = people.unread.has(k.id);
+            return (
+              <Link key={k.id} href={`/people/${k.id}`} className="person-row">
+                <span className={`person-dot${here ? ' is-here' : ''}`} aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold" style={{ color: 'var(--on-ink)' }}>
                     {k.theirs || 'Somebody you sat with'}
                   </span>
-                  <span className="t-label block" style={{ color: here ? 'var(--accent)' : 'var(--on-ink-faint)' }}>
-                    {here ? 'HERE NOW' : `SAT TOGETHER ${ago(k.madeAt, now)}`}
-                    {fresh ? ' · NEW MESSAGE' : ''}
+                  <span className="block text-[13.5px]" style={{ color: here ? 'var(--accent-lit)' : 'var(--on-ink-faint)' }}>
+                    {here ? 'Here now' : `Sat together ${ago(k.madeAt, now)}`}
+                    {fresh ? ' · new message' : ''}
                   </span>
                 </span>
-              </span>
-              <Icon name="arrow" size={18} className="shrink-0" />
-            </Link>
-          );
-        })}
-      </div>
-    </Panel>
+                <Icon name="arrow" size={16} className="shrink-0" />
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 
 function ago(at: number, now: number): string {
   const days = Math.floor(Math.max(0, now - at) / (24 * 60 * 60 * 1000));
-  if (days === 0) return 'TODAY';
-  if (days === 1) return 'YESTERDAY';
-  return day(at);
+  if (days === 0) return 'today';
+  if (days === 1) return 'yesterday';
+  return `on ${day(at)}`;
 }
 
 /**
@@ -491,22 +562,21 @@ function Ask({ theory }: { theory: Belief | null }) {
   if (!theory || !canShowEvidence(theory)) return null;
 
   return (
-    <div className="px-5 pt-8 md:px-16">
-      <Link href="/assessment" className="card is-yours px-5 py-5 md:px-7">
-        <span className="flex items-center justify-between gap-5">
-          <span className="min-w-0">
-            <span className="eyebrow">
-              SOMETHING WE NOTICED <b>NOT A TEST</b>
-            </span>
-            <span className="t-lede mt-1.5 block" style={{ fontWeight: 650, color: 'var(--on-ink)' }}>
-              The same thing has come up {theory.times} times. Ten minutes of talking would tell us if
-              we&rsquo;ve got it right.
-            </span>
+    <Link href="/assessment" className="card spot is-yours rise rise-1 block px-5 py-5 md:px-7">
+      <span className="flex items-center justify-between gap-5">
+        <span className="min-w-0">
+          <span className="door-kind">
+            <i className="door-dot" aria-hidden />
+            Something we noticed · not a test
           </span>
-          <Icon name="arrow" size={22} className="shrink-0" />
+          <span className="mt-2 block text-[19px] font-semibold leading-snug" style={{ color: 'var(--on-ink)' }}>
+            The same thing has come up {theory.times} times. Ten minutes of talking would tell us if we&rsquo;ve got
+            it right.
+          </span>
         </span>
-      </Link>
-    </div>
+        <Icon name="arrow" size={22} className="shrink-0" />
+      </span>
+    </Link>
   );
 }
 
@@ -518,15 +588,15 @@ function Ask({ theory }: { theory: Belief | null }) {
  */
 function Said({ quotes }: { quotes: Quote[] }) {
   return (
-    <ul className="settle mt-1 flex flex-col gap-2 pl-3" style={{ borderLeft: '2px solid var(--ink-edge)' }}>
+    <ul className="settle mt-2 flex flex-col gap-2 pl-3" style={{ borderLeft: '2px solid rgb(255 74 28 / 0.4)' }}>
       {[...quotes].reverse().map((q) => (
         <li key={`${q.at}-${q.text}`}>
-          <p className="t-read" style={{ lineHeight: 1.45, color: 'var(--on-ink-read)' }}>
+          <p className="text-[15.5px] leading-relaxed" style={{ color: 'var(--on-ink-read)' }}>
             &ldquo;{q.text}&rdquo;
           </p>
-          <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+          <p className="text-[13px]" style={{ color: 'var(--on-ink-faint)' }}>
             {day(q.at)}
-            {q.about && ` · ${q.about.toUpperCase()}`}
+            {q.about && ` · ${q.about}`}
           </p>
         </li>
       ))}
@@ -536,13 +606,13 @@ function Said({ quotes }: { quotes: Quote[] }) {
 
 /** The day something was said, short, the way somebody would write it down. */
 function day(at: number): string {
-  return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
+  return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
 /**
  * What we do not know - the same promise from the other side. A record that
  * only lists what it believes reads as complete; naming the holes is what stops
- * it being mistaken for a verdict. One quiet panel now, not a band.
+ * it being mistaken for a verdict. One quiet card.
  */
 function Holes({ sessions }: { sessions: number }) {
   const holes = [
@@ -554,39 +624,18 @@ function Holes({ sessions }: { sessions: number }) {
   ];
 
   return (
-    <Panel title="WHAT WE DON’T KNOW">
-      <ul className="rows">
+    <section className="card profile-card is-quiet rise rise-4">
+      <div className="section-head">
+        <h2 className="section-title">What we don&rsquo;t know</h2>
+      </div>
+      <ul className="flex flex-col gap-3">
         {holes.map((hole) => (
-          <li key={hole} className="t-read px-5 py-3" style={{ color: 'var(--on-ink-label)', lineHeight: 1.45 }}>
+          <li key={hole} className="text-[15px] leading-relaxed" style={{ color: 'var(--on-ink-label)' }}>
             {hole}
           </li>
         ))}
       </ul>
-    </Panel>
-  );
-}
-
-/** An empty record: one card, one line, one way on. */
-function Nothing() {
-  return (
-    <div className="card max-w-[64ch] p-6 md:p-8">
-      <p className="eyebrow">YOUR RECORD</p>
-      <p className="t-head mt-2" style={{ fontWeight: 700 }}>
-        Nothing on it yet.
-      </p>
-      <p className="t-read mt-3">
-        It fills in as you say what you&rsquo;re stuck on and sit in rooms. Only you can see it.
-      </p>
-      <div className="actions mt-6">
-        <Link href="/speak" className="btn btn-primary">
-          <Icon name="mic" size={18} />
-          Say what you&rsquo;re stuck on
-        </Link>
-        <Link href="/hello" className="btn btn-secondary">
-          Introduce yourself
-        </Link>
-      </div>
-    </div>
+    </section>
   );
 }
 
@@ -607,10 +656,10 @@ function sentence(text: string): string {
   return /[.?!]$/.test(capped) ? capped : `${capped}.`;
 }
 
-function since(at: number): string {
-  if (!at) return '';
-  const days = Math.floor((Date.now() - at) / (24 * 60 * 60 * 1000));
-  if (days <= 0) return ' · SINCE TODAY';
-  if (days === 1) return ' · SINCE YESTERDAY';
-  return ` · OVER ${days} DAYS`;
+/** How long they have been here, the way a person says it. */
+function since(at: number, now: number): string {
+  const days = Math.floor((now - at) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return 'since today';
+  if (days === 1) return 'since yesterday';
+  return `for ${days} days`;
 }

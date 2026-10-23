@@ -32,7 +32,9 @@ import { ScreenHead } from '@/components/ui';
 import { useWaiting } from '@/components/Waiting';
 import { useChrome } from '@/lib/chrome';
 import { letGo } from '@/lib/following';
-import { VOICES, type Continued, type Line, type VoiceId } from '@/lib/live-talk';
+import { introOf } from '@/lib/intros';
+import { fingerprintOf, idFor, type Ledger } from '@/lib/ledger';
+import { aboutOf, VOICES, type Continued, type Line, type VoiceId } from '@/lib/live-talk';
 import { useLiveTalk, type LiveTalk, type StartWith } from '@/lib/live-talking';
 import {
   dropCarried,
@@ -49,6 +51,7 @@ import {
 import { stamp } from '@/lib/talk-list';
 import { getTalk, memoryOf, useTalks, type Talk } from '@/lib/talks';
 import { consider } from '@/lib/use-checkin';
+import { useLedger } from '@/lib/use-ledger';
 import { useUser } from '@/lib/use-user';
 import { LegacyTalk } from './legacy';
 
@@ -105,6 +108,31 @@ function Rounds({
 
 type Outcome = 'solved' | 'not-yet' | null;
 
+/**
+ * Who they are, in their own words, for Xorics to know who it is talking to
+ * (his question, 23 Oct night): the lines they kept when they introduced
+ * themselves, then what they have said about themselves since. Never what we
+ * guessed. A slow table never holds the conversation up past a second and a half.
+ */
+async function aboutThem(uid: string, ledger: Ledger): Promise<string[]> {
+  const intro = await Promise.race([
+    introOf(uid).catch(() => null),
+    new Promise<null>((r) => setTimeout(() => r(null), 1500)),
+  ]);
+  // A line they took off or rewrote on You stays off: the record remembers
+  // what was deleted (`forgotten`), and a wipe of all of it, by its time.
+  const gone = new Set(ledger.forgotten ?? []);
+  const kept =
+    intro && intro !== 'missing' && !(ledger.wipedAt && ledger.wipedAt >= intro.at)
+      ? intro.lines.map((l) => l.text).filter((t) => !gone.has(fingerprintOf(idFor(t))))
+      : [];
+  const since = ledger.beliefs
+    .filter((b) => b.source === 'signup' || b.source === 'said')
+    .sort((a, b) => b.last - a.last)
+    .map((b) => b.text);
+  return aboutOf([...kept, ...since]);
+}
+
 function LiveRoom({
   uid,
   onAgain,
@@ -119,6 +147,7 @@ function LiveRoom({
   const router = useRouter();
   const t = useLiveTalk(uid);
   const talks = useTalks(uid);
+  const { ledger, ready: knownToUs } = useLedger(uid);
   const waiting = useWaiting();
   // Read once, on the first draw: what brought them here.
   const [carried] = useState<Carried | null>(() => readCarried());
@@ -136,9 +165,10 @@ function LiveRoom({
   const begun = useRef(false);
   const { start } = t;
   useEffect(() => {
-    if (!talks.ready || begun.current) return;
+    if (!talks.ready || !knownToUs || begun.current) return;
     begun.current = true;
     void (async () => {
+      const about = await aboutThem(uid, ledger);
       let continued: Continued | null = null;
       if (begin?.about === 'again' && begin.again) {
         const was = await getTalk(uid, begin.again);
@@ -157,12 +187,14 @@ function LiveRoom({
               problem: carried.problem || carried.asks.join(' / ') || null,
             },
             memory: memoryOf(talks.talks),
+            about,
             first: talks.talks.length === 0,
           }
         : {
             intent: continued ? 'again' : (begin?.about ?? 'open'),
             continued,
             memory: memoryOf(talks.talks, begin?.again),
+            about,
             first: talks.talks.length === 0,
           };
       // Used: the next conversation starts fresh unless something carries a new one here.
@@ -170,7 +202,7 @@ function LiveRoom({
       dropCarried();
       await start(w, voice);
     })();
-  }, [talks.ready, talks.talks, carried, begin, uid, start, voice]);
+  }, [talks.ready, talks.talks, knownToUs, ledger, carried, begin, uid, start, voice]);
 
   // The live voice could not be reached: the older partner takes over, now.
   useEffect(() => {
@@ -605,14 +637,36 @@ function Ended({
             <Icon name="arrow" size={18} />
           </button>
         )}
-        <div className="rise rise-4 mt-10 flex w-full flex-col-reverse justify-center gap-3 pb-12 sm:flex-row">
-          {kept ? (
-            <button type="button" className="btn btn-secondary" onClick={() => onRead(kept.id)}>
-              Read it back
-            </button>
-          ) : (
-            <Link href="/home" className="btn btn-secondary">
-              Home
+        {/*
+          WHERE NEXT, 23 Oct night - his words: "after ending the conversation,
+          read it back, talk again - just what are those two options? If I
+          want to return to home screen, I should go and click the Home
+          button? That's not acceptable." So the way on is the obvious one -
+          Done, back where you were - and the others say what they are: every
+          word of it, another conversation, or a person.
+        */}
+        {kept && (
+          <button type="button" className="section-link rise rise-3 mt-5" onClick={() => onRead(kept.id)}>
+            See the whole conversation
+            <Icon name="arrow" size={16} />
+          </button>
+        )}
+        <div className="ended-actions rise rise-4">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              if (kept && !carried) startTalk({ about: 'open' });
+              onAgain();
+            }}
+          >
+            <Icon name="mic" size={18} />
+            Talk again
+          </button>
+          {!(outcome === 'not-yet' && carried?.from === 'speak') && !roomUp && (
+            <Link href="/speak" className="btn btn-secondary">
+              <Icon name="rooms" size={18} />
+              Talk to a person
             </Link>
           )}
           {roomUp && outcome !== 'solved' ? (
@@ -621,17 +675,10 @@ function Ended({
               <Icon name="arrow" size={18} />
             </button>
           ) : (
-            <button
-              type="button"
-              className="btn btn-primary act-accent"
-              onClick={() => {
-                if (kept && !carried) startTalk({ about: 'open' });
-                onAgain();
-              }}
-            >
-              Talk again
-              <Icon name="mic" size={18} />
-            </button>
+            <Link href="/home" className="btn btn-primary act-accent">
+              Done
+              <Icon name="check" size={18} />
+            </Link>
           )}
         </div>
       </div>

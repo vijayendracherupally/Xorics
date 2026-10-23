@@ -26,6 +26,8 @@
  * conversation. No network, no React: `server/check-live.ts` drives it.
  */
 
+import { englishOnly, foreign } from './heard.ts';
+
 /** The model. Stable since September 2026; see `docs/models/gemini-3.8-live`. */
 export const LIVE_MODEL = 'gemini-3.8-live';
 
@@ -141,6 +143,7 @@ HOW YOU SOUND - this is speech, not text
 - Never lists, headings, code or symbols. Describe code in words. Say small examples the way a person would: "say the array is one, two, three".
 - No empty praise ("great question"), no "Certainly!", no "As an AI".
 - Always speak English - clear and simple. They speak English too, usually with an Indian accent and now and then a word like "yaar" or "matlab": understand it, and answer in English.
+- Take everything they say as English. A word that sounds like another language is their accent or a technical term: never treat it as another language, never translate, never switch languages, and never comment on how they speak. If you can't make out a word, ask them to say it again.
 
 LISTENING
 - People stop to think in the middle of a sentence. If what they've said so far is clearly unfinished - it trails off on "and", "so", "like", "because", or they say "wait" or "let me think" - say nothing and let them finish.
@@ -207,6 +210,31 @@ When the app sends ${START}, you speak first. It's ${o.when} in India. ${hello} 
 }
 
 /**
+ * WHO THEY ARE, his question 23 Oct night: "don't you think it would be better
+ * if it have the answers of what exactly the user is? Even at the sign up
+ * page, user gives a few info about him." It does now: the lines they kept
+ * when they introduced themselves (/hello - read back to them, edited, taken
+ * out before saving) and anything they have said about themselves since.
+ * Only their own words about themselves - never what we guessed about them.
+ */
+export const ABOUT_MOST = 8;
+
+/** Their own lines about themselves, fit to hand the model: short, no repeats, no empties. */
+export function aboutOf(lines: unknown): string[] {
+  if (!Array.isArray(lines)) return [];
+  const out: string[] = [];
+  for (const raw of lines) {
+    const t = typeof raw === 'string' ? cap(raw, 160) : '';
+    if (!t) continue;
+    const bare = t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!bare || out.some((o) => o.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === bare)) continue;
+    out.push(t);
+    if (out.length === ABOUT_MOST) break;
+  }
+  return out;
+}
+
+/**
  * Everything it is told, built on our server and locked into the browser's
  * token. Their username is never in it (/privacy: never sent to a model).
  */
@@ -214,12 +242,21 @@ export function systemText(o: {
   intent: Intent;
   first: boolean;
   memory: Remembered[];
+  about?: string[];
   carried?: Carried | null;
   continued?: Continued | null;
   now: Date;
 }): string {
   const memory = o.memory.slice(0, REMEMBER);
   const parts = [WHO, opening({ intent: o.intent, first: o.first, when: partOfDay(o.now), remembered: memory.length > 0, carried: o.carried })];
+  const about = aboutOf(o.about ?? []);
+  if (about.length > 0) {
+    parts.push(
+      `WHO THEY ARE (what they told Xorics about themselves, in their words). Use it the way a friend who knows them would: pitch every explanation at their level, connect to what they're learning, and never ask for something already here. Never read it back to them, never list it, and never say "you told me" or "according to your profile" - just talk to them as them. What they say today wins over anything here.\n${about
+        .map((a) => `- ${a}`)
+        .join('\n')}`,
+    );
+  }
   if (memory.length > 0) {
     parts.push(
       `WHAT YOU REMEMBER FROM BEFORE (your own notes, newest first). Background only: never steer the conversation towards any of it, and never suggest picking one of these up instead of what they're asking. Bring one up only if they do, or in passing when it truly helps what they're asking now ("like the pointers thing yesterday").\n${memory
@@ -401,6 +438,58 @@ export function gateStep<T>(g: Gate<T>, data: T, voicedMs: number, talking: bool
     return { up, barge: true };
   }
   return { up: [], barge: false };
+}
+
+/* ---- English, always ----------------------------------------------------- */
+
+/**
+ * ENGLISH ONLY - his words, 23 Oct night: "the only language the user gonna
+ * speak is English... English is the only way out." The voice model's own
+ * transcription is told en-IN (`setupFor`) and on clean speech keeps to
+ * English letters (MEASURED 23 Oct), but on his real microphone it still wrote
+ * some of his English in another script. So nothing of theirs is shown or
+ * kept in another script (`foreign` / `englishOnly`, heard.ts): those parts
+ * show as "…" while the same audio is heard again by our own hearing chain,
+ * which never hands back another script either, and its words take their place.
+ */
+export { englishOnly, foreign };
+
+/**
+ * Where their voice is in a turn's audio, by the loudness of each 100ms
+ * chunk: from a little before the first loud one to a little after the last.
+ * Null: nothing in it worth hearing again. Silence on either side is what a
+ * speech model invents "Thank you." out of (heard.ts).
+ */
+export function voicedSpan(levels: number[], lead = 3, tail = 3): { from: number; to: number; voiced: number } | null {
+  const top = Math.max(0, ...levels);
+  if (top < 0.01) return null;
+  const line = Math.max(0.006, top * 0.12);
+  const loud = levels.map((l, i) => (l >= line ? i : -1)).filter((i) => i >= 0);
+  if (loud.length < 2) return null;
+  return {
+    from: Math.max(0, loud[0] - lead),
+    to: Math.min(levels.length, loud[loud.length - 1] + 1 + tail),
+    voiced: loud.length * CHUNK_MS,
+  };
+}
+
+/**
+ * Their line with the "…" it was shown with replaced by what our own model
+ * heard. Found from the end: it is their latest line, unless they said more
+ * before the words came back. Unchanged when the part is no longer there.
+ */
+export function mended(lines: Line[], part: string, words: string): Line[] {
+  const t = words.replace(/\s+/g, ' ').trim();
+  if (!t || foreign(t)) return lines;
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    const l = lines[i];
+    if (l.who !== 'you') continue;
+    const at = l.text.lastIndexOf(part);
+    if (at < 0) continue;
+    const text = `${l.text.slice(0, at)}${t}${l.text.slice(at + part.length)}`.replace(/\s+/g, ' ').trim();
+    return [...lines.slice(0, i), { ...l, text }, ...lines.slice(i + 1)];
+  }
+  return lines;
 }
 
 /* ---- the transcript ------------------------------------------------------ */

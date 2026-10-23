@@ -48,25 +48,34 @@
  * write-ups and a room code. Cards follow the cursor with light; things
  * arrive one after another. See globals.css, "the AI era".
  *
+ * 23 OCTOBER, NIGHT - TWO DOORS. His words after using it: "our first
+ * priority is still talking to people... when I come to the home screen, I
+ * just can't see the post a doubt, talk to a person... we gotta give priority
+ * to both of these." The hero is now the choice, both sides the same size and
+ * side by side on every screen: Xorics (talk now) and a person (post a doubt,
+ * with how many rooms are open). The box to type into went with it - a box
+ * that only ever spoke to one of the two was the imbalance in miniature.
+ * Under them: your conversations, your week beside your people, write-ups.
+ *
  * It still routes. Away for a few days with things on the record means the
  * return screen is the one thing offered, so neither screen has to know about
  * the other.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Aurora } from '@/components/Aurora';
 import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
 import { Living } from '@/components/Living';
+import { Mark } from '@/components/Mark';
 import { STARTERS } from '@/lib/live-talk';
-import { carryToTalk, startTalk, useTalkAvailable, type TalkStart } from '@/lib/talk-entry';
+import { startTalk, useTalkAvailable, type TalkStart } from '@/lib/talk-entry';
 import { agoOf, lengthOf, rhythm, stillOpen as stillOpenTalks } from '@/lib/talk-list';
 import { KindTag } from '@/components/TalkKind';
 import { nameOf, useTalks, type Talk } from '@/lib/talks';
 import { usePeople } from '@/components/People';
-import { Panel } from '@/components/ui';
 import { howLong } from '@/lib/debrief';
 import { deferred, useIntroduced } from '@/lib/intros';
 import { useRecoveryKept } from '@/lib/recovery';
@@ -152,7 +161,8 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
    * is the screen about you, so it is where somebody who closed the tab on
    * their debrief finds it again - and the only one-press way back to it.
    */
-  const { owed } = usePeople();
+  const people = usePeople();
+  const { owed } = people;
 
   /**
    * WHO YOU ARE, asked once. A new account goes straight to it; so does every
@@ -242,7 +252,15 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col pb-16">
-      <Hero username={username} now={now} talks={talks} onTalk={(s) => router.push(startTalk(s))} />
+      <Hero
+        username={username}
+        now={now}
+        talks={talks}
+        count={crowd.count}
+        room={room}
+        owed={Boolean(owed)}
+        onTalk={(s) => router.push(startTalk(s))}
+      />
 
       <div className="home-body">
         {/* What needs them, before anything else: a room owed an answer, their
@@ -267,13 +285,10 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
 
         <section className="home-pair rise rise-4">
           <Week talks={talks} now={now} />
-          <Person count={crowd.count} roomUp={Boolean(room)} />
+          <Together people={people} onEnter={enter} onNew={() => enter(generateRoomCode())} />
         </section>
 
-        <section className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-          <Latest />
-          <ByCode onEnter={enter} onNew={() => enter(generateRoomCode())} />
-        </section>
+        <Latest />
       </div>
     </main>
   );
@@ -293,18 +308,15 @@ function named(username: string): string {
   return username ? username.charAt(0).toUpperCase() + username.slice(1) : '';
 }
 
-/** What it can be talked through, typed out one after another. */
-const PHRASES = [
-  'the problem you cracked today.',
-  'the bug that ate your evening.',
-  'a concept that never clicked.',
-  'what to learn next.',
-  'how the contest went.',
-  'whatever’s on your mind.',
-];
+/**
+ * Who it can be talked through with, typed out one after another. Both of
+ * them, by name: his words, 23 Oct night - "our first priority is still
+ * talking to people... we gotta give priority to both of these."
+ */
+const WITH = ['with Xorics, right now.', 'with someone on your path.', 'till it clicks.'];
 
 /**
- * The words after "Talk me through", typed and taken back like somebody
+ * The words after "Talk it through", typed and taken back like somebody
  * thinking of what to say. Drawn whole first (and on the server), so a still
  * screen - reduced motion - shows a full sentence, never half a word.
  */
@@ -315,7 +327,7 @@ function Typed({ phrases }: { phrases: string[] }) {
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const word = phrases[i];
-    const wait = !back ? (n < word.length ? 38 + Math.random() * 42 : 2400) : n > 0 ? 18 : 260;
+    const wait = !back ? (n < word.length ? 38 + Math.random() * 42 : 2600) : n > 0 ? 18 : 260;
     const t = setTimeout(() => {
       if (!back) {
         if (n < word.length) setN(n + 1);
@@ -344,122 +356,156 @@ function followLight(e: React.PointerEvent<HTMLElement>) {
 }
 
 /**
- * THE HERO, 23 October evening. His words: "the homepage really sucks... it
- * looks like a 1980s page... we are in this AI era". Home opens on Xorics
- * itself, the way the products people use every day open on the thing they
- * came for: the orb, alive, in the middle - press it and it is talking; a box
- * to type into instead (Enter starts the conversation with those words, so
- * nothing is asked twice); and ways in under it, the first of them whatever
- * they left open last time.
+ * THE HERO, AS TWO DOORS - 23 October, night. Earlier that evening Home opened
+ * on Xorics alone (the orb, a box to talk into, ways to start), and a person
+ * was a card two screens down. His words after using it: "when I come to the
+ * home screen, I just can't see the post a doubt, talk to a person... the
+ * first thing anyone sees is this one. I understand your intention, but I
+ * think we gotta give priority to both of these."
+ *
+ * So the first thing on Home is the choice, and both sides of it are the same
+ * size, side by side at every width - a phone too, the way Uber puts Ride and
+ * Package next to each other: XORICS, any time (the orb; one press and it is
+ * talking), and A PERSON (the mark - two in a room - with a light for every
+ * room open now; one press to say the doubt and put it up). Each is one press
+ * from Home, the same as before; neither is under the other.
  */
 function Hero({
   username,
   now,
   talks,
+  count,
+  room,
+  owed,
   onTalk,
 }: {
   username: string;
   now: number;
   talks: Talk[];
+  count: number | null;
+  room: Doubt | null;
+  owed: boolean;
   onTalk: (s: TalkStart) => void;
 }) {
-  const router = useRouter();
   const available = useTalkAvailable();
-  const [text, setText] = useState('');
-  const door = useRef<HTMLButtonElement>(null);
   const open = stillOpenTalks(talks).slice(0, 2);
-  const send = () => {
-    const said = text.trim();
-    if (!said) return;
-    carryToTalk({ said, asks: [], from: 'home' });
-    router.push('/talk');
-  };
-  // The orb leans a little towards the cursor.
-  const lean = (e: React.PointerEvent<HTMLElement>) => {
-    const d = door.current;
-    if (!d) return;
-    const r = d.getBoundingClientRect();
-    const dx = (e.clientX - (r.left + r.width / 2)) / window.innerWidth;
-    const dy = (e.clientY - (r.top + r.height / 2)) / window.innerHeight;
-    d.style.setProperty('--tx', `${(dx * 14).toFixed(1)}px`);
-    d.style.setProperty('--ty', `${(dy * 14).toFixed(1)}px`);
-  };
   return (
-    <section className="home-hero" onPointerMove={lean}>
+    <section className="home-hero">
       <Aurora />
-      <button
-        ref={door}
-        type="button"
-        className="living-door rise"
-        onClick={() => onTalk({ about: 'open' })}
-        aria-label="Talk to Xorics"
-        title="Talk to Xorics"
-      >
-        <Living state="idle" size="clamp(132px, 22vw, 188px)" />
-      </button>
-      <p className="home-hello rise rise-1">
+      <p className="home-hello rise">
         {greeting(now)}
         {username ? `, ${named(username)}` : ''}
       </p>
       <h1 className="home-title rise rise-1">
-        Talk me through <Typed phrases={PHRASES} />
+        Talk it through <Typed phrases={WITH} />
       </h1>
 
-      <form
-        className="composer rise rise-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        <button
-          type="button"
-          className="composer-mic"
-          onClick={() => onTalk({ about: 'open' })}
-          aria-label="Talk"
-          title="Talk"
-        >
-          <Icon name="mic" size={20} />
-        </button>
-        <label htmlFor="say" className="sr-only">
-          Type what is on your mind
-        </label>
-        <input
-          id="say"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Tap the mic and talk, or type it here"
-          autoComplete="off"
-          enterKeyHint="send"
-        />
-        <button type="submit" className="composer-send" disabled={!text.trim()} aria-label="Start with this">
-          <Icon name="arrow" size={20} />
-        </button>
-      </form>
-      {available === false && (
-        <p className="hint mt-3" style={{ color: 'var(--accent)' }}>
-          Talking to Xorics isn&rsquo;t switched on yet.
-        </p>
-      )}
-
-      <div className="pills rise rise-3">
-        {open.map((t) => (
+      <div className="doors rise rise-2">
+        <article className="door is-xo spot" onPointerMove={followLight}>
           <button
-            key={t.id}
             type="button"
-            className="chip is-open"
-            onClick={() => onTalk({ about: 'again', again: t.id })}
+            className="door-face"
+            onClick={() => onTalk({ about: 'open' })}
+            aria-label="Talk to Xorics now"
+            title="Talk to Xorics now"
           >
-            Pick up: {short(t.open ?? '', 44)}
+            <Living state="idle" size="var(--door-face)" />
           </button>
-        ))}
-        {STARTERS.map((s) => (
-          <button key={s.id} type="button" className="chip" onClick={() => onTalk({ about: s.id })}>
-            {s.label}
-          </button>
-        ))}
+          <p className="door-kind">
+            <i className="door-dot is-xo" aria-hidden />
+            Xorics &middot; any time
+          </p>
+          <h2 className="door-title">Talk it through now</h2>
+          <p className="door-line">It listens, asks one thing at a time, and explains when you want it to.</p>
+          <div className="door-more">
+            {open.map((t) => (
+              <button key={t.id} type="button" className="chip is-open" onClick={() => onTalk({ about: 'again', again: t.id })}>
+                Pick up: {short(t.open ?? '', 34)}
+              </button>
+            ))}
+            {STARTERS.slice(0, open.length ? 2 : 4).map((s) => (
+              <button key={s.id} type="button" className="chip" onClick={() => onTalk({ about: s.id })}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          {available === false ? (
+            <p className="door-off">Not switched on yet</p>
+          ) : (
+            <button type="button" className="btn btn-primary door-go" onClick={() => onTalk({ about: 'open' })}>
+              <Icon name="mic" size={18} />
+              Start talking
+            </button>
+          )}
+        </article>
+
+        <PersonDoor count={count} room={room} owed={owed} now={now} />
       </div>
     </section>
+  );
+}
+
+/**
+ * The other door: a person. The mark is the picture - brackets for the room,
+ * your cream dot, their accent one breathing because nobody has come in yet -
+ * and a small light round it for every room open right now: the real count,
+ * never a decoration. Nobody here draws no lights; the words already say so.
+ */
+function PersonDoor({ count, room, owed, now }: { count: number | null; room: Doubt | null; owed: boolean; now: number }) {
+  const n = count ?? 0;
+  const go = owed
+    ? { href: '/debrief', label: 'Your last room first' }
+    : room
+      ? { href: '/lobby', label: 'Go to your room' }
+      : { href: '/speak', label: 'Post a doubt' };
+  return (
+    <article className="door is-person spot" onPointerMove={followLight}>
+      <Link href={go.href} className="door-face" aria-label={go.label} title={go.label}>
+        <span className="together" style={{ width: 'var(--door-face)', height: 'var(--door-face)' }} aria-hidden>
+          <Mark size={40} motion="wait" />
+          {Array.from({ length: Math.min(n, 8) }, (_, i) => {
+            const a = (i / Math.min(n, 8)) * Math.PI * 2 - Math.PI / 2;
+            return (
+              <i
+                key={i}
+                className="together-seat"
+                style={{
+                  left: `${50 + Math.cos(a) * 56}%`,
+                  top: `${50 + Math.sin(a) * 56}%`,
+                  animationDelay: `${i * 300}ms`,
+                }}
+              />
+            );
+          })}
+        </span>
+      </Link>
+      <p className="door-kind">
+        <i className={`live-dot${n > 0 || room ? ' is-on' : ''}`} aria-hidden />
+        {room
+          ? `Your room · up ${upFor(room.openedAt, now).toLowerCase()}`
+          : count === null
+            ? 'People · live'
+            : n === 0
+              ? 'No rooms open now'
+              : `${n} ${n === 1 ? 'room' : 'rooms'} open now`}
+      </p>
+      <h2 className="door-title">Talk to a person</h2>
+      <p className="door-line">
+        Post your doubt and someone on the same path walks in. Voice and screen, no camera, no real names.
+      </p>
+      <div className="door-more">
+        <Link href="/lobby" className="chip">
+          See who&rsquo;s here
+        </Link>
+        <Link href="/experiences" className="chip">
+          Read write-ups
+        </Link>
+      </div>
+      <Link href={go.href} className="btn btn-cream door-go">
+        <Icon name="rooms" size={18} />
+        {go.label}
+      </Link>
+    </article>
   );
 }
 
@@ -556,35 +602,84 @@ function Week({ talks, now }: { talks: Talk[]; now: number }) {
 }
 
 /**
- * Or a person: say the doubt, and it goes up in Rooms. Xorics is first, a
- * person is the other mind when one is free - and how many are, right now.
+ * The people side of your week: the people you kept (both said yes after a
+ * room), who of them is here now, and a room for a friend by its code - the
+ * one way two people who already know each other sit together.
  */
-function Person({ count, roomUp }: { count: number | null; roomUp: boolean }) {
-  const n = count ?? 0;
+function Together({
+  people,
+  onEnter,
+  onNew,
+}: {
+  people: ReturnType<typeof usePeople>;
+  onEnter: (code: string) => void;
+  onNew: () => void;
+}) {
+  const [code, setCode] = useState('');
+  const kept = people.kept.slice(0, 3);
   return (
-    <section className="card spot person" onPointerMove={followLight}>
-      <span className="home-live self-start" style={{ marginTop: 0 }}>
-        <i className={`live-dot${n > 0 ? ' is-on' : ''}`} aria-hidden />
-        {count === null
-          ? 'Rooms'
-          : n === 0
-            ? `No ${roomUp ? 'other ' : ''}rooms open right now`
-            : `${n} ${roomUp ? 'other ' : ''}room${n === 1 ? '' : 's'} open now`}
-      </span>
-      <h2 className="section-title">Rather talk to a person?</h2>
-      <p className="t-read">
-        Say your doubt and it goes up in Rooms. Someone on the same path walks in &mdash; voice and screen, no camera,
-        no real names.
-      </p>
-      <div className="mt-auto flex flex-wrap gap-3">
-        <Link href="/speak" className="btn btn-secondary">
-          Say a doubt
-        </Link>
+    <section className="card spot people-card" onPointerMove={followLight}>
+      <div className="section-head" style={{ marginBottom: 0 }}>
+        <h2 className="section-title">Your people</h2>
         <Link href="/lobby" className="section-link">
-          See Rooms
+          Rooms
           <Icon name="arrow" size={16} />
         </Link>
       </div>
+      {kept.length > 0 ? (
+        <div className="rows -mx-1">
+          {kept.map((k) => {
+            const here = people.here.has(k.id);
+            return (
+              <Link key={k.id} href={`/people/${k.id}`} className="person-row">
+                <span className={`person-dot${here ? ' is-here' : ''}`} aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold" style={{ color: 'var(--on-ink)' }}>
+                    {k.theirs || 'Somebody you sat with'}
+                  </span>
+                  <span className="block text-[13.5px]" style={{ color: here ? 'var(--accent-lit)' : 'var(--on-ink-faint)' }}>
+                    {here ? 'Here now' : 'Kept after a room'}
+                    {people.unread.has(k.id) ? ' · new message' : ''}
+                  </span>
+                </span>
+                <Icon name="arrow" size={16} className="shrink-0" />
+              </Link>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="t-read" style={{ color: 'var(--on-ink-label)' }}>
+          Sat with someone who really got it? Both say yes after the room, and you&rsquo;ll find each other here.
+        </p>
+      )}
+      <form
+        className="mt-auto flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onEnter(code);
+        }}
+      >
+        <label htmlFor="code" className="sr-only">
+          Room code
+        </label>
+        <input
+          id="code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="Have a room code?"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={12}
+          className="field min-w-0 flex-1"
+        />
+        <button type="submit" disabled={!code.trim()} className="btn btn-secondary">
+          Join
+        </button>
+      </form>
+      <button type="button" onClick={onNew} className="section-link self-start">
+        <Icon name="plus" size={16} />
+        Start a private room for a friend
+      </button>
     </section>
   );
 }
@@ -628,77 +723,32 @@ function Latest() {
   const latest = useMemo(() => newestFirst(shelf.all).slice(0, 3), [shelf.all]);
   if (!shelf.ready || shelf.failed || latest.length === 0) return null;
   return (
-    <Panel
-      title="NEWEST WRITE-UPS"
-      meta={
-        <Link href="/experiences" className="btn-quiet" style={{ minHeight: 32 }}>
-          ALL
+    <section>
+      <div className="section-head">
+        <h2 className="section-title">New write-ups</h2>
+        <Link href="/experiences" className="section-link">
+          All write-ups
           <Icon name="arrow" size={16} />
         </Link>
-      }
-    >
-      <div className="rows">
+      </div>
+      <div className="convo-cards">
         {latest.map((w) => (
-          <Link key={w.id} href={`/experiences/${w.id}`} className="row-link">
-            <span className="min-w-0">
-              <span className="t-read block truncate" style={{ color: 'var(--on-ink)', fontWeight: 650 }}>
-                {w.company}
-              </span>
-              {summary(w).length > 0 && (
-                <span className="t-label block truncate" style={{ color: 'var(--on-ink-faint)' }}>
-                  {summary(w).join(' · ').toUpperCase()}
-                </span>
-              )}
+          <Link
+            key={w.id}
+            href={`/experiences/${w.id}`}
+            className="card spot convo-card is-short"
+            onPointerMove={followLight}
+          >
+            <span className="kind">
+              <i style={{ background: 'var(--on-ink-read)' }} />
+              Write-up
             </span>
-            <Icon name="arrow" size={18} className="shrink-0" />
+            <span className="convo-card-title">{w.company}</span>
+            {summary(w).length > 0 && <span className="convo-card-gist">{summary(w).join(' · ')}</span>}
           </Link>
         ))}
       </div>
-    </Panel>
-  );
-}
-
-/**
- * A room by its code - how two people who already know each other sit
- * together. It used to be JOIN BY ROOM CODE alone at the foot of the screen;
- * it is a small panel in the side column now, where it can be found and
- * cannot be mistaken for the main thing.
- */
-function ByCode({ onEnter, onNew }: { onEnter: (code: string) => void; onNew: () => void }) {
-  const [code, setCode] = useState('');
-  return (
-    <Panel title="HAVE A ROOM CODE?">
-      <form
-        className="panel-body flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onEnter(code);
-        }}
-      >
-        <label htmlFor="code" className="sr-only">
-          Room code
-        </label>
-        <input
-          id="code"
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="ROOM CODE"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={12}
-          className="field is-code min-w-0 flex-1"
-        />
-        <button type="submit" disabled={!code.trim()} className="btn btn-secondary">
-          Join
-        </button>
-      </form>
-      <div className="px-5 pb-4">
-        <button type="button" onClick={onNew} className="btn-quiet">
-          <Icon name="plus" size={16} />
-          START A PRIVATE ROOM
-        </button>
-      </div>
-    </Panel>
+    </section>
   );
 }
 

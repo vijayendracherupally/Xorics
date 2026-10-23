@@ -9,6 +9,12 @@
  */
 
 import {
+  ABOUT_MOST,
+  aboutOf,
+  englishOnly,
+  foreign,
+  mended,
+  voicedSpan,
   BARGE_IN_MS,
   CLOSE_AFTER,
   PREROLL,
@@ -202,6 +208,51 @@ console.log('\nthe note it is remembered by');
   ok('so is "you never"', cleanSummary({ title: 'DP', summary: 'You never finish the base case.', open: '' }) === null);
   ok('a title loses its quotes and full stop', cleanSummary({ title: '"Rough contest."', summary: 'A rough round.', open: '' })?.title === 'Rough contest');
   ok('a long summary is cut', (cleanSummary({ title: 'x', summary: 'word '.repeat(200), open: '' })?.summary.length ?? 0) <= 320);
+}
+
+console.log('\nEnglish, always (his words, 23 Oct night)');
+{
+  ok('plain English is English', !foreign('Okay so the fast pointer moves two, yaar.'));
+  ok('Hinglish in English letters is English', !foreign('Yaar mujhe DP samajh nahi aa raha'));
+  ok('accents and curly quotes are English', !foreign('café – it’s “fine”'));
+  ok('Devanagari is not', foreign('मुझे समझ नहीं आया'));
+  ok('Telugu is not', foreign('నాకు అర్థం కాలేదు'));
+  ok('Urdu is not', foreign('مجھے سمجھ نہیں آیا'));
+  ok('a whole line in another script shows as "…"', englishOnly('मुझे समझ नहीं आया') === '…');
+  ok('only the other script goes', englishOnly('I think the answer is दो pointers') === 'I think the answer is … pointers', englishOnly('I think the answer is दो pointers'));
+  ok('runs close together are one "…"', englishOnly('so मुझे, समझ नहीं आया and then') === 'so … and then', englishOnly('so मुझे, समझ नहीं आया and then'));
+  ok('English is untouched', englishOnly('Why do they have to meet?') === 'Why do they have to meet?');
+
+  const lines: Line[] = [
+    { who: 'xo', text: 'How many pointers?', at: 0 },
+    { who: 'you', text: 'I think … pointers', at: 1 },
+  ];
+  ok('the "…" is replaced by what was heard', mended(lines, 'I think … pointers', 'I think two pointers')[1].text === 'I think two pointers');
+  const joinedLine: Line[] = [{ who: 'you', text: 'Okay. I think … pointers', at: 1 }];
+  ok('only the part shown with "…" is replaced', mended(joinedLine, 'I think … pointers', 'I think two pointers')[0].text === 'Okay. I think two pointers');
+  ok('heard again in another script: unchanged', mended(lines, 'I think … pointers', 'दो') === lines);
+  ok('nothing heard: unchanged', mended(lines, 'I think … pointers', '  ') === lines);
+  ok('its own lines are never touched', mended([{ who: 'xo', text: '…', at: 0 }], '…', 'two')[0].text === '…');
+
+  ok('silence is not heard again', voicedSpan(Array(20).fill(0.002)) === null);
+  const turn = [...Array(10).fill(0.002), ...Array(8).fill(0.2), ...Array(10).fill(0.002)];
+  const span = voicedSpan(turn);
+  ok('the voice, a little either side', span?.from === 7 && span?.to === 21 && span?.voiced === 800, span);
+  ok('one click is not a voice', voicedSpan([...Array(10).fill(0.002), 0.3, ...Array(10).fill(0.002)]) === null);
+}
+
+console.log('\nwho they are (his question, 23 Oct night)');
+{
+  const about = aboutOf(['Second year, CSE', 'second year cse.', '', 7, 'Learning recursion', ...Array.from({ length: 20 }, (_, i) => `Line ${i}`)]);
+  ok('repeats and empties go', about[0] === 'Second year, CSE' && about[1] === 'Learning recursion', about);
+  ok('a handful at most', about.length === ABOUT_MOST);
+  ok('nothing given: nothing', aboutOf(undefined).length === 0 && aboutOf('x').length === 0);
+  const now = new Date('2026-10-23T14:00:00Z');
+  const told = systemText({ intent: 'open', first: false, memory: [], about: ['Second year, CSE', 'Learning recursion'], now });
+  ok('it is told who they are', told.includes('WHO THEY ARE') && told.includes('- Learning recursion'));
+  ok('and never to read it back', /never read it back/i.test(told) && /you told me/i.test(told));
+  ok('nobody to know: nothing said', !systemText({ intent: 'open', first: false, memory: [], now }).includes('WHO THEY ARE'));
+  ok('it hears everything as English', /never translate/i.test(told));
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

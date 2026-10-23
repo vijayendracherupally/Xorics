@@ -80,7 +80,11 @@ export default function PrivacyPage() {
           answers out loud. It never passes through our servers, and we never have the audio. What
           was said, both ways, comes back as words: we keep those words on your account with a short
           note on what it was about, so you can read any conversation back, and so Xorics remembers
-          what you&rsquo;ve talked about before. Your username is never sent. Delete a conversation
+          what you&rsquo;ve talked about before. It is also told what you said about yourself when you
+          introduced yourself (the lines you kept), so it can talk to you as you - change or remove a
+          line on You and it is no longer told. If a word of yours comes back written in another
+          script, that part of your voice is sent once to our own speech service, which writes it in
+          English and keeps nothing. Your username is never sent. Delete a conversation
           and it&rsquo;s gone - the words, the note, and what it remembered from it. Some AI services
           have free plans whose terms let the provider use what is sent to improve their models;
           while we use a free plan, that applies here too.

@@ -17,7 +17,7 @@
  */
 
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { cleanHeard, tooFew } from '@/lib/heard';
+import { cleanHeard, englishOnly, foreign, tooFew } from '@/lib/heard';
 
 /**
  * What the model is told to expect - spellings, not a sentence, so there is
@@ -157,11 +157,20 @@ export async function hearIt(
   const now = Date.now();
   const awake = all.filter((h) => (resting.get(h.by) ?? 0) <= now);
   let got: { text: string; by: string } | null = null;
+  // English is the only way out (heard.ts): an answer in another script is no
+  // answer - the next model is asked - and if every one gives one, what is in
+  // English stays and the rest is "…".
+  let strange: { text: string; by: string } | null = null;
   for (const h of awake.length ? awake : all) {
     try {
       const raw = await h.hear(audio, hint, AbortSignal.timeout(live ? 3000 : 8000));
       resting.delete(h.by);
       const text = cleanHeard(raw, TERMS, before);
+      if (foreign(text)) {
+        strange ??= { text: englishOnly(text), by: h.by };
+        tried.push(`${h.by}: another script`);
+        continue;
+      }
       if (live) return { text, by: h.by, tried };
       if (!got) {
         got = { text, by: h.by };
@@ -180,7 +189,8 @@ export async function hearIt(
       console.warn(`[hear] ${h.by} refused: ${message}`);
     }
   }
-  return got ? { ...got, tried } : { text: null, by: null, tried };
+  if (got) return { ...got, tried };
+  return strange ? { ...strange, tried } : { text: null, by: null, tried };
 }
 
 /* ---- the ticket ---------------------------------------------------------- */

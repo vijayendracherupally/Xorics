@@ -12,6 +12,38 @@
  * Pure, no imports: `server/check-phrases.ts` holds it to that.
  */
 
+/* ---- English, always ----------------------------------------------------- */
+
+/**
+ * ENGLISH IS THE ONLY WAY OUT - his words, 23 Oct night: "the only language
+ * the user gonna speak is English... you need not hallucinate and translate
+ * that into a different language... Doesn't matter if a user speaks Hindi or
+ * anything, you only need to be doing English." Every model here is told
+ * English and it is still not enough - MEASURED 23 Oct: Whisper, with
+ * `language=en`, wrote "यार, मुझे DP समझ नहीं आ रहा" for a Hinglish clip
+ * (another clip of the same kind came back in English letters). So what a
+ * model hands back in another script is never shown as it came: the hearing
+ * chain asks the next model (hearing.ts), and what is still in another script
+ * at the end is "…" - never our guess at what it meant.
+ */
+const FOREIGN_CHAR = '(?:(?![\\p{Script=Latin}\\p{Script=Inherited}])[\\p{L}\\p{M}])';
+const FOREIGN = new RegExp(FOREIGN_CHAR, 'u');
+const FOREIGN_RUN = new RegExp(`${FOREIGN_CHAR}+(?:[\\s,.'’-]+${FOREIGN_CHAR}+)*`, 'gu');
+
+/** Any letter that is not an English letter: Devanagari, Telugu, Urdu... */
+export function foreign(text: string): boolean {
+  return FOREIGN.test(text);
+}
+
+/** The words with every run in another script made "…". */
+export function englishOnly(text: string): string {
+  return text
+    .replace(FOREIGN_RUN, '…')
+    .replace(/…(?:[\s,.]*…)+/g, '…')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Whole phrases a speech model produces from silence or noise, normalised. */
 const INVENTED = new Set([
   'thank you',

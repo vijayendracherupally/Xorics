@@ -27,6 +27,18 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**23 OCT, LATE NIGHT - DEPLOYED `dpl_EMwrq56CzJsZHBqNbkAHM1UABmaw`: PEOPLE
+BESIDE XORICS, ENGLISH ONLY, XORICS KNOWS WHO YOU ARE, YOU + ACCOUNT
+REBUILT.** His notes after using the night's build: transcription must be
+English only ("English is the only way out"); "our first priority is still
+talking to people" - Home showed no "post a doubt, talk to a person"; You and
+Account kept "the same old fashioned look"; the voice agent should know what
+people said about themselves at sign-up; and the ended conversation offered
+only "Read it back / Talk again" with no way home. All five done and checked
+in the browser (1440x900 and 390x844, a `useUser` stub, restored from git).
+Checked live: every page 200, the new styles served, /api/live 401 signed out,
+/privacy's new sentence, bom1. **A real voice, a phone and a signed-in account
+are still NOT verified.** See "23 October, late night".
 **23 OCT, NIGHT - DEPLOYED `dpl_CBSkyTUpUyb5maXJf26gyvxYmrLh`: THE AI ERA,
 A ONE-WORD ANSWER HEARD, CONVERSATIONS AS A DAILY TOOL, SIGN-IN ON ITS OWN
 PAGE.** His test of Xorics: it would not take "two" as an answer (only a few
@@ -3068,6 +3080,63 @@ browser at 1440x900 and 390x844 on /home, /talk, /talks, /talks/[id],
 /signin, / (0 sideways). **NOT verified:** a real voice, laptop-speaker echo
 through the new reply path, a phone, a signed-in account's rename/done on the
 `talks` table (the device copy was).
+
+## 23 October, late night - people beside Xorics, English only, who you are (DEPLOYED `dpl_EMwrq56C…`)
+
+His notes after using the AI-era build (memory `people-stay-the-core`):
+- **English only, everywhere.** MEASURED first: Gemini Live's own
+  transcription keeps clean TTS speech in English letters, so his failure was
+  real-microphone only and not reproducible here - but our OWN Whisper, with
+  `language=en`, wrote "यार, मुझे DP समझ नहीं आ रहा" for a Hinglish clip. So
+  `foreign()` / `englishOnly()` live in `heard.ts` (pure; any letter not Latin
+  script) and **`hearIt` treats an answer in another script as no answer**:
+  the next model is asked (measured: turbo Devanagari -> v3 "I don't understand
+  DP"), and if every one does it, the English stays and the rest is "…". This
+  covers every microphone in the product (/speak, /hello, /debrief, the older
+  partner, live words). For Xorics live, a turn whose transcription has another
+  script shows "…" for those parts and the same audio (kept per turn in
+  `turnAudio`, trimmed by `voicedSpan`) goes to `/api/hear` with a ticket the
+  token route now returns (`hear`, not counted again); `mended()` swaps the
+  words in; `end()` waits up to 5s for it. The prompt also says: take
+  everything as English, never translate, never switch languages.
+- **Xorics knows who they are.** `systemText` takes `about` (WHO THEY ARE:
+  "talk to them as them", never read it back, never "you told me"), capped and
+  de-duplicated by `aboutOf` (8 lines). /talk builds it from the intro's kept
+  lines (the `introductions` table, 1.5s at most) plus the record's
+  `signup`/`said` lines - and honours deletions: an intro line whose
+  fingerprint is in `ledger.forgotten`, or an intro older than a wipe, is not
+  sent. Only their own words, never our guesses. /privacy says so.
+- **Home is two doors** (`Hero` + `PersonDoor` in home/view.tsx, `.doors` in
+  globals.css): Xorics (the orb, "Talk it through now", Start talking) and a
+  person (the mark in a glass circle with one accent light per room open now,
+  "Talk to a person", Post a doubt - cream, the "you" dot's colour, as strong as
+  the fire). Same size, side by side at EVERY width (two 169px columns on a
+  390px phone, both above the fold). The headline types "Talk it through ...
+  with Xorics, right now. / with someone on your path. / till it clicks." The
+  composer is GONE from Home (a box that only spoke to Xorics was the
+  imbalance). Below: your conversations, Your week beside **Your people** (kept
+  people, HERE NOW, the room code), new write-ups as cards. The person door
+  follows state: your room up -> "Go to your room"; owed -> "Your last room
+  first" (/debrief).
+- **The ended conversation** (`Ended` in talk/page.tsx): "See the whole
+  conversation" as a link under the note, then Talk again, Talk to a person, and
+  **Done** (primary, to /home; "Back to Rooms" when their room is up) - last on
+  a phone, under the thumb.
+- **You and Account rebuilt** (record/page.tsx, account/page.tsx; globals.css
+  "You and Account"): the avatar in a turning ring of fire, the name large,
+  four plain facts as tiles (conversations, minutes talked, doubts brought,
+  people kept - counts, never a score), every section a glass card with a
+  sentence-case heading; ABOUT YOU says "Xorics knows this when you talk to
+  it"; Conversations and People you kept beside the record; receipts in plain
+  words; the record's delete as a dashed block at the foot. Account is a
+  settings screen: rows with a coloured tile, title, state in plain words.
+  `.section-link` is 40px tall now (it was 22 - under the tap floor).
+**Verified:** check-live (+29: English, mended, voicedSpan, who they are), all
+pure suites, tsc, eslint, build; the hearing chain against real Groq with TTS
+clips (Hindi, Hinglish, Indian English). **NOT verified:** a real microphone
+through Gemini Live producing another script and being re-heard (could not be
+reproduced with TTS), a signed-in account's intro reaching the model, the new
+screens with a real account's data.
 
 ## Environment traps
 

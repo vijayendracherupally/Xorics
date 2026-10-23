@@ -69,8 +69,12 @@ export function dropStart(): void {
 export type Carried = {
   said: string;
   asks: string[];
-  /** Where it came from, so the way back and "solved" do the right thing there. */
-  from: 'lobby' | 'doubt' | 'speak';
+  /**
+   * Where it came from, so the way back and "solved" do the right thing there.
+   * 'home': typed into Home's box (23 Oct, evening) - the first thing they say,
+   * not necessarily a doubt, so nothing asks afterwards whether it was solved.
+   */
+  from: 'lobby' | 'doubt' | 'speak' | 'home';
   /** The problem as it was said back to them, when there was one. */
   problem?: string;
   /** The still-open entry it came from (`follow.ts`), when it came from /doubt. */
@@ -102,7 +106,7 @@ export function readCarried(): Carried | null {
     return {
       said: c.said.trim(),
       asks: Array.isArray(c.asks) ? c.asks.filter((a): a is string => typeof a === 'string') : [],
-      from: c.from === 'doubt' ? 'doubt' : c.from === 'speak' ? 'speak' : 'lobby',
+      from: c.from === 'doubt' ? 'doubt' : c.from === 'speak' ? 'speak' : c.from === 'home' ? 'home' : 'lobby',
       key: typeof c.key === 'string' ? c.key : undefined,
       problem: typeof c.problem === 'string' ? c.problem : undefined,
     };

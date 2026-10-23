@@ -263,7 +263,7 @@ function Report({ id, local }: { id: string; local: boolean }) {
 
   if (!user) {
     return (
-      <Link href="/#get-in" className="btn-quiet self-start" style={{ color: 'var(--on-ink-faint)' }}>
+      <Link href="/signin" className="btn-quiet self-start" style={{ color: 'var(--on-ink-faint)' }}>
         <Icon name="flag" size={15} />
         SIGN IN TO REPORT THIS
       </Link>

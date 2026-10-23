@@ -74,7 +74,7 @@ export default function LobbyPage() {
 
   if (loading) return <main className="min-h-screen" />;
 
-  if (!user) return <Gate reason="You need to be signed in to open a room." href="/#get-in" cta="Sign in" />;
+  if (!user) return <Gate reason="You need to be signed in to open a room." href="/signin" cta="Sign in" />;
   if (!isSupabaseConfigured) {
     return <Gate reason="The lobby needs a Supabase project configured." href="/speak" cta="Back" />;
   }
@@ -457,7 +457,7 @@ function Empty({ settled, yoursUp }: { settled: boolean; yoursUp: boolean }) {
   );
 }
 
-function Gate({ reason, href, cta }: { reason: string; href: '/#get-in' | '/speak'; cta: string }) {
+function Gate({ reason, href, cta }: { reason: string; href: '/signin' | '/speak'; cta: string }) {
   return (
     <main className="flex min-h-screen flex-col justify-between">
       <div className="stagger px-5 pt-11 md:px-16">

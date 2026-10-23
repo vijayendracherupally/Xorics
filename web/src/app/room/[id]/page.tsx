@@ -1494,7 +1494,7 @@ function ChecksFirst({ why, back }: { why: 'sign-in' | 'checks'; back: string })
           Not now
         </Link>
         <Link
-          href={why === 'sign-in' ? '/#get-in' : `/verify?next=${encodeURIComponent(back)}`}
+          href={why === 'sign-in' ? `/signin?mode=login&next=${encodeURIComponent(back)}` : `/verify?next=${encodeURIComponent(back)}`}
           className="btn btn-primary act-accent"
         >
           {why === 'sign-in' ? 'Sign in' : 'Do the checks'}

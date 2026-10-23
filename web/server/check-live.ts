@@ -12,6 +12,7 @@ import {
   BARGE_IN_MS,
   CLOSE_AFTER,
   PREROLL,
+  REPLY_LEAD,
   START,
   STARTERS,
   VOICES,
@@ -22,6 +23,7 @@ import {
   joinPiece,
   newGate,
   partOfDay,
+  replyFrom,
   said,
   setupFor,
   systemText,
@@ -37,10 +39,25 @@ function ok(name: string, pass: boolean, detail?: unknown) {
   console.log(`  ${pass ? 'ok  ' : 'FAIL'}  ${name}${pass || detail === undefined ? '' : `  (${JSON.stringify(detail).slice(0, 300)})`}`);
 }
 
-/** Walk chunks of voiced ms through the gate while it talks; what went up. */
-function walk(voiced: number[], talking = true) {
-  const g = newGate();
-  return voiced.map((v) => gateStep(g, v, talking));
+/**
+ * Walk chunks of voiced ms through the gate; what each step did. `talking` is
+ * one flag for all, or one per chunk. 'hold' = silence went up in its place,
+ * 'send' = this chunk alone, 'flush' = held chunks went up because they
+ * talked over it, 'reply' = held chunks went up because it finished.
+ */
+function walk(voiced: number[], talking: boolean | boolean[] = true) {
+  const g = newGate<number>();
+  return voiced.map((v, i) => {
+    const s = gateStep(g, i, v, Array.isArray(talking) ? talking[i] : talking);
+    if (s.barge) return 'flush';
+    if (!s.up.length) return 'hold';
+    return s.up.length === 1 && s.up[0] === i ? 'send' : 'reply';
+  });
+}
+/** The chunk numbers that went up, in order. */
+function sent(voiced: number[], talking: boolean[]) {
+  const g = newGate<number>();
+  return voiced.flatMap((v, i) => gateStep(g, i, v, talking[i]).up);
 }
 
 console.log('\nthe gate: what reaches it while it talks');
@@ -60,25 +77,54 @@ console.log('\nthe gate: what reaches it while it talks');
   const after = walk([100, 100, 100, 100, 100, 100, ...Array(CLOSE_AFTER).fill(0), 0]);
   ok(`it closes again after ${CLOSE_AFTER} quiet chunks`, after.at(-1) === 'hold', after);
   ok('the held audio is enough for the first words', PREROLL * 100 >= BARGE_IN_MS + 500);
+  const g = newGate<number>();
+  const up = [100, 100, 100, 100, 100, 100].flatMap((v, i) => gateStep(g, i, v, true).up);
+  ok('a real cut-in sends everything they said, in order', JSON.stringify(up) === '[0,1,2,3,4,5]', up);
 }
 {
   const quiet = walk([0, 100, 100, 0, 40], false);
   ok('when it is not talking, everything goes up', quiet.every((x) => x === 'send'), quiet);
-  const g = newGate();
-  for (const v of [100, 100, 100, 100, 100, 100]) gateStep(g, v, true);
+  const g = newGate<number>();
+  for (const [i, v] of [100, 100, 100, 100, 100, 100].entries()) gateStep(g, i, v, true);
   ok('the gate is open after real talking', g.open);
-  gateStep(g, 0, false);
+  gateStep(g, 6, 0, false);
   ok('and shuts the moment it stops talking', !g.open);
+}
+
+console.log('\nthe short answer: "two" as it finishes');
+{
+  // It asks, its voice ends at chunk 6; "two" (2 voiced chunks) starts at 5.
+  const talking = [true, true, true, true, true, true, true, false, false, false, false];
+  const two = [0, 0, 0, 0, 0, 100, 100, 0, 0, 0, 0];
+  const up = sent(two, talking);
+  ok('a "two" said as it finishes goes up when it does', up.includes(5) && up.includes(6), up);
+  ok('from a little before it, in order', JSON.stringify(up.slice(0, 6)) === '[2,3,4,5,6,7]', up);
+  ok('and nothing is sent twice', new Set(up).size === up.length, up);
+  const walked = walk(two, talking);
+  ok('it is held, not dropped, while it still talks', walked[5] === 'hold' && walked[7] === 'reply', walked);
+  // A "yeah" long before the end is not a reply to anything.
+  const early = sent([0, 100, 100, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [...Array(15).fill(true), false]);
+  ok('a "yeah" in the middle of its turn still never goes up', !early.includes(1) && !early.includes(3), early);
+  const none = sent([0, 0, 0, 0, 0, 0], [true, true, true, true, false, false]);
+  ok('when nothing was said, nothing held goes up', JSON.stringify(none) === '[4,5]', none);
+  ok(
+    'where a reply starts: a little before their first sound',
+    replyFrom([{ voiced: 0 }, { voiced: 0 }, { voiced: 0 }, { voiced: 0 }, { voiced: 100 }, { voiced: 100 }]) === 4 - REPLY_LEAD,
+  );
+  ok('no voice, no reply', replyFrom([{ voiced: 0 }, { voiced: 0 }]) === -1);
+  // A click, or a blip of its own voice the echo cancelling missed: one chunk.
+  const blip = sent([0, 0, 0, 100, 0, 0], [true, true, true, true, false, false]);
+  ok('a single blip as it finishes never goes up', JSON.stringify(blip) === '[4,5]', blip);
 }
 
 {
   // Real speech, 20ms frames, with the small gaps every sentence has: 60-80ms
   // of each 100ms chunk voiced. Counted a chunk at a time it gets through in
   // under a second.
-  const speech = [80, 60, 70, 80, 60, 70, 80, 60, 70, 80, 60].map(voicedChunk);
+  const speech = [80, 60, 70, 80, 60, 70, 80, 60, 70, 80, 60].map((v) => voicedChunk(v));
   const at = walk(speech).indexOf('flush');
   ok('real speech with small gaps gets through in under a second', at >= 0 && at <= 7, { at, speech });
-  const yeah = [60, 80, 70, 40, 0, 0, 0, 0, 0, 0, 0, 0].map(voicedChunk);
+  const yeah = [60, 80, 70, 40, 0, 0, 0, 0, 0, 0, 0, 0].map((v) => voicedChunk(v));
   ok('a "yeah" counted a chunk at a time still never goes up', !walk(yeah).includes('flush'));
   ok('a chunk with only a click in it is not voice', voicedChunk(20) === 0);
 }
@@ -111,7 +157,15 @@ console.log('\nwhat it is told');
   ok('Tele-MANAS is in it', /one four four one six/.test(first));
   ok('never their username', !/username/i.test(first));
   const doubt = systemText({ intent: 'doubt', first: false, memory: [], carried: { said: 'why do fast and slow pointers meet', problem: null }, now });
-  ok('a carried doubt is said back, never asked for again', /never ask them to say it again/.test(doubt) && doubt.includes('why do fast and slow pointers meet'));
+  ok('a carried doubt is never asked for again', /never ask them to say it again/.test(doubt) && doubt.includes('why do fast and slow pointers meet'));
+  ok('and it goes straight into helping, no confirming', /go straight into helping/.test(doubt) && /Don't stop to ask them to confirm/.test(doubt));
+  // His 23 Oct report: "it asks me what part of the question should we tackle",
+  // and it suggested skipping to another topic instead of his doubt.
+  ok('a doubt is answered, never bounced back', /Never bounce it back/.test(first) && /which part to tackle/.test(first));
+  ok('no asking how they want to go', !/ask once: work it out together/.test(first));
+  ok('it never changes the subject itself', /Never change the subject yourself/.test(first));
+  ok('a one-word answer is a whole answer', /A one-word answer is a whole answer/.test(first));
+  ok('English, always', /Always speak English/.test(first) && !/Hinglish/.test(first));
   const mem = systemText({
     intent: 'open',
     first: false,
@@ -119,6 +173,7 @@ console.log('\nwhat it is told');
     now,
   });
   ok('what it remembers goes in, with when', /2 days ago: Why Floyd’s pointers meet/.test(mem) && /Still open: Where the cycle starts/.test(mem), mem.slice(-300));
+  ok('and is background, never steered towards', /Background only: never steer/.test(mem));
   const tapped = systemText({ intent: 'day', first: false, memory: [{ at: '2026-10-21T10:00:00Z', title: 'x', summary: 'y' }], now });
   ok('what they tapped comes before anything remembered', /What they tapped comes first/.test(tapped));
   ok('every starter is a way in', STARTERS.every((s) => intentOf(s.id) === s.id));
@@ -129,7 +184,9 @@ console.log('\nthe setup it is locked to');
 {
   const s = setupFor({ system: 'x', voice: 'Achird' });
   ok('audio out, in their voice', s.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName === 'Achird');
-  ok('a cough does not stop it (low start sensitivity)', s.realtimeInputConfig.automaticActivityDetection.startOfSpeechSensitivity === 'START_SENSITIVITY_LOW');
+  // A one-word answer was ignored under LOW (measured 23 Oct); coughs while it
+  // talks are the gate's job, above.
+  ok('a one-word answer is heard (high start sensitivity)', s.realtimeInputConfig.automaticActivityDetection.startOfSpeechSensitivity === 'START_SENSITIVITY_HIGH');
   ok('a pause mid-sentence is waited out (low end sensitivity)', s.realtimeInputConfig.automaticActivityDetection.endOfSpeechSensitivity === 'END_SENSITIVITY_LOW');
   ok('both sides written down', Boolean(s.inputAudioTranscription && s.outputAudioTranscription));
   ok('a long conversation carries on', Boolean(s.contextWindowCompression) && JSON.stringify(s.sessionResumption) === '{}');

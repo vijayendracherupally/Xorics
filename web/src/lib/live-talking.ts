@@ -36,7 +36,6 @@ import {
   joinPiece,
   LIVE_MODEL,
   newGate,
-  PREROLL,
   said as addLine,
   START,
   voicedChunk,
@@ -69,8 +68,15 @@ const SOCKET =
 const OUT_RATE = 24_000;
 /** Played this far ahead, so the first chunk never starts in the past. */
 const PLAY_LEAD = 0.06;
-/** Still "talking" this long after the last sound, for the gate: an echo tails off. */
-const TALKING_TAIL_MS = 350;
+/**
+ * Still "talking" this long after its voice goes quiet, for the gate: an echo
+ * tails off. Counted from the last AUDIBLE sample, not the end of the audio -
+ * MEASURED 23 Oct, every turn ends in ~0.3s of silence, and counting from the
+ * end of the audio held a quick "two" back until it was lost.
+ */
+const TALKING_TAIL_S = 0.2;
+/** A sample this loud is its voice; under it, the silence at the end of a turn. */
+const AUDIBLE = 0.01;
 /** While it talks, their voice has to clear the room by this much more than usual. */
 const STRICT = 2;
 /** The conversation is written down this often while it goes. */
@@ -172,7 +178,8 @@ export function useLiveTalk(uid: string | null) {
 
   const sources = useRef(new Set<AudioBufferSourceNode>());
   const playEnd = useRef(0);
-  const lastSoundAt = useRef(0);
+  /** When, on the audio clock, its voice stops being audible. */
+  const audibleEnd = useRef(0);
   const thinkingSince = useRef(0);
   const voicedAt = useRef(0);
   const anyoneAt = useRef(0);
@@ -239,7 +246,8 @@ export function useLiveTalk(uid: string | null) {
     }
     sources.current.clear();
     playEnd.current = 0;
-    lastSoundAt.current = Date.now();
+    const g = graph.current;
+    audibleEnd.current = g ? Math.min(audibleEnd.current, g.ctx.currentTime) : 0;
   }, []);
 
   const play = useCallback((data: string) => {
@@ -255,17 +263,23 @@ export function useLiveTalk(uid: string | null) {
     const at = Math.max(g.ctx.currentTime + PLAY_LEAD, playEnd.current);
     src.start(at);
     playEnd.current = at + buf.duration;
+    let loud = samples.length - 1;
+    while (loud >= 0 && Math.abs(samples[loud]) < AUDIBLE) loud -= 1;
+    if (loud >= 0) audibleEnd.current = Math.max(audibleEnd.current, at + (loud + 1) / OUT_RATE);
     sources.current.add(src);
     src.onended = () => {
       sources.current.delete(src);
-      if (sources.current.size === 0) lastSoundAt.current = Date.now();
     };
   }, []);
 
+  /**
+   * Its turn, for the gate: while the model is still sending it (a gap in the
+   * stream is not the end), and until its voice goes quiet.
+   */
   const talking = useCallback(() => {
     const g = graph.current;
     if (!g) return false;
-    return sources.current.size > 0 || Date.now() - lastSoundAt.current < TALKING_TAIL_MS;
+    return (xoTurnOpen.current && !barged.current) || g.ctx.currentTime < audibleEnd.current + TALKING_TAIL_S;
   }, []);
 
   /* ---- the line ---- */
@@ -482,8 +496,7 @@ export function useLiveTalk(uid: string | null) {
     graph.current = { ctx, mic, node, out, meter };
 
     const voice = newVoice();
-    const gate = newGate();
-    const held: string[] = [];
+    const gate = newGate<string>();
     let wasVoiced = false;
     node.port.onmessage = (e: MessageEvent<{ pcm: ArrayBuffer; frames: ArrayBuffer }>) => {
       if (!wanted.current) return;
@@ -512,28 +525,22 @@ export function useLiveTalk(uid: string | null) {
         if (on && !talking()) setFloor('you');
       }
       if (mutedRef.current) return;
-      const chunk = b64(e.data.pcm);
-      const what = gateStep(gate, voicedChunk(strictMs), talking());
-      if (what === 'hold') {
-        held.push(chunk);
-        if (held.length > PREROLL) held.shift();
+      const step = gateStep(gate, b64(e.data.pcm), voicedChunk(strictMs), talking());
+      if (step.barge && sources.current.size > 0) {
+        // They are really talking over it: it stops HERE, now - MEASURED 23 Oct,
+        // waiting for the model to say it was interrupted took 3s. If the model
+        // is still sending that turn, the rest of it is dropped; if it had
+        // finished, its next turn is the answer to them and must be heard.
+        if (xoTurnOpen.current) barged.current = true;
+        hush();
+        commitXo();
+        setFloor('you');
+      }
+      if (!step.up.length) {
         send({ realtimeInput: { audio: { data: SILENCE_B64, mimeType: 'audio/pcm;rate=16000' } } });
         return;
       }
-      if (what === 'flush') {
-        // They are really talking over it: it stops HERE, now - MEASURED 23 Oct,
-        // waiting for the model to say it was interrupted took 3s - and
-        // everything they said goes up.
-        if (sources.current.size > 0) {
-          barged.current = true;
-          hush();
-          commitXo();
-          setFloor('you');
-        }
-        for (const h of held) send({ realtimeInput: { audio: { data: h, mimeType: 'audio/pcm;rate=16000' } } });
-        held.length = 0;
-      } else held.length = 0;
-      send({ realtimeInput: { audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } } });
+      for (const d of step.up) send({ realtimeInput: { audio: { data: d, mimeType: 'audio/pcm;rate=16000' } } });
     };
     return null;
   }, [send, talking, hush, commitXo]);

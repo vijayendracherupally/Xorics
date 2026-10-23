@@ -239,6 +239,26 @@ export async function keepTalk(uid: string, t: Talk): Promise<void> {
   if (db && (await tableThere())) await db.from('talks').upsert(toRow(t));
 }
 
+/**
+ * Change the title, or close what was left open, without touching anything
+ * else - a conversation read from the account's list carries no words, and
+ * keeping that copy whole would write its words away.
+ */
+export async function patchTalk(uid: string, id: string, patch: { title?: string; open?: null }): Promise<void> {
+  const updatedAt = new Date().toISOString();
+  const apply = <T extends Talk>(t: T): T => (t.id === id ? { ...t, ...patch, updatedAt } : t);
+  writeHere(uid, readHere(uid).map(apply));
+  const was = states.get(uid);
+  if (was) set(uid, { ...was, talks: was.talks.map(apply) });
+  const db = getSupabase();
+  if (db && (await tableThere())) {
+    const row: Record<string, unknown> = { updated_at: updatedAt };
+    if (patch.title !== undefined) row.title = patch.title.slice(0, 120);
+    if (patch.open !== undefined) row.open = null;
+    await db.from('talks').update(row).eq('id', id);
+  }
+}
+
 export async function forgetTalk(uid: string, id: string): Promise<void> {
   writeHere(uid, readHere(uid).filter((t) => t.id !== id));
   const was = states.get(uid);

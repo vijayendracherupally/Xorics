@@ -436,15 +436,19 @@ function FlowTop() {
 /* ---- signed out --------------------------------------------------------- */
 
 function GuestTop() {
+  // On the sign-in page itself, a link to it is a link to here.
+  const here = usePathname() === '/signin';
   return (
     <header className="guest-top">
       <Link href="/" className="brand" aria-label="Xorics, home">
         <Mark size={24} />
         <span>Xorics</span>
       </Link>
-      <Link href="/#get-in" className="btn-quiet" style={{ color: 'var(--accent)' }}>
-        SIGN IN
-      </Link>
+      {!here && (
+        <Link href="/signin?mode=login" className="btn-quiet" style={{ color: 'var(--accent)' }}>
+          LOG IN
+        </Link>
+      )}
     </header>
   );
 }

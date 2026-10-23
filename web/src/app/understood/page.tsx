@@ -228,7 +228,7 @@ function Understood({ spoken }: { spoken: Spoken }) {
           </h1>
           {reading.denied === 'signed-out' && (
             <div>
-              <Link href="/#get-in" className="btn btn-primary mt-8">
+              <Link href="/signin" className="btn btn-primary mt-8">
                 Sign in
               </Link>
             </div>

@@ -21,9 +21,10 @@
  * down), the older partner (`legacy.tsx`) takes over by itself.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Aurora } from '@/components/Aurora';
 import { Dock } from '@/components/Dock';
 import { Icon } from '@/components/Icons';
 import { Living, type LivingState } from '@/components/Living';
@@ -45,6 +46,7 @@ import {
   TALK_AGAIN,
   type Carried,
 } from '@/lib/talk-entry';
+import { stamp } from '@/lib/talk-list';
 import { getTalk, memoryOf, useTalks, type Talk } from '@/lib/talks';
 import { consider } from '@/lib/use-checkin';
 import { useUser } from '@/lib/use-user';
@@ -140,12 +142,20 @@ function LiveRoom({
       let continued: Continued | null = null;
       if (begin?.about === 'again' && begin.again) {
         const was = await getTalk(uid, begin.again);
-        if (was) continued = { title: was.title ?? 'An earlier conversation', summary: was.summary ?? '', lines: was.lines };
+        if (was)
+          continued = {
+            title: was.title ?? 'An earlier conversation',
+            summary: was.summary ?? '',
+            lines: was.lines,
+          };
       }
       const w: StartWith = carried
         ? {
             intent: 'doubt',
-            carried: { said: carried.said, problem: carried.problem || carried.asks.join(' / ') || null },
+            carried: {
+              said: carried.said,
+              problem: carried.problem || carried.asks.join(' / ') || null,
+            },
             memory: memoryOf(talks.talks),
             first: talks.talks.length === 0,
           }
@@ -223,28 +233,31 @@ function LiveRoom({
   }
 
   const failed =
-    t.failure === 'denied' || t.failure === 'no-mic' || t.failure === 'signed-out' || t.failure === 'limit' || t.failure === 'dropped';
+    t.failure === 'denied' ||
+    t.failure === 'no-mic' ||
+    t.failure === 'signed-out' ||
+    t.failure === 'limit' ||
+    t.failure === 'dropped';
   if (failed) return <Failed failure={t.failure} onAgain={onAgain} />;
 
+  const floor = t.phase !== 'live' || t.muted ? 'quiet' : t.floor;
   return (
-    <main className="talk-live flex min-h-dvh shrink-0 flex-col">
-      <header className="page-head">
-        <p className="eyebrow">TALKING TO XORICS</p>
-        <div className="flex items-center gap-3 md:gap-4">
-          <span className="chip">
-            <i className={`live-dot${t.phase === 'live' && !t.muted ? ' is-on' : ''}`} aria-hidden />
-            {statusOf(t)}
-          </span>
-          <span className="t-label hidden tabular-nums sm:inline" style={{ color: 'var(--on-ink-label)' }}>
-            {clock(t.seconds)}
-          </span>
-          <button type="button" className="btn-quiet" onClick={() => setPicking(true)}>
-            VOICE
-          </button>
-          <button type="button" className="btn-quiet" onClick={() => void finish()}>
-            END
-          </button>
-        </div>
+    <main className="talk-live flex min-h-dvh shrink-0 flex-col" data-floor={floor}>
+      <Aurora />
+      <header className="talk-top">
+        <span className="state-pill" role="status">
+          <i
+            className="state-dot"
+            data-floor={t.phase === 'live' && !t.muted && !t.idle ? t.floor : 'off'}
+            aria-hidden
+          />
+          {statusOf(t)}
+          <em>{clock(t.seconds)}</em>
+        </span>
+        <button type="button" className="pill-btn" onClick={() => setPicking(true)}>
+          <Icon name="volume" size={16} />
+          Voice
+        </button>
       </header>
 
       <div className="talk-stage">
@@ -253,13 +266,15 @@ function LiveRoom({
             type="button"
             className="living-door"
             onClick={t.needsTap ? t.tap : t.mute}
-            aria-label={t.needsTap ? 'Tap to start' : t.muted ? 'Turn the microphone back on' : 'Turn the microphone off'}
+            aria-label={
+              t.needsTap ? 'Tap to start' : t.muted ? 'Turn the microphone back on' : 'Turn the microphone off'
+            }
           >
-            <Living state={livingOf(t)} levels={t.levels} size="clamp(168px, 30vh, 280px)" />
+            <Living state={livingOf(t)} levels={t.levels} size="clamp(180px, 32vh, 300px)" />
           </button>
           {t.needsTap && (
-            <p className="t-label mt-2" style={{ color: 'var(--accent)' }}>
-              TAP IT TO START
+            <p className="hint mt-3" style={{ color: 'var(--accent)' }}>
+              Tap it to start
             </p>
           )}
           <Now t={t} />
@@ -277,12 +292,13 @@ function LiveRoom({
         supported
         onMic={t.mute}
         left={
-          <button type="button" className="btn-quiet" aria-pressed={typing} onClick={() => setTyping((x) => !x)}>
-            TYPE
+          <button type="button" className="pill-btn" aria-pressed={typing} onClick={() => setTyping((x) => !x)}>
+            <Icon name="edit" size={16} />
+            Type
           </button>
         }
         right={
-          <button type="button" className="btn btn-secondary" onClick={() => void finish()}>
+          <button type="button" className="pill-btn is-end" onClick={() => void finish()}>
             End
           </button>
         }
@@ -298,13 +314,34 @@ function clock(s: number): string {
 }
 
 function statusOf(t: LiveTalk): string {
-  if (t.phase === 'connecting') return 'CONNECTING';
-  if (t.reconnecting) return 'RECONNECTING';
-  if (t.idle) return 'PAUSED';
-  if (t.muted) return 'MIC OFF';
-  if (t.floor === 'xo') return 'SPEAKING';
-  if (t.floor === 'thinking') return 'THINKING';
-  return 'LISTENING';
+  if (t.phase === 'connecting') return 'Connecting';
+  if (t.reconnecting) return 'Reconnecting';
+  if (t.idle) return 'Paused';
+  if (t.muted) return 'Mic off';
+  if (t.floor === 'xo') return 'Speaking';
+  if (t.floor === 'thinking') return 'Thinking';
+  return 'Listening';
+}
+
+/**
+ * Words as captions: each arrives (globals.css `.caption`), keyed by its place
+ * in the turn so a word already there never arrives twice. A long turn shows
+ * its last forty words - a caption, not a page.
+ */
+function Caption({ text, yours, done }: { text: string; yours?: boolean; done?: boolean }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const from = Math.max(0, words.length - 40);
+  return (
+    <p className={`caption${yours ? ' is-yours' : ''}${done ? ' is-done' : ''}`}>
+      {from > 0 && <span>…</span>}
+      {words.slice(from).map((w, i) => (
+        <Fragment key={from + i}>
+          {i > 0 || from > 0 ? ' ' : null}
+          <span>{w}</span>
+        </Fragment>
+      ))}
+    </p>
+  );
 }
 
 function livingOf(t: LiveTalk): LivingState {
@@ -321,28 +358,13 @@ function Now({ t }: { t: LiveTalk }) {
   const begun = t.lines.some((l) => l.who === 'you');
   return (
     <div className="talk-now">
-      {xo ? (
-        <div className="card on-paper talk-said settle" key={t.lines.length}>
-          <p className="t-lede" style={{ fontWeight: 600, lineHeight: 1.4 }}>
-            {xo}
-          </p>
-        </div>
-      ) : null}
-      {you && (
-        <p className="t-lede talk-you" style={{ color: t.youNow ? 'var(--on-ink-read)' : 'var(--on-ink-label)' }}>
-          {you}
-        </p>
-      )}
+      {xo ? <Caption key={`xo-${t.lines.length}`} text={xo} /> : null}
+      {you && <Caption key={`you-${t.lines.length}`} text={you} yours done={!t.youNow} />}
+      {t.phase === 'connecting' && <p className="hint mt-2">Waking up&hellip;</p>}
       {!begun && t.phase === 'live' && !you && (
-        <p className="t-label mt-6" style={{ color: 'var(--on-ink-faint)' }}>
-          TALK WHENEVER YOU&rsquo;RE READY &middot; IT WAITS WHILE YOU THINK
-        </p>
+        <p className="hint mt-4">Talk whenever you&rsquo;re ready &middot; it waits while you think</p>
       )}
-      {t.idle && (
-        <p className="t-label mt-6" style={{ color: 'var(--on-ink-label)' }}>
-          PAUSED &middot; TAP THE MIC TO CARRY ON
-        </p>
-      )}
+      {t.idle && <p className="hint mt-4">Paused &middot; tap the mic to carry on</p>}
     </div>
   );
 }
@@ -358,14 +380,14 @@ function Said({ lines }: { lines: Line[] }) {
   return (
     <aside className={`talk-said-all panel${open ? ' is-open' : ''}`}>
       <button type="button" className="panel-head w-full" onClick={() => setOpen((o) => !o)}>
-        <span>THE CONVERSATION</span>
-        <span className="lg:hidden">{open ? 'HIDE' : `${lines.length} LINES`}</span>
+        <span>The conversation</span>
+        <span className="lg:hidden">{open ? 'Hide' : `${lines.length} lines`}</span>
       </button>
-      <div className="panel-body talk-lines">
+      <div className="panel-body talk-lines bubbles">
         {lines.map((l, i) => (
-          <div key={i} className={`talk-line is-${l.who}`}>
-            <span className="t-label">{l.who === 'you' ? 'YOU' : 'XORICS'}</span>
-            <p className="t-read">{l.text}</p>
+          <div key={i} className={`bubble is-${l.who}`}>
+            {l.text}
+            <time>{stamp(l.at)}</time>
           </div>
         ))}
         <div ref={end} />
@@ -404,7 +426,10 @@ function Typing({ onType, onDone }: { onType: (s: string) => void; onDone: () =>
 /** Somebody may be in real distress: the number on screen, not only in its voice. */
 function Distress({ onClose }: { onClose: () => void }) {
   return (
-    <section className="card on-paper settle mx-auto mb-4 flex w-[calc(100%-2.5rem)] max-w-[64ch] flex-col gap-3 p-5" role="alert">
+    <section
+      className="card on-paper settle mx-auto mb-4 flex w-[calc(100%-2.5rem)] max-w-[64ch] flex-col gap-3 p-5"
+      role="alert"
+    >
       <p className="t-lede" style={{ fontWeight: 650 }}>
         If you&rsquo;re not okay, please talk to someone now.
       </p>
@@ -472,10 +497,22 @@ function Failed({ failure, onAgain }: { failure: LiveTalk['failure']; onAgain: (
       title: 'Your microphone is blocked.',
       sub: 'Allow it from the address bar and try again. If you opened this from inside another app, open it in Chrome or Safari.',
     },
-    'no-mic': { title: 'No microphone found.', sub: 'Plug one in, or use your phone, and try again.' },
-    'signed-out': { title: 'Sign in again to talk.', sub: 'Your session ran out.' },
-    limit: { title: 'That’s today’s talking used up.', sub: 'It comes back tomorrow.' },
-    dropped: { title: 'The line dropped.', sub: 'Everything said so far is kept in your conversations.' },
+    'no-mic': {
+      title: 'No microphone found.',
+      sub: 'Plug one in, or use your phone, and try again.',
+    },
+    'signed-out': {
+      title: 'Sign in again to talk.',
+      sub: 'Your session ran out.',
+    },
+    limit: {
+      title: 'That’s today’s talking used up.',
+      sub: 'It comes back tomorrow.',
+    },
+    dropped: {
+      title: 'The line dropped.',
+      sub: 'Everything said so far is kept in your conversations.',
+    },
   };
   const s = say[failure ?? 'dropped'] ?? say.dropped;
   return (
@@ -488,7 +525,7 @@ function Failed({ failure, onAgain }: { failure: LiveTalk['failure']; onAgain: (
           Home
         </Link>
         {failure === 'signed-out' ? (
-          <Link href="/#get-in" className="btn btn-primary">
+          <Link href="/signin" className="btn btn-primary">
             Sign in
           </Link>
         ) : failure !== 'limit' ? (
@@ -522,27 +559,29 @@ function Ended({
   onRead: (id: string) => void;
 }) {
   const router = useRouter();
-  const asking = Boolean(carried) && outcome === null;
-  const title = !kept ? 'Nothing to keep this time.' : kept.title ?? 'Saved.';
+  const asking = Boolean(carried) && carried?.from !== 'home' && outcome === null;
+  const title = !kept ? 'Nothing to keep this time.' : (kept.title ?? 'Saved.');
   const sub = !kept
     ? 'Nothing was said, so nothing was kept. Talk any time.'
-    : kept.summary ?? (noting ? 'Writing a short note on it…' : 'Every word is in your conversations.');
+    : (kept.summary ?? (noting ? 'Writing a short note on it…' : 'Every word is in your conversations.'));
   return (
-    <main className="flex min-h-dvh flex-col">
-      <div className="flex-1 px-5 pt-10 md:px-16 md:pt-14">
-        <ScreenHead eyebrow={kept ? 'SAVED TO YOUR CONVERSATIONS' : 'TALKING TO XORICS'} title={title} sub={sub} />
-        {kept?.open && (
-          <p className="t-label mt-6" style={{ color: 'var(--on-ink-label)' }}>
-            STILL OPEN &middot; {kept.open.toUpperCase()}
-          </p>
-        )}
+    <main className="talk-live flex min-h-dvh flex-col" data-floor="quiet">
+      <Aurora />
+      <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col items-center px-5 pt-12 text-center md:pt-16">
+        <Living state={noting ? 'thinking' : 'idle'} size={112} className="rise" />
+        <span className="kind rise rise-1 mt-6 self-center" data-k={kept ? 'solved' : 'open'}>
+          <i />
+          {kept ? (noting ? 'Saving a note on it' : 'Saved to your conversations') : 'Talking to Xorics'}
+        </span>
+        <h1 className="screen-title rise rise-1 mt-4">{title}</h1>
+        <p className="screen-sub rise rise-2 mx-auto">{sub}</p>
+        {kept?.open && <p className="open-tag rise rise-3 mt-5 text-[15px] font-semibold">Still open: {kept.open}</p>}
         {asking && (
-          <section className="panel mt-8 max-w-[64ch]">
-            <div className="panel-head">
-              <span>YOUR DOUBT</span>
-            </div>
+          <section className="card rise rise-3 mt-8 w-full text-left">
             <div className="panel-body flex flex-col gap-4">
-              <p className="t-read">Did it get solved?</p>
+              <p className="t-lede" style={{ fontWeight: 650 }}>
+                Did your doubt get solved?
+              </p>
               <div className="actions">
                 <button type="button" className="btn btn-secondary" onClick={() => onDecide('not-yet')}>
                   Not yet
@@ -566,36 +605,36 @@ function Ended({
             <Icon name="arrow" size={18} />
           </button>
         )}
+        <div className="rise rise-4 mt-10 flex w-full flex-col-reverse justify-center gap-3 pb-12 sm:flex-row">
+          {kept ? (
+            <button type="button" className="btn btn-secondary" onClick={() => onRead(kept.id)}>
+              Read it back
+            </button>
+          ) : (
+            <Link href="/home" className="btn btn-secondary">
+              Home
+            </Link>
+          )}
+          {roomUp && outcome !== 'solved' ? (
+            <button type="button" className="btn btn-primary act-accent" onClick={() => router.push('/lobby')}>
+              Back to Rooms
+              <Icon name="arrow" size={18} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary act-accent"
+              onClick={() => {
+                if (kept && !carried) startTalk({ about: 'open' });
+                onAgain();
+              }}
+            >
+              Talk again
+              <Icon name="mic" size={18} />
+            </button>
+          )}
+        </div>
       </div>
-      <footer className="action-bar">
-        {kept ? (
-          <button type="button" className="btn btn-secondary" onClick={() => onRead(kept.id)}>
-            Read it back
-          </button>
-        ) : (
-          <Link href="/home" className="btn btn-secondary">
-            Home
-          </Link>
-        )}
-        {roomUp && outcome !== 'solved' ? (
-          <button type="button" className="btn btn-primary act-accent" onClick={() => router.push('/lobby')}>
-            Back to Rooms
-            <Icon name="arrow" size={18} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-primary act-accent"
-            onClick={() => {
-              if (kept && !carried) startTalk({ about: 'open' });
-              onAgain();
-            }}
-          >
-            Talk again
-            <Icon name="mic" size={18} />
-          </button>
-        )}
-      </footer>
     </main>
   );
 }

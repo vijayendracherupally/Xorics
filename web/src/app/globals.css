@@ -3805,3 +3805,1316 @@ textarea.field {
 .living.living-on-paper {
   color: var(--on-paper);
 }
+
+/* ==========================================================================
+ * THE AI ERA - 23 October, evening.
+ *
+ * His words, after a month of hard edges: "the homepage sucks, it looks like
+ * a 1980s page... we are in this AI era", "never be static like other 1,000
+ * websites... add some animations, think deeply of how the user can like
+ * this". What read as 1980s was measurable: every surface a sharp box, every
+ * control a box, chips that looked like code, nothing moving unless it was
+ * waiting, and nothing with depth but one glow in a corner.
+ *
+ * WHAT STAYS: ink, paper, the one orange, the display face, the mark - the
+ * brand. WHAT CHANGES: surfaces are soft glass with real corners; buttons and
+ * chips are pills; the ground is light that moves (`.aurora`); the thing you
+ * talk to is an orb with the mark inside it, and it answers your voice and
+ * its own; things arrive rather than appear. Every loop here is slow and
+ * ambient, and all of it stops under reduced motion (end of this block).
+ * ========================================================================== */
+
+:root {
+  --r-card: 22px;
+  --r-ctl: 14px;
+  --r-pill: 999px;
+  --glass: rgb(255 255 255 / 0.035);
+  --glass-hi: rgb(255 255 255 / 0.06);
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --glass-edge-hi: rgb(255 255 255 / 0.16);
+  --ember: #ff7a3d;
+  --amber: #ffb35c;
+  --rose: #ff3d7f;
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* ---- surfaces: soft glass with real corners ---- */
+.card,
+.panel,
+.stage {
+  border-radius: var(--r-card);
+}
+.card {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.012) 60%),
+    var(--ink-card);
+  border-color: var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 24px 60px -40px rgb(0 0 0 / 0.9);
+}
+a.card:hover,
+button.card:not(:disabled):hover {
+  border-color: var(--glass-edge-hi);
+  transform: translateY(-2px);
+}
+.card.is-yours {
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    0 24px 60px -40px rgb(0 0 0 / 0.9);
+}
+.panel {
+  overflow: clip;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 70%),
+    var(--ink-card);
+  border-color: var(--glass-edge);
+}
+.panel-head {
+  border-bottom-color: var(--glass-edge);
+}
+.rows > * + * {
+  border-top-color: var(--glass-edge);
+}
+.sheet {
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+@media (min-width: 768px) {
+  .sheet {
+    border-radius: var(--r-card);
+  }
+}
+
+/* ---- controls: pills ---- */
+.btn {
+  border-radius: var(--r-pill);
+  transition:
+    background-color 200ms var(--ease),
+    border-color 200ms var(--ease),
+    color 200ms var(--ease),
+    box-shadow 260ms var(--ease),
+    transform 260ms var(--spring);
+}
+.btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+.btn-primary {
+  background: linear-gradient(135deg, #ff6a2e 0%, var(--accent) 55%, #ff3d22 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 14px 34px -14px var(--glow);
+}
+.btn-primary:not(:disabled):not([aria-disabled='true']):hover {
+  background: linear-gradient(135deg, #ff8a56 0%, var(--accent-lit) 60%, #ff5a33 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 18px 44px -12px var(--glow);
+}
+.btn-secondary {
+  background: var(--glass);
+  border-color: var(--glass-edge-hi);
+  backdrop-filter: blur(10px);
+}
+.btn-secondary:not(:disabled):not([aria-disabled='true']):hover {
+  background: var(--glass-hi);
+}
+.icon-btn {
+  border-radius: var(--r-pill);
+}
+.field {
+  border-radius: var(--r-ctl);
+  background: rgb(255 255 255 / 0.03);
+  border-color: var(--glass-edge-hi);
+}
+.field:focus-visible {
+  box-shadow: 0 0 0 4px rgb(255 74 28 / 0.14);
+}
+/* A chip is a word you can tap, not a line of code: the display face, a pill. */
+.chip {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border-color: var(--glass-edge-hi);
+  background: var(--glass);
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.005em;
+  color: var(--on-ink-read);
+}
+button.chip,
+a.chip {
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease),
+    border-color 200ms var(--ease),
+    color 200ms var(--ease),
+    transform 260ms var(--spring);
+}
+button.chip:hover,
+a.chip:hover {
+  filter: none;
+  color: var(--on-ink);
+  border-color: rgb(255 122 82 / 0.5);
+  background: rgb(255 74 28 / 0.08);
+  transform: translateY(-1px);
+}
+.on-paper .chip {
+  background: rgb(20 19 15 / 0.04);
+}
+
+/* ---- light that moves: the ground behind the things that are alive ---- */
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 30%, #000 40%, transparent 80%);
+  mask-image: radial-gradient(120% 90% at 50% 30%, #000 40%, transparent 80%);
+}
+.aurora > i {
+  position: absolute;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.5;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.aurora > i:nth-child(1) {
+  left: 10%;
+  top: -18%;
+  background: radial-gradient(closest-side, rgb(255 74 28 / 0.75), transparent);
+  animation: aurora-a 22s ease-in-out infinite alternate;
+}
+.aurora > i:nth-child(2) {
+  right: 2%;
+  top: -6%;
+  width: 46%;
+  background: radial-gradient(closest-side, rgb(255 179 92 / 0.45), transparent);
+  animation: aurora-b 28s ease-in-out infinite alternate;
+}
+.aurora > i:nth-child(3) {
+  left: 34%;
+  top: 22%;
+  width: 40%;
+  background: radial-gradient(closest-side, rgb(255 61 127 / 0.32), transparent);
+  animation: aurora-c 34s ease-in-out infinite alternate;
+}
+@keyframes aurora-a {
+  to {
+    transform: translate(18%, 12%) scale(1.15);
+  }
+}
+@keyframes aurora-b {
+  to {
+    transform: translate(-22%, 18%) scale(0.9);
+  }
+}
+@keyframes aurora-c {
+  to {
+    transform: translate(-16%, -14%) scale(1.25);
+  }
+}
+
+/* ---- the orb: what you talk to (components/Living.tsx) ----
+ * A dark glass sphere with light moving inside it, and the mark at its heart.
+ * Two numbers, set every frame from the voices (--you, --xo, 0-1), swell it:
+ * your voice lifts its cream light, its own voice its fire. */
+.living {
+  --you: 0;
+  --xo: 0;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.living > svg {
+  position: relative;
+  z-index: 3;
+  width: 58%;
+  height: 58%;
+  filter: drop-shadow(0 4px 14px rgb(0 0 0 / 0.5));
+}
+.orb {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  transform: scale(calc(1 + var(--xo) * 0.1 + var(--you) * 0.05));
+  transition: transform 120ms linear;
+}
+.orb > span {
+  position: absolute;
+  border-radius: 50%;
+}
+/* The light around it. */
+.orb-aura {
+  inset: -28%;
+  background:
+    radial-gradient(closest-side, rgb(255 74 28 / calc(0.32 + var(--xo) * 0.5)), rgb(255 74 28 / 0.08) 62%, transparent),
+    radial-gradient(closest-side, rgb(239 235 227 / calc(var(--you) * 0.35)), transparent 70%);
+  filter: blur(18px);
+  animation: orb-breathe 5.2s ease-in-out infinite;
+}
+/* The sphere itself. */
+.orb-body {
+  inset: 0;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.16), transparent 28%),
+    radial-gradient(circle at 50% 120%, rgb(255 74 28 / 0.55), transparent 58%),
+    radial-gradient(circle at 50% 45%, #241714 0%, #110b0a 55%, #060505 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    inset 0 -18px 40px -10px rgb(255 74 28 / 0.35),
+    0 30px 80px -30px rgb(255 74 28 / 0.55);
+}
+/* Light turning inside it - slow while it waits, quick while it thinks. */
+.orb-swirl {
+  inset: 6%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgb(255 74 28 / 0.55) 60deg,
+    rgb(255 179 92 / 0.4) 110deg,
+    transparent 170deg,
+    rgb(255 61 127 / 0.35) 240deg,
+    transparent 300deg
+  );
+  filter: blur(14px);
+  mix-blend-mode: screen;
+  opacity: calc(0.55 + var(--xo) * 0.45);
+  animation: orb-spin 14s linear infinite;
+}
+.orb-swirl.is-back {
+  inset: 14%;
+  opacity: 0.4;
+  animation-duration: 21s;
+  animation-direction: reverse;
+}
+/* The rings it sends out while it speaks. */
+.orb-ring {
+  inset: 0;
+  border: 1.5px solid rgb(255 122 82 / 0.6);
+  opacity: 0;
+}
+@keyframes orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-breathe {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+@keyframes orb-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.living[data-state='thinking'] .orb-swirl {
+  animation-duration: 2.4s;
+  opacity: 0.95;
+}
+.living[data-state='thinking'] .orb-swirl.is-back {
+  animation-duration: 3.6s;
+}
+.living[data-state='thinking'] .orb-aura {
+  animation-duration: 1.6s;
+}
+.living[data-state='xo'] .orb-ring {
+  animation: orb-ring 1.8s var(--ease) infinite;
+}
+.living[data-state='xo'] .orb-ring.is-late {
+  animation-delay: 0.9s;
+}
+.living[data-state='you'] .orb-body {
+  box-shadow:
+    inset 0 0 0 1px rgb(239 235 227 / 0.22),
+    inset 0 -18px 40px -10px rgb(255 74 28 / 0.3),
+    0 30px 80px -30px rgb(239 235 227 / 0.35);
+}
+.living[data-state='waking'] .orb {
+  animation: orb-wake 900ms var(--spring) both;
+}
+@keyframes orb-wake {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.living[data-state='off'] .orb {
+  filter: saturate(0.2) brightness(0.7);
+}
+.living[data-state='off'] .orb-swirl {
+  animation-play-state: paused;
+}
+/* The old flat glow behind its dot is the orb's job now. */
+.living .living-glow {
+  display: none;
+}
+/* On paper the orb is still dark glass, so the mark stays cream. */
+.living.living-on-paper {
+  color: var(--on-ink);
+}
+.living-door {
+  position: relative;
+  transition: transform 420ms var(--spring);
+}
+.living-door:hover {
+  transform: scale(1.045) translate(var(--tx, 0px), var(--ty, 0px));
+}
+
+/* ---- a surface that follows the cursor with light ---- */
+.spot {
+  position: relative;
+  isolation: isolate;
+}
+.spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(255 122 82 / 0.12), transparent 45%);
+  opacity: 0;
+  transition: opacity 260ms var(--ease);
+  pointer-events: none;
+}
+.spot:hover::after {
+  opacity: 1;
+}
+
+/* Things arrive: up, from a blur, one after another. */
+.rise {
+  animation: rise 700ms var(--ease) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+.rise-1 {
+  animation-delay: 80ms;
+}
+.rise-2 {
+  animation-delay: 160ms;
+}
+.rise-3 {
+  animation-delay: 240ms;
+}
+.rise-4 {
+  animation-delay: 320ms;
+}
+.rise-5 {
+  animation-delay: 400ms;
+}
+
+/* A word typed out, with its caret. */
+.typed {
+  color: var(--accent);
+  background: linear-gradient(90deg, var(--accent), var(--amber));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.typed-caret {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.9em;
+  margin-left: 0.06em;
+  vertical-align: -0.08em;
+  background: var(--accent);
+  border-radius: 2px;
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ==== Home (app/home/view.tsx) ==== */
+.home-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36px 20px 8px;
+  text-align: center;
+}
+@media (min-width: 768px) {
+  .home-hero {
+    padding: 48px var(--gutter) 12px;
+  }
+}
+.home-hero > :not(.aurora) {
+  position: relative;
+  z-index: 1;
+}
+.home-hello {
+  margin-top: 22px;
+  font-size: var(--fs-read);
+  font-weight: 550;
+  color: var(--on-ink-label);
+}
+.home-title {
+  margin-top: 6px;
+  max-width: 22ch;
+  min-height: 2.2em;
+  font-size: calc(var(--fs-display) * 1.08);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .home-title {
+    max-width: 24ch;
+  }
+}
+.home-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 6px 12px;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--on-ink-label);
+}
+
+/* The box you talk or type into. */
+.composer {
+  position: relative;
+  display: flex;
+  width: 100%;
+  max-width: 680px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 26px;
+  padding: 7px;
+  border-radius: var(--r-pill);
+  background: rgb(18 17 20 / 0.82);
+  border: 1px solid var(--glass-edge-hi);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 30px 70px -40px rgb(0 0 0 / 0.95);
+  transition:
+    box-shadow 360ms var(--ease),
+    border-color 360ms var(--ease);
+}
+/* A ring of light runs round it while it has your attention. */
+.composer::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--spin, 0deg), transparent 0deg, var(--accent) 80deg, var(--amber) 140deg, transparent 220deg);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 360ms var(--ease);
+  animation: composer-spin 4s linear infinite;
+  pointer-events: none;
+}
+@property --spin {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes composer-spin {
+  to {
+    --spin: 360deg;
+  }
+}
+.composer:focus-within::before,
+.composer:hover::before {
+  opacity: 1;
+}
+.composer:focus-within {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 30px 70px -40px rgb(0 0 0 / 0.95),
+    0 0 0 6px rgb(255 74 28 / 0.08);
+}
+.composer input {
+  min-width: 0;
+  flex: 1;
+  height: 48px;
+  border: 0;
+  background: none;
+  font-size: var(--fs-read);
+  color: var(--on-ink);
+  caret-color: var(--accent);
+}
+.composer input:focus-visible {
+  outline: none;
+}
+.composer input::placeholder {
+  color: var(--on-ink-faint);
+}
+.composer-mic,
+.composer-send {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    transform 300ms var(--spring),
+    background-color 200ms var(--ease),
+    box-shadow 300ms var(--ease),
+    opacity 200ms var(--ease);
+}
+.composer-mic {
+  background: linear-gradient(135deg, #ff6a2e, var(--accent) 60%, #ff3d22);
+  color: var(--on-accent);
+  box-shadow: 0 10px 26px -10px var(--glow);
+}
+.composer-mic:hover {
+  filter: none;
+  transform: scale(1.08);
+  box-shadow: 0 14px 34px -8px var(--glow);
+}
+.composer-send {
+  background: var(--glass-hi);
+  color: var(--on-ink);
+}
+.composer-send:disabled {
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+}
+.composer-send:not(:disabled):hover {
+  filter: none;
+  background: rgb(255 255 255 / 0.12);
+}
+.pills {
+  display: flex;
+  max-width: 760px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.pills .chip.is-open {
+  border-color: rgb(255 74 28 / 0.4);
+  color: var(--on-ink);
+}
+.pills .chip.is-open::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+/* The sections under the hero. */
+.home-body {
+  display: flex;
+  width: 100%;
+  max-width: 1180px;
+  flex-direction: column;
+  gap: 44px;
+  margin: 40px auto 0;
+  padding: 0 20px;
+}
+@media (min-width: 768px) {
+  .home-body {
+    padding: 0 var(--gutter);
+  }
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.section-title {
+  font-size: var(--fs-lede);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--on-ink-label);
+  white-space: nowrap;
+}
+.section-link:hover {
+  filter: none;
+  color: var(--accent-lit);
+}
+.section-link svg {
+  transition: transform 260ms var(--spring);
+}
+.section-link:hover svg {
+  transform: translateX(3px);
+}
+
+/* Conversations as cards: what it was, the gist, when. */
+.convo-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(260px, 82%);
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin: 0 -20px;
+  padding: 4px 20px 18px;
+}
+.convo-cards::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 768px) {
+  .convo-cards {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+.card.convo-card {
+  display: flex;
+  min-height: 188px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  scroll-snap-align: start;
+  transition:
+    transform 360ms var(--spring),
+    border-color 240ms var(--ease),
+    background-color 240ms var(--ease);
+}
+.card.convo-card:hover {
+  transform: translateY(-4px);
+}
+.convo-card-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: var(--on-ink);
+}
+.convo-card-gist {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-ink-label);
+}
+.convo-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--on-ink-faint);
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--glass-hi);
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  color: var(--on-ink-read);
+}
+.kind > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k, var(--on-ink-label));
+}
+.kind[data-k='solved'],
+.talk-icon[data-k='solved'] {
+  --k: #4ade80;
+}
+.kind[data-k='stuck'],
+.talk-icon[data-k='stuck'] {
+  --k: var(--accent);
+}
+.kind[data-k='learn'],
+.talk-icon[data-k='learn'] {
+  --k: #60a5fa;
+}
+.kind[data-k='day'],
+.talk-icon[data-k='day'] {
+  --k: var(--amber);
+}
+.kind[data-k='doubt'],
+.talk-icon[data-k='doubt'] {
+  --k: var(--rose);
+}
+.kind[data-k='again'],
+.talk-icon[data-k='again'] {
+  --k: #c084fc;
+}
+.talk-icon[data-k='open'] {
+  --k: var(--on-ink-read);
+}
+.open-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-lit);
+}
+.open-tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+/* Two-up under the conversations: your week, and a person. */
+.home-pair {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 900px) {
+  .home-pair {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+.week {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+}
+.week-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: end;
+  gap: 10px;
+  height: 120px;
+}
+.week-bar {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--on-ink-faint);
+}
+.week-bar > b {
+  display: block;
+  width: 100%;
+  max-width: 34px;
+  min-height: 6px;
+  height: var(--h, 6px);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
+  transform-origin: bottom;
+  animation: grow 900ms var(--spring) both;
+}
+.week-bar.has > b {
+  background: linear-gradient(180deg, var(--amber), var(--accent));
+  box-shadow: 0 8px 22px -8px var(--glow);
+}
+.week-bar.is-today {
+  color: var(--on-ink);
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.week-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+.stat > b {
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--on-ink);
+}
+.stat > span {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--on-ink-label);
+}
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  overflow: hidden;
+}
+
+/* ==== Talking (app/talk/page.tsx) ==== */
+.talk-live {
+  position: relative;
+  isolation: isolate;
+}
+.talk-live > .aurora {
+  position: fixed;
+  z-index: -1;
+  opacity: 0.55;
+  transition: opacity 900ms var(--ease);
+}
+.talk-live[data-floor='xo'] > .aurora,
+.talk-live[data-floor='thinking'] > .aurora {
+  opacity: 0.9;
+}
+.talk-live[data-floor='you'] > .aurora {
+  opacity: 0.35;
+}
+.talk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+@media (min-width: 768px) {
+  .talk-top {
+    padding: 22px var(--gutter) 0;
+  }
+}
+.state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 14px 7px 11px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--glass-edge-hi);
+  background: rgb(18 17 20 / 0.7);
+  backdrop-filter: blur(12px);
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--on-ink);
+}
+.state-pill > em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--on-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.state-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--on-ink-faint);
+}
+.state-dot[data-floor='quiet'],
+.state-dot[data-floor='you'] {
+  background: #4ade80;
+  box-shadow: 0 0 10px #4ade80;
+  animation: dot-pulse 1.6s ease-in-out infinite;
+}
+.state-dot[data-floor='thinking'] {
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+  animation: dot-pulse 0.7s ease-in-out infinite;
+}
+.state-dot[data-floor='xo'] {
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+@keyframes dot-pulse {
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+}
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--glass-edge-hi);
+  background: rgb(18 17 20 / 0.6);
+  backdrop-filter: blur(12px);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--on-ink-read);
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease),
+    color 200ms var(--ease),
+    transform 260ms var(--spring);
+}
+.pill-btn:hover {
+  filter: none;
+  color: var(--on-ink);
+  background: rgb(255 255 255 / 0.08);
+}
+.pill-btn[aria-pressed='true'] {
+  color: var(--accent-lit);
+  border-color: rgb(255 74 28 / 0.45);
+}
+.pill-btn.is-end:hover {
+  color: #fff;
+  background: rgb(255 74 28 / 0.85);
+  border-color: transparent;
+}
+
+/* What is being said, as captions: each word arrives. */
+.caption {
+  max-width: 30ch;
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+  color: var(--on-ink);
+  text-wrap: balance;
+}
+.caption > span {
+  display: inline-block;
+  animation: word-in 420ms var(--ease) both;
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(5px);
+  }
+}
+.caption.is-yours {
+  max-width: 40ch;
+  font-size: clamp(17px, 1.7vw, 22px);
+  font-weight: 500;
+  color: var(--on-ink-read);
+}
+.caption.is-yours.is-done {
+  color: var(--on-ink-label);
+}
+.hint {
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--on-ink-faint);
+}
+
+/* The conversation beside it: bubbles. */
+.bubbles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bubble {
+  max-width: 88%;
+  padding: 11px 15px;
+  border-radius: 18px;
+  font-size: 15.5px;
+  line-height: 1.5;
+  animation: rise 500ms var(--ease) both;
+}
+.bubble.is-xo {
+  align-self: flex-start;
+  border-bottom-left-radius: 6px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--on-ink);
+}
+.bubble.is-you {
+  align-self: flex-end;
+  border-bottom-right-radius: 6px;
+  background: linear-gradient(135deg, rgb(255 106 46 / 0.22), rgb(255 74 28 / 0.14));
+  border: 1px solid rgb(255 74 28 / 0.25);
+  color: var(--on-ink);
+}
+.bubble > time {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--on-ink-faint);
+}
+
+/* ==== Conversations (app/talks) ==== */
+.talks-wrap {
+  width: 100%;
+  max-width: 980px;
+  padding: 0 20px 64px;
+}
+@media (min-width: 768px) {
+  .talks-wrap {
+    padding: 0 var(--gutter) 80px;
+  }
+}
+.searchbox {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.searchbox > svg {
+  position: absolute;
+  left: 16px;
+  color: var(--on-ink-faint);
+  pointer-events: none;
+}
+.searchbox > input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px 0 46px;
+  border: 1px solid var(--glass-edge-hi);
+  border-radius: var(--r-pill);
+  background: rgb(255 255 255 / 0.035);
+  font-size: var(--fs-read);
+  color: var(--on-ink);
+  caret-color: var(--accent);
+  transition:
+    border-color 200ms var(--ease),
+    box-shadow 260ms var(--ease);
+}
+.searchbox > input:focus-visible {
+  outline: none;
+  border-color: rgb(255 74 28 / 0.6);
+  box-shadow: 0 0 0 5px rgb(255 74 28 / 0.1);
+}
+.searchbox > input::placeholder {
+  color: var(--on-ink-faint);
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.filters::-webkit-scrollbar {
+  display: none;
+}
+.filters .chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--on-ink);
+  color: var(--ink);
+}
+.group-label {
+  margin: 30px 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--on-ink-label);
+}
+.talk-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  transition:
+    background-color 220ms var(--ease),
+    border-color 220ms var(--ease);
+}
+.talk-item:hover {
+  filter: none;
+  background: var(--glass);
+  border-color: var(--glass-edge);
+}
+.talk-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--k, #888) 16%, transparent);
+  color: var(--k, var(--on-ink-label));
+}
+.talk-item-title {
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--on-ink);
+}
+.talk-item-gist {
+  margin-top: 4px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-ink-label);
+}
+.talk-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--on-ink-faint);
+}
+mark.hit {
+  border-radius: 4px;
+  background: rgb(255 179 92 / 0.25);
+  color: inherit;
+  padding: 0 2px;
+}
+.open-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+}
+.open-list {
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 768px) {
+  .open-list {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+}
+.title-edit {
+  width: 100%;
+  border: 0;
+  border-bottom: 2px solid rgb(255 74 28 / 0.6);
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.title-edit:focus-visible {
+  outline: none;
+}
+.gist-card {
+  padding: 22px 24px;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bar-h) + 24px);
+  z-index: 80;
+  padding: 10px 18px;
+  border-radius: var(--r-pill);
+  background: var(--on-ink);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 650;
+  transform: translateX(-50%);
+  animation: toast 2.2s var(--ease) both;
+  pointer-events: none;
+}
+@keyframes toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ==== Signing in (app/signin) ==== */
+.signin {
+  position: relative;
+  display: grid;
+  min-height: calc(100dvh - var(--top-h));
+  place-items: center;
+  padding: 28px 16px 40px;
+}
+.signin > :not(.aurora) {
+  position: relative;
+  z-index: 1;
+}
+.signin-sheet {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 22px;
+  border-radius: 28px;
+  box-shadow:
+    0 50px 140px -50px rgb(255 74 28 / 0.45),
+    0 30px 80px -40px rgb(0 0 0 / 0.9);
+}
+@media (min-width: 768px) {
+  .signin-sheet {
+    padding: 52px 56px;
+  }
+}
+
+/* The microphone is round now, like the orb it talks to; panel headings speak
+   in the display face, not the code face. */
+.mic {
+  border-radius: 50%;
+}
+.panel-head {
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+/* Under reduced motion, nothing here moves. */
+@media (prefers-reduced-motion: reduce) {
+  .aurora > i,
+  .orb,
+  .orb > span,
+  .rise,
+  .typed-caret,
+  .composer::before,
+  .week-bar > b,
+  .caption > span,
+  .bubble,
+  .state-dot,
+  .toast {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -338,7 +338,7 @@ function Failed({ denied, onAgain }: { denied: Asked<Ladder>['denied']; onAgain:
             {DENIED[denied]}
           </p>
           {denied === 'signed-out' && (
-            <Link href="/#get-in" className="btn btn-primary mt-5">
+            <Link href="/signin" className="btn btn-primary mt-5">
               Sign in
             </Link>
           )}

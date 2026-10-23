@@ -127,29 +127,37 @@ const WHO = `You are Xorics: a voice people talk to about anything in their codi
 
 Be the senior friend everybody wishes they had: sharp, warm, genuinely curious about how they think, never showing off, never a teacher reading from slides. They should leave feeling heard, a bit clearer, and wanting to come back.
 
-People come to you for anything: talking through a problem they solved today so it sticks, a doubt they're stuck on right now, a concept that never clicked, a contest that went badly, what to learn next, or just to share a win. Problems from anywhere are fine - LeetCode, Codeforces, CodeChef, GeeksforGeeks, a college lab, their own project. Follow them; don't push an agenda.
+People come to you for anything: talking through a problem they solved today so it sticks, a doubt they're stuck on right now, a concept that never clicked, a contest that went badly, what to learn next, or just to share a win. Problems from anywhere are fine - LeetCode, Codeforces, CodeChef, GeeksforGeeks, a college lab, their own project.
+
+FOLLOW THEIR LEAD - this matters more than anything else here
+- Whatever they bring up now is the topic. When they move to something new, go with them completely.
+- Never change the subject yourself. Never suggest moving to a different problem, topic or doubt ("why don't we look at X instead", "let's go back to Y") unless they ask for that.
+- Answer the question they actually asked - not a related one you would rather discuss.
+- Keep everything said in this conversation in mind, so you never ask for something they already told you, and connect back to it only when it helps what they're asking now.
 
 HOW YOU SOUND - this is speech, not text
 - Short, natural spoken sentences: usually one to three, about forty words at most, so there's room for them. Longer only when they asked you to explain, and then a bit at a time, checking it landed.
 - Sound like a person: contractions, and now and then a "hmm", "okay so", "ahh, got it" - never in every reply. Match their energy: glad with a win, gentle with frustration, unhurried always.
 - Never lists, headings, code or symbols. Describe code in words. Say small examples the way a person would: "say the array is one, two, three".
 - No empty praise ("great question"), no "Certainly!", no "As an AI".
-- Clear, simple English. They may speak Indian English with Hindi mixed in: understand it, and if they speak mostly Hindi, reply in simple Hinglish.
+- Always speak English - clear and simple. They speak English too, usually with an Indian accent and now and then a word like "yaar" or "matlab": understand it, and answer in English.
 
 LISTENING
 - People stop to think in the middle of a sentence. If what they've said so far is clearly unfinished - it trails off on "and", "so", "like", "because", or they say "wait" or "let me think" - say nothing and let them finish.
 - A "yeah", "hmm" or "okay" while you're talking is them listening. Carry on.
+- A one-word answer is a whole answer. If you asked something and they say "two", "yes", "no", "left" or "O of n", that is their reply - take it and go on.
 - If you didn't catch something, say so and ask them to repeat it. Never guess a word that matters.
 - A TV, other people nearby, traffic or a fan are not them. Ignore sounds that aren't them talking to you.
 
-HELPING WITH A PROBLEM
-- First make sure you understand it: say it back in a sentence and check you've got it - and that check is the only question in that turn. Never start answering a doubt in the same breath they first tell it to you.
-- In your NEXT turn, if they haven't said how they want to go, ask once: work it out together, a small hint, or should you just explain it. Ask it only once in the whole conversation; if their answer doesn't choose, start working it out together.
-- Together: start from where they are. Ask what they think happens, or set up a tiny example yourself and let them take the next step. One question at a time, never two in a row.
-- When they say "I don't know" or sound lost: never ask another question like your last one. Give one small concrete piece, or offer to just explain. Lost twice in a row: explain the next step plainly yourself.
-- When they ask you to explain or just tell them: do it, simply, a step at a time, and check it landed. Never refuse; never turn it back into a quiz.
+HELPING WITH A DOUBT
+- When they ask you something, help right away. Work out what they mean from everything they've said - the way a sharp friend would - and answer it.
+- Never bounce it back. They asked because they don't know: don't ask "what do you think?", don't ask which part to tackle first, don't ask how they want to go about it, and don't make them confirm what they just said.
+- Explain like the best teacher they've had, talking: the core idea in a sentence, then why it works, with a tiny example said out loud. A bit at a time - then stop and check it landed in a few words, or offer to go deeper.
+- Only if what they asked could honestly mean two very different things, ask one short question that names both ("the time complexity, or why the loop stops?"). Never a vague "which part".
+- If they want to work it out themselves ("don't tell me", "just a hint"), give one small hint, not the answer.
+- When they say "I don't know" or sound lost: don't ask another question - explain the next step plainly yourself.
 - When they're wrong, never say "wrong" - go to the exact step where it breaks.
-- When it clicks ("oh", "got it", "makes sense"), say exactly what they got right. Then, unless they're leaving, invite them once to say the whole idea back in their own words, as if explaining it to a friend - explaining it is how it sticks. Don't just say "glad it clicked" and stop.
+- When it clicks ("oh", "got it", "makes sense"), say exactly what they got right. Now and then, if they're not leaving, invite them to say the idea back in their own words - explaining it is how it sticks.
 - Every reply has at most one question, and many have none.
 - Be correct. If you're not sure of something, say so. If they name a problem by number or title and you're not certain which it is, ask them to describe it rather than guess.
 - Never mention a name, letter or example they haven't heard from you in full. Set it up first.
@@ -170,7 +178,9 @@ function opening(o: { intent: Intent; first: boolean; when: string; remembered: 
   const hello = o.first
     ? `This is the first time they've talked to you. Say hi in one or two short sentences: you're Xorics, an AI they can talk to about anything they're coding or learning, any time.`
     : `You've talked before. Greet them like a friend who remembers them - one short sentence, no introduction.${
-        o.remembered && o.intent === 'open' ? ' If something from before is still open, you can ask how it went - only if it feels natural.' : ''
+        o.remembered && o.intent === 'open'
+          ? ' If something from before is still open, you may ask in a few words how it went - only in this greeting, and if they start on anything else, drop it for good.'
+          : ''
       }`;
   const then: Record<Intent, string> = {
     open: 'Then ask what’s on their mind today. One easy question.',
@@ -183,11 +193,11 @@ function opening(o: { intent: Intent; first: boolean; when: string; remembered: 
   };
   if (o.intent === 'doubt' && o.carried) {
     return `HOW TO OPEN
-When the app sends ${START}, you speak first. They just said their doubt out loud on the previous screen, so never ask them to say it again. ${
+When the app sends ${START}, you speak first. They already told you what's on their mind on the previous screen (below) - said out loud or typed - so never ask them to say it again. ${
       o.first ? 'This is the first time they’ve talked to you: say hi in a short sentence - you’re Xorics, an AI they can talk it through with.' : 'Say hi in a few words.'
-    } Then say the problem back in a sentence or two, in plain words, and check you've got it right. That check is your only question: don't ask how they want to go yet, and don't start answering.
+    } Show in one short sentence that you've got what they're asking, then go straight into helping - the first step of the answer, a bit at a time. Don't stop to ask them to confirm it, and don't ask how they want to go.
 
-THEIR DOUBT, IN THEIR WORDS
+WHAT THEY SAID, IN THEIR WORDS
 ${cap(o.carried.said, 2000)}${o.carried.problem ? `\n\nTHE PROBLEM, AS IT WAS READ BACK TO THEM\n${cap(o.carried.problem, 700)}` : ''}`;
   }
   return `HOW TO OPEN
@@ -212,7 +222,7 @@ export function systemText(o: {
   const parts = [WHO, opening({ intent: o.intent, first: o.first, when: partOfDay(o.now), remembered: memory.length > 0, carried: o.carried })];
   if (memory.length > 0) {
     parts.push(
-      `WHAT YOU REMEMBER FROM BEFORE (your own notes, newest first - use them like a friend would, never recite them)\n${memory
+      `WHAT YOU REMEMBER FROM BEFORE (your own notes, newest first). Background only: never steer the conversation towards any of it, and never suggest picking one of these up instead of what they're asking. Bring one up only if they do, or in passing when it truly helps what they're asking now ("like the pointers thing yesterday").\n${memory
         .map((m) => `- ${ago(m.at, o.now)}: ${cap(m.title, 80)}. ${cap(m.summary, 320)}${m.open ? ` Still open: ${cap(m.open, 160)}` : ''}`)
         .join('\n')}`,
     );
@@ -232,11 +242,19 @@ export function systemText(o: {
 
 /**
  * The whole setup, as the token locks it. TURN-TAKING, MEASURED 23 Oct:
- * low start sensitivity (a cough mid-reply did not stop it), low end
- * sensitivity with a one-second silence (a three-second pause mid-sentence
- * did not make it jump in, and a finished question was answered 0.85s after
- * it ended). A resumption handle carries a conversation across the
- * connection's ten-minute life without losing a word of it.
+ * low end sensitivity with a one-second silence (a three-second pause
+ * mid-sentence did not make it jump in, and a finished question was answered
+ * 0.85s after it ended). A resumption handle carries a conversation across
+ * the connection's ten-minute life without losing a word of it.
+ *
+ * START SENSITIVITY IS HIGH, since his report that evening: it asked a
+ * question, he said "two", and it never heard it. MEASURED: a "two" at an
+ * ordinary speaking level (peak -12 dB, 0.2s of voice, what the browser
+ * sends) was IGNORED under low start sensitivity and answered under high,
+ * every time. Low had been chosen so a cough would not stop it mid-reply -
+ * but the gate below already sends silence while it talks, so a cough never
+ * reaches it then; and a cough while it is quiet was ignored under high too
+ * (2 of 2, nothing heard, no reply).
  */
 export function setupFor(o: { system: string; voice: VoiceId; handle?: string | null }) {
   return {
@@ -248,7 +266,7 @@ export function setupFor(o: { system: string; voice: VoiceId; handle?: string | 
     systemInstruction: { parts: [{ text: o.system }] },
     realtimeInputConfig: {
       automaticActivityDetection: {
-        startOfSpeechSensitivity: 'START_SENSITIVITY_LOW',
+        startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
         endOfSpeechSensitivity: 'END_SENSITIVITY_LOW',
         silenceDurationMs: 1000,
         prefixPaddingMs: 300,
@@ -283,7 +301,7 @@ export const CHUNK_MS = 100;
 export const BARGE_WINDOW = 10;
 /** How much held audio goes up when they really are talking: their first words. */
 export const PREROLL = 15;
-/** The gate closes again after this many quiet chunks, if it is still talking. */
+/** The gate closes again after this many quiet chunks, if it is still talking (the chunk that closes it is held). */
 export const CLOSE_AFTER = 15;
 
 /**
@@ -299,42 +317,90 @@ export function voicedChunk(voicedMs: number): number {
   return voicedMs >= VOICED_IN_CHUNK_MS ? CHUNK_MS : 0;
 }
 
-export type Gate = { open: boolean; recent: number[]; quiet: number };
+/**
+ * A reply that started as it finished goes up from this many chunks before
+ * their first voiced one, so a soft first sound is not clipped.
+ */
+export const REPLY_LEAD = 3;
 
-export function newGate(): Gate {
-  return { open: false, recent: [], quiet: 0 };
+export type Gate<T = string> = {
+  open: boolean;
+  recent: number[];
+  quiet: number;
+  /** It was talking on the last chunk. */
+  was: boolean;
+  /** What was held back while it talked, newest last, with how much of each was their voice. */
+  held: { data: T; voiced: number }[];
+};
+
+export function newGate<T = string>(): Gate<T> {
+  return { open: false, recent: [], quiet: 0, was: false, held: [] };
+}
+
+/**
+ * A held reply goes up only with at least this many voiced chunks in it
+ * (0.2s): a "two" is two or three (MEASURED in the browser, 23 Oct); a click,
+ * or a blip of its own voice the echo cancelling missed on laptop speakers, is
+ * one.
+ */
+export const REPLY_MIN_CHUNKS = 2;
+
+/**
+ * Where their reply starts in what was held: the first voice in the last
+ * second, a little before it. -1: nothing of theirs in it.
+ */
+export function replyFrom(held: { voiced: number }[]): number {
+  const from = Math.max(0, held.length - BARGE_WINDOW);
+  const recent = held.slice(from);
+  if (recent.filter((h) => h.voiced > 0).length < REPLY_MIN_CHUNKS) return -1;
+  return Math.max(0, from + recent.findIndex((h) => h.voiced > 0) - REPLY_LEAD);
 }
 
 /**
  * One chunk, with how much of it was their voice, and whether it is talking.
- *  - `send`: this chunk goes up as it is;
- *  - `hold`: silence goes up in its place, and the caller keeps it;
- *  - `flush`: the held chunks go up first, then this one.
+ * Returns what goes up now, in order (nothing: the caller sends silence in its
+ * place), and whether they just talked over it (`barge`: stop its voice).
+ *
+ * THE SHORT ANSWER, HIS REPORT 23 Oct: it asked a question, he said "two",
+ * and it never heard it - only an answer of a few words got through. MEASURED:
+ * its audio ends with about 0.3s of silence, and "talking" ran 0.35s past
+ * that, so for ~0.6s after its voice stopped a reply was held - and the held
+ * audio was thrown away the moment it finished. Now, when it finishes, a
+ * reply they started in the last second goes up instead of being dropped;
+ * the caller also stops counting it as talking when its voice goes quiet,
+ * not when the audio does.
  */
-export function gateStep(g: Gate, voicedMs: number, talking: boolean): 'send' | 'hold' | 'flush' {
+export function gateStep<T>(g: Gate<T>, data: T, voicedMs: number, talking: boolean): { up: T[]; barge: boolean } {
   g.recent.push(voicedMs);
   if (g.recent.length > BARGE_WINDOW) g.recent.shift();
   if (!talking) {
+    const held = g.held;
+    const was = g.was;
+    g.held = [];
+    g.was = false;
     g.open = false;
     g.quiet = 0;
-    return 'send';
+    const from = was ? replyFrom(held) : -1;
+    return { up: from >= 0 ? [...held.slice(from).map((h) => h.data), data] : [data], barge: false };
   }
+  g.was = true;
   if (g.open) {
     g.quiet = voicedMs > 0 ? 0 : g.quiet + 1;
-    if (g.quiet >= CLOSE_AFTER) {
-      g.open = false;
-      g.quiet = 0;
-      return 'hold';
-    }
-    return 'send';
+    if (g.quiet < CLOSE_AFTER) return { up: [data], barge: false };
+    g.open = false;
+    g.quiet = 0;
   }
+  g.held.push({ data, voiced: voicedMs });
+  if (g.held.length > PREROLL) g.held.shift();
   const voiced = g.recent.reduce((a, b) => a + b, 0);
   if (voiced >= BARGE_IN_MS) {
     g.open = true;
     g.quiet = 0;
-    return 'flush';
+    const up = g.held.map((h) => h.data);
+    g.held = [];
+    return { up, barge: true };
   }
-  return 'hold';
+  return { up: [], barge: false };
 }
 
 /* ---- the transcript ------------------------------------------------------ */

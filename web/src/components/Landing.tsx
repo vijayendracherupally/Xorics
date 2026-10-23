@@ -47,9 +47,9 @@
  */
 
 import Link from 'next/link';
-import { AuthForm } from '@/components/AuthForm';
 import { Mark } from '@/components/Mark';
 import { Presence } from '@/components/Presence';
+import { Aurora } from '@/components/Aurora';
 import { Living } from '@/components/Living';
 import { useWaiting } from '@/components/Waiting';
 import { useCrowd } from '@/lib/crowd';
@@ -110,31 +110,45 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
                 OPEN XORICS
               </Link>
             ) : (
-              <a href="#get-in" className="btn-quiet" style={{ color: 'var(--accent)' }}>
-                SIGN IN
-              </a>
+              <Link href="/signin?mode=login" className="btn-quiet" style={{ color: 'var(--accent)' }}>
+                LOG IN
+              </Link>
             )}
           </span>
         </nav>
       </header>
 
       {/* ---- what it is ---------------------------------------------------- */}
-      <section className="grid items-center gap-14 px-5 pt-12 md:px-16 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
-        <div>
+      <section className="relative grid items-center gap-14 px-5 pt-12 md:px-16 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+        {/* 23 Oct, evening: "we are in this AI era" - light that moves behind
+            the first screen, and Xorics itself, alive, above the headline. */}
+        <Aurora />
+        <div className="relative z-[1]">
+          <Link
+            href={signedIn ? '/talk' : '/signin'}
+            className="living-door rise mb-7 w-fit"
+            aria-label={signedIn ? 'Talk to Xorics' : 'Get started'}
+          >
+            <Living state="idle" size="clamp(92px, 11vw, 128px)" />
+          </Link>
           <p className="rise t-label" style={{ color: 'var(--accent)' }}>
-            LIVE ONE-ON-ONE DOUBT ROOMS
+            YOUR CODING DOUBTS, OUT LOUD
           </p>
           {/* What you do and what you get. The click is yours; we only get you
               to the room (the example beside it stops at the door). */}
-          <h1 className="rise t-display mt-5 max-w-[16ch] text-balance" style={{ animationDelay: '40ms', lineHeight: 1.04 }}>
+          <h1
+            className="rise t-display mt-5 max-w-[16ch] text-balance"
+            style={{ animationDelay: '40ms', lineHeight: 1.02, fontSize: 'calc(var(--fs-display) * 1.3)', letterSpacing: '-0.045em' }}
+          >
             Talk it through till it <span style={{ color: 'var(--accent)' }}>clicks.</span>
           </h1>
           <p
             className="rise t-lede mt-6 max-w-[42ch]"
             style={{ animationDelay: '90ms', color: 'var(--on-ink-read)', lineHeight: 1.4 }}
           >
-            Say your doubt the way you&rsquo;d tell a friend. Messy is fine. Xorics works out exactly what
-            you&rsquo;re asking, then puts you in a live room with someone who sees it from another angle.
+            Say it the way you&rsquo;d tell a friend. Messy is fine. Xorics works out exactly what you mean and
+            talks it through with you, out loud, any time &mdash; and when a second mind would help, someone on the same
+            path is a room away.
           </p>
           <div className="rise actions who mt-8" style={{ animationDelay: '140ms' }}>
             {signedIn ? (
@@ -142,9 +156,9 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
                 Open Xorics
               </Link>
             ) : (
-              <a href="#get-in" className="btn btn-primary">
+              <Link href="/signin" className="btn btn-primary">
                 Get started
-              </a>
+              </Link>
             )}
             <a href="#how" className="btn btn-secondary">
               See how it works
@@ -170,7 +184,9 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
             </p>
           )}
         </div>
-        <Example />
+        <div className="relative z-[1]">
+          <Example />
+        </div>
       </section>
 
       {/* ---- Xorics, there to talk to (23 October) -------------------------
@@ -409,22 +425,21 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
         <h2 className="t-statement max-w-[24ch] text-balance" style={{ fontWeight: 700 }}>
           Bring the bug that ate your evening.
         </h2>
-        {signedIn && (
-          <div className="actions who mt-6">
-            <Link href="/speak" className="btn btn-primary">
-              Say it out loud
+        <div className="actions who mt-6">
+          {signedIn ? (
+            <Link href="/talk" className="btn btn-primary">
+              Talk it through now
             </Link>
-          </div>
-        )}
-      </section>
-      {!signedIn && (
-        <div id="get-in" className="who mt-10" style={{ scrollMarginTop: 72 }}>
-          <AuthForm />
+          ) : (
+            <Link href="/signin" className="btn btn-primary">
+              Get started - it&rsquo;s free
+            </Link>
+          )}
         </div>
-      )}
+      </section>
 
       <footer
-        className={`${signedIn ? 'mt-24 ' : ''}flex flex-col gap-5 px-5 py-10 md:flex-row md:items-center md:justify-between md:px-16`}
+        className="mt-24 flex flex-col gap-5 px-5 py-10 md:flex-row md:items-center md:justify-between md:px-16"
         style={{ borderTop: '1px solid var(--ink-rule)' }}
       >
         <Link href="/" className="brand" style={{ fontSize: 18 }} aria-label="Xorics, home">

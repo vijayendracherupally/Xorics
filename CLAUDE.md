@@ -27,6 +27,20 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**23 OCT, NIGHT - DEPLOYED `dpl_CBSkyTUpUyb5maXJf26gyvxYmrLh`: THE AI ERA,
+A ONE-WORD ANSWER HEARD, CONVERSATIONS AS A DAILY TOOL, SIGN-IN ON ITS OWN
+PAGE.** His test of Xorics: it would not take "two" as an answer (only a few
+words), it jumped topics and asked "which part should we tackle", Home "looks
+like a 1980s page", Conversations needs real depth, and "we included signup
+and login page in our home page". Root cause of "two" MEASURED: low start
+sensitivity ignored a short word at speaking level; our gate also threw away
+a reply said as it finished. Fixed and measured in the browser ("two" said as
+the question ended -> "Exactly, two"). New look product-wide (rounded glass,
+pills, moving light, the orb); Home rebuilt; /talks searchable with "left
+open"; `/signin` replaces `/#get-in` everywhere. Checked live: every page
+200, front page has no form, new CSS served, /api/live 401 signed out, bom1.
+**A real voice, laptop speakers and a phone are still NOT verified.** See
+"23 October, night - the AI era".
 **23 OCT, EVENING - DEPLOYED `dpl_A7jxELmHPxtJWqE9b9vaF65Avg8x`: XORICS,
 LIVE - ONE MODEL THAT HEARS AND SPEAKS (Gemini Live, free key), at the heart
 of the product.** His verdict on the partner: "stops for every minute sound"
@@ -369,6 +383,7 @@ node server/check-scale-sql.ts                          # scale.sql EXECUTED: th
 node server/check-talk.ts                               # the older partner (the fallback): turns, what may be spoken, distress, echo
 node server/check-live.ts                               # Xorics live: the gate ("yeah" never stops it), what it is told, the setup, the note
 node server/check-talks-sql.ts                          # talks.sql EXECUTED: only the owner reads/changes/deletes, cascade on delete
+node server/check-talk-list.ts                          # conversations as a daily list: by day, search, left open, the week, copy
 ENGINE_UNTIL=scale.sql node server/check-engine-sql.ts  # the whole engine suite against the database after scale.sql
 node server/bench-match.ts scale.sql                    # (not a suite) what match_me / rooms_now cost with 10-200 waiting
 node --no-warnings server/sim-talk.ts [pauser]          # (not a suite, spends free allowance) simulated students vs the voice partner
@@ -2969,6 +2984,90 @@ hangover and send `audioStreamEnd` (untested: may make it answer mid-pause).
 echo cancelling), a phone, Safari/iOS audio, signed in on xorics.com,
 a row through `talks` signed in (the table is run and probed; no real
 conversation has gone up yet). The voice samples: I cannot hear - he picks.
+
+## 23 October, night - the AI era (DEPLOYED `dpl_CBSkyTUp…`)
+
+His words after testing Xorics live: it "won't take a single word... if I
+reply just two, it won't take it unless there are a few words"; "the user will
+always talk in English... every word transcribed would be only in English";
+after a general chat it "jumps... why don't we skip to that other topic
+instead of answering my doubt"; it asked "what part of the question should we
+tackle... I just don't know that question at all"; Home "looks like a 1980s
+page... never be static like other 1,000 websites"; Conversations need deep
+thought as "a day-to-day task"; and "we included signup and login page in our
+home page, there is nothing bigger dumb than this".
+
+**The one-word answer, two causes, both measured.** (1) `startOfSpeechSensitivity`
+LOW (chosen 23 Oct so a cough would not stop it) IGNORED a "two" at the level
+the browser sends (peak -12 dB, 0.2s voiced) - reproduced in node at that
+level and pace; HIGH answered it every time, and a cough while it is quiet was
+ignored under HIGH too (2/2). Coughs while it TALKS are the gate's job. (2) The
+gate held their audio while its voice played and THREW IT AWAY when it
+finished; its audio ends in ~0.3s of silence and "talking" ran 0.35s past
+that. Now `gateStep` holds the chunks itself and, when it finishes, sends a
+reply begun in the last second (`replyFrom`, at least 2 voiced chunks so an
+echo blip or a click never goes); the browser counts it as talking until its
+voice is quiet (`audibleEnd`, last sample above 0.01, +0.2s), and while the
+model is still sending the turn. Also fixed: a barge after its turn had
+finished set `barged`, which would have dropped its ANSWER to the cut-in.
+Measured in the browser (stand-in mic, muted): "two" said as the question
+ended -> heard, "Exactly, two. Nicely done!"; "two" said at the START of its
+question -> held and dropped (a sound under its voice, as designed).
+**What it is told** (`systemText`): FOLLOW THEIR LEAD (never change the
+subject or suggest another topic/doubt); a doubt is answered right away -
+never bounced back ("what do you think?", "which part", "how do you want to
+go") - only a two-way ambiguity gets one named question; "a one-word answer is
+a whole answer"; always English; memory is background only, an open item may
+be asked about only in the greeting. A carried doubt opens by helping, not by
+confirming. Measured on the real model: carried doubt -> answered at once;
+"BFS vs DFS" -> explained, "I don't know" -> explained further; chat then a
+doubt with an open item as bait -> answered, no jump. English: Whisper and
+Deepgram were already `language=en`; Live keeps `en-IN` transcription.
+
+**The look - "the AI era" block at the end of globals.css.** Supersedes "still
+no rounded corners": cards/panels 22px glass, buttons/chips pills, chips in the
+display face, `.aurora` (three slow blurred lights), the ORB (`Living.tsx`: a
+dark glass sphere, light turning inside - fast while thinking, rings while
+speaking, swelling with `--you`/`--xo` set per frame), `.spot` (light follows
+the cursor), `.rise` (things arrive), panel heads in the display face, a round
+mic. All still under reduced motion. **Home** (`home/view.tsx`): the orb in
+moving light, "Talk me through <typed phrase>", a composer (mic, or type and
+Enter -> `carryToTalk({from:'home'})` - the ended screen does not ask
+"solved?" for those), pills (Pick up: <left open>, then the starters), what
+needs them, "Pick up where you left off" cards, Your week (bars, a fact, no
+streak), a person (live count), write-ups + room code. **The talk screen**:
+light shifting with who has the floor, state pill + clock, captions whose
+words arrive (keyed by place, last 40 words), bubbles with times, round mic,
+pill buttons. **The front page**: aurora + the orb above "Talk it through till
+it clicks." (kept - his pick), sub-line now says Xorics talks it through any
+time and a person is a room away.
+**Conversations** (`lib/talk-list.ts`, pure, `check-talk-list.ts`): grouped by
+India's calendar, search over titles/notes/every line said (hits lit), filters
+only for kinds used, LEFT OPEN across all (Pick it up = a new conversation from
+there; Done with it = `patchTalk` open null), this week's numbers; one
+conversation: rename (press the title), the gist, left open, Copy it (as text),
+Carry on, Delete, bubbles with m:ss. `patchTalk` updates only title/open - a
+list row from the account has no words, and writing it whole would erase them.
+**Sign-in** (`/signin`, `?mode=login`, `?next=` - a path on this site only):
+the form left the front page; all nine `/#get-in` links point here (the room
+passes `next` back to itself); the signed-out strip says LOG IN, and not on
+/signin itself. `AuthForm({ initial, next, page })`.
+**Traps found:** the formatter has no config here - its defaults turned two
+files to double quotes; `--single-quote --print-width 120 --trailing-comma all`
+matches the house style (5 lines off in a 500-line file). `a.card {display:
+block}` outranks a one-class flex layout - use `.card.x`. The unlayered
+`.living-door {display:grid}` beats Tailwind's `inline-grid` - use `w-fit`. A
+`next build` beside a running `next dev` failed on next/font ("queries have
+exactly one entry"); stopping dev and deleting `.next` fixed it. With the app
+window minimised the in-app browser runs no rAF, so React view transitions
+(every client navigation) stall - load the route directly; /talk can then be
+restarted through its own "Try again" after installing a stand-in mic.
+**Verified:** check-live (gate: "two" as it finishes, blips, prompt rules),
+check-talk-list (new, 27), all 43 suites, tsc, eslint, build (43 routes);
+browser at 1440x900 and 390x844 on /home, /talk, /talks, /talks/[id],
+/signin, / (0 sideways). **NOT verified:** a real voice, laptop-speaker echo
+through the new reply path, a phone, a signed-in account's rename/done on the
+`talks` table (the device copy was).
 
 ## Environment traps
 

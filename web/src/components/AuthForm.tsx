@@ -47,9 +47,18 @@ const RESET_SAYS: Record<Exclude<Reset, 'ok'>, string> = {
   failed: 'That didn’t go through. Try again.',
 };
 
-export function AuthForm() {
+/** Where to go once signed in: a path on this site, never another site. */
+function safeNext(next: string | undefined): string {
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/home';
+}
+
+export function AuthForm({
+  initial = 'signup',
+  next,
+  page = false,
+}: { initial?: 'signup' | 'login'; next?: string; page?: boolean } = {}) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>('signup');
+  const [mode, setMode] = useState<Mode>(initial);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
@@ -90,7 +99,7 @@ export function AuthForm() {
         return;
       }
       // Signed in: into the app. The front page stays the front page.
-      router.push('/home');
+      router.push(safeNext(next));
       return;
     }
 
@@ -103,8 +112,9 @@ export function AuthForm() {
     }
     // Into the app. Since 19 September `/` is the front page for everybody, so
     // signing in no longer changes what it shows - Home is at /home, and it
-    // sends a new account on to /hello by itself.
-    router.push('/home');
+    // sends a new account on to /hello by itself. Or back to where they were
+    // when something asked them to sign in.
+    router.push(safeNext(next));
   };
 
   /*
@@ -115,7 +125,7 @@ export function AuthForm() {
    * you can see - the way every product people already trust does it.
    */
   return (
-    <div className="on-paper px-5 py-12 md:px-16 md:py-16">
+    <div className={page ? 'on-paper signin-sheet' : 'on-paper px-5 py-12 md:px-16 md:py-16'}>
       <div className="mx-auto grid max-w-[1120px] gap-10 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center lg:gap-16">
         <div className="min-w-0">
           <p className="eyebrow">ANONYMOUS BY DEFAULT</p>

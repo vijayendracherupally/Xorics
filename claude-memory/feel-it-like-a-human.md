@@ -32,3 +32,12 @@ screens and a Start button.
   planning, returning) with simulated voices before calling it done.
 - I cannot hear audio: anything that is taste (voices) goes to him with
   samples to pick from. See [[voice-partner-idea]], [[think-from-every-seat]].
+
+23 Oct night, his second round: "never be static like other 1,000 websites",
+Home "looks like a 1980s page", "think deep" on small daily features
+(Conversations), sign-up inside the front page is "dumb", and he can't test
+every edge case himself ("two" as an answer was ignored). How to apply, added:
+walk each core flow with the smallest real inputs (a one-word answer, a cough,
+an answer said the instant the question ends) and MEASURE at real levels
+before shipping; when he says "home page" he may mean xorics.com itself, so
+fix both; answer doubts directly - he rejects being asked back.

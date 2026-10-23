@@ -26,18 +26,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dock } from '@/components/Dock';
 import { Icon } from '@/components/Icons';
-import { weigh, type Weight } from '@/lib/reading';
+import { LIVE_COLOR, WEIGHT_COLOR } from '@/components/Saying';
+import { weigh } from '@/lib/reading';
 import { ACT_ABOVE, note, ordered, receipt, weightOf, type Belief } from '@/lib/ledger';
 import { update, useLedger } from '@/lib/use-ledger';
+import { joinHeard } from '@/lib/heard';
+import { DICTATION_CUT_AFTER_MS } from '@/lib/phrases';
 import { useListen } from '@/lib/listen';
 import { useUser } from '@/lib/use-user';
-
-const WEIGHT_COLOR: Record<Weight, string> = {
-  drop: 'var(--on-ink-drop)',
-  soft: 'var(--on-ink-faint)',
-  kept: 'var(--on-ink)',
-  key: 'var(--accent)',
-};
 
 /** How many days away before this screen is worth showing at all. */
 export const GAP_DAYS = 3;
@@ -52,9 +48,9 @@ export default function ReturnPage() {
   const field = useRef<HTMLTextAreaElement | null>(null);
 
   const takePhrase = useCallback((phrase: string) => {
-    setSaid((prev) => (prev ? `${prev} ${phrase}` : phrase));
+    setSaid((prev) => joinHeard(prev, phrase));
   }, []);
-  const speech = useListen(takePhrase);
+  const speech = useListen(takePhrase, { cutAfterMs: DICTATION_CUT_AFTER_MS });
 
   const beliefs = useMemo(() => ordered(ledger, now), [ledger, now]);
   const away = useMemo(() => daysSince(ledger, now), [ledger, now]);
@@ -99,7 +95,8 @@ export default function ReturnPage() {
     return <main className="min-h-screen" />;
   }
 
-  const tokens = weigh(`${said} ${speech.interim}`.trim());
+  // The settled words weighed; the live ones after them, faint (Saying.tsx).
+  const tokens = weigh(said);
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col">
@@ -147,7 +144,7 @@ export default function ReturnPage() {
                 )}
                 {tokens.map((token, i) =>
                   token.gap ? (
-                    <span key={i} style={{ color: 'var(--on-ink-drop)' }}>
+                    <span key={i} style={{ color: WEIGHT_COLOR.drop }}>
                       {token.text}
                     </span>
                   ) : (
@@ -155,6 +152,12 @@ export default function ReturnPage() {
                       {token.text}
                     </span>
                   ),
+                )}
+                {speech.interim && (
+                  <span style={{ color: LIVE_COLOR }}>
+                    {said && !/\s$/.test(said) ? ' ' : ''}
+                    {speech.interim}
+                  </span>
                 )}
                 {'​'}
               </div>

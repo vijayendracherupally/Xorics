@@ -545,7 +545,7 @@ function Watched({
             ]}
             maxHeight={SURFACE_MAX}
             minHeight="min(20vh, 180px)"
-            type={fitBeside(text.length + speech.interim.length)}
+            type={fitBeside(text.length)}
           />
 
           <p className="t-label" style={{ color: 'var(--on-ink-label)' }}>

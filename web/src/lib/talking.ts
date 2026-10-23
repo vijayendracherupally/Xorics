@@ -31,6 +31,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { joinHeard } from './heard';
 import { useListen } from './listen';
 import { LEAST_VOICE_TALKING_MS } from './phrases';
 import {
@@ -202,7 +203,7 @@ export function useTalk() {
     const recent = p === 'speaking' || Date.now() - spokeAtRef.current < ECHO_WINDOW_MS;
     if (recent && echoOf(text, saidRef.current)) return;
     if (p === 'thinking' && wordCount(text) >= 2) staleRef.current = true;
-    heardRef.current = `${heardRef.current} ${text}`.trim();
+    heardRef.current = joinHeard(heardRef.current, text);
     setHeard(heardRef.current);
     setHolding(false);
   }, []);

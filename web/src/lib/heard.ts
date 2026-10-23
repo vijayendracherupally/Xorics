@@ -103,3 +103,77 @@ export function cleanHeard(text: string, terms = '', before = ''): string {
   out = unloop(out);
   return out;
 }
+
+/* ---- joining one phrase onto the last (23 October) ---------------------- */
+
+/**
+ * The words just before, as the model is told them: without a full stop at
+ * the end. MEASURED 23 Oct: told "So I was using binary search." the model
+ * heard the next phrase as a new sentence ("On the answer, but..."); told the
+ * same words without the stop, it heard "on the answer, but..." - and a real
+ * new sentence ("Can you help me with it?") still came back with its
+ * capital. So the model's own capital decides how a phrase joins.
+ */
+export function asBefore(said: string): string {
+  return said.trim().replace(/\.$/, '');
+}
+
+/** Words that keep their capital wherever they fall. */
+const PROPER = new Set([
+  'i',
+  "i'm",
+  "i've",
+  "i'll",
+  "i'd",
+  'dijkstra',
+  'kadane',
+  'floyd',
+  'prim',
+  'kruskal',
+  'bellman',
+  'euler',
+  'python',
+  'java',
+  'javascript',
+  'google',
+  'amazon',
+  'microsoft',
+  'flipkart',
+  'leetcode',
+  'codeforces',
+  'codechef',
+  'hackerrank',
+]);
+
+/** Whether a phrase's first word may lose its capital when it carries a sentence on. */
+function lowerable(phrase: string): boolean {
+  const first = phrase.split(/\s+/)[0]?.replace(/[^A-Za-z']/g, '') ?? '';
+  if (!/^[A-Z][a-z']*$/.test(first)) return false; // TLE, LeetCode, a number
+  return !PROPER.has(first.toLowerCase());
+}
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/**
+ * One heard phrase put on the end of what is already there, the way the
+ * sentence was actually said. The model hears a phrase at a time and ends
+ * every one with a full stop, so a thought paused over mid-sentence came out
+ * as two sentences. Now:
+ *  - the earlier words end in "." and the model began this phrase in lower
+ *    case: one sentence - the stop goes;
+ *  - the earlier words end mid-sentence ("and", a comma, "..."): this phrase
+ *    carries on in lower case ("I", names and acronyms keep their capitals);
+ *  - otherwise, as heard: a new sentence after a question, an exclamation,
+ *    or a stop the model meant.
+ */
+export function joinHeard(base: string, phrase: string): string {
+  const b = base.replace(/\s+$/, '');
+  const p = phrase.trim();
+  if (!b) return p;
+  if (!p) return b;
+  if (/[?!]["')\]]*$/.test(b)) return `${b} ${p}`;
+  if (/(?:\.\.\.|…)$/.test(b)) return `${b.replace(/\s*(?:\.\.\.|…)$/, '')} ${lowerable(p) ? lowerFirst(p) : p}`;
+  if (/\.$/.test(b)) return /^[a-z]/.test(p) ? `${b.slice(0, -1)} ${p}` : `${b} ${p}`;
+  if (/[A-Za-z0-9,;:'-]$/.test(b)) return `${b} ${lowerable(p) ? lowerFirst(p) : p}`;
+  return `${b} ${p}`;
+}

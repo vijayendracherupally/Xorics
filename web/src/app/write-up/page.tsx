@@ -298,7 +298,7 @@ export default function WriteUpPage() {
             ]}
             maxHeight={SURFACE_MAX}
             minHeight="min(24vh, 220px)"
-            type={fitBeside(text.length + speech.interim.length)}
+            type={fitBeside(text.length)}
           />
         </section>
 

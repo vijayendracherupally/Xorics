@@ -396,7 +396,7 @@ function Debrief({ sat, knowsWhoLeft }: { sat: Sat; knowsWhoLeft: boolean }) {
                 ]}
                 maxHeight={SURFACE_MAX}
                 minHeight="min(18vh, 160px)"
-                type={fitBeside(text.length + speech.interim.length)}
+                type={fitBeside(text.length)}
               />
             </div>
           </section>

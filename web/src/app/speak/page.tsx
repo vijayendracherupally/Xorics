@@ -38,7 +38,7 @@ import { fit, Stage, useSaying } from '@/components/Saying';
 import { Panel } from '@/components/ui';
 
 /** Past this the surface scrolls rather than pushing the footer off the page. */
-const SURFACE_MAX = 'min(40vh, 380px)';
+const SURFACE_MAX = 'min(48vh, 460px)';
 
 /**
  * How long the text must sit still before the draft is written down.
@@ -269,7 +269,7 @@ function Speak() {
             ]}
             maxHeight={SURFACE_MAX}
             minHeight="min(30vh, 280px)"
-            type={fit(text.length + speech.interim.length)}
+            type={fit(text.length)}
             after={
               <>
                 <Warning screen={flagged} held={held} junk={junk} />

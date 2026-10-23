@@ -49,7 +49,7 @@ import { useUser } from '@/lib/use-user';
 import { getSupabase } from '@/lib/supabase-client';
 import { seed } from '@/lib/matchmaker';
 
-const SURFACE_MAX = 'min(30vh, 280px)';
+const SURFACE_MAX = 'min(33vh, 300px)';
 /** The step after the last question: what we heard, on paper. */
 const REVIEW = PROMPTS.length;
 
@@ -192,7 +192,7 @@ function Hello({ userId }: { userId: string }) {
               placeholder={[q.example, 'Go on, however it comes out.']}
               maxHeight={SURFACE_MAX}
               minHeight="min(20vh, 180px)"
-              type={fitBeside(text.length + speech.interim.length)}
+              type={fitBeside(text.length)}
             />
           </div>
         </div>

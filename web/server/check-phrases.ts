@@ -13,7 +13,9 @@
 import {
   CHUNK_MS,
   CUT_AFTER_MS,
+  DICTATION_CUT_AFTER_MS,
   LEAST_VOICE_MS,
+  LIVE_EVERY_MS,
   LONG_MS,
   MOST_MS,
   OPENING_MS,
@@ -23,12 +25,13 @@ import {
   cutNow,
   feed,
   newCutter,
+  peek,
   tailOf,
   wav,
   type Cutter,
   type Phrase,
 } from '../src/lib/phrases.ts';
-import { cleanHeard, tooFew } from '../src/lib/heard.ts';
+import { asBefore, cleanHeard, joinHeard, tooFew } from '../src/lib/heard.ts';
 
 let failed = 0;
 function ok(name: string, pass: boolean, detail?: unknown) {
@@ -182,6 +185,66 @@ section('what the model is told came before');
 {
   ok('the last twenty words', tailOf('a '.repeat(30) + 'end').split(' ').length === 20);
   ok('nothing before the first phrase', tailOf('') === '');
+  // MEASURED 23 Oct: with the stop, the next phrase came back as a new
+  // sentence ("On the answer, ..."); without it, as the same one.
+  ok('told without its full stop', asBefore('So I was using binary search.') === 'So I was using binary search');
+  ok('a question keeps its mark', asBefore('Why does it work?') === 'Why does it work?');
+}
+
+section('a phrase joined the way it was said (23 Oct)');
+{
+  // The cases measured on Whisper, with the words before sent without a stop.
+  ok(
+    'a sentence paused over mid-way stays one sentence',
+    joinHeard('So I was using binary search.', 'on the answer, but it keeps giving TLE.') ===
+      'So I was using binary search on the answer, but it keeps giving TLE.',
+  );
+  ok(
+    'a real new sentence keeps its stop and capital',
+    joinHeard('That is my doubt.', 'Can you help me with it?') === 'That is my doubt. Can you help me with it?',
+  );
+  ok(
+    'after "and" it carries on in lower case',
+    joinHeard('I tried a hash map and', 'It worked for small inputs only') === 'I tried a hash map and it worked for small inputs only',
+  );
+  ok('after a comma too', joinHeard('So basically,', 'The fast one moves two.') === 'So basically, the fast one moves two.');
+  ok('"I" keeps its capital', joinHeard('so then', 'I moved left.') === 'so then I moved left.');
+  ok('an acronym keeps its capitals', joinHeard('and it gives', 'TLE on test nine.') === 'and it gives TLE on test nine.');
+  ok('a name keeps its capital', joinHeard('it is like', 'Dijkstra but with weights.') === 'it is like Dijkstra but with weights.');
+  ok('after a question, a new sentence', joinHeard('Why does it meet?', 'I really do not get it.') === 'Why does it meet? I really do not get it.');
+  ok('a trailing "..." gives way to what came next', joinHeard('so the window...', 'Shrinks from the left.') === 'so the window shrinks from the left.');
+  ok('nothing before: the phrase as heard', joinHeard('', 'Hello there.') === 'Hello there.');
+  ok('an empty phrase changes nothing', joinHeard('Done.', '') === 'Done.');
+}
+
+section('the live words: the open phrase, without ending it (23 Oct)');
+{
+  fresh();
+  const c = newCutter();
+  run([talk(300)], c);
+  ok('nothing to peek at before half a second of voice', peek(c) === null);
+  run([talk(900)], c);
+  const p = peek(c);
+  ok('then everything said of it so far', p !== null && p.voiced >= 1000 && p.pcm.length === c.chunks.length * SAMPLES);
+  ok('peeking leaves the phrase open', c.on && c.chunks.length > 0);
+  const { phrases } = run([pause(CUT_AFTER_MS + CHUNK_MS)], c);
+  ok('and it still ends at the pause, whole', phrases.length === 1 && phrases[0].voiced >= 1200);
+  ok('nothing to peek at once it has ended', peek(c) === null);
+}
+
+section('dictation waits for a longer pause (23 Oct)');
+{
+  fresh();
+  const { phrases: talking } = run([talk(1500), pause(800), talk(1500), pause(1200)]);
+  ok('in a conversation an 800ms pause ends a phrase', talking.length === 2, talking.length);
+  fresh();
+  const { phrases: dictating } = run(
+    [talk(1500), pause(800), talk(1500), pause(1200)],
+    newCutter(LEAST_VOICE_MS, DICTATION_CUT_AFTER_MS),
+  );
+  ok('dictating, it is a thinking pause inside one phrase', dictating.length === 1, dictating.length);
+  ok('the dictation pause is still under a breath between sentences', DICTATION_CUT_AFTER_MS <= 1200 && DICTATION_CUT_AFTER_MS > CUT_AFTER_MS);
+  ok('live words come often enough to read along', LIVE_EVERY_MS <= 1500);
 }
 
 console.log(failed === 0 ? '\nall good\n' : `\n${failed} failed\n`);

@@ -14,11 +14,19 @@
  * (`phrases.ts`) and each phrase goes to a real speech model (`/api/hear`,
  * Whisper first) - measured at about 98 words in 100 on Indian-accented
  * doubts, clean or with a fan running. The words land about half a second
- * after each pause. On a laptop's Chrome or Edge the browser's own engine
- * runs alongside as a PREVIEW only - grey words the moment they are said,
- * replaced by the model's at each pause, never kept. On a phone it does not
- * run: two things holding one phone's microphone can leave one of them with
- * silence, and the one that must not get silence is the model's.
+ * after each pause.
+ *
+ * THE LIVE WORDS, 23 OCTOBER. His report: the microphone on /speak and /hello
+ * was "confusing, not giving proper live transcription". In Brave (his
+ * browser) nothing at all appeared until a pause - and somebody talking
+ * fluently could see nothing for fifteen seconds; on Chrome, the browser's
+ * own engine showed grey guesses that were then swapped for DIFFERENT words
+ * at the pause. Both are gone: while a phrase is being said, what has been
+ * said of it so far is heard again by the same model every 1.2s of new audio
+ * (`peek`, `LIVE_EVERY_MS`) and shown grey; when the phrase ends, the final
+ * words replace it. One engine, so grey words turn into the same words, on
+ * every browser and on phones. Live words are a nicety: they never fall back
+ * to a paid service, and a busy minute simply pauses them.
  * The browser's engine on its own is what is left when the model cannot be
  * reached (signed out, the day's limit, no key) - and the screen says which.
  *
@@ -39,13 +47,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSpeech, type SpeechBlock, type SpeechState } from './speech';
 import { authHeaders } from './api';
 import { hear, newVoice } from './voice';
+import { asBefore, joinHeard } from './heard';
 import {
   AWAY_STOP_MS,
   CHUNK_MS,
+  CUT_AFTER_MS,
   cutNow,
   EMPTY_STOP,
   feed,
+  LIVE_EVERY_MS,
   newCutter,
+  peek,
   QUIET_STOP_MS,
   SPOKEN_PER_PRESS_MS,
   tailOf,
@@ -95,34 +107,6 @@ export type Listening = SpeechState & {
 /** Longest anybody waits for the last phrase when moving on. */
 const FINISH_WAIT_MS = 6000;
 
-type SpeechRecognitionLike = {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  start(): void;
-  stop(): void;
-  abort(): void;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-};
-
-function previewCtor(): (new () => SpeechRecognitionLike) | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as unknown as {
-    SpeechRecognition?: new () => SpeechRecognitionLike;
-    webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
-
-/** A phone or a tablet: one microphone, and it must go to the model. */
-function handheld(): boolean {
-  if (typeof navigator === 'undefined') return true;
-  const ua = navigator.userAgent;
-  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-}
-
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -131,7 +115,18 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * may last longer before the microphone gives up, and two minutes of speech is
  * not a television left on but twenty minutes of talking something through.
  */
-export type ListenOptions = { quietStopMs?: number; spokenPerPressMs?: number; leastVoiceMs?: number };
+export type ListenOptions = {
+  quietStopMs?: number;
+  spokenPerPressMs?: number;
+  leastVoiceMs?: number;
+  /** The pause that ends a phrase: shorter in a conversation, longer for dictation (phrases.ts). */
+  cutAfterMs?: number;
+};
+
+/** After a live request is refused (a busy minute), the live words rest this long. */
+const LIVE_REST_MS = 20_000;
+/** Live words take this long at most; past it they are stale anyway. */
+const LIVE_DEADLINE_MS = 4_000;
 
 /* ---- the model, phrase by phrase ----------------------------------------- */
 
@@ -139,12 +134,14 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
   const quietStopMs = options.quietStopMs ?? QUIET_STOP_MS;
   const spokenPerPressMs = options.spokenPerPressMs ?? SPOKEN_PER_PRESS_MS;
   const leastVoiceMs = options.leastVoiceMs;
+  const cutAfterMs = options.cutAfterMs ?? CUT_AFTER_MS;
   const [available, setAvailable] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
   const [failure, setFailure] = useState<SpeechBlock>(null);
   const [stopped, setStopped] = useState<StopReason | null>(null);
   const [missed, setMissed] = useState(false);
-  const [preview, setPreview] = useState('');
+  /** The live words: what has been said of phrases not yet heard in full, grey. */
+  const [live, setLive] = useState('');
   /** Phrases sent and not yet back. */
   const [waiting, setWaiting] = useState(0);
   /** Whether the voice detector hears somebody right now. */
@@ -168,11 +165,13 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
   const spoken = useRef(0);
   const empties = useRef(0);
   const hiddenAt = useRef<number | null>(null);
-  // The preview (see startPreview): its recogniser, whether it has given up,
-  // and what it has finished hearing since the model last put words down.
-  const recognizer = useRef<SpeechRecognitionLike | null>(null);
-  const previewOff = useRef(false);
-  const previewHeard = useRef('');
+  // The live words (see `sendLive`): one request out at a time, how far into
+  // the open phrase the last one went, a rest after a refusal, and what came
+  // back for each phrase not yet heard in full, by the number it will be sent as.
+  const liveBusy = useRef(false);
+  const liveAt = useRef(0);
+  const liveRestUntil = useRef(0);
+  const liveWords = useRef(new Map<number, string>());
   // `send` needs `halt` and `halt` needs `send`; the ref breaks the circle.
   const haltRef = useRef<(why: StopReason | null) => void>(() => {});
 
@@ -180,6 +179,18 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
   useEffect(() => {
     deliver.current = onPhrase;
   });
+
+  /** What is shown grey: the live words of every phrase not yet heard in full, in order. */
+  const showLive = useCallback(() => {
+    const words = [...liveWords.current.entries()].sort((x, y) => x[0] - y[0]).map(([, w]) => w);
+    setLive(words.reduce((all, w) => joinHeard(all, w), ''));
+  }, []);
+
+  const clearLive = useCallback(() => {
+    liveWords.current.clear();
+    liveAt.current = 0;
+    setLive('');
+  }, []);
 
   // Ask once whether the server has a model at all. Until this answers we do
   // not know which engine we are, and the screen shows neither.
@@ -235,18 +246,24 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
       }
       empties.current = 0;
       setMissed(false);
-      saidSoFar.current = `${saidSoFar.current} ${text}`.trim().slice(-400);
+      saidSoFar.current = joinHeard(saidSoFar.current, text).slice(-400);
       if (seq < claimBelow.current) claimed.current.push(text);
       else if (alive.current) deliver.current(text);
-      // The preview's words up to here have been replaced by the real ones.
-      setPreview('');
-      previewHeard.current = '';
     }
+    // The live words of every phrase now heard in full give way to the real ones.
+    let dropped = false;
+    for (const seq of [...liveWords.current.keys()]) {
+      if (seq < next.current) {
+        liveWords.current.delete(seq);
+        dropped = true;
+      }
+    }
+    if (dropped) showLive();
     if (next.current >= claimBelow.current && finishers.current.length) {
       const done = finishers.current.splice(0);
       done.forEach((f) => f());
     }
-  }, []);
+  }, [showLive]);
 
   /** One phrase to the model, retried; its words go into `results` either way. */
   const send = useCallback(
@@ -256,7 +273,7 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
       spoken.current += phrase.ms;
       setWaiting((n) => n + 1);
       const body = wav(phrase.pcm);
-      const before = tailOf(saidSoFar.current);
+      const before = asBefore(tailOf(saidSoFar.current));
       let text: string | null = null;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const pass = await ticketNow();
@@ -296,75 +313,61 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
     [ticketNow, drain],
   );
 
-  /* ---- the preview: the browser's own engine, words only, never kept ---- */
+  /* ---- the live words: the open phrase, heard so far ---- */
 
-  const startPreview = useCallback(() => {
-    const Ctor = previewCtor();
-    if (!Ctor || previewOff.current || handheld()) return;
-    const rec = new Ctor();
-    rec.lang = 'en-IN';
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.onresult = (e) => {
-      let done = '';
-      let pending = '';
-      for (let i = e.resultIndex; i < e.results.length; i += 1) {
-        const r = e.results[i];
-        if (r.isFinal) done += r[0].transcript;
-        else pending += r[0].transcript;
-      }
-      if (done.trim()) previewHeard.current = `${previewHeard.current} ${done}`.trim();
-      setPreview(`${previewHeard.current} ${pending}`.trim());
-    };
-    rec.onerror = (e) => {
-      // Brave, a blocked service, a phone's microphone already taken: the
-      // preview is a nicety, so it simply stops for this session.
-      if (e.error !== 'no-speech' && e.error !== 'aborted') previewOff.current = true;
-    };
-    rec.onend = () => {
-      if (wanted.current && !previewOff.current && recognizer.current === rec) {
-        try {
-          rec.start();
-        } catch {
-          // Already running.
+  /**
+   * What has been said of the open phrase so far, heard now - shown grey and
+   * replaced when the phrase is heard in full. `seq` is the number the phrase
+   * will be sent as; words for a phrase already put down are dropped.
+   */
+  const sendLive = useCallback(
+    async (phrase: Phrase, seq: number) => {
+      liveBusy.current = true;
+      try {
+        const pass = await ticketNow();
+        if (!pass) return;
+        const r = await fetch('/api/hear', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'audio/wav',
+            'x-hear': pass,
+            'x-hear-live': '1',
+            'x-hear-before': encodeURIComponent(asBefore(tailOf(saidSoFar.current))),
+          },
+          body: wav(phrase.pcm) as BodyInit,
+          signal: AbortSignal.timeout(LIVE_DEADLINE_MS),
+        });
+        if (!r.ok) {
+          liveRestUntil.current = Date.now() + LIVE_REST_MS;
+          return;
         }
+        const text = ((await r.json()) as { text?: string }).text ?? '';
+        if (!text || seq < next.current || !wanted.current) return;
+        // Heard mid-sentence, the model still ends it with a full stop, which
+        // reads as finished. Live words are not finished.
+        liveWords.current.set(seq, text.replace(/\.+$/, ''));
+        showLive();
+      } catch {
+        liveRestUntil.current = Date.now() + LIVE_REST_MS;
+      } finally {
+        liveBusy.current = false;
       }
-    };
-    recognizer.current = rec;
-    try {
-      rec.start();
-    } catch {
-      previewOff.current = true;
-    }
-  }, []);
-
-  const stopPreview = useCallback(() => {
-    const rec = recognizer.current;
-    recognizer.current = null;
-    if (!rec) return;
-    rec.onresult = null;
-    rec.onend = null;
-    rec.onerror = null;
-    try {
-      rec.abort();
-    } catch {
-      // Gone.
-    }
-  }, []);
+    },
+    [ticketNow, showLive],
+  );
 
   /* ---- the microphone itself ---- */
   const graph = useRef<{ ctx: AudioContext; mic: MediaStream; node: AudioWorkletNode } | null>(null);
   const cutter = useRef(newCutter());
 
   const teardown = useCallback(() => {
-    stopPreview();
     const g = graph.current;
     graph.current = null;
     if (!g) return;
     g.node.port.onmessage = null;
     g.mic.getTracks().forEach((t) => t.stop());
     void g.ctx.close().catch(() => {});
-  }, [stopPreview]);
+  }, []);
   useEffect(() => {
     teardownRef.current = teardown;
   }, [teardown]);
@@ -379,9 +382,9 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
       setStopped(why);
       teardown();
       if (open) void send(open);
-      else setPreview('');
+      else clearLive();
     },
-    [teardown, send],
+    [teardown, send, clearLive],
   );
   useEffect(() => {
     haltRef.current = halt;
@@ -485,7 +488,8 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
     graph.current = { ctx, mic, node };
 
     const voice = newVoice();
-    cutter.current = newCutter(leastVoiceMs);
+    cutter.current = newCutter(leastVoiceMs, cutAfterMs);
+    liveAt.current = 0;
     let lastVoiced = false;
     node.port.onmessage = (e: MessageEvent<{ pcm: ArrayBuffer; frames: ArrayBuffer }>) => {
       if (!wanted.current) return;
@@ -501,7 +505,26 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
         setVoiced(now);
       }
       const phrase = feed(cutter.current, new Int16Array(e.data.pcm), heardMs);
-      if (phrase) void send(phrase);
+      if (phrase) {
+        void send(phrase);
+        liveAt.current = 0;
+      } else if (
+        cutter.current.on &&
+        cutter.current.since < CHUNK_MS * 3 &&
+        !liveBusy.current &&
+        Date.now() >= liveRestUntil.current
+      ) {
+        // Still talking, and enough new audio since the live words were last
+        // asked for: ask again, with everything said of this phrase so far.
+        const length = cutter.current.chunks.length * CHUNK_MS;
+        if (length - liveAt.current >= LIVE_EVERY_MS) {
+          const open = peek(cutter.current);
+          if (open) {
+            liveAt.current = length;
+            void sendLive(open, sent.current);
+          }
+        }
+      }
 
       if (voice.quiet >= quietStopMs) halt('quiet');
       else if (hiddenAt.current !== null && Date.now() - hiddenAt.current >= AWAY_STOP_MS) halt('away');
@@ -509,9 +532,8 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
     };
 
     setListening(true);
-    startPreview();
     return true;
-  }, [ticketNow, send, halt, startPreview, quietStopMs, spokenPerPressMs, leastVoiceMs]);
+  }, [ticketNow, send, sendLive, halt, quietStopMs, spokenPerPressMs, leastVoiceMs, cutAfterMs]);
 
   const stop = useCallback(() => {
     if (!wanted.current) return;
@@ -521,8 +543,8 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
   /**
    * A tap on the words. Whatever phrase is open is ended now, so its words
    * arrive in half a second instead of at the next pause - the words being
-   * spoken are not text yet, and inventing them from the preview would put
-   * the browser's guesses into somebody's sentence.
+   * spoken are not text yet, and putting the live words down as if they were
+   * would put a half-heard guess into somebody's sentence.
    */
   const claim = useCallback(() => {
     if (!wanted.current) return '';
@@ -550,16 +572,15 @@ function usePhrases(onPhrase: (phrase: string) => void, options: ListenOptions =
       next.current += 1;
       setMissed(true);
     }
-    const out = claimed.current.join(' ').trim();
+    const out = claimed.current.reduce((all, w) => joinHeard(all, w), '');
     claimed.current = [];
-    setPreview('');
-    previewHeard.current = '';
+    clearLive();
     return out;
-  }, [send]);
+  }, [send, clearLive]);
 
-  // What is shown in grey, after the text: the preview's words where there is
-  // one, and otherwise a mark that something is being heard.
-  const interim = preview || (listening && voiced) || waiting > 0 ? preview || '…' : '';
+  // What is shown in grey, after the text: the live words where there are
+  // some, and otherwise a mark that something is being heard.
+  const interim = live || (listening && voiced) || waiting > 0 ? live || '…' : '';
 
   return {
     available,

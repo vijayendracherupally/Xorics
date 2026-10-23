@@ -711,6 +711,40 @@ a:active,
   overflow-wrap: break-word;
   pointer-events: none;
 }
+/*
+ * THE WORDS DO NOT JUMP, 23 OCTOBER. His note: as the text built up, a
+ * scrollbar slid down beside it with every phrase, and the type stepped down
+ * a size at a time - "you gotta be better at design". The surface still
+ * scrolls inside its frame, but with no bar: when words have gone up out of
+ * view the top edge fades, the way a chat does. And when the type steps down
+ * (fitting.ts), both layers ease into it together - the same transition on
+ * each, so the caret stays on its letter.
+ */
+.speech-scroll {
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.speech-scroll::-webkit-scrollbar {
+  display: none;
+}
+.speech-scroll[data-above='true'] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+}
+.speech-mirror,
+.speech-input {
+  transition:
+    font-size 360ms var(--ease),
+    line-height 360ms var(--ease),
+    letter-spacing 360ms var(--ease),
+    max-width 360ms var(--ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech-mirror,
+  .speech-input {
+    transition: none;
+  }
+}
 
 /* ---- controls ----------------------------------------------------------
  * THREE KINDS OF BUTTON, ONE HEIGHT. Measured on 10 September, the primary

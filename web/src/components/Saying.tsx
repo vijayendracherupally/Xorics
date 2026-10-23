@@ -25,15 +25,28 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { caretAfter } from '@/lib/caret';
+import { joinHeard } from '@/lib/heard';
 import { useListen, type Listening } from '@/lib/listen';
+import { DICTATION_CUT_AFTER_MS } from '@/lib/phrases';
 import { weigh, type Token, type Weight } from '@/lib/reading';
 
+/**
+ * THE FLOOR CAME UP, 23 OCTOBER. Words weighed `drop` were #3e3c40 on a
+ * near-black ground and `soft` barely lighter - so most of what somebody said
+ * could not be read back, and the words still being heard were the same grey
+ * as words already settled. His verdict on the microphone: "confusing". Every
+ * word heard is now readable; the weight still lifts what matters; and the
+ * one thing in faint grey is a word not heard in full yet (`LIVE_COLOR`).
+ */
 export const WEIGHT_COLOR: Record<Weight, string> = {
-  drop: 'var(--on-ink-drop)',
-  soft: 'var(--on-ink-faint)',
+  drop: 'var(--on-ink-label)',
+  soft: 'var(--on-ink-read)',
   kept: 'var(--on-ink)',
   key: 'var(--accent)',
 };
+
+/** Words still being heard: faint, and they brighten as they settle. */
+export const LIVE_COLOR = 'var(--on-ink-faint)';
 
 /**
  * The type ramp moved to `@/lib/fitting` so a screen with no microphone on it
@@ -75,6 +88,9 @@ export type Saying = {
  * screen is still whatever arrived, and nothing has to be written into state
  * from an effect (which is a build error under the React 19 rules anyway).
  */
+/** Somebody dictating: a phrase ends at a longer pause, and the live words show it meanwhile. */
+const DICTATION = { cutAfterMs: DICTATION_CUT_AFTER_MS };
+
 export function useSaying(initial = '', carriedSeconds = 0): Saying {
   const [edited, setEdited] = useState<string | null>(null);
   const text = edited ?? initial;
@@ -117,11 +133,13 @@ export function useSaying(initial = '', carriedSeconds = 0): Saying {
   const takePhrase = useCallback((phrase: string) => {
     setEdited((prev) => {
       const base = prev ?? initialRef.current;
-      return base ? `${base} ${phrase}` : phrase;
+      // Joined the way it was said: a sentence paused over mid-way stays one
+      // sentence (heard.ts).
+      return joinHeard(base, phrase);
     });
   }, []);
 
-  const speech = useListen(takePhrase);
+  const speech = useListen(takePhrase, DICTATION);
 
   /**
    * THE CURSOR WENT TO THE WRONG WORD, and this is why. His report, 10
@@ -190,7 +208,9 @@ export function useSaying(initial = '', carriedSeconds = 0): Saying {
   // The weighing stays local and instant. It runs on every keystroke and every
   // half-heard phrase, it is the visual rhythm rather than a claim about
   // anybody, and a network call per character is not a thing that can exist.
-  const tokens = useMemo(() => weigh(`${text} ${speech.interim}`.trim()), [text, speech.interim]);
+  // Only the settled words are weighed. Weighing them with the live words
+  // after them drew the gap between the two twice ("cases. … …").
+  const tokens = useMemo(() => weigh(text), [text]);
 
   const stop = speech.stop;
   const clear = useCallback(() => {
@@ -255,17 +275,21 @@ export function Surface({
   const { text, tokens, speech, field, scroller } = saying;
   const flagged = marked ?? EMPTY_MARKS;
 
-  // The mirror renders settled text plus the unsettled tail, so the box does
-  // not jump when a phrase lands. Only the settled part is weighed against the
-  // token list; the tail is still being decided.
-  const settled = tokens.slice(0, countTokens(tokens, text.length));
+  // The mirror renders the settled words, weighed, then the live ones after
+  // them, so the box does not jump when a phrase lands.
+  const settled = tokens;
+  const gap = text && !/\s$/.test(text) ? ' ' : '';
 
   const noteCaret = (el: HTMLTextAreaElement) => saying.noteCaret(el.selectionStart);
+  // Words scrolled up out of view: the top edge fades, instead of a scrollbar
+  // sliding beside the words as they arrive (his note, 23 Oct).
+  const [above, setAbove] = useState(false);
 
   return (
     <div
       ref={scroller}
-      className="overflow-y-auto"
+      className="speech-scroll overflow-y-auto"
+      data-above={above}
       style={{ maxHeight }}
       onScroll={(e) => {
         // Somebody who has scrolled up is reading or fixing something, and the
@@ -273,6 +297,7 @@ export function Surface({
         const el = e.currentTarget;
         const bottom = el.scrollHeight - el.clientHeight - el.scrollTop;
         saying.notePinned(bottom < 24);
+        setAbove(el.scrollTop > 4);
       }}
     >
       <div className="relative">
@@ -289,7 +314,8 @@ export function Surface({
 
           {settled.map((token, i) =>
             token.gap ? (
-              <span key={i} style={{ color: 'var(--on-ink-drop)' }}>
+              // Spaces and punctuation: a full stop has to be readable too.
+              <span key={i} style={{ color: WEIGHT_COLOR.drop }}>
                 {token.text}
               </span>
             ) : flagged.has(token.text.toLowerCase()) ? (
@@ -316,8 +342,8 @@ export function Surface({
           )}
 
           {speech.interim && (
-            <span style={{ color: 'var(--on-ink-drop)', opacity: 0.75 }}>
-              {text ? ' ' : ''}
+            <span style={{ color: LIVE_COLOR }}>
+              {gap}
               {speech.interim}
             </span>
           )}
@@ -351,16 +377,6 @@ export function Surface({
 }
 
 const EMPTY_MARKS: Set<string> = new Set();
-
-/** How many tokens cover the first `chars` characters of the transcript. */
-function countTokens(tokens: Token[], chars: number): number {
-  let seen = 0;
-  for (let i = 0; i < tokens.length; i += 1) {
-    if (seen >= chars) return i;
-    seen += tokens[i].text.length;
-  }
-  return tokens.length;
-}
 
 /**
  * What the microphone is doing, when it is worth saying.

@@ -2802,6 +2802,63 @@ says). My testing used up today's GEMINI free allowance (23 Oct); Groq leads
 the pool, so reading still works. **NOT verified: a real microphone, a real
 person, a phone, xorics.com signed in** - his first test, with `?debug`.
 
+## 23 October, later - live words, sentences that join, a box that does not slide
+
+His notes after the partner rebuild: the microphone on /speak and /hello
+(the sign-up questions) is "confusing, not giving proper live transcription
+accurately", "the transcription need to be improved a lot", and as the text
+builds up "that sidebar of sliding... you gotta be better at design". Four
+causes, each reproduced:
+- **No live words.** Since 21 Oct a phrase went to Whisper only after a pause,
+  so in Brave (his browser) nothing but "…" showed while he talked - up to
+  15-28s for fluent talk - and on Chrome the browser's own engine showed grey
+  guesses that were then swapped for DIFFERENT words at the pause. Now
+  `peek()` (phrases.ts) hands the open phrase so far to `/api/hear` with
+  `x-hear-live: 1` every `LIVE_EVERY_MS` (1.2s) of new audio while they talk;
+  the words show faint and are replaced by the final ones. Same engine, every
+  browser, phones too. The Chrome preview (SpeechRecognition) is GONE from
+  listen.ts. Live requests: Groq Whisper only (v3 first, sparing turbo for the
+  finals), 3s, no second opinion, never Deepgram; their own per-ticket share
+  (900 / 45 min of audio); a refusal rests only the live words for 20s.
+  Measured in the browser: first live words 1.2-1.3s after speech began,
+  then about every 1.1s.
+- **A sentence paused over became two.** Whisper ends every phrase with a
+  full stop and capital, and the hint carried that stop - MEASURED: "So I was
+  using binary search." then "On the answer, but...". `asBefore()` sends the
+  words before WITHOUT the stop, and Whisper itself then says "on the answer"
+  for a continuation and keeps "Can you help me with it?" for a new sentence;
+  `joinHeard()` (heard.ts) joins on that: drops the stop when the next phrase
+  starts lower case, lower-cases after "and"/a comma/"..." ("I", acronyms and
+  names keep capitals). Used by Saying, /return, the voice partner and the
+  live words. Dictation screens cut a phrase at a 1000ms pause
+  (`DICTATION_CUT_AFTER_MS`; the partner keeps 700ms for its turn-taking).
+- **Most words could not be read.** `drop` was #3e3c40 on near-black, `soft`
+  barely lighter, punctuation drop-coloured - the sentence was unreadable, and
+  the same grey as words still being heard. `WEIGHT_COLOR` floor raised
+  (drop = --on-ink-label, soft = --on-ink-read); only live words are faint
+  (`LIVE_COLOR`). /return now uses the shared colours. Settled words are
+  weighed alone: weighing them with the live words drew the gap twice
+  ("cases. … …").
+- **The slide.** The surface scrolled inside a fixed box (280px on /hello)
+  with a native scrollbar whose thumb slid down with every phrase, and the
+  type stepped down in jumps, sized by text + live words. Now `.speech-scroll`
+  has no scrollbar and fades the top edge when words are above
+  (`data-above`); `.speech-mirror`/`.speech-input` ease font-size, leading,
+  tracking and measure together (360ms, off under reduced motion); every
+  screen sizes type by the SETTLED text only; /speak's box is
+  min(48vh, 460px), /hello's min(33vh, 300px) (40vh made /hello 949px tall at
+  1440x900 - measured, cut back: exactly 900 now).
+**Verified:** check-phrases (joins, `asBefore`, `peek`, dictation pause), all
+31 pure suites, tsc, lint, build; in the browser (dev, `useUser` stub +
+dev-only gate bypass, removed, identical to git; fake microphone of a TTS
+student, muted): live words through three phrases, the 1.4s-paused sentence
+joined into one, the new question kept its capital, single spaces; 1440x900:
+/speak 432px box, 0px scrollbar, Read it back at 874px; /hello 900px exactly;
+390x844: no sideways scroll, buttons in view. /privacy says the words so far
+are sent while you talk (dated 23 Oct). **NOT verified: a real voice, Brave
+itself, a phone.** Live words can guess ahead for a moment on cut-off audio
+("...all the time") until the final words land a second later.
+
 ## Environment traps
 
 **HIS OWN `npm run dev` MAY ALREADY HOLD 3000–3002.** `preview_start` by name

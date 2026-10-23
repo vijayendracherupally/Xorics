@@ -6,7 +6,9 @@
  *
  * POST, body: the phrase as a .wav. Headers: `x-hear`, the ticket from
  * `/api/listen`; `x-hear-before`, the last words already heard (optional);
- * `x-hear-voiced`, how many ms of it the browser heard as voice (optional).
+ * `x-hear-voiced`, how many ms of it the browser heard as voice (optional);
+ * `x-hear-live: 1` for the live words of a phrase still being said (23 Oct) -
+ * free models only, counted apart, and a refusal costs only the live words.
  */
 
 import { hearIt, ticketOk, ticketSpend } from '@/lib/hearing';
@@ -24,9 +26,13 @@ export async function POST(request: Request) {
   const audio = new Uint8Array(await request.arrayBuffer());
   if (audio.byteLength > MOST_BYTES) return Response.json({ error: 'too-long' }, { status: 413 });
   if (audio.byteLength < LEAST_BYTES) return Response.json({ text: '' });
+  const live = request.headers.get('x-hear-live') === '1';
   // Spent its share: the browser is told the ticket is done and asks for a
-  // new one, which counts against the person's day.
-  if (!ticketSpend(ticket, audio.byteLength)) return Response.json({ error: 'ticket' }, { status: 401 });
+  // new one, which counts against the person's day. The live words' own
+  // share running out only rests the live words.
+  if (!ticketSpend(ticket, audio.byteLength, live)) {
+    return live ? Response.json({ text: '', error: 'live' }, { status: 429 }) : Response.json({ error: 'ticket' }, { status: 401 });
+  }
 
   let before = '';
   try {
@@ -36,7 +42,7 @@ export async function POST(request: Request) {
   }
 
   const voiced = Number(request.headers.get('x-hear-voiced')) || 0;
-  const { text } = await hearIt(audio, before, voiced);
+  const { text } = await hearIt(audio, before, voiced, live);
   if (text === null) return Response.json({ text: '', error: 'busy' }, { status: 503 });
   return Response.json({ text });
 }

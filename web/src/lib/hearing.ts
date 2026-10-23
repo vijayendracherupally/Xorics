@@ -139,8 +139,15 @@ export async function hearIt(
   before: string,
   /** How much of the phrase the browser heard as voice, when it says. */
   voicedMs = 0,
+  /**
+   * The live words of a phrase still being said (23 Oct): a nicety, so the
+   * free models only - the larger Whisper first, sparing the one the final
+   * words lean on - one try each, no second opinion, and never the paid one.
+   */
+  live = false,
 ): Promise<{ text: string | null; by: string | null; tried: string[] }> {
-  const all = hearers();
+  const every = hearers();
+  const all = live ? every.filter((h) => h.by.includes('Groq')).reverse() : every;
   const tried: string[] = [];
   // The spellings, then the words just before this phrase - last, because
   // the model reads the end of its hint as what was said right before, so a
@@ -152,9 +159,10 @@ export async function hearIt(
   let got: { text: string; by: string } | null = null;
   for (const h of awake.length ? awake : all) {
     try {
-      const raw = await h.hear(audio, hint, AbortSignal.timeout(8000));
+      const raw = await h.hear(audio, hint, AbortSignal.timeout(live ? 3000 : 8000));
       resting.delete(h.by);
       const text = cleanHeard(raw, TERMS, before);
+      if (live) return { text, by: h.by, tried };
       if (!got) {
         got = { text, by: h.by };
         // Enough words for the time spoken: done. Too few: one second opinion.
@@ -213,16 +221,27 @@ export function mintTicket(): { ticket: string; expiresIn: number } {
  */
 const TICKET_MOST_PHRASES = 300;
 const TICKET_MOST_AUDIO_MS = 20 * 60_000;
-const spentOn = new Map<string, { phrases: number; ms: number; until: number }>();
+/**
+ * The live words re-send a phrase as it grows (about three times for a
+ * six-second phrase), so they get their own, larger share - and spending it
+ * only stops the live words, never the final ones.
+ */
+const TICKET_MOST_LIVE = 900;
+const TICKET_MOST_LIVE_AUDIO_MS = 45 * 60_000;
+const spentOn = new Map<string, { phrases: number; ms: number; live: number; liveMs: number; until: number }>();
 
-/** Counts one phrase against its ticket. False once the ticket has spent its share. */
-export function ticketSpend(ticket: string, audioBytes: number): boolean {
+/** Counts one phrase (or one live request) against its ticket. False once the ticket has spent its share. */
+export function ticketSpend(ticket: string, audioBytes: number, live = false): boolean {
   const now = Date.now();
   if (spentOn.size > 5000) for (const [k, v] of spentOn) if (v.until < now) spentOn.delete(k);
   const until = Number(ticket.split('.')[0]) * 1000;
-  const was = spentOn.get(ticket) ?? { phrases: 0, ms: 0, until };
-  const next = { phrases: was.phrases + 1, ms: was.ms + (audioBytes / 32_000) * 1000, until };
+  const was = spentOn.get(ticket) ?? { phrases: 0, ms: 0, live: 0, liveMs: 0, until };
+  const ms = (audioBytes / 32_000) * 1000;
+  const next = live
+    ? { ...was, live: was.live + 1, liveMs: was.liveMs + ms }
+    : { ...was, phrases: was.phrases + 1, ms: was.ms + ms };
   if (next.phrases > TICKET_MOST_PHRASES || next.ms > TICKET_MOST_AUDIO_MS) return false;
+  if (next.live > TICKET_MOST_LIVE || next.liveMs > TICKET_MOST_LIVE_AUDIO_MS) return false;
   spentOn.set(ticket, next);
   return true;
 }

@@ -28,6 +28,23 @@ export const RATE = 16000;
 export const PREROLL_MS = 500;
 /** A pause this long ends a phrase. Shorter than a breath between sentences. */
 export const CUT_AFTER_MS = 700;
+/**
+ * Where somebody is dictating rather than conversing (/speak, /hello, the
+ * debrief), a phrase ends at a longer pause (23 Oct). A thinking pause in the
+ * middle of a sentence used to split it, and the model heard each half on its
+ * own - "So I was using binary search. On the answer." Longer phrases are
+ * heard with their own context; the live words (`peek`) mean nobody waits
+ * for the pause to see them.
+ */
+export const DICTATION_CUT_AFTER_MS = 1000;
+/**
+ * The live words (23 Oct, his "not giving proper live transcription"): while
+ * a phrase is still being said, what has been said of it so far is heard
+ * again every this much new audio, and shown grey until the phrase ends.
+ */
+export const LIVE_EVERY_MS = 1200;
+/** Not before this much voice in the phrase - a syllable is not worth a request. */
+export const LIVE_FROM_MS = 500;
 /** Past this long, any short pause ends it - a model hears a whole sentence best. */
 export const LONG_MS = 15_000;
 export const LONG_CUT_AFTER_MS = 300;
@@ -90,6 +107,8 @@ export type Cutter = {
   opening: number;
   /** Less voice than this is never sent (LEAST_VOICE_MS, or less in a conversation). */
   least: number;
+  /** The pause that ends a phrase (CUT_AFTER_MS, or longer for dictation). */
+  cutAfter: number;
 };
 
 /**
@@ -97,8 +116,8 @@ export type Cutter = {
  * at once is the commonest case and the first word must not be the price of
  * deciding whether anybody is speaking.
  */
-export function newCutter(least = LEAST_VOICE_MS): Cutter {
-  return { pre: [], chunks: [], on: true, voiced: 0, since: 0, last: -1, opening: OPENING_MS, least };
+export function newCutter(least = LEAST_VOICE_MS, cutAfter = CUT_AFTER_MS): Cutter {
+  return { pre: [], chunks: [], on: true, voiced: 0, since: 0, last: -1, opening: OPENING_MS, least, cutAfter };
 }
 
 /** Joins chunks into one recording. */
@@ -168,9 +187,18 @@ export function feed(c: Cutter, pcm: Int16Array, voicedMs: number): Phrase | nul
   if (length >= MOST_MS) return close(c, voice);
   // Before anybody has said anything, the opening grace holds the phrase open.
   if (c.opening > 0 && c.voiced === 0) return null;
-  if (c.since >= CUT_AFTER_MS) return close(c, false);
+  if (c.since >= c.cutAfter) return close(c, false);
   if (length >= LONG_MS && c.since >= LONG_CUT_AFTER_MS) return close(c, false);
   return null;
+}
+
+/**
+ * What has been said of the open phrase so far, for the live words - without
+ * ending it. Null before there is enough voice in it to be worth hearing.
+ */
+export function peek(c: Cutter): Phrase | null {
+  if (!c.on || c.voiced < LIVE_FROM_MS || c.chunks.length === 0) return null;
+  return { pcm: joined(c.chunks), ms: c.chunks.length * CHUNK_MS, voiced: c.voiced };
 }
 
 /** End whatever is open now - the microphone going off, or a tap on the words. */

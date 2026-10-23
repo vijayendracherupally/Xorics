@@ -35,8 +35,9 @@ nothing kept, nowhere on Home, and a Start button after saying a doubt. Now:
 the centre tab is TALK (one press, it greets you - no start screen), Home
 leads with the living mark, "Talk it through now" on /understood, six voices
 picked by ear, every conversation KEPT (/talks) with a note it remembers.
-**`supabase/talks.sql` IS HIS TO RUN** - until then conversations are kept on
-the device only (screens say so). Checked live: /api/live available, token +
+**`supabase/talks.sql` WAS RUN BY HIM 23 Oct and probed**: anon `talks?select=id,owner,title,summary,open,lines,seconds` and an anon insert both 401 42501 "permission denied for table talks"; a made-up table 404 PGRST205 (so the table exists and anon is shut out).
+Conversations now go to the account (a tab open before the run says "on
+this device" until reloaded - the check is once per page load). Checked live: /api/live available, token +
 note POST 401 signed out, voices served, bom1. **A real mic, real speakers
 (echo), a phone and a signed-in xorics.com are NOT verified.** See "23
 October, evening - Xorics, live".
@@ -2937,7 +2938,7 @@ conversation as it began in dev; it ends only on a REAL unmount now
 `lib/talks.ts`: conversations, on this device (`honest-room.talks.<uid>`, 40)
 and in `talks` (supabase/talks.sql - owner only, `check-talks-sql.ts` 16
 checks, cascade on account delete; deleting the account clears the local key
-via recovery.ts). Until talks.sql runs, device only; the first time the table
+via recovery.ts). **talks.sql RUN by him 23 Oct, probed** (anon `talks?select=id,owner,title,summary,open,lines,seconds` and an anon insert both 401 42501 "permission denied for table talks"; a made-up table 404 PGRST205 (so the table exists and anon is shut out)). Without it, device only; the first time the table
 answers, the device's go up. `noteTalk` writes the note after it ends (also
 when the screen is left mid-call, and on opening one that has none).
 `components/Living.tsx` (NOT Presence.tsx - that is the lobby's squares; I
@@ -2966,7 +2967,8 @@ hangover and send `audioStreamEnd` (untested: may make it answer mid-pause).
 **NOT verified:** a real microphone, laptop speakers (echo - the gate wants
 0.6s of voice at twice the usual margin while it talks, plus the browser's
 echo cancelling), a phone, Safari/iOS audio, signed in on xorics.com,
-talks.sql on his project. The voice samples: I cannot hear - he picks.
+a row through `talks` signed in (the table is run and probed; no real
+conversation has gone up yet). The voice samples: I cannot hear - he picks.
 
 ## Environment traps
 

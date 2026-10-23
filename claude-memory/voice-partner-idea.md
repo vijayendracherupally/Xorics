@@ -114,7 +114,7 @@ first one (7 of 13 turns answered ONE word). REBUILT on Gemini Live
 called **Xorics**: the centre tab, starts on arrival, six voices to pick by
 ear, a gate so "yeah"/coughs never stop it, every conversation kept (/talks)
 with a note it remembers next time, distress -> Tele-MANAS card. DEPLOYED
-dpl_A7jxELmH. **supabase/talks.sql is his to run.** The old pipeline is only a
+dpl_A7jxELmH. **supabase/talks.sql RUN by him 23 Oct, probed (anon refused).** The old pipeline is only a
 fallback now (app/talk/legacy.tsx). The companion vision is partly here
 (talk about anything, remembers); "Solved one? Tell me how" = the "A problem I
 solved" starter. Not verified: real mic, laptop-speaker echo, phone, signed in

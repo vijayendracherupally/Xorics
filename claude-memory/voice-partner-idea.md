@@ -104,3 +104,18 @@ later; reframe data as consented, visible, deletable memory (DPDP; text never au
 18+ must be ON before it remembers anything (AI-companion regulation: Replika fined
 in Italy 2025, FTC companion inquiry Sep 2025); paid tiers (free ones train on users'
 words); person first - it routes to Rooms. Awaiting his go on the first version.
+
+**23 Oct evening, his second verdict: "it sucks"** - stops for every minute
+sound, the accent "illiterate" next to Ethos, nothing kept, not on Home, not
+highlighted, "not even like a study partner... we can talk anything through
+it", and a Start button after saying a doubt. The production log proved the
+first one (7 of 13 turns answered ONE word). REBUILT on Gemini Live
+(speech-to-speech, free key, measured 0.85-1.8s, four sessions at once) and
+called **Xorics**: the centre tab, starts on arrival, six voices to pick by
+ear, a gate so "yeah"/coughs never stop it, every conversation kept (/talks)
+with a note it remembers next time, distress -> Tele-MANAS card. DEPLOYED
+dpl_A7jxELmH. **supabase/talks.sql is his to run.** The old pipeline is only a
+fallback now (app/talk/legacy.tsx). The companion vision is partly here
+(talk about anything, remembers); "Solved one? Tell me how" = the "A problem I
+solved" starter. Not verified: real mic, laptop-speaker echo, phone, signed in
+on xorics.com. See [[feel-it-like-a-human]].

@@ -27,6 +27,15 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**23 OCT - DEPLOYED `dpl_7iiXJT9NtuHtZ34DXMVMH1jwdDec`: THE VOICE PARTNER,
+REBUILT** after his first try ("won't listen", "keeps asking questions after
+I don't know", no proper start). Turn-taking from the words + a small model +
+HIS OWN measured pauses; no ladder or judge; hello / say it back / how do you
+want to go; every turn's timing logged (`/talk?debug`). Free models only (his
+call). Checked live: /api/talk available, turn and check POSTs 401 without a
+ticket, the new greeting clips served, bom1. **A real microphone on
+xorics.com is NOT verified** - his test, with `?debug`. See "23 October - the
+voice partner, rebuilt".
 **22 OCT 23:05 IST - DEPLOYED `dpl_5Eyp9RSJfPv8JQKUYPBysTytE5XQ`: THE VOICE
 PARTNER IS NOW OFFERED IN THE FLOW** (his report: he put a doubt up, landed in
 Rooms, and the partner was nowhere). Rooms offers "Talk it through" while your

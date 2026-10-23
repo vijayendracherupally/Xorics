@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: e3a31906-176a-44e4-9c91-60aa55b44eca
-  modified: 2026-10-22T17:38:15.991Z
+  modified: 2026-10-23T06:10:20.066Z
 ---
 
 **22 Oct 2026.** After I named "the empty room" as Xorics' biggest problem and
@@ -76,3 +76,31 @@ room is up (first when nobody is here), /doubt as option 02, and it starts from
 the doubt already said (never "say it again"). Lesson: when something new ships
 hidden, say WHERE it is in the first line, and wire it into the flow he will
 actually walk.
+
+**23 Oct, his verdict on it: "pathetic... won't even listen... keeps asking
+me a question after I say I don't know... no proper way of starting... you
+can't live in assumptions."** All of it was MY rules (punctuation-based turn
+end, questions-only ladder + judge swaps, no greeting) and my testing (typed
+scripted lines). He chose to stay on FREE models ("no money right now").
+REBUILT + DEPLOYED dpl_7iiXJT9N... the same day: turn end from words + qwen
+check + his measured pauses; no ladder/judge; hello -> say it back -> "together,
+a hint, or explain?"; TurnLog timing, /talk?debug. Lesson: test a
+conversational product with simulated PEOPLE (server/sim-talk.ts: pauses, "I
+don't know", rambling) and a fake mic with real pauses before he touches it,
+and measure every timing - never pick a number like 1.5s unmeasured.
+Real-mic test on xorics.com is his next step; the "companion" vision below
+waits until he is happy with the core.
+
+**23 Oct, HIS BIGGER VISION (the Apple/Microsoft-ad framing):** the voice agent as a
+daily companion "infused in day-to-day activity" - available everywhere (on the road,
+travelling), friendly enough that people share anything: a small win, solving 5-6
+problems a day and wanting to talk the thought process through to revise it, their
+feelings about a problem. It "optimizes, saves, personalizes"; skill assessment
+happens inside these conversations; "a proper one-stop solution for coding"; "goddamn
+intelligence, goddamn patience". His words: "collect as much data as possible".
+My take given: right, and it fixes the cold start (useful at zero other users);
+first version = "Solved one? Tell me how" + a note in their words + a revisit days
+later; reframe data as consented, visible, deletable memory (DPDP; text never audio);
+18+ must be ON before it remembers anything (AI-companion regulation: Replika fined
+in Italy 2025, FTC companion inquiry Sep 2025); paid tiers (free ones train on users'
+words); person first - it routes to Rooms. Awaiting his go on the first version.

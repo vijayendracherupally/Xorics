@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: c1eae148-aea1-43b1-bda7-325543be4c5c
-  modified: 2026-10-24T07:20:30.392Z
+  modified: 2026-10-24T07:57:52.461Z
 ---
 
 24 Oct 2026, after the AI-era + two-doors build: "the more effort you try to
@@ -37,5 +37,12 @@ part (Black and Paper, the two dots).
 - Never reintroduce glows, glass, gradients, pills, typed headlines, or
   "icon in a circle + label + title + grey line" cards.
 - Motion answers the person (cursor, press, live data), not ambient loops.
+- The two dots are THE LOGO: eyes are fine, a mouth was not ("damages the
+  entire perspective of that logo", 24 Oct evening). Don't add faces.
+- The front page "decides everything" - it must be at least as alive as
+  Home, one idea per screen, few words (he left the amount to me). The logo
+  goes to `/`, the Home tab to /home.
+- Conversations are ONE thread (chat-shaped, newest by the controls); never
+  draw the same words twice or make him scroll to the page foot to read them.
 - Taste calls: let him FEEL 2-3 directions - see [[vijayendra-founder]],
   [[feel-it-like-a-human]], [[people-stay-the-core]].

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Caveat, JetBrains_Mono } from "next/font/google";
 import { Shell } from "@/components/Shell";
 import { WaitingProvider } from "@/components/Waiting";
 import { PeopleProvider } from "@/components/People";
@@ -7,7 +7,9 @@ import { Visits } from "@/components/Visits";
 import "./globals.css";
 
 // Bricolage carries every statement the product makes; JetBrains carries every
-// receipt underneath it. The pairing is the identity - do not add a third.
+// receipt underneath it. Since 24 October a third, on his pick of the
+// Notebook: Caveat, a hand, for small side notes only - never for anything
+// somebody has to read to use the product.
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
   subsets: ["latin"],
@@ -18,6 +20,12 @@ const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
   weight: ["400", "500", "700"],
+});
+
+const caveat = Caveat({
+  variable: "--font-caveat",
+  subsets: ["latin"],
+  weight: ["600", "700"],
 });
 
 // The old description ended "and nothing is recorded", which stopped being true
@@ -76,14 +84,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0b0c",
+  themeColor: "#13110e",
+  // Dark, always (his rule, 24 Oct): no light version to fall back to.
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${jetbrains.variable} ${caveat.variable} h-full antialiased`}
       // SIGNED_IN_GUESS sets an attribute here before React hydrates.
       suppressHydrationWarning
     >

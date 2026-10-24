@@ -3473,138 +3473,6 @@ textarea.field {
   padding-block: 10px;
 }
 
-/* ---- Xorics, there to talk to (23 October) --------------------------------
- * components/Living.tsx. The mark, alive: it breathes while it waits, the
- * dots swell with whoever is talking (set from script, every frame), and it
- * glows while it thinks. One easing curve, waiting loops only, still under
- * reduced motion - the motion rule above. */
-.living {
-  position: relative;
-  color: var(--on-ink);
-  flex-shrink: 0;
-}
-.living svg {
-  overflow: visible;
-}
-.living-you,
-.living-them,
-.living-glow,
-.living-ring {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.living-glow {
-  opacity: 0.18;
-  transition: opacity 400ms var(--ease);
-}
-.living-ring {
-  opacity: 0;
-}
-.living-you {
-  transition: opacity 300ms var(--ease);
-}
-/* Waiting: its dot breathes, and the light behind it with it. */
-.living[data-state='idle'] .living-them,
-.living[data-state='quiet'] .living-them {
-  animation: living-breathe 2600ms ease-in-out infinite;
-}
-.living[data-state='idle'] .living-glow,
-.living[data-state='quiet'] .living-glow {
-  animation: living-glow 2600ms ease-in-out infinite;
-}
-/* Waking up: the room is drawn, then the two of you arrive. */
-.living[data-state='waking'] .living-room {
-  stroke-dasharray: 100;
-  animation: mark-draw 700ms var(--ease) both;
-}
-.living[data-state='waking'] .living-you {
-  animation: mark-arrive 420ms var(--ease) 420ms both;
-}
-.living[data-state='waking'] .living-them {
-  animation:
-    mark-arrive 420ms var(--ease) 640ms both,
-    living-breathe 1300ms ease-in-out 1100ms infinite;
-}
-/* Thinking: a quicker pulse, the light coming up. */
-.living[data-state='thinking'] .living-them {
-  animation: living-think 900ms ease-in-out infinite;
-}
-.living[data-state='thinking'] .living-glow {
-  animation: living-glow 900ms ease-in-out infinite;
-}
-/* Speaking: rings go out from its dot. */
-.living[data-state='xo'] .living-ring {
-  animation: living-ring 1600ms var(--ease) infinite;
-}
-.living[data-state='xo'] .living-ring.is-late {
-  animation-delay: 800ms;
-}
-/* Microphone off: you are not in the room for now. */
-.living[data-state='off'] .living-you {
-  opacity: 0.3;
-}
-@keyframes living-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.16);
-  }
-}
-@keyframes living-think {
-  0%,
-  100% {
-    transform: scale(0.92);
-  }
-  50% {
-    transform: scale(1.22);
-  }
-}
-@keyframes living-glow {
-  0%,
-  100% {
-    opacity: 0.16;
-  }
-  50% {
-    opacity: 0.42;
-  }
-}
-@keyframes living-ring {
-  from {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(3.2);
-  }
-}
-/* On Home the whole mark is the way in: it leans in when touched. */
-.living-door {
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: transform 260ms var(--ease);
-}
-.living-door:hover {
-  transform: scale(1.04);
-}
-.living-door:active {
-  transform: scale(0.97);
-}
-.living-door:hover .living-glow {
-  opacity: 0.5;
-}
-@media (prefers-reduced-motion: reduce) {
-  .living *,
-  .living-door {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
 /* ---- the conversation screen (23 October) ----------------------------------
  * app/talk/page.tsx. The mark in the middle, what is being said under it - its
  * words on paper, theirs on ink - and everything said beside it on a laptop,
@@ -3801,666 +3669,1319 @@ textarea.field {
   flex-wrap: wrap;
   gap: 8px;
 }
-/* The mark on paper (Rooms' offer): its room and your dot take the ink. */
-.living.living-on-paper {
-  color: var(--on-paper);
-}
 
 /* ==========================================================================
- * THE AI ERA - 23 October, evening.
+ * THE NOTEBOOK, DARK - 24 October.
  *
- * His words, after a month of hard edges: "the homepage sucks, it looks like
- * a 1980s page... we are in this AI era", "never be static like other 1,000
- * websites... add some animations, think deeply of how the user can like
- * this". What read as 1980s was measurable: every surface a sharp box, every
- * control a box, chips that looked like code, nothing moving unless it was
- * waiting, and nothing with depth but one glow in a corner.
+ * His words about the 23 October look (soft glass, pills, glowing light, a
+ * typed headline, an orb): "the more effort you try to accumulate, the
+ * website just completely looks like an AI slop", and Home "really very
+ * static... one straightforward PDF". He felt three directions on a canvas
+ * and picked B, the Notebook - "I have seen this version before, and it
+ * really gives good" - on one condition: DARK, BY DEFAULT, "a mandatory
+ * thing. There is no option in that."
  *
- * WHAT STAYS: ink, paper, the one orange, the display face, the mark - the
- * brand. WHAT CHANGES: surfaces are soft glass with real corners; buttons and
- * chips are pills; the ground is light that moves (`.aurora`); the thing you
- * talk to is an orb with the mark inside it, and it answers your voice and
- * its own; things arrive rather than appear. Every loop here is slow and
- * ambient, and all of it stops under reduced motion (end of this block).
+ * So: a dark desk with a dot grid; everything you can press is drawn with
+ * one cream line and stands on a hard shadow, and sinks into it when pressed;
+ * small side notes are written by hand (Caveat) and underlines draw
+ * themselves; the mark's two dots are characters with eyes (Living.tsx).
+ * Nothing glows, nothing is glass, nothing is a gradient, nothing types
+ * itself out. Motion answers the person: a press, a cursor, a live timer.
+ *
+ * WHAT KEEPS IT FROM BEING A TOY (said to him before he chose):
+ *  - handwriting only for small side notes, never for what you must read;
+ *  - tilts and tape on Home and the front page only - lists, forms, reading
+ *    screens and the call stay straight;
+ *  - the characters go calm while you talk to Xorics: no hops, no rolling;
+ *  - paper still means the system is speaking - but paper is a dark ruled
+ *    page now, never a light screen.
+ *
+ * Everything before this block still lays the screens out; this decides how
+ * they look. It supersedes "the AI era" (23 Oct), which it replaced whole,
+ * and "still no rounded corners" (14 Sep): corners are a little round now,
+ * the way a sheet of card is.
  * ========================================================================== */
 
 :root {
-  --r-card: 22px;
-  --r-ctl: 14px;
-  --r-pill: 999px;
-  --glass: rgb(255 255 255 / 0.035);
-  --glass-hi: rgb(255 255 255 / 0.06);
-  --glass-edge: rgb(255 255 255 / 0.08);
-  --glass-edge-hi: rgb(255 255 255 / 0.16);
-  --ember: #ff7a3d;
-  --amber: #ffb35c;
-  --rose: #ff3d7f;
-  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* the desk */
+  --ink: #13110e;
+  --ink-raised: #1a1713;
+  --ink-card: #1c1915;
+  --ink-card-lit: #24201b;
+  --ink-card-edge: #3b342b;
+  --ink-edge: #5a5045;
+  --ink-rule: #2c2721;
+  --on-ink: #f4ede0;
+  --on-ink-read: #d6cdbd;
+  --on-ink-label: #a89f8e;
+  --on-ink-faint: #81796b;
+  --on-ink-drop: #554d42;
+
+  /* paper: the system speaking - a dark ruled page */
+  --paper: #1d1a15;
+  --on-paper: #f4ede0;
+  --on-paper-read: #d8cfbf;
+  --on-paper-label: #aca290;
+  --on-paper-faint: #847c6d;
+  --paper-rule: #3a332a;
+  --paper-edge: #5d5347;
+  --paper-line: rgb(236 226 207 / 0.055);
+
+  /* the pen: every edge you can press, and the shadow it stands on */
+  --line: #ece2cf;
+  --accent: #ff4a1c;
+  --accent-lit: #ff6c40;
+  --on-accent: #15110d;
+  --hand-red: #ff8a63;
+  --sticky: #ffe07a;
+  --on-sticky: #1f1a10;
+  --glow: transparent;
+
+  --hand: var(--font-caveat), 'Caveat', 'Segoe Print', cursive;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --r: 8px;
+  --r-card: 10px;
+  --r-ctl: 8px;
+  --r-pill: 8px;
 }
 
-/* ---- surfaces: soft glass with real corners ---- */
+/* ---- the desk: a dot grid, a little grain, nothing glowing ---- */
+html {
+  color-scheme: dark;
+}
+body {
+  background-color: var(--ink);
+}
+body::before {
+  background-image: radial-gradient(rgb(236 226 207 / 0.085) 1.1px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+body::after {
+  opacity: 0.035;
+}
+
+/* The system speaking: a ruled page, still dark. A margin rule from a
+   laptop up, where the content starts well clear of it. */
+.on-paper {
+  background-color: var(--paper);
+  color: var(--on-paper);
+}
+main.on-paper,
+.door-layer {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 39px, var(--paper-line) 39px 40px);
+}
+@media (min-width: 768px) {
+  main.on-paper,
+  .door-layer {
+    background-image:
+      linear-gradient(90deg, transparent 0 1.6rem, rgb(255 74 28 / 0.28) 1.6rem calc(1.6rem + 1.5px), transparent 0),
+      repeating-linear-gradient(to bottom, transparent 0 39px, var(--paper-line) 39px 40px);
+  }
+}
+
+/* ---- the type: heavier and tighter, the way the notebook sets it ---- */
+.t-display,
+.screen-title {
+  font-weight: 800;
+  letter-spacing: -0.042em;
+}
+.t-head,
+.t-statement {
+  letter-spacing: -0.032em;
+}
+
+/* A side note, written by hand. Never the only place something is said. */
+.hand {
+  font-family: var(--hand);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.05;
+  letter-spacing: 0;
+  color: var(--on-ink-read);
+}
+@media (min-width: 768px) {
+  .hand {
+    font-size: 25px;
+  }
+}
+.hand.is-red {
+  color: var(--hand-red);
+}
+.hand.is-tilt {
+  display: inline-block;
+  transform: rotate(-1.6deg);
+  transform-origin: left center;
+}
+
+/* A line under a word, drawn by hand, drawing itself in. */
+.scribble {
+  position: absolute;
+  left: -2%;
+  bottom: -0.22em;
+  width: 104%;
+  height: 0.3em;
+  overflow: visible;
+  pointer-events: none;
+}
+.scribble path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ink 1000ms 450ms cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+.scribbled {
+  position: relative;
+  display: inline-block;
+}
+@keyframes ink {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* A strip of tape holding a card down. */
+.tape {
+  position: absolute;
+  top: -13px;
+  z-index: 2;
+  width: 88px;
+  height: 24px;
+  background: rgb(236 226 207 / 0.22);
+  border: 1px solid rgb(236 226 207 / 0.18);
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+/* A sticky note: somebody's doubt, small. The one light thing on the desk. */
+.sticky {
+  display: block;
+  padding: 10px 12px 11px;
+  background: var(--sticky);
+  color: var(--on-sticky);
+  border: 1.5px solid var(--on-sticky);
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.45);
+  transition:
+    transform 300ms var(--spring),
+    rotate 300ms var(--spring);
+}
+a.sticky:hover,
+button.sticky:hover {
+  filter: none;
+  rotate: 0deg !important;
+  transform: scale(1.03);
+}
+.sticky-title {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.sticky-foot {
+  display: block;
+  margin-top: 7px;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* ---- surfaces: card, drawn in one line ---- */
 .card,
 .panel,
 .stage {
   border-radius: var(--r-card);
 }
 .card {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.012) 60%),
-    var(--ink-card);
-  border-color: var(--glass-edge);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.05),
-    0 24px 60px -40px rgb(0 0 0 / 0.9);
+  background: var(--ink-card);
+  border: 2px solid var(--ink-card-edge);
+  box-shadow: none;
+}
+a.card,
+button.card {
+  transition:
+    transform 260ms var(--spring),
+    box-shadow 260ms var(--spring),
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease);
+}
+a.card::after,
+button.card::after {
+  display: none;
 }
 a.card:hover,
 button.card:not(:disabled):hover {
-  border-color: var(--glass-edge-hi);
-  transform: translateY(-2px);
+  filter: none;
+  background: var(--ink-card);
+  border-color: var(--line);
+  transform: translate(-3px, -3px);
+  box-shadow: 5px 5px 0 var(--line);
+}
+a.card:active,
+button.card:not(:disabled):active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--line);
 }
 .card.is-yours {
-  box-shadow:
-    inset 3px 0 0 var(--accent),
-    0 24px 60px -40px rgb(0 0 0 / 0.9);
+  border-color: var(--accent);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+a.card.is-yours:hover {
+  border-color: var(--accent);
+  box-shadow: 6px 6px 0 var(--accent);
+}
+/* The system speaking, as a card: an index card, ruled, with the red rule
+   along its top. */
+.card.on-paper,
+.panel.on-paper {
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--paper-line) 31px 32px);
+  border-color: var(--paper-edge);
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+.on-paper .card,
+.on-paper .panel {
+  background: #25211b;
+  border-color: var(--paper-rule);
 }
 .panel {
   overflow: clip;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 70%),
-    var(--ink-card);
-  border-color: var(--glass-edge);
+  background: var(--ink-card);
+  border: 2px solid var(--ink-card-edge);
 }
 .panel-head {
-  border-bottom-color: var(--glass-edge);
+  min-height: 52px;
+  border-bottom: 2px solid var(--ink-card-edge);
+  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
 }
 .rows > * + * {
-  border-top-color: var(--glass-edge);
+  border-top: 1.5px dashed var(--ink-card-edge);
+}
+.on-paper .rows > * + * {
+  border-top-color: var(--paper-rule);
+}
+.row-link:hover {
+  background: var(--ink-card-lit);
 }
 .sheet {
   border-radius: var(--r-card) var(--r-card) 0 0;
+  border: 2px solid var(--line);
+  box-shadow: 0 -4px 0 rgb(0 0 0 / 0.3);
 }
 @media (min-width: 768px) {
   .sheet {
     border-radius: var(--r-card);
+    box-shadow: 6px 6px 0 var(--line);
   }
 }
+.sheet-back {
+  background: rgb(10 9 7 / 0.72);
+  backdrop-filter: none;
+}
 
-/* ---- controls: pills ---- */
-.btn {
-  border-radius: var(--r-pill);
+/* The speaking stage: drawn in the line, the accent's shadow while it hears. */
+.stage {
+  background: var(--ink-card);
+  border: 2px solid var(--ink-card-edge);
   transition:
-    background-color 200ms var(--ease),
-    border-color 200ms var(--ease),
-    color 200ms var(--ease),
-    box-shadow 260ms var(--ease),
+    border-color 260ms var(--ease),
+    box-shadow 260ms var(--spring),
     transform 260ms var(--spring);
 }
-.btn:not(:disabled):active {
-  transform: scale(0.97);
+.stage[data-live='true'] {
+  border-color: var(--accent);
+  box-shadow: 5px 5px 0 var(--accent);
+}
+.stage-head,
+.stage-foot {
+  border-color: var(--ink-card-edge);
+}
+.stage-head {
+  border-bottom-width: 2px;
+}
+
+/* ---- controls: blocks that stand on their shadow and sink when pressed ---- */
+.btn {
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  font-weight: 700;
+  box-shadow: 4px 4px 0 var(--line);
+  transition:
+    transform 110ms ease,
+    box-shadow 110ms ease,
+    background-color 160ms var(--ease),
+    color 160ms var(--ease),
+    border-color 160ms var(--ease);
+}
+.btn:not(:disabled):not([aria-disabled='true']):hover {
+  filter: none;
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--line);
+}
+.btn:not(:disabled):not([aria-disabled='true']):active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--line);
 }
 .btn-primary {
-  background: linear-gradient(135deg, #ff6a2e 0%, var(--accent) 55%, #ff3d22 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.25),
-    0 14px 34px -14px var(--glow);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .btn-primary:not(:disabled):not([aria-disabled='true']):hover {
-  background: linear-gradient(135deg, #ff8a56 0%, var(--accent-lit) 60%, #ff5a33 100%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 18px 44px -12px var(--glow);
+  background: var(--accent-lit);
+  box-shadow: 5px 5px 0 var(--line);
 }
-.btn-secondary {
-  background: var(--glass);
-  border-color: var(--glass-edge-hi);
-  backdrop-filter: blur(10px);
+.btn-primary:disabled,
+.btn-primary[aria-disabled='true'],
+.on-paper .btn-primary:disabled,
+.on-paper .btn-primary[aria-disabled='true'] {
+  background: transparent;
+  color: var(--on-ink-faint);
+  border: 2px dashed var(--ink-edge);
+  box-shadow: none;
 }
-.btn-secondary:not(:disabled):not([aria-disabled='true']):hover {
-  background: var(--glass-hi);
+.btn-secondary,
+.on-paper .btn-secondary {
+  background: var(--ink-card);
+  color: var(--on-ink);
+  border-color: var(--line);
+  backdrop-filter: none;
 }
+.btn-secondary:not(:disabled):not([aria-disabled='true']):hover,
+.on-paper .btn-secondary:not(:disabled):hover {
+  background: var(--ink-card-lit);
+  color: var(--on-ink);
+  border-color: var(--line);
+}
+.btn-secondary:disabled {
+  color: var(--on-ink-faint);
+  border-color: var(--ink-edge);
+  box-shadow: none;
+}
+/* On, chosen, pressed in: it stays down, in the accent. */
+.btn-secondary[aria-pressed='true'],
+.btn-secondary.choice[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--line);
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--line);
+}
+.btn-ink {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--line);
+}
+/* The person's way in: cream, standing on the accent. */
+.btn-cream {
+  background: var(--line);
+  color: var(--on-accent);
+  border-color: var(--line);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.btn-cream:not(:disabled):not([aria-disabled='true']):hover {
+  background: #fff6e6;
+  box-shadow: 5px 5px 0 var(--accent);
+}
+.btn-cream:not(:disabled):not([aria-disabled='true']):active {
+  box-shadow: 0 0 0 var(--accent);
+}
+/* On the accent's own ground (Xorics' door): cream, standing on ink. */
+.btn-paper {
+  background: var(--line);
+  color: var(--on-accent);
+  border-color: var(--on-accent);
+  box-shadow: 4px 4px 0 var(--on-accent);
+}
+.btn-paper:not(:disabled):not([aria-disabled='true']):hover {
+  background: #fff6e6;
+  box-shadow: 5px 5px 0 var(--on-accent);
+}
+.btn-paper:not(:disabled):not([aria-disabled='true']):active {
+  box-shadow: 0 0 0 var(--on-accent);
+}
+.act-accent:not(:disabled):not([aria-disabled='true']):hover {
+  background: var(--accent-lit);
+}
+.btn-quiet {
+  text-decoration-thickness: 2px;
+}
+
 .icon-btn {
-  border-radius: var(--r-pill);
+  border-radius: var(--r);
+  border-width: 2px;
 }
+.icon-btn:not(:disabled):hover {
+  background: var(--ink-card-lit);
+  border-color: var(--line);
+  color: var(--on-ink);
+}
+.icon-btn[aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--line);
+}
+
 .field {
+  border: 2px solid var(--ink-edge);
   border-radius: var(--r-ctl);
-  background: rgb(255 255 255 / 0.03);
-  border-color: var(--glass-edge-hi);
+  background: var(--ink-raised);
+  transition:
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+.field:hover {
+  border-color: var(--on-ink-faint);
 }
 .field:focus-visible {
-  box-shadow: 0 0 0 4px rgb(255 74 28 / 0.14);
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 3px 3px 0 var(--accent);
 }
-/* A chip is a word you can tap, not a line of code: the display face, a pill. */
+.on-paper .field {
+  background: var(--ink-raised);
+  border-color: var(--paper-edge);
+  color: var(--on-ink);
+}
+
+/* A word you can tap: a tag, drawn in the line, that tips when touched. */
 .chip {
   min-height: 34px;
-  padding: 0 14px;
-  border-radius: var(--r-pill);
-  border-color: var(--glass-edge-hi);
-  background: var(--glass);
+  padding: 0 12px;
+  border: 2px solid var(--ink-edge);
+  border-radius: var(--r);
+  background: var(--ink-card);
   font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 550;
+  font-size: 14.5px;
+  font-weight: 650;
   letter-spacing: -0.005em;
   color: var(--on-ink-read);
 }
 button.chip,
 a.chip {
   cursor: pointer;
+  border-color: var(--line);
+  box-shadow: 2px 2px 0 var(--line);
   transition:
-    background-color 200ms var(--ease),
-    border-color 200ms var(--ease),
-    color 200ms var(--ease),
-    transform 260ms var(--spring);
+    transform 260ms var(--spring),
+    box-shadow 200ms var(--ease),
+    background-color 160ms var(--ease),
+    color 160ms var(--ease);
 }
 button.chip:hover,
 a.chip:hover {
   filter: none;
   color: var(--on-ink);
-  border-color: rgb(255 122 82 / 0.5);
-  background: rgb(255 74 28 / 0.08);
-  transform: translateY(-1px);
+  background: var(--ink-card-lit);
+  transform: translateY(-2px) rotate(-1.5deg);
+  box-shadow: 3px 4px 0 var(--line);
+}
+button.chip:active,
+a.chip:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--line);
+}
+.chip.is-accent {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chip.pick,
+.chip[aria-pressed='true'] {
+  border-color: var(--line);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .on-paper .chip {
-  background: rgb(20 19 15 / 0.04);
+  background: #25211b;
+  border-color: var(--paper-edge);
+  color: var(--on-paper-read);
+}
+.on-paper button.chip,
+.on-paper a.chip {
+  border-color: var(--line);
 }
 
-/* ---- light that moves: the ground behind the things that are alive ---- */
-.aurora {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-  -webkit-mask-image: radial-gradient(120% 90% at 50% 30%, #000 40%, transparent 80%);
-  mask-image: radial-gradient(120% 90% at 50% 30%, #000 40%, transparent 80%);
-}
-.aurora > i {
-  position: absolute;
-  width: 60%;
-  aspect-ratio: 1;
+/* The microphone: round, raised, and pressed in while it listens. */
+.mic {
+  position: relative;
   border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.5;
-  mix-blend-mode: screen;
-  will-change: transform;
+  border: 2.5px solid var(--line);
+  background: var(--ink-card);
+  color: var(--accent);
+  box-shadow: 4px 4px 0 var(--line);
+  transition:
+    transform 110ms ease,
+    box-shadow 110ms ease,
+    background-color 160ms var(--ease),
+    color 160ms var(--ease);
 }
-.aurora > i:nth-child(1) {
-  left: 10%;
-  top: -18%;
-  background: radial-gradient(closest-side, rgb(255 74 28 / 0.75), transparent);
-  animation: aurora-a 22s ease-in-out infinite alternate;
+.mic:not(:disabled):hover {
+  border-color: var(--line);
+  background: var(--ink-card-lit);
+  color: var(--accent-lit);
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--line);
 }
-.aurora > i:nth-child(2) {
-  right: 2%;
-  top: -6%;
-  width: 46%;
-  background: radial-gradient(closest-side, rgb(255 179 92 / 0.45), transparent);
-  animation: aurora-b 28s ease-in-out infinite alternate;
+.mic[data-on='true'],
+.mic[data-on='true']:hover {
+  border-color: var(--line);
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--line);
+  animation: none;
 }
-.aurora > i:nth-child(3) {
-  left: 34%;
-  top: 22%;
-  width: 40%;
-  background: radial-gradient(closest-side, rgb(255 61 127 / 0.32), transparent);
-  animation: aurora-c 34s ease-in-out infinite alternate;
-}
-@keyframes aurora-a {
-  to {
-    transform: translate(18%, 12%) scale(1.15);
-  }
-}
-@keyframes aurora-b {
-  to {
-    transform: translate(-22%, 18%) scale(0.9);
-  }
-}
-@keyframes aurora-c {
-  to {
-    transform: translate(-16%, -14%) scale(1.25);
-  }
-}
-
-/* ---- the orb: what you talk to (components/Living.tsx) ----
- * A dark glass sphere with light moving inside it, and the mark at its heart.
- * Two numbers, set every frame from the voices (--you, --xo, 0-1), swell it:
- * your voice lifts its cream light, its own voice its fire. */
-.living {
-  --you: 0;
-  --xo: 0;
-  display: grid;
-  place-items: center;
-  isolation: isolate;
-}
-.living > svg {
-  position: relative;
-  z-index: 3;
-  width: 58%;
-  height: 58%;
-  filter: drop-shadow(0 4px 14px rgb(0 0 0 / 0.5));
-}
-.orb {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  transform: scale(calc(1 + var(--xo) * 0.1 + var(--you) * 0.05));
-  transition: transform 120ms linear;
-}
-.orb > span {
-  position: absolute;
-  border-radius: 50%;
-}
-/* The light around it. */
-.orb-aura {
-  inset: -28%;
-  background:
-    radial-gradient(closest-side, rgb(255 74 28 / calc(0.32 + var(--xo) * 0.5)), rgb(255 74 28 / 0.08) 62%, transparent),
-    radial-gradient(closest-side, rgb(239 235 227 / calc(var(--you) * 0.35)), transparent 70%);
-  filter: blur(18px);
-  animation: orb-breathe 5.2s ease-in-out infinite;
-}
-/* The sphere itself. */
-.orb-body {
-  inset: 0;
-  background:
-    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.16), transparent 28%),
-    radial-gradient(circle at 50% 120%, rgb(255 74 28 / 0.55), transparent 58%),
-    radial-gradient(circle at 50% 45%, #241714 0%, #110b0a 55%, #060505 100%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.09),
-    inset 0 -18px 40px -10px rgb(255 74 28 / 0.35),
-    0 30px 80px -30px rgb(255 74 28 / 0.55);
-}
-/* Light turning inside it - slow while it waits, quick while it thinks. */
-.orb-swirl {
-  inset: 6%;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    rgb(255 74 28 / 0.55) 60deg,
-    rgb(255 179 92 / 0.4) 110deg,
-    transparent 170deg,
-    rgb(255 61 127 / 0.35) 240deg,
-    transparent 300deg
-  );
-  filter: blur(14px);
-  mix-blend-mode: screen;
-  opacity: calc(0.55 + var(--xo) * 0.45);
-  animation: orb-spin 14s linear infinite;
-}
-.orb-swirl.is-back {
-  inset: 14%;
-  opacity: 0.4;
-  animation-duration: 21s;
-  animation-direction: reverse;
-}
-/* The rings it sends out while it speaks. */
-.orb-ring {
-  inset: 0;
-  border: 1.5px solid rgb(255 122 82 / 0.6);
-  opacity: 0;
-}
-@keyframes orb-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes orb-breathe {
-  0%,
-  100% {
-    transform: scale(0.96);
-    opacity: 0.85;
-  }
-  50% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-}
-@keyframes orb-ring {
-  from {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.7);
-  }
-}
-.living[data-state='thinking'] .orb-swirl {
-  animation-duration: 2.4s;
-  opacity: 0.95;
-}
-.living[data-state='thinking'] .orb-swirl.is-back {
-  animation-duration: 3.6s;
-}
-.living[data-state='thinking'] .orb-aura {
-  animation-duration: 1.6s;
-}
-.living[data-state='xo'] .orb-ring {
-  animation: orb-ring 1.8s var(--ease) infinite;
-}
-.living[data-state='xo'] .orb-ring.is-late {
-  animation-delay: 0.9s;
-}
-.living[data-state='you'] .orb-body {
-  box-shadow:
-    inset 0 0 0 1px rgb(239 235 227 / 0.22),
-    inset 0 -18px 40px -10px rgb(255 74 28 / 0.3),
-    0 30px 80px -30px rgb(239 235 227 / 0.35);
-}
-.living[data-state='waking'] .orb {
-  animation: orb-wake 900ms var(--spring) both;
-}
-@keyframes orb-wake {
-  from {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-}
-.living[data-state='off'] .orb {
-  filter: saturate(0.2) brightness(0.7);
-}
-.living[data-state='off'] .orb-swirl {
-  animation-play-state: paused;
-}
-/* The old flat glow behind its dot is the orb's job now. */
-.living .living-glow {
-  display: none;
-}
-/* On paper the orb is still dark glass, so the mark stays cream. */
-.living.living-on-paper {
-  color: var(--on-ink);
-}
-.living-door {
-  position: relative;
-  transition: transform 420ms var(--spring);
-}
-.living-door:hover {
-  transform: scale(1.045) translate(var(--tx, 0px), var(--ty, 0px));
-}
-
-/* ---- a surface that follows the cursor with light ---- */
-.spot {
-  position: relative;
-  isolation: isolate;
-}
-.spot::after {
+.mic[data-on='true']::after {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(255 122 82 / 0.12), transparent 45%);
-  opacity: 0;
-  transition: opacity 260ms var(--ease);
+  inset: -8px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: mic-ring 1600ms ease-out infinite;
   pointer-events: none;
 }
-.spot:hover::after {
-  opacity: 1;
+@keyframes mic-ring {
+  from {
+    opacity: 0.8;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+.mic:disabled {
+  border-color: var(--ink-edge);
+  box-shadow: none;
+  color: var(--on-ink-faint);
+}
+.dock {
+  background: var(--ink);
+  border-top: 2px solid var(--ink-rule);
+  backdrop-filter: none;
+}
+.dock-meter,
+.dock-meter > span {
+  height: 2px;
 }
 
-/* Things arrive: up, from a blur, one after another. */
+/* ---- the frame ---- */
+.rail {
+  border-right: 2px solid var(--ink-rule);
+  background: var(--ink);
+}
+.tabbar {
+  border-top: 2px solid var(--ink-rule);
+  background: var(--ink);
+}
+.app-top,
+.guest-top,
+.site-top,
+.flow-top {
+  background: rgb(19 17 14 / 0.94);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-top,
+.guest-top,
+.site-top {
+  border-bottom: 2px solid var(--ink-rule);
+}
+.tab {
+  transition:
+    color 160ms var(--ease),
+    transform 260ms var(--spring);
+}
+.rail .tab:not(.is-speak):hover {
+  transform: rotate(-6deg) scale(1.06);
+}
+.rail .tab[aria-current='page']::before,
+.tabbar .tab[aria-current='page']::before {
+  display: none;
+}
+/* Where you are: a hand-drawn ring round it, the way you'd circle it. */
+.tab[aria-current='page']:not(.is-speak)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 40px;
+  translate: -50% -50%;
+  background: no-repeat center / 100% 100%
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 46'%3E%3Cpath d='M8 22 C 6 8, 44 4, 47 20 C 50 36, 12 42, 7 26 C 5 18, 20 9, 30 9' fill='none' stroke='%23ff4a1c' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.tabbar .tab[aria-current='page']:not(.is-speak)::after {
+  top: 22px;
+  width: 42px;
+  height: 34px;
+}
+.tab-speak {
+  height: 32px;
+  border: 2.5px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--line);
+  transition:
+    transform 110ms ease,
+    box-shadow 110ms ease,
+    background-color 160ms var(--ease);
+}
+.tab:hover .tab-speak {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--line);
+}
+.tab:active .tab-speak,
+.tab[aria-current='page'] .tab-speak {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--line);
+}
+.tab-avatar {
+  border: 2px solid var(--line);
+  background: var(--line);
+  color: var(--on-accent);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+}
+.tab[aria-current='page'] .tab-avatar {
+  box-shadow: 2px 2px 0 var(--accent);
+}
+.tab-dot {
+  border-radius: 50%;
+}
+@media (min-width: 1280px) {
+  .shell[data-rail-size='wide'] .rail .tab {
+    border-radius: var(--r);
+  }
+  .shell[data-rail-size='wide'] .rail .tab:not(.is-speak):hover {
+    transform: none;
+    background: var(--ink-card);
+  }
+  .shell[data-rail-size='wide'] .rail .tab:not(.is-speak)[aria-current='page'] {
+    background: var(--ink-card);
+  }
+  .shell[data-rail-size='wide'] .rail .tab[aria-current='page']:not(.is-speak)::after {
+    left: 22px;
+    width: 40px;
+    height: 34px;
+  }
+  .shell[data-rail-size='wide'] .rail .tab.is-speak {
+    border: 2.5px solid var(--line);
+    box-shadow: 4px 4px 0 var(--line);
+    transition:
+      transform 110ms ease,
+      box-shadow 110ms ease,
+      background-color 160ms var(--ease);
+  }
+  .shell[data-rail-size='wide'] .rail .tab.is-speak:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--line);
+  }
+  .shell[data-rail-size='wide'] .rail .tab.is-speak:active,
+  .shell[data-rail-size='wide'] .rail .tab.is-speak[aria-current='page'] {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 var(--line);
+  }
+  .shell[data-rail-size='wide'] .rail .tab.is-speak .tab-speak {
+    border: 0;
+    box-shadow: none;
+  }
+  .shell[data-ground='paper'] .rail .tab:not(.is-speak):hover,
+  .shell[data-ground='paper'] .rail .tab:not(.is-speak)[aria-current='page'] {
+    background: rgb(236 226 207 / 0.06);
+  }
+}
+.rail-toggle {
+  border-radius: var(--r);
+}
+.brand {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+/* ---- small things everywhere ---- */
+.eyebrow > b {
+  color: var(--on-ink-faint);
+}
+.live-dot {
+  border-radius: 50%;
+}
+.steps > i {
+  height: 4px;
+  border-radius: 2px;
+}
+.presence > i {
+  border-radius: 50%;
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Things arrive: settle in, with a little spring. Never from a blur. */
 .rise {
-  animation: rise 700ms var(--ease) both;
+  animation: rise 620ms var(--spring) both;
 }
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
-    filter: blur(6px);
+    transform: translateY(12px) rotate(-0.6deg);
   }
 }
 .rise-1 {
-  animation-delay: 80ms;
+  animation-delay: 70ms;
 }
 .rise-2 {
-  animation-delay: 160ms;
+  animation-delay: 140ms;
 }
 .rise-3 {
-  animation-delay: 240ms;
+  animation-delay: 210ms;
 }
 .rise-4 {
-  animation-delay: 320ms;
+  animation-delay: 280ms;
 }
 .rise-5 {
-  animation-delay: 400ms;
+  animation-delay: 350ms;
+}
+/* A word dropping into its sentence (headlines). */
+.drop {
+  display: inline-block;
+  animation: drop 700ms var(--spring) both;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(-1deg);
+  }
 }
 
-/* A word typed out, with its caret. */
-.typed {
-  color: var(--accent);
-  background: linear-gradient(90deg, var(--accent), var(--amber));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* ---- the two of you: Living.tsx ----
+ * Two numbers, set every frame from the voices (--you, --xo, 0-1), and two
+ * from the cursor (--lx, --ly, a few units). */
+.living {
+  --you: 0;
+  --xo: 0;
+  --lx: 0;
+  --ly: 0;
+  position: relative;
+  display: block;
+  max-width: 100%;
+  flex-shrink: 0;
+  color: var(--on-ink);
 }
-.typed-caret {
-  display: inline-block;
-  width: 0.08em;
-  height: 0.9em;
-  margin-left: 0.06em;
-  vertical-align: -0.08em;
-  background: var(--accent);
-  border-radius: 2px;
-  animation: caret 1s steps(1) infinite;
+.living svg {
+  display: block;
+  overflow: visible;
 }
-@keyframes caret {
-  50% {
-    opacity: 0;
+.lv-room {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lv-body {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+.lv-you .lv-body {
+  fill: var(--line);
+}
+.lv-xo .lv-body {
+  fill: var(--accent);
+}
+.lv-eye,
+.lv-mouth {
+  fill: var(--ink);
+}
+.lv-you,
+.lv-xo,
+.lv-hop,
+.lv-eyes,
+.lv-mouth,
+.lv-peek,
+.lv-think circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.lv-look {
+  transform: translate(calc(var(--lx) * 1px), calc(var(--ly) * 1px));
+  transition: transform 140ms ease-out;
+}
+.lv-eyes {
+  animation: lv-blink 4.6s infinite;
+}
+.lv-xo .lv-eyes {
+  animation-duration: 5.3s;
+  animation-delay: 1.2s;
+}
+@keyframes lv-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
   }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+/* Each swells with its own voice. */
+.lv-you {
+  transform: scale(calc(1 + var(--you) * 0.14));
+  transition:
+    transform 90ms linear,
+    opacity 300ms var(--ease);
+}
+.lv-xo {
+  transform: scale(calc(1 + var(--xo) * 0.1));
+  transition: transform 90ms linear;
+}
+.lv-mouth {
+  opacity: 0;
+  transform: scaleY(calc(0.3 + var(--xo) * 1.3));
+  transition: opacity 200ms var(--ease);
+}
+.lv-think circle {
+  fill: var(--line);
+  opacity: 0;
+}
+.lv-peek {
+  opacity: 0;
+  transform: translateX(-24px) scale(0.3);
+  transition:
+    transform 520ms var(--spring),
+    opacity 240ms var(--ease);
+}
+.lv-peek-body {
+  fill: var(--ink-card-lit);
+  stroke: var(--line);
+  stroke-width: 2.5;
+}
+.lv-peek-eye {
+  fill: var(--line);
+}
+.lv-labels text {
+  font-family: var(--hand);
+  font-size: 19px;
+  font-weight: 700;
+  fill: var(--on-ink-read);
+}
+.lv-labels .lv-label-xo {
+  fill: var(--hand-red);
+}
+
+/* Idle: they arrive, and Xorics bobs while it waits. On a phone, with no
+   cursor to watch, their eyes wander. */
+.living[data-state='idle'] .lv-room,
+.living[data-state='waking'] .lv-room {
+  stroke-dasharray: 100;
+  animation: lv-draw 800ms var(--ease) backwards;
+}
+.living[data-state='idle'] .lv-you,
+.living[data-state='waking'] .lv-you {
+  animation: lv-arrive 560ms var(--spring) 260ms backwards;
+}
+.living[data-state='idle'] .lv-xo,
+.living[data-state='waking'] .lv-xo {
+  animation: lv-arrive 560ms var(--spring) 420ms backwards;
+}
+.living[data-state='idle'] .lv-hop {
+  animation: lv-bob 3.2s ease-in-out 1s infinite;
+}
+.living[data-lean='xo'] .lv-hop {
+  animation: lv-hop 760ms cubic-bezier(0.3, 0.7, 0.4, 1) infinite;
+}
+.living[data-lean='people'] .lv-peek {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: none) {
+  .living[data-state='idle'] .lv-look {
+    animation: lv-wander 6s ease-in-out infinite;
+  }
+}
+/* Listening for you, or hearing you: Xorics looks your way, and you look at it. */
+.living[data-state='quiet'] .lv-xo .lv-look,
+.living[data-state='you'] .lv-xo .lv-look,
+.living[data-state='xo'] .lv-xo .lv-look,
+.living[data-state='waking'] .lv-xo .lv-look {
+  transform: translate(-3px, 0.5px);
+}
+.living[data-state='quiet'] .lv-you .lv-look,
+.living[data-state='you'] .lv-you .lv-look,
+.living[data-state='xo'] .lv-you .lv-look,
+.living[data-state='thinking'] .lv-you .lv-look,
+.living[data-state='waking'] .lv-you .lv-look {
+  transform: translate(3px, 0.5px);
+}
+/* Thinking: it looks up, and three small dots rise. */
+.living[data-state='thinking'] .lv-xo .lv-look {
+  transform: translate(2px, -3.5px);
+}
+.living[data-state='thinking'] .lv-think circle {
+  animation: lv-think 1200ms ease-in-out infinite;
+}
+.living[data-state='thinking'] .lv-think circle:nth-child(2) {
+  animation-delay: 180ms;
+}
+.living[data-state='thinking'] .lv-think circle:nth-child(3) {
+  animation-delay: 360ms;
+}
+/* Speaking: its mouth moves with its voice. */
+.living[data-state='xo'] .lv-mouth {
+  opacity: 1;
+}
+/* Microphone off: your eyes close - you are out of the room for now. */
+.living[data-state='off'] .lv-you {
+  opacity: 0.5;
+}
+.living[data-state='off'] .lv-you .lv-eyes {
+  animation: none;
+  transform: scaleY(0.1);
+}
+@keyframes lv-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes lv-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.6);
+  }
+}
+@keyframes lv-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+@keyframes lv-hop {
+  0% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+  30% {
+    translate: 0 -15px;
+    scale: 1 1.06;
+  }
+  55% {
+    translate: 0 0;
+    scale: 1.04 0.9;
+  }
+  70% {
+    translate: 0 -4px;
+    scale: 1 1;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes lv-wander {
+  0%,
+  20% {
+    translate: -3px 2px;
+  }
+  30%,
+  55% {
+    translate: 3.5px 1px;
+  }
+  65%,
+  85% {
+    translate: 1px -3px;
+  }
+  100% {
+    translate: -3px 2px;
+  }
+}
+@keyframes lv-think {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  40%,
+  60% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+/* Pressed to start or stop the microphone (/talk). */
+.living-door {
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  cursor: pointer;
+  transition: transform 300ms var(--spring);
+}
+.living-door:hover {
+  filter: none;
+  transform: translateY(-3px);
+}
+.living-door:active {
+  transform: translateY(1px) scale(0.98);
 }
 
 /* ==== Home (app/home/view.tsx) ==== */
-.home-hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 36px 20px 8px;
-  text-align: center;
+.nb-home {
+  padding: 22px 20px 0;
+  /* Tilted cards and their shadows reach a few pixels past a phone's edge. */
+  overflow-x: clip;
 }
 @media (min-width: 768px) {
-  .home-hero {
-    padding: 48px var(--gutter) 12px;
+  .nb-home {
+    padding: 30px var(--gutter) 0;
   }
 }
-.home-hero > :not(.aurora) {
-  position: relative;
-  z-index: 1;
+.nb-hero {
+  display: grid;
+  align-items: end;
+  gap: 8px 40px;
 }
-.home-hello {
+@media (min-width: 1024px) {
+  .nb-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  }
+}
+.nb-hello {
+  margin-top: 4px;
+  font-size: clamp(40px, 6.4vw, 76px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.048em;
+  color: var(--on-ink);
+}
+.nb-hello .scribble {
+  bottom: -0.2em;
+  height: 0.28em;
+}
+.nb-ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-top: 22px;
-  font-size: var(--fs-read);
-  font-weight: 550;
-  color: var(--on-ink-label);
 }
-.home-title {
-  margin-top: 6px;
-  max-width: 22ch;
-  min-height: 2.2em;
-  font-size: calc(var(--fs-display) * 1.08);
-  font-weight: 700;
-  line-height: 1.08;
+.nb-ask svg {
+  flex-shrink: 0;
+}
+.nb-ask path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ink 800ms 1200ms cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+/* The two of you: beside the greeting on a laptop, beside the question on a phone. */
+.nb-pair {
+  width: min(400px, 100%);
+  justify-self: end;
+}
+@media (max-width: 1023px) {
+  .nb-hero .nb-pair {
+    display: none;
+  }
+}
+.nb-pair-small {
+  width: 132px;
+  flex-shrink: 0;
+}
+@media (min-width: 1024px) {
+  .nb-pair-small {
+    display: none;
+  }
+}
+
+/* The two doors: Xorics and a person, the same size. Side by side from
+   640px; stacked on a phone, both above the fold (his pick, B). */
+.nb-doors {
+  display: grid;
+  gap: 26px;
+  margin-top: 28px;
+}
+@media (min-width: 640px) {
+  .nb-doors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .nb-doors {
+    gap: 44px;
+    margin-top: 34px;
+  }
+}
+.nb-door {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 20px 18px 18px;
+  border: 2.5px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 6px 6px 0 var(--line);
+  transition:
+    transform 340ms var(--spring),
+    box-shadow 340ms var(--spring);
+}
+@media (min-width: 768px) {
+  .nb-door {
+    padding: 28px 28px 26px;
+    box-shadow: 7px 7px 0 var(--line);
+  }
+}
+.nb-door.is-xo {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--on-accent);
+  box-shadow: 6px 6px 0 var(--line);
+  transform: rotate(-1deg);
+}
+.nb-door.is-person {
+  background: var(--ink-card);
+  color: var(--on-ink);
+  transform: rotate(1deg);
+}
+.nb-door:hover {
+  transform: rotate(0deg) translate(-3px, -3px);
+  box-shadow: 10px 10px 0 var(--line);
+}
+.nb-door .tape {
+  left: 32px;
+  transform: rotate(-4deg);
+}
+.nb-door.is-person .tape {
+  left: auto;
+  right: 38px;
+  transform: rotate(5deg);
+}
+.nb-door .hand {
+  color: inherit;
+}
+.nb-door.is-person .hand {
+  color: var(--hand-red);
+}
+.nb-door-title {
+  margin-top: 2px;
+  font-size: clamp(27px, 3.2vw, 42px);
+  font-weight: 800;
+  line-height: 1;
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
-@media (min-width: 768px) {
-  .home-title {
-    max-width: 24ch;
-  }
+.nb-door-line {
+  max-width: 44ch;
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.38;
 }
-.home-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 6px 12px;
-  border: 1px solid var(--glass-edge);
-  border-radius: var(--r-pill);
-  background: var(--glass);
-  font-size: 13.5px;
-  font-weight: 550;
-  color: var(--on-ink-label);
+.nb-door.is-person .nb-door-line {
+  color: var(--on-ink-read);
 }
-
-/* The box you talk or type into. */
-.composer {
-  position: relative;
+.nb-tags {
   display: flex;
-  width: 100%;
-  max-width: 680px;
-  align-items: center;
-  gap: 8px;
-  margin-top: 26px;
-  padding: 7px;
-  border-radius: var(--r-pill);
-  background: rgb(18 17 20 / 0.82);
-  border: 1px solid var(--glass-edge-hi);
-  backdrop-filter: blur(16px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 30px 70px -40px rgb(0 0 0 / 0.95);
-  transition:
-    box-shadow 360ms var(--ease),
-    border-color 360ms var(--ease);
-}
-/* A ring of light runs round it while it has your attention. */
-.composer::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: conic-gradient(from var(--spin, 0deg), transparent 0deg, var(--accent) 80deg, var(--amber) 140deg, transparent 220deg);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 360ms var(--ease);
-  animation: composer-spin 4s linear infinite;
-  pointer-events: none;
-}
-@property --spin {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
-@keyframes composer-spin {
-  to {
-    --spin: 360deg;
-  }
-}
-.composer:focus-within::before,
-.composer:hover::before {
-  opacity: 1;
-}
-.composer:focus-within {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 30px 70px -40px rgb(0 0 0 / 0.95),
-    0 0 0 6px rgb(255 74 28 / 0.08);
-}
-.composer input {
-  min-width: 0;
-  flex: 1;
-  height: 48px;
-  border: 0;
-  background: none;
-  font-size: var(--fs-read);
-  color: var(--on-ink);
-  caret-color: var(--accent);
-}
-.composer input:focus-visible {
-  outline: none;
-}
-.composer input::placeholder {
-  color: var(--on-ink-faint);
-}
-.composer-mic,
-.composer-send {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  place-items: center;
-  border-radius: 50%;
-  cursor: pointer;
-  transition:
-    transform 300ms var(--spring),
-    background-color 200ms var(--ease),
-    box-shadow 300ms var(--ease),
-    opacity 200ms var(--ease);
-}
-.composer-mic {
-  background: linear-gradient(135deg, #ff6a2e, var(--accent) 60%, #ff3d22);
-  color: var(--on-accent);
-  box-shadow: 0 10px 26px -10px var(--glow);
-}
-.composer-mic:hover {
-  filter: none;
-  transform: scale(1.08);
-  box-shadow: 0 14px 34px -8px var(--glow);
-}
-.composer-send {
-  background: var(--glass-hi);
-  color: var(--on-ink);
-}
-.composer-send:disabled {
-  opacity: 0;
-  transform: scale(0.6);
-  pointer-events: none;
-}
-.composer-send:not(:disabled):hover {
-  filter: none;
-  background: rgb(255 255 255 / 0.12);
-}
-.pills {
-  display: flex;
-  max-width: 760px;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+  gap: 10px;
+  margin-top: 18px;
+}
+.nb-door.is-xo .chip {
+  background: var(--line);
+  color: var(--on-accent);
+  border-color: var(--on-accent);
+  box-shadow: 2px 2px 0 var(--on-accent);
+}
+.nb-door.is-xo .chip:hover {
+  background: #fff6e6;
+  box-shadow: 3px 4px 0 var(--on-accent);
+}
+.nb-tags > :nth-child(odd) {
+  rotate: -1.2deg;
+}
+.nb-tags > :nth-child(even) {
+  rotate: 0.9deg;
+}
+.nb-door-go {
+  align-self: flex-start;
+  margin-top: 22px;
+}
+.nb-door-off {
+  margin-top: 22px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.nb-slips {
+  display: grid;
+  gap: 12px;
   margin-top: 16px;
 }
-.pills .chip.is-open {
-  border-color: rgb(255 74 28 / 0.4);
-  color: var(--on-ink);
+@media (min-width: 900px) {
+  .nb-slips.is-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.pills .chip.is-open::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
+.nb-slips > :nth-child(odd) {
+  rotate: -1.6deg;
+}
+.nb-slips > :nth-child(even) {
+  rotate: 1.2deg;
+}
+/* On a phone the doors say only what they are, and the way in. */
+@media (max-width: 639px) {
+  .nb-door-line,
+  .nb-door .nb-tags,
+  .nb-door .nb-slips {
+    display: none;
+  }
+  .nb-door-go {
+    width: 100%;
+    margin-top: 14px;
+  }
 }
 
-/* The sections under the hero. */
-.home-body {
+/* What needs them: under the doors, straight. */
+.nb-needs {
   display: flex;
-  width: 100%;
-  max-width: 1180px;
+  max-width: 760px;
   flex-direction: column;
-  gap: 44px;
-  margin: 40px auto 0;
-  padding: 0 20px;
+  gap: 18px;
+  margin-top: 44px;
 }
-@media (min-width: 768px) {
-  .home-body {
-    padding: 0 var(--gutter);
-  }
+.nb-section {
+  margin-top: 52px;
 }
 .section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .section-title {
   font-size: var(--fs-lede);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.section-title .hand {
+  margin-left: 10px;
+  font-size: 0.95em;
   font-weight: 700;
-  letter-spacing: -0.025em;
 }
 .section-link {
   display: inline-flex;
@@ -4468,13 +4989,19 @@ a.chip:hover {
   align-items: center;
   gap: 6px;
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--on-ink-label);
   white-space: nowrap;
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 5px;
+  transition:
+    color 160ms var(--ease),
+    text-decoration-color 200ms var(--ease);
 }
 .section-link:hover {
   filter: none;
-  color: var(--accent-lit);
+  color: var(--on-ink);
+  text-decoration-color: var(--accent);
 }
 .section-link svg {
   transition: transform 260ms var(--spring);
@@ -4483,17 +5010,17 @@ a.chip:hover {
   transform: translateX(3px);
 }
 
-/* Conversations as cards: what it was, the gist, when. */
+/* Conversations: index cards with the red rule along the top. */
 .convo-cards {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(260px, 82%);
-  gap: 14px;
+  grid-auto-columns: minmax(250px, 80%);
+  gap: 18px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   margin: 0 -20px;
-  padding: 4px 20px 18px;
+  padding: 8px 20px 18px;
 }
 .convo-cards::-webkit-scrollbar {
   display: none;
@@ -4501,32 +5028,49 @@ a.chip:hover {
 @media (min-width: 768px) {
   .convo-cards {
     grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 22px;
     margin: 0;
-    padding: 0;
+    padding: 6px 6px 8px 0;
     overflow: visible;
   }
 }
 .card.convo-card {
   display: flex;
-  min-height: 188px;
+  min-height: 176px;
   flex-direction: column;
-  gap: 10px;
-  padding: 20px;
+  gap: 8px;
+  padding: 18px 18px 16px;
   scroll-snap-align: start;
-  transition:
-    transform 360ms var(--spring),
-    border-color 240ms var(--ease),
-    background-color 240ms var(--ease);
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--paper-line) 27px 28px);
+  background-position: 0 44px;
+  box-shadow: inset 0 3px 0 var(--accent);
 }
 .card.convo-card:hover {
-  transform: translateY(-4px);
+  box-shadow:
+    inset 0 3px 0 var(--accent),
+    5px 5px 0 var(--line);
+}
+@media (min-width: 768px) {
+  .convo-cards > .convo-card:nth-child(3n + 1) {
+    rotate: -0.6deg;
+  }
+  .convo-cards > .convo-card:nth-child(3n + 2) {
+    rotate: 0.5deg;
+  }
+  .convo-cards > .convo-card:hover {
+    rotate: 0deg;
+  }
+}
+.card.convo-card.is-short {
+  min-height: 0;
 }
 .convo-card-title {
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: -0.02em;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
   color: var(--on-ink);
 }
 .convo-card-gist {
@@ -4536,7 +5080,7 @@ a.chip:hover {
   -webkit-line-clamp: 3;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--on-ink-label);
+  color: var(--on-ink-read);
 }
 .convo-card-foot {
   display: flex;
@@ -4544,8 +5088,10 @@ a.chip:hover {
   justify-content: space-between;
   gap: 10px;
   margin-top: auto;
-  font-size: 13.5px;
-  font-weight: 550;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--on-ink-faint);
 }
 .kind {
@@ -4553,23 +5099,23 @@ a.chip:hover {
   align-items: center;
   gap: 7px;
   align-self: flex-start;
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
-  background: var(--glass-hi);
+  padding: 3px 9px;
+  border: 1.5px solid var(--ink-edge);
+  border-radius: 6px;
   font-size: 12.5px;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--on-ink-read);
 }
 .kind > i {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--k, var(--on-ink-label));
 }
 .kind[data-k='solved'],
 .talk-icon[data-k='solved'] {
-  --k: #4ade80;
+  --k: #5fd38d;
 }
 .kind[data-k='stuck'],
 .talk-icon[data-k='stuck'] {
@@ -4577,19 +5123,19 @@ a.chip:hover {
 }
 .kind[data-k='learn'],
 .talk-icon[data-k='learn'] {
-  --k: #60a5fa;
+  --k: #7fb2ff;
 }
 .kind[data-k='day'],
 .talk-icon[data-k='day'] {
-  --k: var(--amber);
+  --k: var(--sticky);
 }
 .kind[data-k='doubt'],
 .talk-icon[data-k='doubt'] {
-  --k: var(--rose);
+  --k: #ff8fb1;
 }
 .kind[data-k='again'],
 .talk-icon[data-k='again'] {
-  --k: #c084fc;
+  --k: #c9a4ff;
 }
 .talk-icon[data-k='open'] {
   --k: var(--on-ink-read);
@@ -4598,388 +5144,142 @@ a.chip:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--accent-lit);
+  color: var(--hand-red);
 }
 .open-tag::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
 }
 
-/* Two-up under the conversations: your week, and a person. */
-.home-pair {
+/* The lower row: your week, your people, the newest write-ups. */
+.nb-under {
   display: grid;
-  gap: 14px;
+  gap: 26px;
+  margin-top: 52px;
 }
-@media (min-width: 900px) {
-  .home-pair {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+@media (min-width: 1024px) {
+  .nb-under {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: start;
+    gap: 36px;
   }
 }
-.week {
+/* Your week, written down: the days you talked circled by hand. */
+.nb-week-days {
   display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 22px;
-}
-.week-bars {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  align-items: end;
-  gap: 10px;
-  height: 120px;
-}
-.week-bar {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
   gap: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
+  margin-top: 10px;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 700;
+}
+.nb-day {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
   color: var(--on-ink-faint);
 }
-.week-bar > b {
-  display: block;
-  width: 100%;
-  max-width: 34px;
-  min-height: 6px;
-  height: var(--h, 6px);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.06);
-  transform-origin: bottom;
-  animation: grow 900ms var(--spring) both;
-}
-.week-bar.has > b {
-  background: linear-gradient(180deg, var(--amber), var(--accent));
-  box-shadow: 0 8px 22px -8px var(--glow);
-}
-.week-bar.is-today {
+.nb-day.has,
+.nb-day.is-today {
   color: var(--on-ink);
 }
-@keyframes grow {
-  from {
-    transform: scaleY(0);
-  }
+.nb-day svg {
+  position: absolute;
+  inset: -6px -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 12px);
+  overflow: visible;
 }
-.week-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
+.nb-day path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ink 700ms cubic-bezier(0.6, 0, 0.3, 1) forwards;
 }
-.stat {
-  display: flex;
-  flex-direction: column;
-}
-.stat > b {
-  font-size: 28px;
-  font-weight: 750;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  color: var(--on-ink);
-}
-.stat > span {
-  font-size: 13.5px;
-  font-weight: 550;
-  color: var(--on-ink-label);
-}
-.person {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 22px;
-  overflow: hidden;
-}
-
-/* ==== Home's two doors (23 Oct, night) ====
- * His words: "I just can't see the post a doubt, talk to a person... we gotta
- * give priority to both." Xorics and a person, the same size, side by side at
- * every width (a phone too): the orb and the mark, a line of what each is,
- * one press each. Fire behind Xorics, cream light behind a person - the two
- * dots of the mark. */
-.doors {
-  --door-face: 64px;
-  display: grid;
-  width: 100%;
-  max-width: 960px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 24px;
-  text-align: left;
-}
-@media (min-width: 768px) {
-  .doors {
-    --door-face: 92px;
-    gap: 18px;
-    margin-top: 34px;
-  }
-}
-.door {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 14px 14px;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid var(--glass-edge-hi);
-  border-radius: var(--r-card);
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.012) 55%),
-    rgb(18 17 20 / 0.74);
-  backdrop-filter: blur(16px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.07),
-    0 34px 80px -46px rgb(0 0 0 / 0.95);
-  transition:
-    transform 420ms var(--spring),
-    border-color 260ms var(--ease),
-    box-shadow 360ms var(--ease);
-}
-@media (min-width: 768px) {
-  .door {
-    gap: 12px;
-    padding: 26px 26px 24px;
-  }
-}
-.door:hover {
-  transform: translateY(-4px);
-}
-.door.is-xo:hover {
-  border-color: rgb(255 122 82 / 0.42);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 40px 90px -40px rgb(255 74 28 / 0.4);
-}
-.door.is-person:hover {
-  border-color: rgb(239 235 227 / 0.34);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.08),
-    0 40px 90px -40px rgb(239 235 227 / 0.22);
-}
-/* The light each one gives off, drifting slowly. */
-.door::before {
+.nb-day.is-today::after {
   content: '';
   position: absolute;
-  top: -40%;
-  right: -30%;
-  z-index: -1;
-  width: 90%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  filter: blur(46px);
-  opacity: 0.6;
-  pointer-events: none;
-  animation: door-drift 16s ease-in-out infinite alternate;
+  bottom: -3px;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  translate: -50% 0;
+  background: var(--on-ink-label);
 }
-.door.is-xo::before {
-  background: radial-gradient(closest-side, rgb(255 74 28 / 0.55), rgb(255 179 92 / 0.12) 60%, transparent);
+.nb-week-sum {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--on-ink-read);
 }
-.door.is-person::before {
-  background: radial-gradient(closest-side, rgb(239 235 227 / 0.3), rgb(255 74 28 / 0.08) 60%, transparent);
-  animation-delay: -8s;
-}
-@keyframes door-drift {
-  to {
-    transform: translate(-18%, 14%) scale(1.15);
-  }
-}
-.door-face {
-  display: grid;
-  align-self: flex-start;
-  margin-bottom: 4px;
-  place-items: center;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: transform 420ms var(--spring);
-}
-.door-face:hover {
-  filter: none;
-  transform: scale(1.06) rotate(-2deg);
-}
-.door-kind {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  font-weight: 650;
-  line-height: 1.3;
-  color: var(--on-ink-label);
-}
-@media (min-width: 768px) {
-  .door-kind {
-    font-size: 14px;
-  }
-}
-.door-dot {
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
-}
-.door-kind .live-dot {
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
-.door-title {
-  font-size: clamp(19px, 2.5vw, 30px);
-  font-weight: 750;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+.nb-week-sum b {
   color: var(--on-ink);
-  text-wrap: balance;
+  font-weight: 800;
 }
-.door-line,
-.door-more {
-  display: none;
-}
-@media (min-width: 640px) {
-  .door-line {
-    display: block;
-    max-width: 40ch;
-    font-size: 15.5px;
-    line-height: 1.5;
-    color: var(--on-ink-label);
-  }
-  .door-more {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-}
-.door .door-go {
-  width: 100%;
-  margin-top: auto;
-}
-@media (max-width: 639px) {
-  .door .door-go {
-    min-height: 46px;
-    gap: 6px;
-    padding: 0 8px;
-    font-size: 15px;
-  }
-}
-@media (min-width: 640px) {
-  .door .door-go {
-    width: auto;
-    align-self: flex-start;
-  }
-}
-.door-off {
-  margin-top: auto;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent-lit);
-}
-/* The person's way in is cream: your dot in the mark, as strong as the fire. */
-.btn-cream {
-  border-color: transparent;
-  background: var(--on-ink);
-  color: var(--ink);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.6),
-    0 14px 34px -16px rgb(239 235 227 / 0.45);
-}
-.btn-cream:not(:disabled):hover {
-  filter: none;
-  background: #fff;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.7),
-    0 18px 42px -14px rgb(239 235 227 / 0.55);
-}
-/* Two in a room: the mark in a glass circle, a light round it for every room open now. */
-.together {
-  position: relative;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--on-ink);
-  background:
-    radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.16), transparent 30%),
-    radial-gradient(circle at 50% 125%, rgb(239 235 227 / 0.3), transparent 60%),
-    radial-gradient(circle at 50% 45%, #1e1d21 0%, #0d0d0f 72%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.1),
-    inset 0 -14px 30px -12px rgb(239 235 227 / 0.25),
-    0 26px 60px -30px rgb(239 235 227 / 0.35);
-}
-.together > svg {
-  width: 50%;
-  height: 50%;
-}
-.together-seat {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
-  animation: dot-pulse 2.4s ease-in-out infinite;
-}
-/* Home's people card. */
 .people-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 22px;
+  gap: 14px;
+  padding: 20px;
 }
 .person-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 4px;
-  border-radius: 12px;
+  padding: 10px 6px;
+  border-radius: var(--r);
   font-size: 15.5px;
-  transition: background-color 200ms var(--ease);
+  transition: background-color 160ms var(--ease);
 }
 .person-row:hover {
   filter: none;
-  background: var(--glass);
+  background: var(--ink-card-lit);
 }
 .person-dot {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
+  border: 2px solid var(--line);
   border-radius: 50%;
-  background: var(--on-ink-faint);
+  background: transparent;
 }
 .person-dot.is-here {
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
 }
-.card.convo-card.is-short {
-  min-height: 0;
+.nb-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.nb-notes > .sticky:nth-child(odd) {
+  rotate: 1.6deg;
+}
+.nb-notes > .sticky:nth-child(even) {
+  rotate: -1.2deg;
+}
+.nb-notes .sticky {
+  padding: 12px 14px 13px;
+}
+.nb-notes .sticky .hand {
+  color: var(--on-sticky);
+  font-size: 21px;
+}
+.nb-notes .sticky-title {
+  font-size: 18px;
+  font-weight: 800;
 }
 
 /* ==== Talking (app/talk/page.tsx) ==== */
 .talk-live {
   position: relative;
-  isolation: isolate;
-}
-.talk-live > .aurora {
-  position: fixed;
-  z-index: -1;
-  opacity: 0.55;
-  transition: opacity 900ms var(--ease);
-}
-.talk-live[data-floor='xo'] > .aurora,
-.talk-live[data-floor='thinking'] > .aurora {
-  opacity: 0.9;
-}
-.talk-live[data-floor='you'] > .aurora {
-  opacity: 0.35;
 }
 .talk-top {
   display: flex;
@@ -4997,16 +5297,17 @@ a.chip:hover {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  padding: 7px 14px 7px 11px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--glass-edge-hi);
-  background: rgb(18 17 20 / 0.7);
-  backdrop-filter: blur(12px);
-  font-size: 14px;
-  font-weight: 650;
+  padding: 7px 13px 7px 11px;
+  border: 2px solid var(--ink-edge);
+  border-radius: var(--r);
+  background: var(--ink-card);
+  font-size: 14.5px;
+  font-weight: 700;
   color: var(--on-ink);
 }
 .state-pill > em {
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 13px;
   font-style: normal;
   font-weight: 500;
   color: var(--on-ink-faint);
@@ -5020,18 +5321,15 @@ a.chip:hover {
 }
 .state-dot[data-floor='quiet'],
 .state-dot[data-floor='you'] {
-  background: #4ade80;
-  box-shadow: 0 0 10px #4ade80;
+  background: #5fd38d;
   animation: dot-pulse 1.6s ease-in-out infinite;
 }
 .state-dot[data-floor='thinking'] {
-  background: var(--amber);
-  box-shadow: 0 0 10px var(--amber);
+  background: var(--sticky);
   animation: dot-pulse 0.7s ease-in-out infinite;
 }
 .state-dot[data-floor='xo'] {
   background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
 }
 @keyframes dot-pulse {
   50% {
@@ -5043,55 +5341,60 @@ a.chip:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 42px;
   padding: 0 14px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--glass-edge-hi);
-  background: rgb(18 17 20 / 0.6);
-  backdrop-filter: blur(12px);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--on-ink-read);
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  background: var(--ink-card);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--on-ink);
+  box-shadow: 3px 3px 0 var(--line);
   cursor: pointer;
   transition:
-    background-color 200ms var(--ease),
-    color 200ms var(--ease),
-    transform 260ms var(--spring);
+    transform 110ms ease,
+    box-shadow 110ms ease,
+    background-color 160ms var(--ease),
+    color 160ms var(--ease);
 }
 .pill-btn:hover {
   filter: none;
-  color: var(--on-ink);
-  background: rgb(255 255 255 / 0.08);
+  background: var(--ink-card-lit);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--line);
+}
+.pill-btn:active,
+.pill-btn[aria-pressed='true'] {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--line);
 }
 .pill-btn[aria-pressed='true'] {
-  color: var(--accent-lit);
-  border-color: rgb(255 74 28 / 0.45);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .pill-btn.is-end:hover {
-  color: #fff;
-  background: rgb(255 74 28 / 0.85);
-  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
 }
-
-/* What is being said, as captions: each word arrives. */
+/* What is being said, as captions: each word drops in. Its words big, yours
+   under them; nothing blurs. */
 .caption {
   max-width: 30ch;
   font-size: clamp(22px, 2.6vw, 34px);
-  font-weight: 600;
-  line-height: 1.32;
-  letter-spacing: -0.025em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.028em;
   color: var(--on-ink);
   text-wrap: balance;
 }
 .caption > span {
   display: inline-block;
-  animation: word-in 420ms var(--ease) both;
+  animation: word-in 360ms var(--spring) both;
 }
 @keyframes word-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
-    filter: blur(5px);
+    transform: translateY(7px);
   }
 }
 .caption.is-yours {
@@ -5104,12 +5407,12 @@ a.chip:hover {
   color: var(--on-ink-label);
 }
 .hint {
-  font-size: 15px;
-  font-weight: 550;
-  color: var(--on-ink-faint);
+  font-family: var(--hand);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--on-ink-label);
 }
-
-/* The conversation beside it: bubbles. */
 .bubbles {
   display: flex;
   flex-direction: column;
@@ -5117,66 +5420,57 @@ a.chip:hover {
 }
 .bubble {
   max-width: 88%;
-  padding: 11px 15px;
-  border-radius: 18px;
+  padding: 10px 14px;
+  border: 2px solid var(--ink-card-edge);
+  border-radius: 12px;
   font-size: 15.5px;
   line-height: 1.5;
-  animation: rise 500ms var(--ease) both;
+  animation: rise 420ms var(--spring) both;
 }
 .bubble.is-xo {
   align-self: flex-start;
-  border-bottom-left-radius: 6px;
-  background: rgb(255 255 255 / 0.06);
+  border-bottom-left-radius: 3px;
+  background: var(--ink-raised);
   color: var(--on-ink);
 }
 .bubble.is-you {
   align-self: flex-end;
-  border-bottom-right-radius: 6px;
-  background: linear-gradient(135deg, rgb(255 106 46 / 0.22), rgb(255 74 28 / 0.14));
-  border: 1px solid rgb(255 74 28 / 0.25);
+  border-color: rgb(255 74 28 / 0.55);
+  border-bottom-right-radius: 3px;
+  background: rgb(255 74 28 / 0.1);
   color: var(--on-ink);
 }
 .bubble > time {
   display: block;
   margin-top: 4px;
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
   font-size: 12px;
-  font-weight: 550;
   color: var(--on-ink-faint);
 }
 
-/* ==== You (app/record) and Account (app/account), 23 Oct night ====
- * His words: "you forgot about the account route... the profile section. You
- * just kept that same old fashioned look." The same light as Home: you at the
- * top in a ring of fire, plain facts as tiles, every section a glass card with
- * a sentence-case heading, receipts in plain words. */
+/* ==== You (app/record) and Account (app/account) ==== */
 .profile-hero {
   position: relative;
-  padding: 34px 20px 4px;
+  padding: 30px 20px 4px;
 }
 @media (min-width: 768px) {
   .profile-hero {
-    padding: 52px var(--gutter) 8px;
+    padding: 48px var(--gutter) 8px;
   }
-}
-.profile-hero > :not(.aurora) {
-  position: relative;
-  z-index: 1;
-}
-.profile-hero > .aurora {
-  opacity: 0.75;
 }
 .profile-id {
   display: flex;
   max-width: 1180px;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
   margin: 0 auto;
 }
 @media (min-width: 768px) {
   .profile-id {
-    gap: 22px;
+    gap: 24px;
   }
 }
+/* Your two letters: the cream dot of the mark, standing on the accent. */
 .profile-avatar {
   position: relative;
   display: grid;
@@ -5184,11 +5478,11 @@ a.chip:hover {
   height: 68px;
   flex-shrink: 0;
   place-items: center;
+  border: 3px solid var(--line);
   border-radius: 50%;
-  padding: 3px;
-  background: conic-gradient(from var(--spin, 0deg), var(--accent), var(--amber), var(--rose), var(--accent));
-  box-shadow: 0 18px 48px -18px var(--glow);
-  animation: composer-spin 8s linear infinite;
+  background: var(--line);
+  box-shadow: 4px 4px 0 var(--accent);
+  rotate: -3deg;
 }
 @media (min-width: 768px) {
   .profile-avatar {
@@ -5202,24 +5496,23 @@ a.chip:hover {
   height: 100%;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%, #2a2622, #121113 70%);
   font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
   font-size: 24px;
   font-weight: 800;
   letter-spacing: 0.01em;
-  color: var(--on-ink);
+  color: var(--on-accent);
 }
 @media (min-width: 768px) {
   .profile-avatar > span {
-    font-size: 32px;
+    font-size: 33px;
   }
 }
 .profile-name {
   overflow: hidden;
-  font-size: clamp(28px, 4vw, 46px);
-  font-weight: 750;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
+  font-size: clamp(30px, 4.2vw, 50px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--on-ink);
@@ -5227,7 +5520,7 @@ a.chip:hover {
 .profile-sub {
   margin-top: 6px;
   font-size: 14.5px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--on-ink-label);
 }
 .profile-account {
@@ -5250,13 +5543,13 @@ a.chip:hover {
   display: grid;
   max-width: 1180px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 14px;
   margin: 26px auto 0;
 }
 @media (min-width: 768px) {
   .profile-stats {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    gap: 18px;
     margin-top: 34px;
   }
 }
@@ -5266,30 +5559,21 @@ a.chip:hover {
   flex-direction: column;
   gap: 2px;
   padding: 14px 16px;
-  border: 1px solid var(--glass-edge);
-  border-radius: 18px;
-  background: rgb(18 17 20 / 0.6);
-  backdrop-filter: blur(12px);
-  transition:
-    transform 360ms var(--spring),
-    border-color 220ms var(--ease);
-}
-.profile-fact:hover {
-  filter: none;
-  transform: translateY(-3px);
-  border-color: var(--glass-edge-hi);
+  border: 2px solid var(--ink-card-edge);
+  border-radius: var(--r-card);
+  background: var(--ink-card);
 }
 .profile-fact > b {
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 750;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  font-size: clamp(28px, 3.2vw, 38px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   color: var(--on-ink);
   font-variant-numeric: tabular-nums;
 }
 .profile-fact > span {
   font-size: 13.5px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--on-ink-label);
 }
 .profile-body {
@@ -5297,7 +5581,7 @@ a.chip:hover {
   width: 100%;
   max-width: calc(1180px + 2 * var(--gutter));
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
   margin: 28px auto 0;
   padding: 0 20px;
 }
@@ -5308,7 +5592,7 @@ a.chip:hover {
 }
 .profile-cols {
   display: grid;
-  gap: 20px;
+  gap: 22px;
 }
 @media (min-width: 1024px) {
   .profile-cols {
@@ -5325,12 +5609,12 @@ a.chip:hover {
   }
 }
 .card.profile-card.is-quiet {
-  background: rgb(255 255 255 / 0.02);
-  box-shadow: none;
+  background: transparent;
+  border-style: dashed;
 }
 .section-meta {
   font-size: 13.5px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--on-ink-faint);
 }
 .profile-note {
@@ -5342,9 +5626,6 @@ a.chip:hover {
   line-height: 1.45;
   color: var(--on-ink-label);
 }
-.profile-note > .door-dot {
-  transform: translateY(-1px);
-}
 .profile-empty {
   display: flex;
   flex-direction: column;
@@ -5354,9 +5635,15 @@ a.chip:hover {
   line-height: 1.5;
   color: var(--on-ink-label);
 }
-/* A line of the record. */
+.door-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
 .lines > .line + .line {
-  border-top: 1px solid var(--glass-edge);
+  border-top: 1.5px dashed var(--ink-card-edge);
 }
 .line {
   padding: 14px 0;
@@ -5367,7 +5654,7 @@ a.chip:hover {
 .line-text {
   min-width: 0;
   font-size: 16.5px;
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1.42;
   letter-spacing: -0.01em;
 }
@@ -5375,7 +5662,7 @@ a.chip:hover {
   display: flex;
   flex-shrink: 0;
   margin: -8px -8px 0 0;
-  opacity: 0.55;
+  opacity: 0.6;
   transition: opacity 200ms var(--ease);
 }
 .line:hover .line-tools,
@@ -5394,16 +5681,16 @@ a.chip:hover {
   gap: 4px 10px;
   margin-top: 6px;
   font-size: 13.5px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--on-ink-faint);
 }
 .line-meta .strength > i {
   width: 12px;
-  border-radius: 3px;
-  background: rgb(255 255 255 / 0.1);
+  border-radius: 2px;
+  background: var(--ink-card-edge);
 }
 .line-meta .strength > i.is-on {
-  background: linear-gradient(90deg, var(--amber), var(--accent));
+  background: var(--accent);
 }
 .profile-erase {
   display: flex;
@@ -5411,7 +5698,7 @@ a.chip:hover {
   gap: 14px;
   margin-top: 16px;
   padding: 20px;
-  border: 1px dashed rgb(255 255 255 / 0.12);
+  border: 2px dashed var(--ink-edge);
   border-radius: var(--r-card);
 }
 @media (min-width: 768px) {
@@ -5421,8 +5708,6 @@ a.chip:hover {
     justify-content: space-between;
   }
 }
-/* Account: settings as rows with a tile for each - the way every settings
-   screen people know does it. */
 .settings {
   display: flex;
   flex-direction: column;
@@ -5434,17 +5719,17 @@ a.chip:hover {
   gap: 14px;
   padding: 12px 8px;
   margin: 0 -8px;
-  border-radius: 14px;
+  border-radius: var(--r);
   text-align: left;
-  transition: background-color 200ms var(--ease);
+  transition: background-color 160ms var(--ease);
 }
 a.setting:hover,
 button.setting:hover {
   filter: none;
-  background: var(--glass);
+  background: var(--ink-card-lit);
 }
 .setting + .setting {
-  border-top: 1px solid var(--glass-edge);
+  border-top: 1.5px dashed var(--ink-card-edge);
 }
 .setting-icon {
   display: grid;
@@ -5452,8 +5737,9 @@ button.setting:hover {
   height: 40px;
   flex-shrink: 0;
   place-items: center;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--k, #888) 16%, transparent);
+  border: 2px solid color-mix(in srgb, var(--k, #888) 55%, transparent);
+  border-radius: var(--r);
+  background: color-mix(in srgb, var(--k, #888) 12%, transparent);
   color: var(--k, var(--on-ink-label));
 }
 .setting-text {
@@ -5463,7 +5749,7 @@ button.setting:hover {
 .setting-text > b {
   display: block;
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 700;
   color: var(--on-ink);
 }
 .setting-text > span {
@@ -5474,7 +5760,7 @@ button.setting:hover {
   color: var(--on-ink-faint);
 }
 .setting-text > span.is-due {
-  color: var(--accent-lit);
+  color: var(--hand-red);
 }
 .setting > svg:last-child {
   flex-shrink: 0;
@@ -5486,13 +5772,11 @@ button.setting:hover > svg:last-child {
   transform: translateX(3px);
 }
 
-/* Where next after a conversation: Done is the way on, last on a phone (under
-   the thumb), right-most from 640px. */
 .ended-actions {
   display: flex;
   width: 100%;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   margin-top: 36px;
   padding-bottom: 48px;
 }
@@ -5534,46 +5818,45 @@ button.setting:hover > svg:last-child {
 }
 .searchbox > input {
   width: 100%;
-  height: 50px;
+  height: 52px;
   padding: 0 16px 0 46px;
-  border: 1px solid var(--glass-edge-hi);
-  border-radius: var(--r-pill);
-  background: rgb(255 255 255 / 0.035);
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  background: var(--ink-raised);
   font-size: var(--fs-read);
   color: var(--on-ink);
   caret-color: var(--accent);
-  transition:
-    border-color 200ms var(--ease),
-    box-shadow 260ms var(--ease);
+  box-shadow: 3px 3px 0 var(--line);
+  transition: box-shadow 160ms var(--ease);
 }
 .searchbox > input:focus-visible {
   outline: none;
-  border-color: rgb(255 74 28 / 0.6);
-  box-shadow: 0 0 0 5px rgb(255 74 28 / 0.1);
+  box-shadow: 4px 4px 0 var(--accent);
 }
 .searchbox > input::placeholder {
   color: var(--on-ink-faint);
 }
 .filters {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding-bottom: 2px;
+  padding: 2px 4px 6px 0;
 }
 .filters::-webkit-scrollbar {
   display: none;
 }
 .filters .chip[aria-pressed='true'] {
-  border-color: transparent;
-  background: var(--on-ink);
-  color: var(--ink);
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--line);
 }
 .group-label {
   margin: 30px 0 10px;
-  font-size: 14px;
+  font-family: var(--hand);
+  font-size: 23px;
   font-weight: 700;
-  letter-spacing: 0.02em;
   color: var(--on-ink-label);
 }
 .talk-item {
@@ -5582,31 +5865,36 @@ button.setting:hover > svg:last-child {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 16px;
   padding: 16px;
-  border-radius: 18px;
-  border: 1px solid transparent;
+  border: 2px solid transparent;
+  border-radius: var(--r-card);
   transition:
-    background-color 220ms var(--ease),
-    border-color 220ms var(--ease);
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    transform 260ms var(--spring),
+    box-shadow 260ms var(--spring);
 }
 .talk-item:hover {
   filter: none;
-  background: var(--glass);
-  border-color: var(--glass-edge);
+  background: var(--ink-card);
+  border-color: var(--line);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--line);
 }
 .talk-icon {
   display: grid;
   width: 44px;
   height: 44px;
   place-items: center;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--k, #888) 16%, transparent);
+  border: 2px solid color-mix(in srgb, var(--k, #888) 60%, transparent);
+  border-radius: var(--r);
+  background: color-mix(in srgb, var(--k, #888) 12%, transparent);
   color: var(--k, var(--on-ink-label));
 }
 .talk-item-title {
   font-size: 17.5px;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.3;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   color: var(--on-ink);
 }
 .talk-item-gist {
@@ -5626,13 +5914,13 @@ button.setting:hover > svg:last-child {
   gap: 6px 14px;
   margin-top: 8px;
   font-size: 13.5px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--on-ink-faint);
 }
 mark.hit {
-  border-radius: 4px;
-  background: rgb(255 179 92 / 0.25);
-  color: inherit;
+  border-radius: 3px;
+  background: rgb(255 224 122 / 0.85);
+  color: var(--on-sticky);
   padding: 0 2px;
 }
 .open-card {
@@ -5643,7 +5931,7 @@ mark.hit {
 }
 .open-list {
   display: grid;
-  gap: 10px;
+  gap: 14px;
 }
 @media (min-width: 768px) {
   .open-list {
@@ -5653,7 +5941,7 @@ mark.hit {
 .title-edit {
   width: 100%;
   border: 0;
-  border-bottom: 2px solid rgb(255 74 28 / 0.6);
+  border-bottom: 3px solid var(--accent);
   background: none;
   font: inherit;
   color: inherit;
@@ -5671,11 +5959,13 @@ mark.hit {
   bottom: calc(var(--bar-h) + 24px);
   z-index: 80;
   padding: 10px 18px;
-  border-radius: var(--r-pill);
-  background: var(--on-ink);
-  color: var(--ink);
+  border: 2px solid var(--on-accent);
+  border-radius: var(--r);
+  background: var(--line);
+  color: var(--on-accent);
   font-size: 14.5px;
-  font-weight: 650;
+  font-weight: 700;
+  box-shadow: 4px 4px 0 var(--accent);
   transform: translateX(-50%);
   animation: toast 2.2s var(--ease) both;
   pointer-events: none;
@@ -5683,16 +5973,16 @@ mark.hit {
 @keyframes toast {
   0% {
     opacity: 0;
-    transform: translate(-50%, 10px);
+    transform: translate(-50%, 10px) rotate(-2deg);
   }
   12%,
   80% {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translate(-50%, 0) rotate(-1deg);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, 0);
+    transform: translate(-50%, 0) rotate(-1deg);
   }
 }
 
@@ -5702,21 +5992,17 @@ mark.hit {
   display: grid;
   min-height: calc(100dvh - var(--top-h));
   place-items: center;
-  padding: 28px 16px 40px;
-}
-.signin > :not(.aurora) {
-  position: relative;
-  z-index: 1;
+  padding: 34px 16px 44px;
 }
 .signin-sheet {
+  position: relative;
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
   padding: 32px 22px;
-  border-radius: 28px;
-  box-shadow:
-    0 50px 140px -50px rgb(255 74 28 / 0.45),
-    0 30px 80px -40px rgb(0 0 0 / 0.9);
+  border: 2.5px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 7px 7px 0 var(--line);
 }
 @media (min-width: 768px) {
   .signin-sheet {
@@ -5724,35 +6010,275 @@ mark.hit {
   }
 }
 
-/* The microphone is round now, like the orb it talks to; panel headings speak
-   in the display face, not the code face. */
-.mic {
-  border-radius: 50%;
+/* ==== The front page (components/Landing.tsx) ==== */
+.front-hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 48px;
+  padding: 44px 20px 0;
 }
-.panel-head {
-  font-family: var(--font-bricolage), 'Helvetica Neue', Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
+@media (min-width: 768px) {
+  .front-hero {
+    padding: 72px var(--gutter) 0;
+  }
+}
+@media (min-width: 1024px) {
+  .front-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 64px;
+  }
+}
+.front-title {
+  margin-top: 14px;
+  max-width: 13ch;
+  font-size: clamp(46px, 7vw, 92px);
+  font-weight: 800;
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.front-title .accent {
+  color: var(--accent);
+}
+.front-pair {
+  width: min(250px, 62%);
+  margin: 0 0 -6px 26px;
+}
+.front-card {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  padding: 26px 22px;
+  border: 2.5px solid var(--line);
+  border-radius: 4px;
+  background: var(--ink-card);
+  box-shadow: 7px 7px 0 var(--line);
+}
+@media (min-width: 768px) {
+  .front-card {
+    padding: 32px 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .front-card {
+    rotate: 0.8deg;
+    transition: rotate 400ms var(--spring);
+  }
+  .front-card:hover {
+    rotate: 0deg;
+  }
+}
+.front-card .tape {
+  left: 46px;
+  transform: rotate(-4deg);
+}
+.front-said {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: var(--sticky);
+  color: var(--on-sticky);
+  border: 1.5px solid var(--on-sticky);
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.45);
+  rotate: -0.8deg;
+  font-size: var(--fs-read);
+  line-height: 1.5;
+}
+.front-beat {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.front-beat .hand {
+  color: var(--hand-red);
+}
+.front-beat .t-label {
+  color: var(--on-ink-faint);
+}
+/* A hand-drawn number for each step. */
+.front-num {
+  font-family: var(--hand);
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 0.8;
+  color: var(--accent);
+}
+.front-steps > li:nth-child(1) {
+  rotate: -0.8deg;
+}
+.front-steps > li:nth-child(2) {
+  rotate: 0.6deg;
+}
+.front-steps > li:nth-child(3) {
+  rotate: -0.4deg;
+}
+@media (max-width: 767px) {
+  .front-steps > li {
+    rotate: 0deg !important;
+  }
+}
+.xo-hero {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  align-items: center;
+  padding: 28px 22px;
+  border: 2.5px solid var(--on-accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 7px 7px 0 var(--line);
+}
+@media (min-width: 768px) {
+  .xo-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 44px;
+    padding: 38px 42px;
+    rotate: -0.6deg;
+  }
+}
+.xo-hero::before {
+  display: none;
+}
+.xo-hero .tape {
+  right: 60px;
+  transform: rotate(4deg);
+}
+.xo-hero .t-read,
+.xo-hero .t-label {
+  color: var(--on-accent);
+}
+/* On the accent's own ground the room is drawn in ink, and Xorics keeps its
+   colour - its ink outline is what tells it from the card. */
+.xo-hero .living .lv-room {
+  stroke: var(--on-accent);
+}
+.xo-hero .living .lv-body {
+  stroke-width: 4.5;
+}
+.front-duck {
+  rotate: -0.6deg;
+}
+.front-duck + .front-duck {
+  rotate: 0.7deg;
+}
+@media (max-width: 767px) {
+  .front-duck,
+  .front-duck + .front-duck {
+    rotate: 0deg;
+  }
+}
+.faq summary:hover {
+  filter: none;
+  color: var(--on-ink);
+}
+.faq-plus {
+  font-family: var(--hand);
+  font-size: 34px;
+  font-weight: 700;
+}
+.faq,
+.faq:last-child {
+  border-color: var(--ink-card-edge);
+}
+.faq.rule-top {
+  border-top: 1.5px dashed var(--ink-card-edge);
+}
+.mini {
+  border: 2px solid var(--ink-card-edge);
+  border-radius: var(--r);
+  background: var(--ink-raised);
+}
+.mini.on-paper {
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--paper-line) 27px 28px);
+  border-color: var(--paper-edge);
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+.mini-option {
+  border: 2px solid var(--ink-card-edge);
+  border-radius: 6px;
+}
+.mini-wire {
+  height: 0;
+  background: none;
+  border-top: 2.5px dashed var(--line);
+}
+.hero-halo::before {
+  display: none;
 }
 
-/* Under reduced motion, nothing here moves. */
+/* ---- older pieces, in the notebook's line ---- */
+.room-top {
+  border-bottom: 2px solid var(--ink-rule);
+  background: var(--ink);
+}
+.room-status {
+  border: 2px solid var(--ink-edge);
+  border-radius: var(--r);
+}
+.room-status[data-live='true'] {
+  border-color: var(--accent);
+}
+.seat {
+  border: 2px solid var(--ink-card-edge);
+  border-radius: var(--r-card);
+}
+.door-layer {
+  background-color: var(--paper);
+}
+.search {
+  border: 2px solid var(--line);
+  border-radius: var(--r);
+  background: var(--ink-raised);
+  box-shadow: 3px 3px 0 var(--line);
+  transition: box-shadow 160ms var(--ease);
+}
+.search:focus-within {
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.monogram {
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--on-accent);
+  rotate: -4deg;
+}
+.timeline > li::before {
+  border-left-style: dashed;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .aurora > i,
-  .orb,
-  .orb > span,
+  .living,
+  .living *,
+  .living-door,
   .rise,
-  .typed-caret,
-  .composer::before,
-  .week-bar > b,
+  .drop,
+  .scribble path,
+  .nb-ask path,
+  .nb-day path,
   .caption > span,
   .bubble,
   .state-dot,
-  .door::before,
-  .together-seat,
-  .profile-avatar,
-  .toast {
+  .toast,
+  .mic[data-on='true']::after {
     animation: none !important;
+    transition: none !important;
+  }
+  .scribble path,
+  .nb-ask path,
+  .nb-day path {
+    stroke-dashoffset: 0;
+  }
+  .lv-look {
+    transform: none !important;
+  }
+  .nb-door,
+  .nb-door:hover,
+  .btn,
+  .chip,
+  a.card,
+  .front-card {
     transition: none !important;
   }
 }

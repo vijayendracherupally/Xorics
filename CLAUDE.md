@@ -27,6 +27,23 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**24 OCT, LATER - DEPLOYED `dpl_DcBu4oNcZuDqQHaw4znpVX59TtZr`: THE NOTEBOOK,
+DARK - HIS PICK (B) OF THE THREE DIRECTIONS, ON EVERY ROUTE.** "Dark theme by
+default... mandatory, there is no option." The glass/glow/pill/orb/typed
+layer ("the AI era", 23 Oct) is GONE from globals.css, replaced whole by "THE
+NOTEBOOK, DARK" at its end: a dotted dark desk, everything pressable drawn in
+one cream line on a hard shadow that sinks when pressed, Caveat for small
+side notes (a third font, `--font-caveat`), underlines that draw themselves
+(`Scribble.tsx`), and the mark's two dots as characters with eyes
+(`Living.tsx`: follow the cursor, blink, Xorics hops / a person peeks on
+Home; calm on /talk - looks at you, looks up while thinking, mouth moves
+with its voice, eyes shut when the mic is off). PAPER IS A DARK RULED PAGE
+NOW, never a light screen. Home and the front page rebuilt (tilts and tape
+ONLY there). Checked: tsc, eslint, 34 pure suites, every route 1440x900 and
+0 sideways at 375/390 (a `useUser` stub, restored from git), live: every page
+200, the new CSS + font served, bom1. **NOT verified: the live /talk screen
+with a real mic (characters' talk states checked in isolation), his phone.**
+See "24 October, later - the Notebook, dark".
 **24 OCT - DEPLOYED `dpl_GxXQGefEk5spbpkGddkBgdLPBBcD`: HOME'S PICKED FOR YOU
 OPENS XORICS.** His report: Home's "Think it through", then "Let's go",
 opened the older watched check (a microphone and a box to type in) - "we
@@ -468,6 +485,12 @@ Moving to a new machine: `MOVING.md`.
 ---
 
 ## The design system
+
+**SINCE 24 OCTOBER THE LOOK IS "THE NOTEBOOK, DARK"** (his pick, B; the
+block at the end of `globals.css` decides how everything looks, everything
+before it still lays screens out). What follows is the history and the rules
+that still hold underneath - the ink/paper roles, the type rungs, one way on
+per screen, no explaining ourselves on screen.
 
 Approved 7 September 2026 and named **Black and Paper**. Every token, with the
 reasoning, lives in `web/src/app/globals.css` — read that file before writing
@@ -3154,6 +3177,72 @@ clips (Hindi, Hinglish, Indian English). **NOT verified:** a real microphone
 through Gemini Live producing another script and being re-heard (could not be
 reproduced with TTS), a signed-in account's intro reaching the model, the new
 screens with a real account's data.
+
+## 24 October, later - the Notebook, dark (DEPLOYED `dpl_DcBu4oNc…`)
+
+His note that morning: the look read as "AI slop" and Home was "static...
+one straightforward PDF". Three directions went on a canvas he could feel
+(https://claude.ai/artifact/37ZaEPJAqtXsWDKLZmZ9mx: A Ink & Paper, B Notebook,
+C Console). I recommended A; he asked why not B, I gave both sides honestly,
+and he chose **B - "I have seen this version before, and it really gives
+good" - with dark mandatory**, and the front page (about, FAQ) included.
+
+**What it is** (end of `globals.css`, "THE NOTEBOOK, DARK"):
+- the desk: `--ink` #13110e with a 24px dot grid (`body::before`), a little
+  grain; no glows, no glass, no gradients, nothing typing itself out;
+- the pen: `--line` #ece2cf. `.btn` = 2px line border + 4px hard shadow,
+  lifts 1px on hover, sinks into the shadow on press; `.btn-primary` accent,
+  `.btn-secondary` dark, `.btn-cream` (a person) cream on an accent shadow,
+  `.btn-paper` cream on ink for the accent's own ground; `aria-pressed`
+  stays pressed in, in the accent. Cards 2px edge, radius 10; a card you can
+  open lifts onto a cream shadow; `.is-yours` stands on the accent;
+- PAPER = THE SYSTEM SPEAKING, STILL DARK: `--paper` #1d1a15 with ruled lines
+  (`main.on-paper` and the door layer also get a red margin rule from md);
+  `.card.on-paper` is an index card with the red rule along its top;
+- the hand: `.hand` (Caveat 700, 22/25px) for small side notes ONLY - never
+  the only place something is said; `.scribble` / `Scribble.tsx` underlines
+  that draw themselves; `RINGS` for days circled by hand;
+- tilts and `.tape` on Home and the front page only; lists, forms, reading
+  screens and the call stay straight;
+- the active tab is circled by hand (an SVG ring), the Talk tab is a raised
+  accent block that is pressed in while you are on it;
+- `.sticky` (yellow) is the one light object on the desk: your own room on
+  Home's person door, new write-ups on Home.
+**The characters** (`Living.tsx`, same props plus `follow`, `lean`,
+`labels`; `size` is now the WIDTH): brackets drawn by hand, the cream dot
+(you) and the orange one (Xorics) with eyes. idle: they arrive, Xorics bobs,
+eyes follow the cursor (hover devices; they wander on a phone), blink.
+`lean='xo'` (hovering Xorics' door) hops and says "xorics! let's go";
+`lean='people'` lets a third dot peek in. On /talk (no hops, his concern was
+"childish" at a bad moment): quiet/you/xo they look at each other, `you`
+swells your dot with your level, thinking = eyes up + three rising dots, xo =
+its mouth opens with `--xo`, off = your eyes shut and dim.
+**Home** (`.nb-*` classes): the date by hand, "Morning, <Name>." with the name
+underlined by hand, "what are we cracking today?", the two of you top right;
+the two doors as taped cards (Xorics accent, tilted -1deg; a person, dark,
++1deg), side by side from 640px, STACKED on a phone with both above the fold
+(the B phone he saw); the person door shows your room as a sticky note with
+its time (YourRoom card removed from below - same thing twice); what needs
+you; conversations as index cards; your week as the last seven days circled
+by hand; your people; new write-ups as sticky notes.
+**Front page**: hand note, "Talk it through till it clicks." at 92px with
+"clicks." underlined by hand, the characters sitting on the taped example
+card (said / said back / before you say hello, with hand-numbered beats);
+Xorics as the accent card; steps with hand numbers; section kickers by hand;
+ducks and XOR cards in the line. Every word of copy is unchanged.
+Removed: `Aurora.tsx`, `.spot`/`followLight`, `Typed`, the orb, glass,
+`.composer`, `.doors/.door` (Home's 23 Oct ones), `.week-bars`.
+**Checked**: tsc, eslint, 34 pure suites; production build on 3005 with a
+`useUser` stub (restored from git): /, /home, /lobby, /record, /account,
+/talks, /experiences, /speak, /hello, /signin at 1440x900; 0 sideways at
+375/390 on all of them plus /privacy and /talk; the six character states
+rendered side by side. FOUND AND FIXED: the wide sidebar's Talk lost its
+accent on /talks (an active-row rule beat it); 3px sideways on a phone from
+tilted cards (`.nb-home { overflow-x: clip }`); the Talk tab's label sat low.
+**NOT verified**: /talk live with a real microphone, his phone, Safari.
+**Trap**: in the hidden pane, entrance animations (and the drawn strokes) sit
+on frame one - finish them from the console (`getAnimations()`) before
+judging a screenshot, and take a second screenshot; the first is often stale.
 
 ## Environment traps
 

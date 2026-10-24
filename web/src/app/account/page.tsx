@@ -23,7 +23,6 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Aurora } from '@/components/Aurora';
 import { signOut } from '@/lib/auth';
 import { deleteMyAccount, useRecoveryKept } from '@/lib/recovery';
 import { useUser } from '@/lib/use-user';
@@ -132,7 +131,6 @@ function Account({ userId, username }: { userId: string; username: string }) {
   return (
     <main className="profile flex min-h-screen shrink-0 flex-col pb-16">
       <section className="profile-hero">
-        <Aurora />
         <div className="profile-id rise">
           <span className="profile-avatar" aria-hidden>
             <span>{initials(username)}</span>

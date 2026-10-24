@@ -24,7 +24,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Aurora } from '@/components/Aurora';
 import { Dock } from '@/components/Dock';
 import { Icon } from '@/components/Icons';
 import { Living, type LivingState } from '@/components/Living';
@@ -279,7 +278,6 @@ function LiveRoom({
   const floor = t.phase !== 'live' || t.muted ? 'quiet' : t.floor;
   return (
     <main className="talk-live flex min-h-dvh shrink-0 flex-col" data-floor={floor}>
-      <Aurora />
       <header className="talk-top">
         <span className="state-pill" role="status">
           <i
@@ -306,7 +304,7 @@ function LiveRoom({
               t.needsTap ? 'Tap to start' : t.muted ? 'Turn the microphone back on' : 'Turn the microphone off'
             }
           >
-            <Living state={livingOf(t)} levels={t.levels} size="clamp(180px, 32vh, 300px)" />
+            <Living state={livingOf(t)} levels={t.levels} size="clamp(230px, 40vh, 380px)" />
           </button>
           {t.needsTap && (
             <p className="hint mt-3" style={{ color: 'var(--accent)' }}>
@@ -602,9 +600,8 @@ function Ended({
     : (kept.summary ?? (noting ? 'Writing a short note on it…' : 'Every word is in your conversations.'));
   return (
     <main className="talk-live flex min-h-dvh flex-col" data-floor="quiet">
-      <Aurora />
       <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col items-center px-5 pt-12 text-center md:pt-16">
-        <Living state={noting ? 'thinking' : 'idle'} size={112} className="rise" />
+        <Living state={noting ? 'thinking' : 'idle'} size={170} />
         <span className="kind rise rise-1 mt-6 self-center" data-k={kept ? 'solved' : 'open'}>
           <i />
           {kept ? (noting ? 'Saving a note on it' : 'Saved to your conversations') : 'Talking to Xorics'}

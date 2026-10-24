@@ -87,7 +87,7 @@ export default function TalksPage() {
           </p>
         ) : talks.length === 0 ? (
           <section className="card rise rise-1 mt-10 flex flex-col items-center gap-5 px-6 py-10 text-center">
-            <Living state="idle" size={110} />
+            <Living state="idle" size={170} />
             <p className="t-lede max-w-[34ch]" style={{ fontWeight: 650 }}>
               Nothing yet. Talk about anything - a problem you solved, one you&rsquo;re stuck on, how today went.
             </p>

@@ -36,7 +36,6 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Aurora } from '@/components/Aurora';
 import {
   correct,
   correctable,
@@ -131,7 +130,6 @@ export default function RecordPage() {
   return (
     <main className="profile flex min-h-screen shrink-0 flex-col pb-16">
       <section className="profile-hero">
-        <Aurora />
         <div className="profile-id rise">
           <span className="profile-avatar" aria-hidden>
             <span>{initials(user.username)}</span>
@@ -562,7 +560,7 @@ function Ask({ theory }: { theory: Belief | null }) {
   if (!theory || !canShowEvidence(theory)) return null;
 
   return (
-    <Link href="/assessment" className="card spot is-yours rise rise-1 block px-5 py-5 md:px-7">
+    <Link href="/assessment" className="card is-yours rise rise-1 block px-5 py-5 md:px-7">
       <span className="flex items-center justify-between gap-5">
         <span className="min-w-0">
           <span className="door-kind">

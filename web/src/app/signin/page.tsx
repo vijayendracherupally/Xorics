@@ -15,7 +15,6 @@
 
 import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Aurora } from '@/components/Aurora';
 import { AuthForm } from '@/components/AuthForm';
 import { useUser } from '@/lib/use-user';
 
@@ -40,7 +39,6 @@ function SignIn() {
 
   return (
     <main className="signin">
-      <Aurora />
       <div className="rise w-full">
         <AuthForm key={mode} initial={mode} next={next} page />
       </div>

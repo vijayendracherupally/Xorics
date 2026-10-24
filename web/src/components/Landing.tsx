@@ -49,8 +49,8 @@
 import Link from 'next/link';
 import { Mark } from '@/components/Mark';
 import { Presence } from '@/components/Presence';
-import { Aurora } from '@/components/Aurora';
 import { Living } from '@/components/Living';
+import { Scribble } from '@/components/Scribble';
 import { useWaiting } from '@/components/Waiting';
 import { useCrowd } from '@/lib/crowd';
 import { useUser } from '@/lib/use-user';
@@ -118,39 +118,36 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
         </nav>
       </header>
 
-      {/* ---- what it is ---------------------------------------------------- */}
-      <section className="relative grid items-center gap-14 px-5 pt-12 md:px-16 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
-        {/* 23 Oct, evening: "we are in this AI era" - light that moves behind
-            the first screen, and Xorics itself, alive, above the headline. */}
-        <Aurora />
-        <div className="relative z-[1]">
-          <Link
-            href={signedIn ? '/talk' : '/signin'}
-            className="living-door rise mb-7 w-fit"
-            aria-label={signedIn ? 'Talk to Xorics' : 'Get started'}
-          >
-            <Living state="idle" size="clamp(92px, 11vw, 128px)" />
-          </Link>
-          <p className="rise t-label" style={{ color: 'var(--accent)' }}>
-            YOUR CODING DOUBTS, OUT LOUD
-          </p>
+      {/* ---- what it is ----------------------------------------------------
+          24 Oct, the Notebook (his pick, B): the headline set heavy with its
+          last word underlined by hand, a side note in the hand, and the two
+          of you sitting on top of the example, watching the cursor. */}
+      <section className="front-hero">
+        <div className="min-w-0">
+          <p className="hand is-red is-tilt">your coding doubts, out loud</p>
           {/* What you do and what you get. The click is yours; we only get you
               to the room (the example beside it stops at the door). */}
-          <h1
-            className="rise t-display mt-5 max-w-[16ch] text-balance"
-            style={{ animationDelay: '40ms', lineHeight: 1.02, fontSize: 'calc(var(--fs-display) * 1.3)', letterSpacing: '-0.045em' }}
-          >
-            Talk it through till it <span style={{ color: 'var(--accent)' }}>clicks.</span>
+          <h1 className="front-title">
+            <span className="drop">Talk</span> <span className="drop" style={{ animationDelay: '50ms' }}>it</span>{' '}
+            <span className="drop" style={{ animationDelay: '100ms' }}>through</span>{' '}
+            <span className="drop" style={{ animationDelay: '150ms' }}>till</span>{' '}
+            <span className="drop" style={{ animationDelay: '200ms' }}>it</span>{' '}
+            <span className="scribbled">
+              <span className="drop accent" style={{ animationDelay: '260ms' }}>
+                clicks.
+              </span>
+              <Scribble variant={1} delay={700} />
+            </span>
           </h1>
           <p
-            className="rise t-lede mt-6 max-w-[42ch]"
-            style={{ animationDelay: '90ms', color: 'var(--on-ink-read)', lineHeight: 1.4 }}
+            className="rise t-lede mt-7 max-w-[42ch]"
+            style={{ animationDelay: '320ms', color: 'var(--on-ink-read)', lineHeight: 1.4 }}
           >
             Say it the way you&rsquo;d tell a friend. Messy is fine. Xorics works out exactly what you mean and
             talks it through with you, out loud, any time &mdash; and when a second mind would help, someone on the same
             path is a room away.
           </p>
-          <div className="rise actions who mt-8" style={{ animationDelay: '140ms' }}>
+          <div className="rise actions who mt-9" style={{ animationDelay: '380ms' }}>
             {signedIn ? (
               <Link href="/home" className="btn btn-primary">
                 Open Xorics
@@ -170,8 +167,8 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
               has landed. It is said where people look for it: PRIVATE BY
               DESIGN and the questions. */}
           <p
-            className="rise t-label mt-6 flex flex-wrap gap-x-6 gap-y-1"
-            style={{ animationDelay: '180ms', color: 'var(--on-ink-label)' }}
+            className="rise t-label mt-7 flex flex-wrap gap-x-6 gap-y-1"
+            style={{ animationDelay: '420ms', color: 'var(--on-ink-label)' }}
           >
             <span>VOICE AND SCREEN</span>
             <span>NO CAMERA</span>
@@ -184,7 +181,14 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
             </p>
           )}
         </div>
-        <div className="relative z-[1]">
+        <div className="min-w-0">
+          <Link
+            href={signedIn ? '/talk' : '/signin'}
+            className="living-door front-pair"
+            aria-label={signedIn ? 'Talk to Xorics' : 'Get started'}
+          >
+            <Living state="idle" size="100%" />
+          </Link>
           <Example />
         </div>
       </section>
@@ -192,23 +196,24 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
       {/* ---- Xorics, there to talk to (23 October) -------------------------
           His words: "why are we not even highlighting" it - and it is not only
           for doubts. Right under the first screen: when nobody is free, you
-          are still not thinking alone. */}
+          are still not thinking alone. Drawn the way Home draws Xorics' door. */}
       <section id="xorics" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <div className="card xo-hero">
-          <Living state="idle" size="clamp(112px, 18vw, 188px)" />
+        <div className="xo-hero">
+          <span className="tape" aria-hidden />
+          <Living state="idle" size="clamp(150px, 20vw, 230px)" />
           <div className="relative min-w-0">
-            <p className="t-label" style={{ color: 'var(--accent)' }}>
-              NOBODY FREE? TALK TO XORICS
+            <p className="hand" style={{ color: 'var(--on-accent)' }}>
+              nobody free? talk to xorics
             </p>
-            <h2 className="t-statement mt-3 max-w-[24ch] text-balance" style={{ fontWeight: 700 }}>
+            <h2 className="t-statement mt-2 max-w-[24ch] text-balance" style={{ fontWeight: 800 }}>
               A voice that talks it through with you, any time.
             </h2>
-            <p className="t-read mt-4 max-w-[54ch]" style={{ color: 'var(--on-ink-read)' }}>
+            <p className="t-read mt-4 max-w-[54ch]">
               A problem you cracked, one that&rsquo;s stuck, a rough contest, what to learn next. Talk the way
               you would to a friend: it answers out loud, waits while you think, and remembers what you talked
               about. It&rsquo;s an AI, and it says so.
             </p>
-            <p className="t-label mt-5 flex flex-wrap gap-x-6 gap-y-1" style={{ color: 'var(--on-ink-label)' }}>
+            <p className="t-label mt-5 flex flex-wrap gap-x-6 gap-y-1">
               <span>OUT LOUD</span>
               <span>WAITS WHILE YOU THINK</span>
               <span>EVERY CONVERSATION KEPT FOR YOU</span>
@@ -219,13 +224,13 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 
       {/* ---- how it works -------------------------------------------------- */}
       <section id="how" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          HOW IT WORKS
+        <p className="hand is-red is-tilt">
+          how it works
         </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
+        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
           Say it. We say it back. Talk it through.
         </h2>
-        <ol className="mt-10 grid gap-3 md:grid-cols-3">
+        <ol className="front-steps mt-10 grid gap-6 md:grid-cols-3 md:gap-8">
           <Step
             n="01"
             title="Say it out loud"
@@ -246,13 +251,13 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 
       {/* ---- what is built ------------------------------------------------- */}
       <section id="inside" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          FEATURES
+        <p className="hand is-red is-tilt">
+          what happens while you talk
         </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
+        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
           A lot happens while you just talk.
         </h2>
-        <div className="mt-10 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <Feature
             title="It hears the problem, not just the words"
             body="However it comes out, you get it back as a problem statement, and the first thing a partner will ask that you didn't say."
@@ -298,19 +303,17 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
           and the gaps in your ASSUMPTIONS only show up to a question you would
           never have asked yourself. */}
       <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          WHY IT WORKS
+        <p className="hand is-red is-tilt">
+          why it works
         </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
+        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
           Rubber duck debugging, with a duck that asks back.
         </h2>
-        <div className="mt-10 grid gap-3 md:grid-cols-2">
-          <div className="card flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8">
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
+          <div className="card front-duck flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8">
             <Duck />
             <div>
-              <h3 className="t-label" style={{ color: 'var(--on-ink-label)' }}>
-                THE RUBBER DUCK
-              </h3>
+              <h3 className="hand">the rubber duck</h3>
               <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
                 Say it out loud, step by step, and the gap in your logic often shows itself. Every room
                 starts there.
@@ -318,14 +321,11 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
             </div>
           </div>
           <div
-            className="card flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8"
-            style={{ borderColor: 'rgba(255, 74, 28, 0.4)' }}
+            className="card is-yours front-duck flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8"
           >
             <Duck asks />
             <div>
-              <h3 className="t-label" style={{ color: 'var(--accent)' }}>
-                THE DUCK THAT ASKS BACK
-              </h3>
+              <h3 className="hand is-red">the duck that asks back</h3>
               <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
                 A duck can&rsquo;t ask you anything. A person who sees it differently can ask what you&rsquo;d
                 never think to ask yourself.
@@ -337,13 +337,13 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 
       {/* ---- the name: his a ^ a = 0, where it explains itself -------------- */}
       <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          WHY XORICS
+        <p className="hand is-red is-tilt">
+          why the name
         </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
+        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
           Named after the one operator that rewards difference.
         </h2>
-        <div className="mt-10 grid gap-3 md:grid-cols-2">
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
           <div className="card p-6 md:p-8">
             <p className="hero-xor" aria-label="a XOR a equals 0.">
               a <span className="hero-op">^</span> a <span className="hero-op">=</span>{' '}
@@ -353,7 +353,7 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
               The same mind twice. Same assumptions, same blind spots. It cancels out.
             </p>
           </div>
-          <div className="card p-6 md:p-8" style={{ borderColor: 'rgba(255, 74, 28, 0.4)' }}>
+          <div className="card is-yours p-6 md:p-8">
             <p className="hero-xor" aria-label="a XOR b equals 1.">
               a <span className="hero-op">^</span> <span style={{ color: 'var(--accent)' }}>b</span>{' '}
               <span className="hero-op">=</span> <span style={{ color: 'var(--accent)' }}>1</span>
@@ -367,10 +367,10 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 
       {/* ---- what stays private -------------------------------------------- */}
       <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          PRIVATE BY DESIGN
+        <p className="hand is-red is-tilt">
+          private, by design
         </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 700 }}>
+        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
           Your room stays between the two of you.
         </h2>
         <div className="mt-10 grid gap-x-10 md:grid-cols-2 lg:grid-cols-4">
@@ -397,10 +397,10 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 
       {/* ---- questions: also what search engines and assistants quote ------- */}
       <section id="faq" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="t-label" style={{ color: 'var(--accent)' }}>
-          QUESTIONS
+        <p className="hand is-red is-tilt">
+          questions
         </p>
-        <h2 className="t-statement mt-3" style={{ fontWeight: 700 }}>
+        <h2 className="t-statement mt-3" style={{ fontWeight: 800 }}>
           Before you start
         </h2>
         <div className="mt-8 max-w-[860px]">
@@ -422,8 +422,13 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 
       {/* ---- the way in ---------------------------------------------------- */}
       <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <h2 className="t-statement max-w-[24ch] text-balance" style={{ fontWeight: 700 }}>
-          Bring the bug that ate your evening.
+        <Living state="idle" size={150} />
+        <h2 className="t-statement mt-6 max-w-[24ch] text-balance" style={{ fontWeight: 800 }}>
+          Bring the bug that{' '}
+          <span className="scribbled">
+            ate your evening.
+            <Scribble variant={2} />
+          </span>
         </h2>
         <div className="actions who mt-6">
           {signedIn ? (
@@ -440,7 +445,7 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 
       <footer
         className="mt-24 flex flex-col gap-5 px-5 py-10 md:flex-row md:items-center md:justify-between md:px-16"
-        style={{ borderTop: '1px solid var(--ink-rule)' }}
+        style={{ borderTop: '2px solid var(--ink-rule)' }}
       >
         <Link href="/" className="brand" style={{ fontSize: 18 }} aria-label="Xorics, home">
           <Mark size={20} />
@@ -543,17 +548,17 @@ const SAID_DONE = 220 + WORDS.filter((w) => !w.gap).length * WORD_STEP;
 function Example() {
   let word = 0;
   return (
-    <div className="hero-halo">
-      <div className="card w-full max-w-[560px] p-6 md:p-8">
-        <div className="flex items-center justify-between gap-4">
-          <p className="t-label" style={{ color: 'var(--accent)' }}>
-            01&nbsp; YOU SAY IT
-          </p>
-          <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-            AN EXAMPLE
-          </p>
+    <div className="relative">
+      <div className="front-card">
+        <span className="tape" aria-hidden />
+        <div className="front-beat justify-between">
+          <p className="hand">1. you say it</p>
+          <p className="t-label">AN EXAMPLE</p>
         </div>
-        <p className="t-read mt-3" style={{ color: 'var(--on-ink)' }}>
+        <p
+          className="t-read mt-3 pl-4"
+          style={{ color: 'var(--on-ink)', borderLeft: '3px solid var(--accent)' }}
+        >
           &ldquo;
           {WORDS.map(({ part, gap }, i) =>
             gap ? (
@@ -567,10 +572,11 @@ function Example() {
           &rdquo;
         </p>
 
-        <div className="settle rule-top mt-6 pt-5" style={{ animationDelay: `${SAID_DONE + 200}ms` }}>
-          <p className="t-label" style={{ color: 'var(--accent)' }}>
-            02&nbsp; WE SAY IT BACK
-          </p>
+        <div
+          className="settle mt-6 pt-5"
+          style={{ animationDelay: `${SAID_DONE + 200}ms`, borderTop: '1.5px dashed var(--ink-card-edge)' }}
+        >
+          <p className="hand">2. we say it back</p>
           <dl className="example-brief mt-3">
             {SAID_BACK.map(([label, line]) => (
               <div key={label} className="contents">
@@ -585,14 +591,15 @@ function Example() {
           </dl>
         </div>
 
-        <div className="settle rule-top mt-6 pt-5" style={{ animationDelay: `${SAID_DONE + 900}ms` }}>
+        <div
+          className="settle mt-6 pt-5"
+          style={{ animationDelay: `${SAID_DONE + 900}ms`, borderTop: '1.5px dashed var(--ink-card-edge)' }}
+        >
           <div className="flex items-center gap-3">
             <Mark size={22} />
-            <p className="t-label" style={{ color: 'var(--accent)' }}>
-              03&nbsp; BEFORE YOU SAY HELLO
-            </p>
+            <p className="hand">3. before you say hello</p>
           </div>
-          <p className="t-lede mt-3" style={{ fontWeight: 650, lineHeight: 1.3 }}>
+          <p className="t-lede mt-3" style={{ fontWeight: 700, lineHeight: 1.3 }}>
             Whoever you&rsquo;re paired with sees this first.
           </p>
           <p className="t-read mt-2" style={{ color: 'var(--on-ink-read)' }}>
@@ -609,10 +616,10 @@ function Example() {
 function Step({ n, title, body }: { n: string; title: string; body: string }) {
   return (
     <li className="card list-none p-6 md:p-7">
-      <p className="t-label" style={{ color: 'var(--accent)' }}>
-        {n}
+      <p className="front-num" aria-label={`Step ${Number(n)}`}>
+        {Number(n)}
       </p>
-      <h3 className="t-lede mt-3" style={{ fontWeight: 600 }}>
+      <h3 className="t-lede mt-4" style={{ fontWeight: 750 }}>
         {title}
       </h3>
       <p className="t-read mt-2 max-w-[38ch]">{body}</p>
@@ -806,7 +813,7 @@ function PickedMini() {
         PICKED FOR YOU
       </p>
       <p className="mini-line mt-2">Close to the one you solved on Tuesday, with a twist.</p>
-      <p className="mini-line mt-1" style={{ fontWeight: 700 }}>
+      <p className="mini-line mt-1" style={{ fontWeight: 800 }}>
         The shortest stretch that reaches a target
       </p>
       <p className="mini-label mt-2">OUT LOUD, NO CODE, NO MARKS</p>

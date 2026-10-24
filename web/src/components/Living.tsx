@@ -1,56 +1,69 @@
 'use client';
 
 /**
- * Xorics, there to talk to (23 October). The mark, alive: the brackets are
- * the room, the cream dot is you and the accent dot is the other mind - which,
- * when nobody else is here, is Xorics. His words: the product "looks so
- * static"; and a voice you can talk to should be at the heart of it, "not
- * just a tiny button". So the mark itself is the thing you talk to.
+ * The two of you, alive - the mark's two dots as characters (24 October).
  *
- * THE ORB, 23 October evening. His next words: "it looks like a 1980s
- * page... we are in this AI era". The mark sits inside a dark glass sphere
- * with light turning in it (globals.css, "the orb"): slow while it waits,
- * quick while it thinks, rings going out while it speaks, cream light lifting
- * with your voice and fire with its own.
+ * The brackets are the room, the cream dot is you and the orange one is the
+ * other mind - which, when nobody else is here, is Xorics. Until 23 October it
+ * was an orb of moving light; his verdict on that whole look was "AI slop",
+ * and from three directions he picked the Notebook (B): the dots get eyes,
+ * they look at the cursor and blink, Xorics hops when you reach for it, and a
+ * third dot - a person - peeks in when you reach for a person.
  *
- * The levels are read every frame from refs (`live-talking.ts`) and written
- * as two CSS numbers (--you, --xo) plus the dots' radii - never a React
- * render per frame. With no levels (Home, before a conversation) it only
- * breathes. Reduced motion: still.
+ * Calm where it matters (said to him before he chose): while you are talking
+ * to Xorics nothing hops or rolls its eyes. It looks at you while you talk,
+ * looks up while it thinks, and its mouth moves with its own voice. The
+ * levels are read every frame from refs (`live-talking.ts`) and written as two
+ * CSS numbers (--you, --xo) - never a React render per frame.
+ *
+ * Reduced motion: still, eyes ahead.
  */
 
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { BRACKETS, STROKE, THEM, YOU } from '@/lib/mark';
 
 export type LivingState = 'idle' | 'waking' | 'quiet' | 'you' | 'thinking' | 'xo' | 'off';
+
+/** The room, drawn by hand: two brackets with a little wobble in them. */
+const LEFT = 'M52 10 Q27 9 28 28 L27 96 Q27 115 52 113';
+const RIGHT = 'M148 10 Q173 9 172 28 L173 96 Q173 115 148 113';
+const YOU = { cx: 76, cy: 62 };
+const XO = { cx: 124, cy: 62 };
+const R = 24;
 
 export function Living({
   state,
   levels,
   size = 220,
   className,
+  follow,
+  lean = null,
+  labels = false,
 }: {
   state: LivingState;
   levels?: { you: MutableRefObject<number>; xo: MutableRefObject<number> };
+  /** Its width; the height follows. */
   size?: number | string;
   className?: string;
+  /** Eyes follow the cursor. On by default while idle. */
+  follow?: boolean;
+  /** What they are reaching for: Xorics hops, or a person peeks in. */
+  lean?: 'xo' | 'people' | null;
+  /** "you" and "xorics" written under the dots. */
+  labels?: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const you = useRef<SVGCircleElement>(null);
-  const them = useRef<SVGCircleElement>(null);
+  const watching = follow ?? state === 'idle';
 
   useEffect(() => {
     if (!levels) return;
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     let raf = 0;
     let y = 0;
     let x = 0;
     const frame = () => {
       y = y * 0.7 + levels.you.current * 0.3;
       x = x * 0.7 + levels.xo.current * 0.3;
-      you.current?.setAttribute('r', (YOU.r * (1 + 0.7 * y)).toFixed(3));
-      them.current?.setAttribute('r', (THEM.r * (1 + 0.6 * x)).toFixed(3));
-      root.current?.style.setProperty('--you', y.toFixed(3));
+      root.current?.style.setProperty('--you', Math.min(1, y * 1.2).toFixed(3));
       root.current?.style.setProperty('--xo', Math.min(1, x * 1.4).toFixed(3));
       raf = requestAnimationFrame(frame);
     };
@@ -58,35 +71,106 @@ export function Living({
     return () => cancelAnimationFrame(raf);
   }, [levels]);
 
+  // The eyes find the cursor: a pointer anywhere on the page, at most a few
+  // units off centre. One listener, one frame at a time.
+  useEffect(() => {
+    if (!watching) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia?.('(hover: hover)').matches) return;
+    let raf = 0;
+    let px = 0;
+    let py = 0;
+    const move = (e: PointerEvent) => {
+      px = e.clientX;
+      py = e.clientY;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const el = root.current;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const dx = px - (r.left + r.width / 2);
+        const dy = py - (r.top + r.height / 2);
+        const d = Math.max(1, Math.hypot(dx, dy));
+        const k = Math.min(4, d / 60) / d;
+        el.style.setProperty('--lx', (dx * k).toFixed(2));
+        el.style.setProperty('--ly', (dy * k * 0.8).toFixed(2));
+      });
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', move);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [watching]);
+
+  // Room for the person who peeks in - only where they can (Home's hero).
+  const width = labels ? 216 : 200;
+  const height = labels ? 146 : 124;
   return (
     <div
       ref={root}
       className={`living${className ? ` ${className}` : ''}`}
       data-state={state}
-      style={{ width: size, height: size }}
+      data-lean={lean ?? undefined}
+      data-follow={watching ? 'on' : undefined}
+      style={{ width: size }}
       aria-hidden
     >
-      <div className="orb">
-        <span className="orb-aura" />
-        <span className="orb-body" />
-        <span className="orb-swirl" />
-        <span className="orb-swirl is-back" />
-        <span className="orb-ring" />
-        <span className="orb-ring is-late" />
-      </div>
-      <svg viewBox="1 1 30 30" width="100%" height="100%" focusable={false}>
-        <path
-          className="living-room"
-          d={BRACKETS}
-          pathLength={100}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={STROKE * 0.62}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle ref={you} className="living-you" cx={YOU.cx} cy={YOU.cy} r={YOU.r} fill="currentColor" />
-        <circle ref={them} className="living-them" cx={THEM.cx} cy={THEM.cy} r={THEM.r} fill="var(--accent)" />
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" focusable={false}>
+        <path className="lv-room" d={LEFT} pathLength={100} />
+        <path className="lv-room" d={RIGHT} pathLength={100} />
+
+        {/* A person, peeking in from beside the room. */}
+        {labels && (
+          <g className="lv-peek">
+            <circle cx={198} cy={64} r={14} className="lv-peek-body" />
+            <g className="lv-look">
+              <ellipse cx={193} cy={62} rx={2.2} ry={3.2} className="lv-peek-eye" />
+              <ellipse cx={203} cy={62} rx={2.2} ry={3.2} className="lv-peek-eye" />
+            </g>
+          </g>
+        )}
+
+        <g className="lv-you">
+          <circle cx={YOU.cx} cy={YOU.cy} r={R} className="lv-body" />
+          <g className="lv-look">
+            <g className="lv-eyes">
+              <ellipse cx={YOU.cx - 7.5} cy={YOU.cy - 2} rx={3.4} ry={5} className="lv-eye" />
+              <ellipse cx={YOU.cx + 7.5} cy={YOU.cy - 2} rx={3.4} ry={5} className="lv-eye" />
+            </g>
+          </g>
+        </g>
+
+        <g className="lv-xo">
+          <g className="lv-hop">
+            <circle cx={XO.cx} cy={XO.cy} r={R} className="lv-body" />
+            <g className="lv-look">
+              <g className="lv-eyes">
+                <ellipse cx={XO.cx - 7.5} cy={XO.cy - 2} rx={3.4} ry={5} className="lv-eye" />
+                <ellipse cx={XO.cx + 7.5} cy={XO.cy - 2} rx={3.4} ry={5} className="lv-eye" />
+              </g>
+            </g>
+            <ellipse cx={XO.cx} cy={XO.cy + 10.5} rx={4.6} ry={3.4} className="lv-mouth" />
+          </g>
+          {/* Thinking: three small dots going up, one after another. */}
+          <g className="lv-think">
+            <circle cx={140} cy={30} r={2.2} />
+            <circle cx={147} cy={22} r={2.8} />
+            <circle cx={156} cy={13} r={3.4} />
+          </g>
+        </g>
+
+        {labels && (
+          <g className="lv-labels">
+            <text x={YOU.cx} y={140} textAnchor="middle">
+              you
+            </text>
+            <text x={XO.cx - 20} y={140} className="lv-label-xo">
+              {lean === 'xo' ? 'xorics! let’s go' : 'xorics'}
+            </text>
+          </g>
+        )}
       </svg>
     </div>
   );

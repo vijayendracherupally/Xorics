@@ -403,7 +403,7 @@ function TalkNow({ alone, onTalk }: { alone: boolean; onTalk: () => void }) {
   const available = useTalkAvailable();
   return (
     <section className="settle card on-paper flex flex-col gap-4 p-5 md:flex-row md:items-center md:p-6">
-      <Living state="idle" size={72} className="living-on-paper" />
+      <Living state="idle" size={120} />
       <div className="flex-1">
         <p className="eyebrow">{alone ? 'NOBODY FREE THIS MINUTE' : 'WHILE YOU WAIT'}</p>
         <p className="t-lede mt-2" style={{ fontWeight: 650 }}>

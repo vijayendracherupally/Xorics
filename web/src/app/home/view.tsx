@@ -57,6 +57,16 @@
  * that only ever spoke to one of the two was the imbalance in miniature.
  * Under them: your conversations, your week beside your people, write-ups.
  *
+ * 24 OCTOBER - THE NOTEBOOK. His words: the look had become "AI slop" and Home
+ * was "really very static... one straightforward PDF". He picked B from three
+ * directions he could feel, dark by default. Home is a desk now: the date and
+ * the greeting written up top with the name underlined by hand, the two of
+ * you (the mark's dots, with eyes) watching the cursor, and the same two
+ * doors drawn as cards taped down - Xorics hops when you reach for it, a
+ * person peeks in when you reach for a person. Your conversations are index
+ * cards, your week is the days you talked circled by hand, new write-ups are
+ * sticky notes. Everything on it is real: no feature cards, no glow.
+ *
  * It still routes. Away for a few days with things on the record means the
  * return screen is the one thing offered, so neither screen has to know about
  * the other.
@@ -65,11 +75,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Aurora } from '@/components/Aurora';
 import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
 import { Living } from '@/components/Living';
-import { Mark } from '@/components/Mark';
+import { RINGS, Scribble } from '@/components/Scribble';
 import { STARTERS } from '@/lib/live-talk';
 import { startTalk, useTalkAvailable, type TalkStart } from '@/lib/talk-entry';
 import { agoOf, lengthOf, rhythm, stillOpen as stillOpenTalks } from '@/lib/talk-list';
@@ -244,14 +253,13 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
   const forYou =
     Boolean(owed) ||
     returning ||
-    Boolean(room) ||
     Boolean(picked) ||
     (!owed && stillOpen.length > 0) ||
     todo.length > 0 ||
     Boolean(nudge);
 
   return (
-    <main className="flex min-h-screen shrink-0 flex-col pb-16">
+    <main className="nb-home flex min-h-screen shrink-0 flex-col pb-20">
       <Hero
         username={username}
         now={now}
@@ -262,34 +270,26 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
         onTalk={(s) => router.push(startTalk(s))}
       />
 
-      <div className="home-body">
-        {/* What needs them, before anything else: a room owed an answer, their
-            room, the engine's offer, an open doubt, set-up, a reminder. */}
-        {forYou && (
-          <section className="rise rise-2 mx-auto flex w-full max-w-[720px] flex-col gap-4 [&>*]:max-w-none">
-            {owed ? (
-              <Owed seconds={owed.seconds} />
-            ) : returning ? (
-              <Returning away={away ?? 0} />
-            ) : room ? (
-              <YourRoom room={room} now={now} />
-            ) : null}
-            {picked && <PickedForYou picked={picked} onNotNow={() => dismiss(userId)} />}
-            {!owed && stillOpen.map((o) => <StillOpen key={keyOf(o)} open={o} />)}
-            {todo.length > 0 && <SetUp todo={todo} />}
-            {nudge && <Reminder what={nudge.what} because={nudge.because} onClear={() => clearNudge(userId)} />}
-          </section>
-        )}
-
-        {talks.length > 0 && <Recent talks={talks} now={now} />}
-
-        <section className="home-pair rise rise-4">
-          <Week talks={talks} now={now} />
-          <Together people={people} onEnter={enter} onNew={() => enter(generateRoomCode())} />
+      {/* What needs them, before anything else: a room owed an answer, the
+          engine's offer, an open doubt, set-up, a reminder. (Their own room
+          is the sticky note on the person's door.) */}
+      {forYou && (
+        <section className="nb-needs rise rise-3 [&>*]:max-w-none">
+          {owed ? <Owed seconds={owed.seconds} /> : returning ? <Returning away={away ?? 0} /> : null}
+          {picked && <PickedForYou picked={picked} onNotNow={() => dismiss(userId)} />}
+          {!owed && stillOpen.map((o) => <StillOpen key={keyOf(o)} open={o} />)}
+          {todo.length > 0 && <SetUp todo={todo} />}
+          {nudge && <Reminder what={nudge.what} because={nudge.because} onClear={() => clearNudge(userId)} />}
         </section>
+      )}
 
+      {talks.length > 0 && <Recent talks={talks} now={now} />}
+
+      <section className="nb-under rise rise-4">
+        <Week talks={talks} now={now} />
+        <Together people={people} onEnter={enter} onNew={() => enter(generateRoomCode())} />
         <Latest />
-      </div>
+      </section>
     </main>
   );
 }
@@ -297,10 +297,15 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
 /** What time of day it is where they are, the way a person would say it. */
 function greeting(now: number): string {
   const hour = new Date(now).getHours();
-  if (hour >= 5 && hour < 12) return 'Good morning';
-  if (hour >= 12 && hour < 17) return 'Good afternoon';
-  if (hour >= 17 && hour < 22) return 'Good evening';
+  if (hour >= 5 && hour < 12) return 'Morning';
+  if (hour >= 12 && hour < 17) return 'Afternoon';
+  if (hour >= 17 && hour < 22) return 'Evening';
   return 'Up late';
+}
+
+/** Today, written the way you'd write it at the top of a page. */
+function dated(now: number): string {
+  return new Date(now).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).toLowerCase();
 }
 
 /** Their name the way a person writes it. */
@@ -309,66 +314,19 @@ function named(username: string): string {
 }
 
 /**
- * Who it can be talked through with, typed out one after another. Both of
- * them, by name: his words, 23 Oct night - "our first priority is still
- * talking to people... we gotta give priority to both of these."
- */
-const WITH = ['with Xorics, right now.', 'with someone on your path.', 'till it clicks.'];
-
-/**
- * The words after "Talk it through", typed and taken back like somebody
- * thinking of what to say. Drawn whole first (and on the server), so a still
- * screen - reduced motion - shows a full sentence, never half a word.
- */
-function Typed({ phrases }: { phrases: string[] }) {
-  const [i, setI] = useState(0);
-  const [n, setN] = useState(phrases[0].length);
-  const [back, setBack] = useState(false);
-  useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const word = phrases[i];
-    const wait = !back ? (n < word.length ? 38 + Math.random() * 42 : 2600) : n > 0 ? 18 : 260;
-    const t = setTimeout(() => {
-      if (!back) {
-        if (n < word.length) setN(n + 1);
-        else setBack(true);
-      } else if (n > 0) setN(n - 1);
-      else {
-        setBack(false);
-        setI((i + 1) % phrases.length);
-      }
-    }, wait);
-    return () => clearTimeout(t);
-  }, [i, n, back, phrases]);
-  return (
-    <>
-      <span className="typed">{phrases[i].slice(0, n)}</span>
-      <span className="typed-caret" aria-hidden />
-    </>
-  );
-}
-
-/** Light that follows the cursor across a card (`.spot`). */
-function followLight(e: React.PointerEvent<HTMLElement>) {
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
-  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
-}
-
-/**
- * THE HERO, AS TWO DOORS - 23 October, night. Earlier that evening Home opened
- * on Xorics alone (the orb, a box to talk into, ways to start), and a person
- * was a card two screens down. His words after using it: "when I come to the
- * home screen, I just can't see the post a doubt, talk to a person... the
- * first thing anyone sees is this one. I understand your intention, but I
- * think we gotta give priority to both of these."
+ * THE HERO: THE DATE, YOU, AND TWO DOORS.
  *
- * So the first thing on Home is the choice, and both sides of it are the same
- * size, side by side at every width - a phone too, the way Uber puts Ride and
- * Package next to each other: XORICS, any time (the orb; one press and it is
- * talking), and A PERSON (the mark - two in a room - with a light for every
- * room open now; one press to say the doubt and put it up). Each is one press
- * from Home, the same as before; neither is under the other.
+ * 23 October, night - his words: "when I come to the home screen, I just
+ * can't see the post a doubt, talk to a person... we gotta give priority to
+ * both of these." So the first thing on Home is the choice, both sides the
+ * same size: XORICS, any time (one press and it is talking), and A PERSON
+ * (one press to say the doubt and put it up).
+ *
+ * 24 October - the Notebook (his pick, B). The two doors are cards taped to
+ * the desk, the Xorics one in the accent, the person's drawn in the line;
+ * side by side from 640px, stacked on a phone with both above the fold (the
+ * phone he was shown). Reaching for one tells the two of you up top: Xorics
+ * hops ("let's go"), or a person peeks into the room.
  */
 function Hero({
   username,
@@ -389,119 +347,138 @@ function Hero({
 }) {
   const available = useTalkAvailable();
   const open = stillOpenTalks(talks).slice(0, 2);
+  const [lean, setLean] = useState<'xo' | 'people' | null>(null);
   return (
-    <section className="home-hero">
-      <Aurora />
-      <p className="home-hello rise">
-        {greeting(now)}
-        {username ? `, ${named(username)}` : ''}
-      </p>
-      <h1 className="home-title rise rise-1">
-        Talk it through <Typed phrases={WITH} />
-      </h1>
+    <section>
+      <div className="nb-hero">
+        <div className="min-w-0">
+          <p className="hand is-red is-tilt">{dated(now)}</p>
+          <h1 className="nb-hello">
+            <span className="drop">{greeting(now)}</span>
+            {username ? (
+              <>
+                <span className="drop">,</span>{' '}
+                <span className="scribbled">
+                  <span className="drop" style={{ animationDelay: '110ms' }}>
+                    {named(username)}.
+                  </span>
+                  <Scribble />
+                </span>
+              </>
+            ) : (
+              <span className="drop">.</span>
+            )}
+          </h1>
+          <div className="nb-ask">
+            <span className="nb-pair-small">
+              <Living state="idle" size="100%" lean={lean} />
+            </span>
+            <p className="hand is-tilt" style={{ color: 'var(--on-ink)' }}>
+              what are we cracking today?
+            </p>
+            <svg width="58" height="40" viewBox="0 0 70 46" aria-hidden className="hidden sm:block">
+              <path d="M4 8 C 30 4, 52 14, 56 38 M44 30 L56 40 L64 26" pathLength={100} />
+            </svg>
+          </div>
+        </div>
+        <div className="nb-pair">
+          <Living state="idle" size="100%" labels lean={lean} />
+        </div>
+      </div>
 
-      <div className="doors rise rise-2">
-        <article className="door is-xo spot" onPointerMove={followLight}>
-          <button
-            type="button"
-            className="door-face"
-            onClick={() => onTalk({ about: 'open' })}
-            aria-label="Talk to Xorics now"
-            title="Talk to Xorics now"
-          >
-            <Living state="idle" size="var(--door-face)" />
-          </button>
-          <p className="door-kind">
-            <i className="door-dot is-xo" aria-hidden />
-            Xorics &middot; any time
-          </p>
-          <h2 className="door-title">Talk it through now</h2>
-          <p className="door-line">It listens, asks one thing at a time, and explains when you want it to.</p>
-          <div className="door-more">
+      <div className="nb-doors rise rise-1">
+        <article className="nb-door is-xo" onPointerEnter={() => setLean('xo')} onPointerLeave={() => setLean(null)}>
+          <span className="tape" aria-hidden />
+          <p className="hand">any time, day or night</p>
+          <h2 className="nb-door-title">Talk it through with Xorics</h2>
+          <p className="nb-door-line">Say it messy. It listens, asks one thing at a time, and explains when you ask.</p>
+          <div className="nb-tags">
             {open.map((t) => (
-              <button key={t.id} type="button" className="chip is-open" onClick={() => onTalk({ about: 'again', again: t.id })}>
-                Pick up: {short(t.open ?? '', 34)}
+              <button key={t.id} type="button" className="chip" onClick={() => onTalk({ about: 'again', again: t.id })}>
+                Pick up: {short(t.open ?? '', 30)}
               </button>
             ))}
-            {STARTERS.slice(0, open.length ? 2 : 4).map((s) => (
+            {STARTERS.slice(0, open.length ? 2 : 3).map((s) => (
               <button key={s.id} type="button" className="chip" onClick={() => onTalk({ about: s.id })}>
                 {s.label}
               </button>
             ))}
           </div>
           {available === false ? (
-            <p className="door-off">Not switched on yet</p>
+            <p className="nb-door-off">Not switched on yet</p>
           ) : (
-            <button type="button" className="btn btn-primary door-go" onClick={() => onTalk({ about: 'open' })}>
+            <button type="button" className="btn btn-paper nb-door-go" onClick={() => onTalk({ about: 'open' })}>
               <Icon name="mic" size={18} />
               Start talking
             </button>
           )}
         </article>
 
-        <PersonDoor count={count} room={room} owed={owed} now={now} />
+        <PersonDoor count={count} room={room} owed={owed} now={now} onLean={setLean} />
       </div>
     </section>
   );
 }
 
 /**
- * The other door: a person. The mark is the picture - brackets for the room,
- * your cream dot, their accent one breathing because nobody has come in yet -
- * and a small light round it for every room open right now: the real count,
- * never a decoration. Nobody here draws no lights; the words already say so.
+ * The other door: a person. What is on it is real - how many rooms are open
+ * this minute, and your own room as a sticky note with how long it has been
+ * up. Nobody here says so in words; nothing is drawn to look busy.
  */
-function PersonDoor({ count, room, owed, now }: { count: number | null; room: Doubt | null; owed: boolean; now: number }) {
+function PersonDoor({
+  count,
+  room,
+  owed,
+  now,
+  onLean,
+}: {
+  count: number | null;
+  room: Doubt | null;
+  owed: boolean;
+  now: number;
+  onLean: (l: 'people' | null) => void;
+}) {
   const n = count ?? 0;
   const go = owed
     ? { href: '/debrief', label: 'Your last room first' }
     : room
       ? { href: '/lobby', label: 'Go to your room' }
-      : { href: '/speak', label: 'Post a doubt' };
+      : { href: '/speak', label: 'Post your doubt' };
+  const note = owed
+    ? 'say how your last room went first'
+    : room
+      ? `your room is up · ${upFor(room.openedAt, now).toLowerCase()}`
+      : count === null
+        ? 'someone on your path'
+        : n === 0
+          ? 'no rooms open this minute'
+          : `${n} ${n === 1 ? 'room' : 'rooms'} open right now!`;
   return (
-    <article className="door is-person spot" onPointerMove={followLight}>
-      <Link href={go.href} className="door-face" aria-label={go.label} title={go.label}>
-        <span className="together" style={{ width: 'var(--door-face)', height: 'var(--door-face)' }} aria-hidden>
-          <Mark size={40} motion="wait" />
-          {Array.from({ length: Math.min(n, 8) }, (_, i) => {
-            const a = (i / Math.min(n, 8)) * Math.PI * 2 - Math.PI / 2;
-            return (
-              <i
-                key={i}
-                className="together-seat"
-                style={{
-                  left: `${50 + Math.cos(a) * 56}%`,
-                  top: `${50 + Math.sin(a) * 56}%`,
-                  animationDelay: `${i * 300}ms`,
-                }}
-              />
-            );
-          })}
-        </span>
-      </Link>
-      <p className="door-kind">
-        <i className={`live-dot${n > 0 || room ? ' is-on' : ''}`} aria-hidden />
-        {room
-          ? `Your room · up ${upFor(room.openedAt, now).toLowerCase()}`
-          : count === null
-            ? 'People · live'
-            : n === 0
-              ? 'No rooms open now'
-              : `${n} ${n === 1 ? 'room' : 'rooms'} open now`}
-      </p>
-      <h2 className="door-title">Talk to a person</h2>
-      <p className="door-line">
+    <article className="nb-door is-person" onPointerEnter={() => onLean('people')} onPointerLeave={() => onLean(null)}>
+      <span className="tape" aria-hidden />
+      <p className="hand">{note}</p>
+      <h2 className="nb-door-title">Talk to a person</h2>
+      <p className="nb-door-line">
         Post your doubt and someone on the same path walks in. Voice and screen, no camera, no real names.
       </p>
-      <div className="door-more">
-        <Link href="/lobby" className="chip">
-          See who&rsquo;s here
-        </Link>
-        <Link href="/experiences" className="chip">
-          Read write-ups
-        </Link>
-      </div>
-      <Link href={go.href} className="btn btn-cream door-go">
+      {room ? (
+        <div className="nb-slips">
+          <Link href="/lobby" className="sticky">
+            <span className="sticky-title">{short(room.asks[0] ?? room.said, 90)}</span>
+            <span className="sticky-foot">Your room &middot; up {upFor(room.openedAt, now).toLowerCase()}</span>
+          </Link>
+        </div>
+      ) : (
+        <div className="nb-tags">
+          <Link href="/lobby" className="chip">
+            See who&rsquo;s here
+          </Link>
+          <Link href="/experiences" className="chip">
+            Read write-ups
+          </Link>
+        </div>
+      )}
+      <Link href={go.href} className="btn btn-cream nb-door-go">
         <Icon name="rooms" size={18} />
         {go.label}
       </Link>
@@ -514,10 +491,10 @@ function short(s: string, n: number): string {
   return t.length <= n ? t : `${t.slice(0, n - 1).trimEnd()}…`;
 }
 
-/** The conversations they had, as cards to open or carry on. */
+/** The conversations they had, as index cards to open or carry on. */
 function Recent({ talks, now }: { talks: Talk[]; now: number }) {
   return (
-    <section className="rise rise-3">
+    <section className="nb-section rise rise-4">
       <div className="section-head">
         <h2 className="section-title">Pick up where you left off</h2>
         <Link href="/talks" className="section-link">
@@ -527,7 +504,7 @@ function Recent({ talks, now }: { talks: Talk[]; now: number }) {
       </div>
       <div className="convo-cards">
         {talks.slice(0, 6).map((t) => (
-          <Link key={t.id} href={`/talks/${t.id}`} className="card spot convo-card" onPointerMove={followLight}>
+          <Link key={t.id} href={`/talks/${t.id}`} className="card convo-card">
             <KindTag kind={t.source} />
             <span className="convo-card-title">{nameOf(t)}</span>
             {t.summary && <span className="convo-card-gist">{t.summary}</span>}
@@ -545,58 +522,50 @@ function Recent({ talks, now }: { talks: Talk[]; now: number }) {
 }
 
 /**
- * Their week, as it was: the days they talked and for how long. A fact about
- * their own week - never a score, never a streak to lose.
+ * Their week, written down: the last seven days, each one they talked circled
+ * by hand. A fact about their own week - never a score, never a streak to lose.
  */
 function Week({ talks, now }: { talks: Talk[]; now: number }) {
   const r = rhythm(talks, now);
-  const most = Math.max(10, ...r.days.map((d) => d.minutes));
+  let circled = 0;
   return (
-    <section className="card spot week" onPointerMove={followLight}>
-      <div className="section-head" style={{ marginBottom: 0 }}>
-        <h2 className="section-title">Your week</h2>
-        <Link href="/talks" className="section-link">
-          Conversations
-          <Icon name="arrow" size={16} />
-        </Link>
-      </div>
-      <div className="week-bars">
+    <section>
+      <h2 className="section-title">
+        Your week
+        <span className="hand is-red">the last seven days</span>
+      </h2>
+      <div className="nb-week-days">
         {r.days.map((d, i) => (
-          <div
+          <span
             key={d.day}
-            className={`week-bar${d.count ? ' has' : ''}${d.today ? ' is-today' : ''}`}
-            title={
-              d.count ? `${d.count} conversation${d.count === 1 ? '' : 's'}, ${d.minutes} min` : 'Nothing that day'
-            }
+            className={`nb-day${d.count ? ' has' : ''}${d.today ? ' is-today' : ''}`}
+            title={`${d.today ? 'Today' : d.label}: ${
+              d.count ? `${d.count} conversation${d.count === 1 ? '' : 's'}, ${d.minutes} min` : 'nothing'
+            }`}
           >
-            <b
-              style={{
-                ['--h' as string]: `${Math.max(6, (d.minutes / most) * 92)}px`,
-                animationDelay: `${i * 60}ms`,
-              }}
-            />
-            {d.today ? 'Today' : d.label}
-          </div>
+            {d.label.charAt(0)}
+            {d.count > 0 && (
+              <svg viewBox="0 0 40 36" aria-hidden>
+                <path d={RINGS[i % RINGS.length]} pathLength={100} style={{ animationDelay: `${900 + circled++ * 160}ms` }} />
+              </svg>
+            )}
+          </span>
         ))}
       </div>
-      {r.count > 0 ? (
-        <div className="week-stats">
-          <span className="stat">
-            <b>{r.count}</b>
-            <span>{r.count === 1 ? 'conversation' : 'conversations'}</span>
-          </span>
-          <span className="stat">
-            <b>{r.minutes}</b>
-            <span>minutes talked</span>
-          </span>
-          <span className="stat">
-            <b>{r.daysTalked}</b>
-            <span>{r.daysTalked === 1 ? 'day' : 'days'} this week</span>
-          </span>
-        </div>
-      ) : (
-        <p className="t-read">Your week starts with one conversation. Tell it what you did today.</p>
-      )}
+      <p className="nb-week-sum">
+        {r.count > 0 ? (
+          <>
+            <b>{r.count}</b> {r.count === 1 ? 'conversation' : 'conversations'}, <b>{r.minutes}</b> minutes, on{' '}
+            <b>{r.daysTalked}</b> {r.daysTalked === 1 ? 'day' : 'days'}.
+          </>
+        ) : (
+          'Your week starts with one conversation. Tell it what you did today.'
+        )}
+      </p>
+      <Link href="/talks" className="section-link mt-1">
+        Conversations
+        <Icon name="arrow" size={16} />
+      </Link>
     </section>
   );
 }
@@ -618,7 +587,7 @@ function Together({
   const [code, setCode] = useState('');
   const kept = people.kept.slice(0, 3);
   return (
-    <section className="card spot people-card" onPointerMove={followLight}>
+    <section className="card people-card">
       <div className="section-head" style={{ marginBottom: 0 }}>
         <h2 className="section-title">Your people</h2>
         <Link href="/lobby" className="section-link">
@@ -722,56 +691,20 @@ function Latest() {
   const shelf = useWriteups();
   const latest = useMemo(() => newestFirst(shelf.all).slice(0, 3), [shelf.all]);
   if (!shelf.ready || shelf.failed || latest.length === 0) return null;
+  // Sticky notes: what somebody stuck up about an interview they sat.
   return (
-    <section>
-      <div className="section-head">
-        <h2 className="section-title">New write-ups</h2>
-        <Link href="/experiences" className="section-link">
-          All write-ups
-          <Icon name="arrow" size={16} />
+    <section className="nb-notes">
+      {latest.slice(0, 2).map((w) => (
+        <Link key={w.id} href={`/experiences/${w.id}`} className="sticky">
+          <span className="hand block">new write-up</span>
+          <span className="sticky-title">{w.company}</span>
+          {summary(w).length > 0 && <span className="mt-1 block text-[15px]">{summary(w).join(' · ')}</span>}
         </Link>
-      </div>
-      <div className="convo-cards">
-        {latest.map((w) => (
-          <Link
-            key={w.id}
-            href={`/experiences/${w.id}`}
-            className="card spot convo-card is-short"
-            onPointerMove={followLight}
-          >
-            <span className="kind">
-              <i style={{ background: 'var(--on-ink-read)' }} />
-              Write-up
-            </span>
-            <span className="convo-card-title">{w.company}</span>
-            {summary(w).length > 0 && <span className="convo-card-gist">{summary(w).join(' · ')}</span>}
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** Your room is up. The one thing Home most needs to say when it is true. */
-function YourRoom({ room, now }: { room: Doubt; now: number }) {
-  return (
-    <section className="card is-yours max-w-[72ch] p-6 md:p-7">
-      <p className="eyebrow">
-        <span className="live-dot is-on" aria-hidden />
-        YOUR ROOM <b>UP {upFor(room.openedAt, now)}</b>
-      </p>
-      <div className="mt-4">
-        <DoubtCard asks={room.asks} said={room.said} brief={room.brief} />
-      </div>
-      <div className="actions mt-6">
-        <Link href="/lobby" className="btn btn-primary">
-          Go to the rooms
-          <Icon name="arrow" size={18} />
-        </Link>
-        <Link href="/speak" className="btn btn-secondary">
-          Say it differently
-        </Link>
-      </div>
+      ))}
+      <Link href="/experiences" className="section-link self-start">
+        All write-ups
+        <Icon name="arrow" size={16} />
+      </Link>
     </section>
   );
 }

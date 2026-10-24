@@ -29,6 +29,7 @@ import {
   joinPiece,
   newGate,
   partOfDay,
+  pickedOf,
   replyFrom,
   said,
   setupFor,
@@ -253,6 +254,30 @@ console.log('\nwho they are (his question, 23 Oct night)');
   ok('and never to read it back', /never read it back/i.test(told) && /you told me/i.test(told));
   ok('nobody to know: nothing said', !systemText({ intent: 'open', first: false, memory: [], now }).includes('WHO THEY ARE'));
   ok('it hears everything as English', /never translate/i.test(told));
+}
+
+console.log('\na problem picked for them (his report, 24 Oct)');
+{
+  const now = new Date('2026-10-24T14:00:00Z');
+  const raw = {
+    name: 'the longest calm stretch',
+    hook: 'You have been on sliding windows all week.',
+    statement: 'A day of readings. Find the longest run where the highest and lowest differ by at most k.',
+    crux: 'the window only ever needs to shrink from the left once it breaks',
+    idea: 'sliding window with two deques',
+    ask: ['what has to be true of a stretch for it to count?', '', 7],
+  };
+  const p = pickedOf(raw);
+  ok('a picked problem is read', p?.name === raw.name && p?.ask.length === 1, p);
+  ok('no name or statement: not one', pickedOf({ name: '', statement: 'x' }) === null && pickedOf('x') === null);
+  const told = systemText({ intent: 'open', first: false, memory: [], picked: p, now });
+  ok('it opens with the problem, not "what is on your mind"', /Think it through/.test(told) && !/ask what’s on their mind today/.test(told));
+  ok('it knows the problem and why', told.includes(raw.statement) && told.includes(raw.hook));
+  ok('the crux is private until found', /PRIVATE/.test(told) && told.includes(raw.crux));
+  ok('a hint, not the answer, after "I don\'t know"', /one small hint/i.test(told));
+  ok('it still teaches the idea at the end', /name the idea underneath/i.test(told));
+  ok('never a test', /never call it a test/i.test(told));
+  ok('nothing picked: nothing said about it', !systemText({ intent: 'open', first: false, memory: [], now }).includes('PICKED FOR THEM'));
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

@@ -782,6 +782,13 @@ function YourRoom({ room, now }: { room: Doubt; now: number }) {
  * named here - finding it is the point - only why this one, for them.
  */
 function PickedForYou({ picked, onNotNow }: { picked: Picked; onNotNow: () => void }) {
+  const router = useRouter();
+  // Straight to Xorics with the problem (24 Oct) - never the older watched
+  // page, with its microphone and box to type in, and no screen in between.
+  const think = () => {
+    const { id, name, hook, statement, crux, idea, ask } = picked;
+    router.push(startTalk({ about: 'open', picked: { id, name, hook, statement, crux, idea, ask } }));
+  };
   return (
     <section className="settle card on-paper max-w-[72ch] p-6 md:p-7">
       <p className="eyebrow">PICKED FOR YOU</p>
@@ -798,10 +805,10 @@ function PickedForYou({ picked, onNotNow }: { picked: Picked; onNotNow: () => vo
         <button type="button" onClick={onNotNow} className="btn-quiet">
           NOT NOW
         </button>
-        <Link href={`/assessment?picked=${encodeURIComponent(picked.id)}`} className="btn btn-primary">
-          Think it through
-          <Icon name="arrow" size={18} />
-        </Link>
+        <button type="button" onClick={think} className="btn btn-primary">
+          <Icon name="mic" size={18} />
+          Think it through with Xorics
+        </button>
       </div>
     </section>
   );

@@ -50,7 +50,7 @@ import {
 } from '@/lib/talk-entry';
 import { stamp } from '@/lib/talk-list';
 import { getTalk, memoryOf, useTalks, type Talk } from '@/lib/talks';
-import { consider } from '@/lib/use-checkin';
+import { complete, consider } from '@/lib/use-checkin';
 import { useLedger } from '@/lib/use-ledger';
 import { useUser } from '@/lib/use-user';
 import { LegacyTalk } from './legacy';
@@ -193,6 +193,7 @@ function LiveRoom({
         : {
             intent: continued ? 'again' : (begin?.about ?? 'open'),
             continued,
+            picked: begin?.picked ?? null,
             memory: memoryOf(talks.talks, begin?.again),
             about,
             first: talks.talks.length === 0,
@@ -222,13 +223,16 @@ function LiveRoom({
   const finish = useCallback(async () => {
     const talk = await t.end();
     setKept(talk);
+    // A picked problem talked through: the engine's quiet days start now, as
+    // they did when the old watched page ended.
+    if (talk && begin?.picked) complete(uid, begin.picked.idea);
     if (talk) {
       setNoting(true);
       const noted = await t.note(talk);
       setKept(noted);
       setNoting(false);
     }
-  }, [t]);
+  }, [t, begin, uid]);
 
   const decide = (o: Outcome) => {
     setOutcome(o);

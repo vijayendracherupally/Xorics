@@ -19,7 +19,7 @@
  */
 
 import { useSyncExternalStore } from 'react';
-import { voiceOf, type Intent, type VoiceId } from './live-talk';
+import { pickedOf, voiceOf, type Intent, type PickedTalk, type VoiceId } from './live-talk';
 
 const KEY = 'honest-room.talk.doubt';
 const START_KEY = 'honest-room.talk.start';
@@ -36,7 +36,12 @@ export const TALK_ABOUT_IT = '/talk?with=doubt';
  * Left here for the same reason as the doubt below - the address is not read
  * yet when the new page first draws - and only for a minute.
  */
-export type TalkStart = { about: Intent; again?: string };
+export type TalkStart = {
+  about: Intent;
+  again?: string;
+  /** Home's PICKED FOR YOU (24 Oct): the problem, thought through with Xorics; `id` and `idea` close the offer. */
+  picked?: PickedTalk & { id: string };
+};
 const START_FRESH_MS = 60_000;
 
 export function startTalk(s: TalkStart): string {
@@ -52,7 +57,13 @@ export function readStart(): TalkStart | null {
   try {
     const s = JSON.parse(sessionStorage.getItem(START_KEY) ?? 'null') as (Partial<TalkStart> & { at?: unknown }) | null;
     if (!s || typeof s.about !== 'string' || typeof s.at !== 'number' || Date.now() - s.at > START_FRESH_MS) return null;
-    return { about: s.about as Intent, again: typeof s.again === 'string' ? s.again : undefined };
+    const picked = pickedOf(s.picked);
+    const id = (s.picked as { id?: unknown } | undefined)?.id;
+    return {
+      about: s.about as Intent,
+      again: typeof s.again === 'string' ? s.again : undefined,
+      picked: picked && typeof id === 'string' ? { ...picked, id } : undefined,
+    };
   } catch {
     return null;
   }

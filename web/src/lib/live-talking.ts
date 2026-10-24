@@ -49,6 +49,7 @@ import {
   type Continued,
   type Intent,
   type Line,
+  type PickedTalk,
   type Remembered,
   type VoiceId,
   voicedSpan,
@@ -67,6 +68,8 @@ export type StartWith = {
   memory: Remembered[];
   /** Their own lines about themselves (/hello, and since): who it is talking to. */
   about?: string[];
+  /** A problem the engine picked for them, to think through out loud. */
+  picked?: PickedTalk | null;
   first: boolean;
 };
 
@@ -384,6 +387,7 @@ export function useLiveTalk(uid: string | null) {
           continued: w.continued ?? null,
           memory: w.memory,
           about: w.about ?? [],
+          picked: w.picked ?? null,
           first: w.first,
           handle: resume,
         }),

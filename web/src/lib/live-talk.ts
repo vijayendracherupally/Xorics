@@ -95,6 +95,31 @@ export type Carried = { said: string; problem?: string | null };
 /** An earlier conversation they chose to carry on. */
 export type Continued = { title: string; summary: string; lines: Line[] };
 
+/**
+ * A problem the engine picked for them (`checkin.ts`), talked through out loud
+ * with Xorics (24 Oct). His words: he pressed Home's "Think it through", then
+ * "Let's go", and "a different page opens up... typing with the mic. Why? We
+ * thought that we're gonna replace with the voice agent". So the press on Home
+ * opens Xorics with the problem, and the old watched page is not on the way.
+ */
+export type PickedTalk = { name: string; hook: string; statement: string; crux: string; idea: string; ask: string[] };
+
+/** A picked problem fit to hand the model, or null when it is not one. */
+export function pickedOf(v: unknown): PickedTalk | null {
+  if (!v || typeof v !== 'object') return null;
+  const p = v as Record<string, unknown>;
+  const s = (x: unknown, n: number) => (typeof x === 'string' ? cap(x, n) : '');
+  const out = {
+    name: s(p.name, 120),
+    hook: s(p.hook, 300),
+    statement: s(p.statement, 900),
+    crux: s(p.crux, 400),
+    idea: s(p.idea, 120),
+    ask: Array.isArray(p.ask) ? p.ask.map((a) => s(a, 200)).filter(Boolean).slice(0, 6) : [],
+  };
+  return out.name && out.statement ? out : null;
+}
+
 function cap(s: string, n: number): string {
   const t = s.replace(/\s+/g, ' ').trim();
   return t.length <= n ? t : `${t.slice(0, n - 1).trimEnd()}…`;
@@ -177,7 +202,20 @@ ENDING
 - If they want to stop, close warmly in a sentence. Don't stretch it out.`;
 
 /** What it says first, by the way they came in. The app sends START when the line opens. */
-function opening(o: { intent: Intent; first: boolean; when: string; remembered: boolean; carried?: Carried | null }): string {
+function opening(o: {
+  intent: Intent;
+  first: boolean;
+  when: string;
+  remembered: boolean;
+  carried?: Carried | null;
+  picked?: PickedTalk | null;
+}): string {
+  if (o.picked) {
+    return `HOW TO OPEN
+When the app sends ${START}, you speak first. They pressed "Think it through" on a problem you picked for them (below), so they're here to think it through out loud - never ask what's on their mind. ${
+      o.first ? 'This is the first time they’ve talked to you: say hi in a short sentence - you’re Xorics, an AI they can think things through with.' : 'Say hi in a few words.'
+    } Say in one sentence why you picked this one for them, in your own words, then tell them the problem simply, the way you'd say it to a friend, and ask how they'd start. Under sixty words in all.`;
+  }
   const hello = o.first
     ? `This is the first time they've talked to you. Say hi in one or two short sentences: you're Xorics, an AI they can talk to about anything they're coding or learning, any time.`
     : `You've talked before. Greet them like a friend who remembers them - one short sentence, no introduction.${
@@ -235,6 +273,29 @@ export function aboutOf(lines: unknown): string[] {
 }
 
 /**
+ * What it knows about a picked problem, and how this conversation differs from
+ * a doubt: they came to think it through themselves, so the idea stays private
+ * until they find it or ask for it - and the ending still teaches it.
+ */
+function pickedText(p: PickedTalk): string {
+  return `THE PROBLEM YOU PICKED FOR THEM: ${p.name}
+Why this one, for them: ${p.hook || 'it fits what they have been working on.'}
+The problem: ${p.statement}
+
+What it turns on - PRIVATE: never say it, hint at it in the opening, or name the technique until they've found it or asked you to explain: ${p.crux || p.idea}. The idea underneath: ${p.idea}.${
+    p.ask.length ? `\nQuestions worth asking when they stall, in the order they become useful:\n${p.ask.map((a) => `- ${a}`).join('\n')}` : ''
+  }
+
+THIS CONVERSATION IS DIFFERENT FROM A DOUBT. They came to think this one through themselves, so here "help right away" does not apply:
+- Let them think out loud. Follow their reasoning and take it seriously - a wrong turn shows you how they think.
+- When they have an idea, even a slow one, take it: say what's right about it, then one question that moves it on.
+- "I don't know", "no idea" or "give me a hint": NO QUESTION in that reply. Give one small hint as a plain statement ("here's a nudge: ...") - a step, never the whole idea - and let them think.
+- "I don't know" a second time, "just tell me", "explain it" or they've clearly had enough: explain it right away, plainly, a bit at a time - never a question first.
+- When they get there - or once you've explained it - say exactly what they got right, then in a few sentences name the idea underneath, how problems like this are usually cracked, and one specific thing they did well in how they thought.
+- No marks, no scores, never call it a test. Two friends thinking about a puzzle.`;
+}
+
+/**
  * Everything it is told, built on our server and locked into the browser's
  * token. Their username is never in it (/privacy: never sent to a model).
  */
@@ -245,10 +306,22 @@ export function systemText(o: {
   about?: string[];
   carried?: Carried | null;
   continued?: Continued | null;
+  picked?: PickedTalk | null;
   now: Date;
 }): string {
   const memory = o.memory.slice(0, REMEMBER);
-  const parts = [WHO, opening({ intent: o.intent, first: o.first, when: partOfDay(o.now), remembered: memory.length > 0, carried: o.carried })];
+  const parts = [
+    WHO,
+    opening({
+      intent: o.intent,
+      first: o.first,
+      when: partOfDay(o.now),
+      remembered: memory.length > 0,
+      carried: o.carried,
+      picked: o.picked,
+    }),
+  ];
+  if (o.picked) parts.push(pickedText(o.picked));
   const about = aboutOf(o.about ?? []);
   if (about.length > 0) {
     parts.push(

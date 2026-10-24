@@ -12,9 +12,12 @@
  *
  * Calm where it matters (said to him before he chose): while you are talking
  * to Xorics nothing hops or rolls its eyes. It looks at you while you talk,
- * looks up while it thinks, and its mouth moves with its own voice. The
- * levels are read every frame from refs (`live-talking.ts`) and written as two
- * CSS numbers (--you, --xo) - never a React render per frame.
+ * looks up while it thinks, and swells a little with its own voice. NO MOUTH:
+ * the first version opened one while it spoke, and his words were that it
+ * "really damages the entire perspective of that logo" - these are the mark's
+ * two dots, and they stay that. The levels are read every frame from refs
+ * (`live-talking.ts`) and written as two CSS numbers (--you, --xo) - never a
+ * React render per frame.
  *
  * Reduced motion: still, eyes ahead.
  */
@@ -151,7 +154,6 @@ export function Living({
                 <ellipse cx={XO.cx + 7.5} cy={XO.cy - 2} rx={3.4} ry={5} className="lv-eye" />
               </g>
             </g>
-            <ellipse cx={XO.cx} cy={XO.cy + 10.5} rx={4.6} ry={3.4} className="lv-mouth" />
           </g>
           {/* Thinking: three small dots going up, one after another. */}
           <g className="lv-think">

@@ -3473,103 +3473,77 @@ textarea.field {
   padding-block: 10px;
 }
 
-/* ---- the conversation screen (23 October) ----------------------------------
- * app/talk/page.tsx. The mark in the middle, what is being said under it - its
- * words on paper, theirs on ink - and everything said beside it on a laptop,
- * folded under it on a phone. */
-.talk-stage {
-  display: grid;
-  flex: 1;
-  gap: 24px;
-  padding: 8px 20px 0;
+/* ---- the conversation screen: ONE THREAD (24 October, later) -------------
+ * app/talk/page.tsx. His words: "to see what's happening in the entire
+ * conversation I have to travel through the end of the website... it feels
+ * messy." It was drawn twice - the current turn as big captions under the
+ * mark, and the whole of it in a second panel, beside on a laptop and folded
+ * away at the foot of the page on a phone - and the page itself scrolled, so
+ * each new line pulled everything down. Now it is a chat: the two of you at
+ * the top (large until anybody has spoken, then small), one thread under them
+ * with the newest line just above the controls, older lines scrolling up
+ * under a fade, and the screen itself never moves. */
+.talk-live {
+  display: flex;
+  height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+}
+.shell-main > main.talk-live {
   min-height: 0;
 }
-@media (min-width: 1024px) {
-  .talk-stage {
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
-    padding: 8px var(--gutter) 0;
-    gap: 40px;
-  }
+.talk-face {
+  width: clamp(210px, 34vh, 340px);
+  margin: clamp(8px, 3vh, 36px) auto 0;
+  flex-shrink: 0;
+  transition: width 560ms var(--spring);
 }
-.talk-main {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  padding-top: clamp(4px, 2vh, 28px);
+.talk-live[data-begun='true'] .talk-face {
+  width: clamp(110px, 14vh, 150px);
+  margin-top: 6px;
 }
-.talk-now {
+.talk-thread {
   display: flex;
   width: 100%;
-  max-width: 60ch;
+  max-width: 780px;
+  min-height: 0;
+  flex: 1;
   flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  margin-top: clamp(12px, 3vh, 32px);
+  gap: 12px;
+  margin: 0 auto;
+  padding: 18px 20px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.talk-thread::-webkit-scrollbar {
+  display: none;
+}
+/* Short conversations sit just above the controls, as a chat does. */
+.talk-thread > :first-child {
+  margin-top: auto;
+}
+.talk-thread[data-above='true'] {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 64px);
+}
+.talk-thread .bubble.is-xo {
+  max-width: 92%;
+  font-size: 17.5px;
+  line-height: 1.5;
+}
+.talk-thread .bubble.is-you {
+  max-width: 82%;
+}
+.talk-thread .hint {
+  align-self: center;
   text-align: center;
 }
-.talk-said {
+.talk-where {
+  position: relative;
   width: 100%;
-  padding: 20px 24px;
-  text-align: left;
-}
-.talk-you {
-  max-width: 52ch;
-  text-wrap: balance;
-}
-.talk-said-all {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  align-self: start;
-}
-.talk-said-all.is-empty {
-  display: none;
-}
-.talk-said-all .panel-head {
-  cursor: pointer;
-  background: none;
-  text-align: left;
-}
-.talk-lines {
-  display: none;
-  max-height: 40vh;
-  flex-direction: column;
-  gap: 14px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-.talk-said-all.is-open .talk-lines {
-  display: flex;
-}
-@media (min-width: 1024px) {
-  .talk-said-all {
-    position: sticky;
-    top: 16px;
-    max-height: calc(100dvh - 220px);
-  }
-  .talk-said-all .panel-head {
-    cursor: default;
-  }
-  .talk-lines {
-    display: flex;
-    max-height: none;
-    flex: 1;
-  }
-}
-.talk-line {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.talk-line .t-label {
-  color: var(--on-ink-faint);
-}
-.talk-line.is-xo .t-label {
-  color: var(--accent);
-}
-.talk-line.is-you .t-read {
-  color: var(--on-ink-read);
+  max-width: 780px;
+  margin: 0 auto;
 }
 
 /* A sheet over the screen: the voices. From the bottom on a phone. */
@@ -3748,6 +3722,12 @@ textarea.field {
 /* ---- the desk: a dot grid, a little grain, nothing glowing ---- */
 html {
   color-scheme: dark;
+  /* The page's own scrollbar: thin, in the desk's colour, and its room kept
+     always - so a screen that starts to scroll (a conversation growing) never
+     shifts everything sideways by its width (his note, 24 Oct). */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-edge) transparent;
 }
 body {
   background-color: var(--ink);
@@ -3872,6 +3852,9 @@ button.sticky:hover {
   filter: none;
   rotate: 0deg !important;
   transform: scale(1.03);
+}
+.sticky .hand {
+  color: var(--on-sticky);
 }
 .sticky-title {
   display: block;
@@ -4498,15 +4481,13 @@ a.chip:active {
 .lv-xo .lv-body {
   fill: var(--accent);
 }
-.lv-eye,
-.lv-mouth {
+.lv-eye {
   fill: var(--ink);
 }
 .lv-you,
 .lv-xo,
 .lv-hop,
 .lv-eyes,
-.lv-mouth,
 .lv-peek,
 .lv-think circle {
   transform-box: fill-box;
@@ -4543,11 +4524,6 @@ a.chip:active {
 .lv-xo {
   transform: scale(calc(1 + var(--xo) * 0.1));
   transition: transform 90ms linear;
-}
-.lv-mouth {
-  opacity: 0;
-  transform: scaleY(calc(0.3 + var(--xo) * 1.3));
-  transition: opacity 200ms var(--ease);
 }
 .lv-think circle {
   fill: var(--line);
@@ -4634,10 +4610,6 @@ a.chip:active {
 }
 .living[data-state='thinking'] .lv-think circle:nth-child(3) {
   animation-delay: 360ms;
-}
-/* Speaking: its mouth moves with its voice. */
-.living[data-state='xo'] .lv-mouth {
-  opacity: 1;
 }
 /* Microphone off: your eyes close - you are out of the room for now. */
 .living[data-state='off'] .lv-you {
@@ -5447,6 +5419,43 @@ a.chip:active {
   font-size: 12px;
   color: var(--on-ink-faint);
 }
+/* Newer lines below while you read back up: a small note to jump down,
+   instead of the list pulling you away from what you were reading. */
+.talk-latest {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 2;
+  padding: 4px 12px 5px;
+  border: 1.5px solid var(--on-sticky);
+  background: var(--sticky);
+  color: var(--on-sticky);
+  font-family: var(--hand);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.45);
+  translate: -50% 0;
+  rotate: -2deg;
+  cursor: pointer;
+  animation: rise 360ms var(--spring) both;
+}
+.talk-latest:hover {
+  filter: none;
+  rotate: 0deg;
+}
+/* The turn being said right now: its words drop in, the bubble drawn in a
+   dashed line until the turn is done. */
+.caption-words > span {
+  display: inline-block;
+  animation: word-in 320ms var(--spring) both;
+}
+.bubble.is-live {
+  border-style: dashed;
+}
+.bubble.is-you.is-live {
+  color: var(--on-ink-read);
+}
 
 /* ==== You (app/record) and Account (app/account) ==== */
 .profile-hero {
@@ -5953,6 +5962,105 @@ mark.hit {
 .gist-card {
   padding: 22px 24px;
 }
+/* One conversation, read back (talks/[id]): a slim head that stays, the note
+   and what was left open as two small notes, the thread, the way on pinned. */
+.read-top {
+  position: sticky;
+  top: var(--top-h);
+  z-index: 25;
+  display: flex;
+  width: 100%;
+  max-width: 820px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px 12px 12px;
+  border-bottom: 2px solid var(--ink-rule);
+  background: rgb(19 17 14 / 0.95);
+}
+@media (min-width: 768px) {
+  .read-top {
+    padding: 22px 20px 14px;
+  }
+}
+.read-title {
+  font-size: clamp(19px, 2.2vw, 26px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--on-ink);
+}
+.read-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 5px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--on-ink-faint);
+}
+.read-meta .kind {
+  padding: 1px 8px;
+  font-size: 12px;
+}
+.read-thread {
+  display: flex;
+  width: 100%;
+  max-width: 820px;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+  padding: 22px 20px 40px;
+}
+@media (min-width: 768px) {
+  .read-thread {
+    padding: 28px 24px 48px;
+  }
+}
+.read-notes {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 768px) {
+  .read-notes {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.card.read-gist {
+  padding: 14px 18px 16px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--on-paper);
+}
+.sticky.read-open {
+  rotate: 1.2deg;
+}
+.read-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--on-sticky);
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.read-done:hover {
+  filter: none;
+  text-decoration-color: var(--accent);
+}
+.action-bar.read-foot {
+  width: 100%;
+  max-width: 820px;
+}
+@media (min-width: 768px) {
+  .action-bar.read-foot {
+    justify-content: center;
+  }
+}
 .toast {
   position: fixed;
   left: 50%;
@@ -6010,167 +6118,349 @@ mark.hit {
   }
 }
 
-/* ==== The front page (components/Landing.tsx) ==== */
+/* ==== The front page (components/Landing.tsx) ====
+ * 24 October, later: rebuilt, and cut. His words: Home was "really cool",
+ * the front page "really not so cool", with "a lot of content". So it says
+ * one thing per screen at Home's scale: the headline and the two of you;
+ * the same two taped doors Home opens on; his example as a sticky note, an
+ * index card and a talk; the name and the duck as one idea; everything else
+ * ticked off on one card; questions; the way in. Below the first screen each
+ * part settles in as it is scrolled to, and the arrows and ticks draw then. */
+.front {
+  overflow-x: clip;
+}
+.front-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.front-nav-links {
+  display: none;
+  align-items: center;
+  gap: 26px;
+}
+@media (min-width: 1024px) {
+  .front-nav-links {
+    display: flex;
+  }
+}
+.front-nav-links a,
+.front-login {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--on-ink-read);
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 6px;
+  transition:
+    color 160ms var(--ease),
+    text-decoration-color 200ms var(--ease);
+}
+.front-nav-links a:hover,
+.front-login:hover {
+  filter: none;
+  color: var(--on-ink);
+  text-decoration-color: var(--accent);
+}
+.btn.front-top-go {
+  min-height: 40px;
+  padding: 7px 16px;
+  font-size: 15px;
+  box-shadow: 3px 3px 0 var(--line);
+}
+
+/* 1. The first screen: the headline at full size, the two of you beside it. */
 .front-hero {
-  position: relative;
   display: grid;
   align-items: center;
-  gap: 48px;
-  padding: 44px 20px 0;
+  gap: 36px;
+  padding: 34px 20px 24px;
 }
 @media (min-width: 768px) {
   .front-hero {
-    padding: 72px var(--gutter) 0;
+    padding: 48px var(--gutter) 40px;
   }
 }
 @media (min-width: 1024px) {
   .front-hero {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 64px;
+    min-height: calc(100svh - 64px);
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 430px);
+    gap: 56px;
   }
 }
 .front-title {
   margin-top: 14px;
-  max-width: 13ch;
-  font-size: clamp(46px, 7vw, 92px);
+  max-width: 12ch;
+  font-size: clamp(52px, 8.2vw, 116px);
   font-weight: 800;
-  line-height: 0.96;
-  letter-spacing: -0.05em;
-  text-wrap: balance;
+  line-height: 0.93;
+  letter-spacing: -0.052em;
 }
 .front-title .accent {
   color: var(--accent);
 }
+.front-lede {
+  margin-top: 30px;
+  max-width: 34ch;
+  font-size: clamp(19px, 1.7vw, 24px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  color: var(--on-ink-read);
+}
+.front-aside {
+  margin-top: 26px;
+  color: var(--on-ink-label);
+}
 .front-pair {
-  width: min(250px, 62%);
-  margin: 0 0 -6px 26px;
-}
-.front-card {
   position: relative;
-  width: 100%;
-  max-width: 580px;
-  padding: 26px 22px;
-  border: 2.5px solid var(--line);
-  border-radius: 4px;
-  background: var(--ink-card);
-  box-shadow: 7px 7px 0 var(--line);
+  width: min(430px, 100%);
+  justify-self: center;
 }
-@media (min-width: 768px) {
-  .front-card {
-    padding: 32px 32px;
+@media (max-width: 1023px) {
+  .front-pair {
+    width: min(300px, 82%);
   }
+}
+.sticky.front-live {
+  margin: 22px auto 0;
+  max-width: 230px;
+  rotate: 2deg;
 }
 @media (min-width: 1024px) {
-  .front-card {
-    rotate: 0.8deg;
-    transition: rotate 400ms var(--spring);
-  }
-  .front-card:hover {
-    rotate: 0deg;
-  }
-}
-.front-card .tape {
-  left: 46px;
-  transform: rotate(-4deg);
-}
-.front-said {
-  margin-top: 10px;
-  padding: 12px 14px;
-  background: var(--sticky);
-  color: var(--on-sticky);
-  border: 1.5px solid var(--on-sticky);
-  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.45);
-  rotate: -0.8deg;
-  font-size: var(--fs-read);
-  line-height: 1.5;
-}
-.front-beat {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.front-beat .hand {
-  color: var(--hand-red);
-}
-.front-beat .t-label {
-  color: var(--on-ink-faint);
-}
-/* A hand-drawn number for each step. */
-.front-num {
-  font-family: var(--hand);
-  font-size: 54px;
-  font-weight: 700;
-  line-height: 0.8;
-  color: var(--accent);
-}
-.front-steps > li:nth-child(1) {
-  rotate: -0.8deg;
-}
-.front-steps > li:nth-child(2) {
-  rotate: 0.6deg;
-}
-.front-steps > li:nth-child(3) {
-  rotate: -0.4deg;
-}
-@media (max-width: 767px) {
-  .front-steps > li {
-    rotate: 0deg !important;
+  .sticky.front-live {
+    position: absolute;
+    right: -8px;
+    bottom: -64px;
+    margin: 0;
   }
 }
-.xo-hero {
-  position: relative;
-  display: grid;
-  gap: 22px;
-  align-items: center;
-  padding: 28px 22px;
-  border: 2.5px solid var(--on-accent);
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 7px 7px 0 var(--line);
+
+/* Each part after it: a hand note, a heading at size, room to breathe. */
+.front-part {
+  margin-top: 112px;
+  padding: 0 20px;
 }
 @media (min-width: 768px) {
-  .xo-hero {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 44px;
-    padding: 38px 42px;
+  .front-part {
+    margin-top: 150px;
+    padding: 0 var(--gutter);
+  }
+}
+.front-h2 {
+  margin-top: 8px;
+  max-width: 20ch;
+  font-size: clamp(34px, 4.6vw, 62px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+/* 2. The two doors, as Home draws them - with their line on a phone too,
+   because a stranger needs it. */
+.front-doors {
+  margin-top: 44px;
+}
+.front-doors .nb-door-title {
+  font-size: clamp(28px, 3.4vw, 46px);
+}
+@media (max-width: 639px) {
+  .front-doors .nb-door-line {
+    display: block;
+    font-size: 16px;
+  }
+}
+
+/* 3. How it goes: a sticky note, an index card, a talk - joined by arrows. */
+.front-strip {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  margin-top: 48px;
+}
+@media (min-width: 1024px) {
+  .front-strip {
+    grid-template-columns: minmax(0, 1.05fr) 56px minmax(0, 1.15fr) 56px minmax(0, 0.9fr);
+    gap: 10px;
+  }
+}
+.sticky.front-said {
+  padding: 18px 20px 16px;
+  rotate: -1.6deg;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.5;
+}
+.front-said .hand {
+  color: var(--on-sticky);
+}
+.card.front-back {
+  padding: 22px;
+  rotate: 0.6deg;
+}
+.front-back dt {
+  font-size: 13px;
+  color: var(--on-paper-faint);
+}
+.front-back dd {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--on-paper);
+}
+.card.front-then {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 22px;
+  rotate: -0.6deg;
+  text-align: center;
+}
+.front-then-line {
+  max-width: 30ch;
+  font-size: 16.5px;
+  line-height: 1.45;
+  color: var(--on-ink-read);
+}
+.front-arrow {
+  width: 56px;
+  height: 40px;
+  justify-self: center;
+  overflow: visible;
+}
+@media (max-width: 1023px) {
+  .front-arrow {
+    rotate: 90deg;
+  }
+}
+.front-arrow path,
+.front-tick path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 4. Why it works: the name, and the duck. */
+.front-why {
+  display: grid;
+  gap: 24px;
+  margin-top: 44px;
+}
+@media (min-width: 768px) {
+  .front-why {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .front-why > :first-child {
     rotate: -0.6deg;
   }
+  .front-why > :last-child {
+    rotate: 0.6deg;
+  }
 }
-.xo-hero::before {
-  display: none;
+.card.front-xor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 26px;
 }
-.xo-hero .tape {
-  right: 60px;
-  transform: rotate(4deg);
-}
-.xo-hero .t-read,
-.xo-hero .t-label {
-  color: var(--on-accent);
-}
-/* On the accent's own ground the room is drawn in ink, and Xorics keeps its
-   colour - its ink outline is what tells it from the card. */
-.xo-hero .living .lv-room {
-  stroke: var(--on-accent);
-}
-.xo-hero .living .lv-body {
-  stroke-width: 4.5;
+@media (min-width: 768px) {
+  .card.front-xor {
+    padding: 36px 36px 30px;
+  }
 }
 .front-duck {
-  rotate: -0.6deg;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 18px;
+  border-top: 1.5px dashed var(--ink-card-edge);
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--on-ink-read);
 }
-.front-duck + .front-duck {
-  rotate: 0.7deg;
+.card.is-yours .front-duck {
+  border-top-color: rgb(255 74 28 / 0.4);
 }
-@media (max-width: 767px) {
-  .front-duck,
-  .front-duck + .front-duck {
-    rotate: 0deg;
+
+/* 5. Everything else, ticked off on one ruled card. */
+.card.front-ticks {
+  display: grid;
+  gap: 18px 44px;
+  margin-top: 44px;
+  padding: 28px 24px;
+  list-style: none;
+}
+@media (min-width: 768px) {
+  .card.front-ticks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 40px 44px 34px;
   }
+}
+.front-ticks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--on-paper-read);
+}
+.front-ticks b {
+  font-weight: 800;
+  color: var(--on-paper);
+}
+.front-tick {
+  width: 28px;
+  height: 24px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  overflow: visible;
+}
+.front-tick path {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.front-ticks .front-ticks-foot {
+  grid-column: 1 / -1;
+  padding-left: 42px;
+}
+
+/* 6. Questions: the heading held on the left on a laptop, the list beside it. */
+@media (min-width: 1024px) {
+  .front-faq {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+    align-items: start;
+    gap: 48px;
+  }
+  .front-faq > :first-child {
+    position: sticky;
+    top: 100px;
+  }
+}
+.front-faq > :last-child {
+  margin-top: 28px;
+}
+@media (min-width: 1024px) {
+  .front-faq > :last-child {
+    margin-top: 0;
+  }
+}
+.front-q {
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .faq summary:hover {
   filter: none;
   color: var(--on-ink);
+}
+.faq summary:hover .front-q {
+  text-decoration: underline 2px var(--accent);
+  text-underline-offset: 6px;
 }
 .faq-plus {
   font-family: var(--hand);
@@ -6184,28 +6474,88 @@ mark.hit {
 .faq.rule-top {
   border-top: 1.5px dashed var(--ink-card-edge);
 }
-.mini {
-  border: 2px solid var(--ink-card-edge);
-  border-radius: var(--r);
-  background: var(--ink-raised);
+
+/* The way in, and the foot. */
+.front-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
-.mini.on-paper {
-  background-color: var(--paper);
-  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--paper-line) 27px 28px);
-  border-color: var(--paper-edge);
-  box-shadow: inset 0 3px 0 var(--accent);
+.front-end .front-h2 {
+  max-width: 16ch;
+  margin-inline: auto;
 }
-.mini-option {
-  border: 2px solid var(--ink-card-edge);
-  border-radius: 6px;
+.front-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 110px;
+  padding: 34px 20px 44px;
+  border-top: 2px solid var(--ink-rule);
 }
-.mini-wire {
-  height: 0;
-  background: none;
-  border-top: 2.5px dashed var(--line);
+@media (min-width: 768px) {
+  .front-foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 34px var(--gutter) 40px;
+  }
 }
-.hero-halo::before {
-  display: none;
+.front-foot .hand {
+  color: var(--on-ink-label);
+}
+
+/* Settling in as it is scrolled to - only once the script has run, so the
+   HTML alone shows everything. The ticks and arrows draw as they arrive. */
+.front[data-reveal='on'] .reveal {
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 600ms var(--ease),
+    translate 760ms var(--spring),
+    transform 340ms var(--spring),
+    box-shadow 340ms var(--spring);
+}
+.front[data-reveal='on'] .reveal[data-seen] {
+  opacity: 1;
+  translate: 0 0;
+}
+.front[data-reveal='on'] .front-arrow path,
+.front[data-reveal='on'] .front-tick path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+.front[data-reveal='on'] .front-arrow[data-seen] path,
+.front[data-reveal='on'] [data-seen] .front-tick path {
+  animation: ink 700ms 300ms cubic-bezier(0.6, 0, 0.3, 1) forwards;
+}
+.front[data-reveal='on'] [data-seen] li:nth-child(2) .front-tick path {
+  animation-delay: 420ms;
+}
+.front[data-reveal='on'] [data-seen] li:nth-child(3) .front-tick path {
+  animation-delay: 540ms;
+}
+.front[data-reveal='on'] [data-seen] li:nth-child(4) .front-tick path {
+  animation-delay: 660ms;
+}
+.front[data-reveal='on'] [data-seen] li:nth-child(5) .front-tick path {
+  animation-delay: 780ms;
+}
+.front[data-reveal='on'] [data-seen] li:nth-child(6) .front-tick path {
+  animation-delay: 900ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .front[data-reveal='on'] .reveal {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+  .front-arrow path,
+  .front-tick path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }
 
 /* ---- older pieces, in the notebook's line ---- */

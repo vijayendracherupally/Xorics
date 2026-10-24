@@ -27,6 +27,17 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**24 OCT, EVENING - DEPLOYED `dpl_AUWWDxo96dxJeb2iXYcSg3CS2dbY`: THE FRONT
+PAGE REBUILT AND CUT, TALK AS ONE THREAD, CONVERSATIONS LIST-FIRST, THE LOGO
+GOES TO `/`.** His notes: the logo and Home both went to /home; the front
+page "decides everything" and was "not so cool... a lot of content"; on
+/talk Xorics "opening its mouth damages the entire perspective of that
+logo", the screen moved while talking, a white scrollbar slid down the
+conversation; /talk and /talks "messy" - to see the conversation "I have to
+travel through the end of the website". All done; see "24 October, evening".
+Checked live: pages 200, the new front page in the server HTML, the thread
+CSS, no mouth. **NOT verified: /talk with a real voice (the thread was driven
+with a faked conversation), his phone.**
 **24 OCT, LATER - DEPLOYED `dpl_DcBu4oNcZuDqQHaw4znpVX59TtZr`: THE NOTEBOOK,
 DARK - HIS PICK (B) OF THE THREE DIRECTIONS, ON EVERY ROUTE.** "Dark theme by
 default... mandatory, there is no option." The glass/glow/pill/orb/typed
@@ -3243,6 +3254,59 @@ tilted cards (`.nb-home { overflow-x: clip }`); the Talk tab's label sat low.
 **Trap**: in the hidden pane, entrance animations (and the drawn strokes) sit
 on frame one - finish them from the console (`getAnimations()`) before
 judging a screenshot, and take a second screenshot; the first is often stale.
+
+## 24 October, evening - the front page cut, Talk as one thread (DEPLOYED `dpl_AUWWDxo9…`)
+
+His notes on the Notebook build, and what each became:
+- **"Why are two options redirecting to the same route?"** The rail's mark
+  and the phone's top-left name went to /home, like the Home tab. They go to
+  `/` now (Shell.tsx); Home is the Home tab's job.
+- **The front page "decides everything"; Home was "really cool", this was
+  "not so cool", with "a lot of content"** - his call to me on how much.
+  Rebuilt (Landing.tsx, `.front-*` in globals.css), one idea per screen at
+  Home's scale: (1) the headline at up to 116px with "clicks." underlined by
+  hand, one sentence, Get started, the two of you watching (Xorics hops when
+  the way in is hovered); (2) "Xorics right now, or someone on your path" -
+  Home's own two taped doors; (3) how it goes - his example as a sticky note
+  -> said back on an index card -> talk it through (still stops at the door)
+  with hand-drawn arrows; (4) a ^ a = 0 / a ^ b = 1 and the duck as ONE idea;
+  (5) six lines ticked off on one card (was six feature tiles + four privacy
+  columns + a separate Xorics section + three steps); (6) FAQ (heading held
+  on the left on a laptop); the way in. FAQ answers now say Xorics exists.
+  Below the first screen parts settle in on scroll via DATA ATTRIBUTES
+  (`data-reveal`, `data-seen`) - **TRAP: a class added with classList on a
+  React-owned element is wiped by the next render** (a hover re-rendered the
+  page and every revealed part vanished). A scroll check backs up the
+  IntersectionObserver so nothing can stay hidden; nothing is hidden until
+  the script runs, so the server HTML shows everything. 1440 page: ~4,950px.
+- **"Why is it opening its mouth?... damages the entire perspective of that
+  logo"** - the mouth is gone from Living.tsx; Xorics only swells with its
+  voice. The two dots stay the mark.
+- **"The UI really kind of moves" / "the white slide bar sliding down"**:
+  each new line called `scrollIntoView`, which scrolled the PAGE too, and
+  the page scrollbar appearing shifted everything sideways. Now
+  `html { scrollbar-gutter: stable; scrollbar-width: thin }` in the desk's
+  colours, and /talk never scrolls as a page.
+- **/talk and /talks "messy", "travel through the end of the website"**: the
+  conversation was drawn twice (big captions under the mark + a second panel,
+  folded at the page foot on a phone). /talk is ONE THREAD now (`Thread` in
+  talk/page.tsx, `.talk-live` 100dvh): the two of you large until anybody has
+  spoken, then small; the turn being said is the last bubble (dashed, words
+  dropping in); newest just above the dock; only the thread scrolls, with a
+  fade at the top and no scrollbar; it follows the newest line unless you
+  scrolled up, then "back to now ↓" (a sticky note) appears. /talks: heading,
+  search, filters (Left open · n), the list - the week card and left-open
+  card grid are gone. /talks/[id]: a slim sticky head (back, title, copy and
+  delete as icons - delete asks twice), the gist (index card) and what was
+  left open (sticky note, Done with it) above the thread, and "Carry on
+  talking" / "Pick it up where it was left" PINNED at the foot.
+**Checked**: tsc, eslint, 34 pure suites; production build with a `useUser`
+stub and a faked conversation in /talk (both removed; use-user.ts identical
+to git, no markers left); 1440x900 screenshots of every part of `/`, /talk,
+/talks, /talks/[id]; 375px: 0 sideways on /, /home, /talk, /talks,
+/talks/[id], and /talk exactly the screen height. Live: pages 200, new HTML
+and CSS served. **NOT verified**: a real voice through the thread, the
+scroll-in on a real visible tab (the hidden pane draws no frames), his phone.
 
 ## Environment traps
 

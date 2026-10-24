@@ -10,6 +10,14 @@
  * theirs to rename (a press on it); what was left open can be picked up or let
  * go; the whole thing copies out as text (their notes, a message to a friend);
  * every line carries its time in the conversation.
+ *
+ * 24 OCTOBER, LATER - THE CONVERSATION FIRST. His words: to see what was
+ * actually said "I have to travel through the end of the website". It came
+ * after a back link, a title, three big buttons and two cards. Now it reads
+ * like the chat it was: a slim head (back, the title, copy and delete as
+ * icons), the note and anything left open as two small notes at the top of
+ * the thread, the thread, and Carry on talking pinned at the foot - where a
+ * chat keeps the way to say the next thing.
  */
 
 import { useEffect, useState } from 'react';
@@ -94,21 +102,13 @@ export default function TalkRead() {
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col items-center">
-      <div className="talks-wrap">
-        <header className="rise pt-8 md:pt-12">
-          <Link href="/talks" className="section-link">
-            <Icon name="back" size={16} />
-            All conversations
-          </Link>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <KindTag kind={talk.source} />
-            <span className="text-[14px] font-medium" style={{ color: 'var(--on-ink-faint)' }}>
-              {agoOf(talk.startedAt, now)} &middot; {lengthOf(talk.seconds)}
-            </span>
-          </div>
+      <header className="read-top">
+        <Link href="/talks" className="icon-btn" aria-label="All conversations" title="All conversations">
+          <Icon name="back" size={20} />
+        </Link>
+        <div className="min-w-0 flex-1">
           {renaming !== null ? (
             <form
-              className="mt-3"
               onSubmit={(e) => {
                 e.preventDefault();
                 void rename();
@@ -120,7 +120,7 @@ export default function TalkRead() {
               <input
                 id="title"
                 autoFocus
-                className="title-edit screen-title"
+                className="title-edit read-title"
                 value={renaming}
                 maxLength={120}
                 onChange={(e) => setRenaming(e.target.value)}
@@ -131,108 +131,84 @@ export default function TalkRead() {
               />
             </form>
           ) : (
-            <h1 className="screen-title mt-3">
-              <button
-                type="button"
-                className="group inline text-left"
-                onClick={() => setRenaming(nameOf(talk))}
-                title="Rename it"
-              >
+            <h1 className="read-title">
+              <button type="button" className="group text-left" onClick={() => setRenaming(nameOf(talk))} title="Rename it">
                 {nameOf(talk)}
-                <span className="ml-3 inline-block align-middle opacity-40 transition-opacity group-hover:opacity-100">
-                  <Icon name="edit" size={20} />
+                <span className="ml-2 inline-block align-middle opacity-40 transition-opacity group-hover:opacity-100">
+                  <Icon name="edit" size={16} />
                 </span>
               </button>
             </h1>
           )}
-
-          <div className="mt-7 flex flex-wrap gap-3">
-            <button type="button" className="btn btn-primary" onClick={carryOn}>
-              <Icon name="mic" size={18} />
-              Carry on talking
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={() => void copy()}>
-              Copy it
-            </button>
-            {sure ? (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={async () => {
-                  await forgetTalk(user.id, talk.id);
-                  router.replace('/talks');
-                }}
-              >
-                <Icon name="trash" size={18} />
-                Delete it for good
-              </button>
-            ) : (
-              <button type="button" className="btn btn-secondary" onClick={() => setSure(true)}>
-                Delete
-              </button>
-            )}
-          </div>
-        </header>
-
-        <section className="mt-9 grid gap-3 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div className="card gist-card rise rise-1">
-            <p className="text-[13.5px] font-semibold" style={{ color: 'var(--on-ink-label)' }}>
-              The gist
-            </p>
-            <p className="t-read mt-2" style={{ color: 'var(--on-ink)' }}>
-              {talk.summary ?? 'Writing a short note on it…'}
-            </p>
-          </div>
-          {talk.open ? (
-            <div className="card gist-card rise rise-2 flex flex-col gap-3" style={{ borderColor: 'rgb(255 74 28 / 0.35)' }}>
-              <p className="open-tag text-[13.5px] font-semibold">Left open</p>
-              <p className="t-read" style={{ color: 'var(--on-ink)', fontWeight: 600 }}>
-                {talk.open}
-              </p>
-              <div className="mt-auto flex flex-wrap gap-2">
-                <button type="button" className="pill-btn" onClick={carryOn}>
-                  <Icon name="mic" size={16} />
-                  Pick it up
-                </button>
-                <button type="button" className="pill-btn" onClick={() => void letGo()}>
-                  <Icon name="check" size={16} />
-                  Done with it
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="card gist-card rise rise-2">
-              <p className="text-[13.5px] font-semibold" style={{ color: 'var(--on-ink-label)' }}>
-                Nothing left open
-              </p>
-              <p className="t-read mt-2">Want to make it stick? Carry on and explain it back in your own words.</p>
-            </div>
-          )}
-        </section>
-
-        <section className="rise rise-3 mt-10">
-          <div className="section-head">
-            <h2 className="section-title">What was said</h2>
-            <span className="text-[14px] font-medium" style={{ color: 'var(--on-ink-faint)' }}>
-              {talk.lines.length} {talk.lines.length === 1 ? 'line' : 'lines'}
+          <p className="read-meta">
+            <KindTag kind={talk.source} />
+            <span>
+              {agoOf(talk.startedAt, now)} &middot; {lengthOf(talk.seconds)}
             </span>
+          </p>
+        </div>
+        <button type="button" className="icon-btn" onClick={() => void copy()} aria-label="Copy it" title="Copy it">
+          <Icon name="notes" size={19} />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-pressed={sure}
+          onClick={async () => {
+            if (!sure) {
+              setSure(true);
+              say('Press again to delete it for good');
+              return;
+            }
+            await forgetTalk(user.id, talk.id);
+            router.replace('/talks');
+          }}
+          aria-label={sure ? 'Delete it for good' : 'Delete'}
+          title={sure ? 'Press again to delete it for good' : 'Delete'}
+        >
+          <Icon name="trash" size={19} />
+        </button>
+      </header>
+
+      <div className="read-thread">
+        <div className="read-notes">
+          <div className="card on-paper read-gist">
+            <p className="hand is-red">the gist</p>
+            <p className="mt-1">{talk.summary ?? 'Writing a short note on it…'}</p>
           </div>
-          {talk.lines.length ? (
-            <div className="bubbles pb-16">
-              {talk.lines.map((l, i) => (
-                <div key={i} className={`bubble is-${l.who}`} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
-                  {l.text}
-                  <time>
-                    {l.who === 'you' ? 'You' : 'Xorics'} &middot; {stamp(l.at)}
-                  </time>
-                </div>
-              ))}
+          {talk.open && (
+            <div className="sticky read-open">
+              <p className="hand">left open</p>
+              <p className="sticky-title mt-1">{talk.open}</p>
+              <button type="button" className="read-done" onClick={() => void letGo()}>
+                <Icon name="check" size={15} />
+                Done with it
+              </button>
             </div>
-          ) : (
-            <p className="t-read pb-16">The words of this one are kept on the device it happened on.</p>
           )}
-        </section>
+        </div>
+        {talk.lines.length ? (
+          <div className="bubbles">
+            {talk.lines.map((l, i) => (
+              <div key={i} className={`bubble is-${l.who}`} style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }}>
+                {l.text}
+                <time>
+                  {l.who === 'you' ? 'You' : 'Xorics'} &middot; {stamp(l.at)}
+                </time>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="t-read">The words of this one are kept on the device it happened on.</p>
+        )}
       </div>
+
+      <footer className="action-bar is-pinned read-foot">
+        <button type="button" className="btn btn-primary" onClick={carryOn}>
+          <Icon name="mic" size={18} />
+          {talk.open ? 'Pick it up where it was left' : 'Carry on talking'}
+        </button>
+      </footer>
       {toast && (
         <div key={toast.at} className="toast" role="status">
           {toast.text}

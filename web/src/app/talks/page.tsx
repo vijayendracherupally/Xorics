@@ -17,6 +17,13 @@
  *  - search over every word - titles, notes, and what was said;
  *  - filters for what they came in for, only the ones they have used;
  *  - grouped today / yesterday / earlier this week / this month / earlier.
+ *
+ * 24 OCTOBER, LATER - THE LIST FIRST. His words: "talks route and talk route
+ * seem messy". Before the list came a card of this week's numbers (Home has
+ * the week) and a grid of left-open cards with two buttons each, so the one
+ * thing anybody opens this for sat third. Now: the heading, search and the
+ * filters (LEFT OPEN among them, with how many), then the list. Picking up or
+ * letting go of what was left open happens on the conversation itself.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -34,11 +41,10 @@ import {
   KINDS,
   kindsIn,
   lengthOf,
-  rhythm,
   stillOpen,
   type Filter,
 } from '@/lib/talk-list';
-import { nameOf, patchTalk, useTalks, type Talk } from '@/lib/talks';
+import { nameOf, useTalks, type Talk } from '@/lib/talks';
 import { useUser } from '@/lib/use-user';
 
 export default function TalksPage() {
@@ -57,10 +63,8 @@ export default function TalksPage() {
   const groups = useMemo(() => grouped(shown, now), [shown, now]);
   const open = useMemo(() => stillOpen(talks), [talks]);
   const kinds = useMemo(() => kindsIn(talks), [talks]);
-  const week = useMemo(() => rhythm(talks, now), [talks, now]);
 
   if (!user) return <main className="min-h-dvh" />;
-  const uid = user.id;
   const talk = () => router.push(startTalk({ about: 'open' }));
 
   return (
@@ -91,7 +95,7 @@ export default function TalksPage() {
             <p className="t-lede max-w-[34ch]" style={{ fontWeight: 650 }}>
               Nothing yet. Talk about anything - a problem you solved, one you&rsquo;re stuck on, how today went.
             </p>
-            <div className="pills" style={{ marginTop: 0 }}>
+            <div className="flex flex-wrap justify-center gap-2.5">
               {STARTERS.map((s) => (
                 <button key={s.id} type="button" className="chip" onClick={() => router.push(startTalk({ about: s.id }))}>
                   {s.label}
@@ -101,55 +105,7 @@ export default function TalksPage() {
           </section>
         ) : (
           <>
-            <section className="card rise rise-1 mt-8 flex flex-wrap items-center gap-x-8 gap-y-4 px-6 py-5">
-              <span className="text-[14px] font-semibold" style={{ color: 'var(--on-ink-label)' }}>
-                This week
-              </span>
-              <span className="stat">
-                <b>{week.count}</b>
-                <span>{week.count === 1 ? 'conversation' : 'conversations'}</span>
-              </span>
-              <span className="stat">
-                <b>{week.minutes}</b>
-                <span>minutes</span>
-              </span>
-              <span className="stat">
-                <b>{week.daysTalked}</b>
-                <span>{week.daysTalked === 1 ? 'day' : 'days'}</span>
-              </span>
-              <span className="ml-auto flex items-end gap-[6px]" aria-hidden>
-                {week.days.map((d, i) => (
-                  <i
-                    key={d.day}
-                    className="block w-[10px] rounded-full"
-                    style={{
-                      height: `${Math.max(6, Math.min(40, d.minutes * 1.4))}px`,
-                      background: d.count ? 'linear-gradient(180deg, var(--amber), var(--accent))' : 'rgb(255 255 255 / 0.07)',
-                      animation: `grow 800ms var(--spring) ${i * 50}ms both`,
-                      transformOrigin: 'bottom',
-                    }}
-                  />
-                ))}
-              </span>
-            </section>
-
-            {open.length > 0 && (
-              <section className="rise rise-2 mt-10">
-                <div className="section-head">
-                  <h2 className="section-title">Left open</h2>
-                  <span className="text-[14px] font-medium" style={{ color: 'var(--on-ink-faint)' }}>
-                    Pick one up, or let it go
-                  </span>
-                </div>
-                <div className="open-list">
-                  {open.slice(0, 6).map((t) => (
-                    <OpenCard key={t.id} t={t} uid={uid} now={now} />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <section className="rise rise-3 mt-10 flex flex-col gap-3">
+            <section className="rise rise-1 mt-8 flex flex-col gap-3">
               <div className="searchbox">
                 <Icon name="search" size={18} />
                 <input
@@ -166,7 +122,7 @@ export default function TalksPage() {
                 </button>
                 {open.length > 0 && (
                   <button type="button" className="chip" aria-pressed={filter === 'open'} onClick={() => setFilter('open')}>
-                    Left open
+                    Left open &middot; {open.length}
                   </button>
                 )}
                 {kinds.length > 1 &&
@@ -199,32 +155,6 @@ export default function TalksPage() {
         )}
       </div>
     </main>
-  );
-}
-
-/** Something left open: pick it up where it was, or let it go. */
-function OpenCard({ t, uid, now }: { t: Talk; uid: string; now: number }) {
-  const router = useRouter();
-  return (
-    <div className="card open-card">
-      <span className="open-tag text-[13.5px] font-semibold">Left open &middot; {agoOf(t.startedAt, now)}</span>
-      <p className="t-read" style={{ color: 'var(--on-ink)', fontWeight: 650 }}>
-        {t.open}
-      </p>
-      <p className="truncate text-[14px]" style={{ color: 'var(--on-ink-faint)' }}>
-        From &ldquo;{nameOf(t)}&rdquo;
-      </p>
-      <div className="mt-1 flex flex-wrap items-center gap-2">
-        <button type="button" className="pill-btn" onClick={() => router.push(startTalk({ about: 'again', again: t.id }))}>
-          <Icon name="mic" size={16} />
-          Pick it up
-        </button>
-        <button type="button" className="pill-btn" onClick={() => void patchTalk(uid, t.id, { open: null })}>
-          <Icon name="check" size={16} />
-          Done with it
-        </button>
-      </div>
-    </div>
   );
 }
 

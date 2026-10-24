@@ -33,7 +33,7 @@ import { useChrome } from '@/lib/chrome';
 import { letGo } from '@/lib/following';
 import { introOf } from '@/lib/intros';
 import { fingerprintOf, idFor, type Ledger } from '@/lib/ledger';
-import { aboutOf, VOICES, type Continued, type Line, type VoiceId } from '@/lib/live-talk';
+import { aboutOf, VOICES, type Continued, type VoiceId } from '@/lib/live-talk';
 import { useLiveTalk, type LiveTalk, type StartWith } from '@/lib/live-talking';
 import {
   dropCarried,
@@ -276,8 +276,10 @@ function LiveRoom({
   if (failed) return <Failed failure={t.failure} onAgain={onAgain} />;
 
   const floor = t.phase !== 'live' || t.muted ? 'quiet' : t.floor;
+  // Large until anybody has said anything, then small at the top of the thread.
+  const spoken = t.lines.length > 0 || Boolean(t.youNow || t.xoNow);
   return (
-    <main className="talk-live flex min-h-dvh shrink-0 flex-col" data-floor={floor}>
+    <main className="talk-live" data-floor={floor} data-begun={spoken}>
       <header className="talk-top">
         <span className="state-pill" role="status">
           <i
@@ -294,33 +296,21 @@ function LiveRoom({
         </button>
       </header>
 
-      <div className="talk-stage">
-        <section className="talk-main">
-          <button
-            type="button"
-            className="living-door"
-            onClick={t.needsTap ? t.tap : t.mute}
-            aria-label={
-              t.needsTap ? 'Tap to start' : t.muted ? 'Turn the microphone back on' : 'Turn the microphone off'
-            }
-          >
-            <Living state={livingOf(t)} levels={t.levels} size="clamp(230px, 40vh, 380px)" />
-          </button>
-          {t.needsTap && (
-            <p className="hint mt-3" style={{ color: 'var(--accent)' }}>
-              Tap it to start
-            </p>
-          )}
-          <Now t={t} />
-        </section>
-        <Said lines={t.lines} />
-      </div>
+      <button
+        type="button"
+        className="living-door talk-face"
+        onClick={t.needsTap ? t.tap : t.mute}
+        aria-label={t.needsTap ? 'Tap to start' : t.muted ? 'Turn the microphone back on' : 'Turn the microphone off'}
+      >
+        <Living state={livingOf(t)} levels={t.levels} size="100%" />
+      </button>
+
+      <Thread t={t} />
 
       {t.distress && <Distress onClose={t.dismissDistress} />}
 
       {typing && <Typing onType={t.type} onDone={() => setTyping(false)} />}
 
-      <div aria-hidden className="h-4 shrink-0" />
       <Dock
         listening={t.phase === 'live' && !t.muted}
         supported
@@ -357,24 +347,18 @@ function statusOf(t: LiveTalk): string {
   return 'Listening';
 }
 
-/**
- * Words as captions: each arrives (globals.css `.caption`), keyed by its place
- * in the turn so a word already there never arrives twice. A long turn shows
- * its last forty words - a caption, not a page.
- */
-function Caption({ text, yours, done }: { text: string; yours?: boolean; done?: boolean }) {
+/** Words arriving one by one, keyed by place so a word already there never arrives twice. */
+function Arriving({ text }: { text: string }) {
   const words = text.split(/\s+/).filter(Boolean);
-  const from = Math.max(0, words.length - 40);
   return (
-    <p className={`caption${yours ? ' is-yours' : ''}${done ? ' is-done' : ''}`}>
-      {from > 0 && <span>…</span>}
-      {words.slice(from).map((w, i) => (
-        <Fragment key={from + i}>
-          {i > 0 || from > 0 ? ' ' : null}
+    <span className="caption-words">
+      {words.map((w, i) => (
+        <Fragment key={i}>
+          {i > 0 ? ' ' : null}
           <span>{w}</span>
         </Fragment>
       ))}
-    </p>
+    </span>
   );
 }
 
@@ -384,49 +368,84 @@ function livingOf(t: LiveTalk): LivingState {
   return t.floor;
 }
 
-/** What is being said right now: its words on paper (the system speaking), theirs on ink. */
-function Now({ t }: { t: LiveTalk }) {
-  const last = t.lines.at(-1);
-  const xo = t.xoNow || (last?.who === 'xo' && !t.youNow ? last.text : '');
-  const you = t.youNow || (last?.who === 'you' ? last.text : '');
-  const begun = t.lines.some((l) => l.who === 'you');
-  return (
-    <div className="talk-now">
-      {xo ? <Caption key={`xo-${t.lines.length}`} text={xo} /> : null}
-      {you && <Caption key={`you-${t.lines.length}`} text={you} yours done={!t.youNow} />}
-      {t.phase === 'connecting' && <p className="hint mt-2">Waking up&hellip;</p>}
-      {!begun && t.phase === 'live' && !you && (
-        <p className="hint mt-4">Talk whenever you&rsquo;re ready &middot; it waits while you think</p>
-      )}
-      {t.idle && <p className="hint mt-4">Paused &middot; tap the mic to carry on</p>}
-    </div>
-  );
-}
+/**
+ * THE CONVERSATION, ONE THREAD (24 Oct, later). Every line both ways, the turn
+ * being said right now as the last bubble (its words arriving), the newest
+ * just above the controls. It follows the newest line - unless you have
+ * scrolled up to read, and then it stays where you are and a note offers the
+ * way back down. Only this list scrolls; the screen never moves.
+ */
+function Thread({ t }: { t: LiveTalk }) {
+  const box = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const [away, setAway] = useState(false);
+  const n = t.lines.length;
 
-/** Everything said, both ways, as it goes. Beside it on a laptop; folded on a phone. */
-function Said({ lines }: { lines: Line[] }) {
-  const [open, setOpen] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const down = useCallback(() => {
+    const el = box.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+    el.dataset.above = String(el.scrollTop > 4);
+  }, []);
+
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' });
-  }, [lines.length]);
-  if (!lines.length) return <aside className="talk-said-all is-empty" />;
+    if (following.current) down();
+  }, [n, t.xoNow, t.youNow, down]);
+
+  const onScroll = () => {
+    const el = box.current;
+    if (!el) return;
+    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    following.current = near;
+    el.dataset.above = String(el.scrollTop > 4);
+    setAway(!near);
+  };
+
+  const quiet = n === 0 && !t.xoNow && !t.youNow;
   return (
-    <aside className={`talk-said-all panel${open ? ' is-open' : ''}`}>
-      <button type="button" className="panel-head w-full" onClick={() => setOpen((o) => !o)}>
-        <span>The conversation</span>
-        <span className="lg:hidden">{open ? 'Hide' : `${lines.length} lines`}</span>
-      </button>
-      <div className="panel-body talk-lines bubbles">
-        {lines.map((l, i) => (
-          <div key={i} className={`bubble is-${l.who}`}>
+    <div className="talk-where flex min-h-0 flex-1 flex-col">
+      <div ref={box} className="talk-thread" onScroll={onScroll}>
+        {t.lines.map((l, i) => (
+          <div key={`line-${i}`} className={`bubble is-${l.who}`}>
             {l.text}
             <time>{stamp(l.at)}</time>
           </div>
         ))}
-        <div ref={end} />
+        {t.xoNow && (
+          <div key={`line-${n}`} className="bubble is-xo is-live">
+            <Arriving text={t.xoNow} />
+          </div>
+        )}
+        {t.youNow && (
+          <div key={`line-${n + (t.xoNow ? 1 : 0)}`} className="bubble is-you is-live">
+            <Arriving text={t.youNow} />
+          </div>
+        )}
+        {t.phase === 'connecting' && <p className="hint">waking up&hellip;</p>}
+        {quiet && t.phase === 'live' && t.needsTap && (
+          <p className="hint" style={{ color: 'var(--hand-red)' }}>
+            tap the two of you to start
+          </p>
+        )}
+        {quiet && t.phase === 'live' && !t.needsTap && (
+          <p className="hint">talk whenever you&rsquo;re ready &middot; it waits while you think</p>
+        )}
+        {t.idle && <p className="hint">paused &middot; tap the mic to carry on</p>}
       </div>
-    </aside>
+      {away && (
+        <button
+          type="button"
+          className="talk-latest"
+          onClick={() => {
+            following.current = true;
+            setAway(false);
+            down();
+          }}
+        >
+          back to now &darr;
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -599,7 +618,7 @@ function Ended({
     ? 'Nothing was said, so nothing was kept. Talk any time.'
     : (kept.summary ?? (noting ? 'Writing a short note on it…' : 'Every word is in your conversations.'));
   return (
-    <main className="talk-live flex min-h-dvh flex-col" data-floor="quiet">
+    <main className="flex min-h-dvh flex-col" data-floor="quiet">
       <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col items-center px-5 pt-12 text-center md:pt-16">
         <Living state={noting ? 'thinking' : 'idle'} size={170} />
         <span className="kind rise rise-1 mt-6 self-center" data-k={kept ? 'solved' : 'open'}>

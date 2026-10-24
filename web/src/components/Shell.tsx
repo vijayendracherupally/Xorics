@@ -287,9 +287,12 @@ function Rail({
     >
       {/* The name, not initials. "HR" read as nothing in particular - and in a
           product about interviews it reads as the HR round. Xorics since 13 Sep.
-          From 1200px the rail is a sidebar and this is a row, top left. */}
+          From 1200px the rail is a sidebar and this is a row, top left.
+          It goes to the front page (24 Oct, his words: the logo and Home both
+          went to /home - "why are two options redirecting to the same
+          route?"). Home is the Home tab's job. */}
       <div className="rail-head">
-        <Link href="/home" className="rail-mark" aria-label="Xorics, home">
+        <Link href="/" className="rail-mark" aria-label="Xorics, the front page">
           <Mark size={30} motion="meet" />
           <span>Xorics</span>
         </Link>
@@ -337,7 +340,7 @@ function AppTop({ path }: { path: string }) {
   const home = path === '/home';
   return (
     <header className="app-top">
-      <Link href="/home" className="brand" aria-label="Xorics, home">
+      <Link href="/" className="brand" aria-label="Xorics, the front page">
         <Mark size={24} />
         {home ? <span>Xorics</span> : null}
       </Link>

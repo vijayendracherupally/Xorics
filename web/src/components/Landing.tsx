@@ -3,52 +3,46 @@
 /**
  * The front page: what Xorics is, at `/`, for everybody.
  *
- * 19 SEPTEMBER, FOURTH PASS - he chose the headline and the example from three
- * of each (https://claude.ai/artifact/CLeDhP2cedUbVZCBxFXq3n):
+ * 24 OCTOBER, LATER - REBUILT IN THE NOTEBOOK, AND CUT. His words after the
+ * Notebook went live: Home was "really cool", but "the starting page is what
+ * decides everything... really not so cool", "there is a lot of content into
+ * it", and "whatever it is, we need to convey our message". It had nine
+ * sections, six feature tiles, four privacy columns and a mono caption under
+ * nearly everything - a standard landing page wearing the new paint.
  *
- * - "Talk it through till it clicks." What you do and what you get, in the
- *   words people already use; it stands alone in a search result, a link
- *   preview and the deck's cover.
- * - Never "coder", never one language. The example is the commonest doubt in
- *   DSA - "I know the code, I don't know why" - said the way people say it.
- * - Nothing is scripted inside the room. A conversation that ended in "...oh."
- *   after two questions was, in his words, a realization "out of nowhere" -
- *   and we never hear a room, so the page must not pretend to know what gets
- *   said in one. The example stops at the door.
+ * Now it says one thing per screen, the way Home does:
+ *  1. Talk it through till it clicks - the two of you, watching.
+ *  2. Two ways to talk it through - Xorics any time, or a person: the same
+ *     two taped cards Home opens on, so the page and the product match.
+ *  3. How it goes - the example he picked (19 Sep), as a sticky note, said
+ *     back on an index card, then talked through. It still stops at the door:
+ *     we never hear a room, so we never script one.
+ *  4. Why it works - a ^ a = 0, a ^ b = 1, and the duck that asks back, as
+ *     one idea (it was two sections).
+ *  5. What else happens - six lines ticked off on one card (it was six
+ *     tiles and four columns).
+ *  6. Questions, then the way in.
  *
- * 19 SEPTEMBER, THIRD PASS - his words, and every one of them was right:
- *
- * - "Whenever I click the URL I need to get it." Signed in, `/` used to be
- *   Home and the pitch hid at /about behind Account. Now `/` is this page for
- *   everybody; Home lives at /home and the way in from here is Open Xorics.
- * - "Thinking alone cancels out is way too vague." The headline says the
- *   product's actual claim now - the thing you cannot see, somebody else asks
- *   first - and `a ^ a = 0` moved to where it explains itself: why the name.
- * - "The example is really ugly... not at all related to coding." A trip bill
- *   was the wrong kind of relatable. Every coder has had a contest solution
- *   with the right logic fail a hidden test on overflow. The example shows
- *   that, and the partner's one question that finds it.
- * - "The amount of intelligence we are building... represented in an
- *   unprofessional way." So the page shows what is built: the problem said
- *   back, matching on how you are stuck, the warm-up puzzle, worked answers,
- *   the record of how you think, the check the engine picks. Each tile draws
- *   a small piece of the real screen instead of describing it.
+ * Kept from 19 September: the headline and the example (his picks), never
+ * "coder" or one language, "never recorded" off the first screen, never a
+ * promise about WHO the other person is.
  *
  * IN THE SERVER'S HTML, so ChatGPT, Claude, link previews and search engines
  * read it (they do not run it). While the browser has not yet read who is
- * signed in, only the parts that differ - the way in, the sign-up form - are
- * hidden for somebody the root layout guessed is signed in, so nobody sees
- * SIGN IN flash to OPEN XORICS. One `Landing` element throughout, so nothing
- * re-animates when the answer lands.
+ * signed in, only the parts that differ - the way in - are hidden for
+ * somebody the root layout guessed is signed in (`.who`), so nobody sees LOG
+ * IN flash to OPEN XORICS. Below the first screen, things arrive as they are
+ * scrolled to (`.reveal`) - only once the script has run, so the HTML alone
+ * still shows everything.
  *
  * The live count: a stranger's page counts the lobby by watching it
  * (`useCrowd`); somebody signed in reads the lobby the frame already holds,
  * never a second channel on the same topic (see crowd.ts and Waiting.tsx).
  */
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Mark } from '@/components/Mark';
-import { Presence } from '@/components/Presence';
 import { Living } from '@/components/Living';
 import { Scribble } from '@/components/Scribble';
 import { useWaiting } from '@/components/Waiting';
@@ -69,64 +63,100 @@ export function FrontDoor() {
   return <Landing signedIn={Boolean(user)} guess={loading} crowd={crowd} />;
 }
 
+/**
+ * Below the first screen, each `.reveal` settles in as it scrolls into view,
+ * and the lines drawn by hand inside it draw themselves then. Nothing is
+ * hidden until this has run, so the server's HTML and a still screen show
+ * everything.
+ */
+function useReveal() {
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const items = [...el.querySelectorAll<HTMLElement>('.reveal')];
+    // Data attributes, not classes: React re-renders the class names it owns
+    // (a hover on the way in re-renders the page) and would wipe them.
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          (e.target as HTMLElement).dataset.seen = '';
+          seen.unobserve(e.target);
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px' },
+    );
+    // Anything already on screen is shown at once - never hidden, then shown.
+    const fold = window.innerHeight;
+    for (const item of items) {
+      if (item.getBoundingClientRect().top < fold * 0.88) item.dataset.seen = '';
+      else seen.observe(item);
+    }
+    // A second way to be seen, so nothing can stay hidden if the observer
+    // never answers: plain positions, checked on scroll.
+    const check = () => {
+      const edge = window.innerHeight * 0.92;
+      for (const item of items) if (!('seen' in item.dataset) && item.getBoundingClientRect().top < edge) item.dataset.seen = '';
+    };
+    window.addEventListener('scroll', check, { passive: true });
+    el.dataset.reveal = 'on';
+    return () => {
+      seen.disconnect();
+      window.removeEventListener('scroll', check);
+    };
+  }, []);
+  return root;
+}
+
 function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCount; guess: boolean }) {
   // On a page for strangers the count shows only when there is somebody to
   // count. Home, signed in, still says "no rooms open" in those words.
   const busy = crowd.live && crowd.count !== null && crowd.count > 0;
+  const root = useReveal();
+  const [lean, setLean] = useState<'xo' | 'people' | null>(null);
+  const begin = signedIn ? '/home' : '/signin';
+  const talk = signedIn ? '/talk' : '/signin';
+  const post = signedIn ? '/speak' : '/signin';
 
   return (
-    <main className={`landing flex min-h-screen shrink-0 flex-col${guess ? ' landing-guess' : ''}`}>
+    <main ref={root} className={`landing front flex min-h-screen shrink-0 flex-col${guess ? ' landing-guess' : ''}`}>
       <header className="site-top">
-        <Link href="/" className="brand" aria-label="Xorics, home">
+        <Link href="/" className="brand" aria-label="Xorics">
           <Mark size={26} motion="meet" />
           <span>Xorics</span>
         </Link>
-        <nav className="flex items-center gap-6" aria-label="On this page">
-          {/* A wrapper, because `.btn-quiet` is unlayered and its own display
-              beats a `hidden` utility on the link itself. */}
-          <span className="hidden items-center gap-6 lg:flex">
-            <a href="#how" className="btn-quiet">
-              HOW IT WORKS
-            </a>
-            <a href="#inside" className="btn-quiet">
-              FEATURES
-            </a>
-            <a href="#faq" className="btn-quiet">
-              FAQ
-            </a>
-            <Link href="/experiences" className="btn-quiet">
-              WRITE-UPS
-            </Link>
+        <nav className="front-nav" aria-label="On this page">
+          <span className="front-nav-links">
+            <a href="#how">How it works</a>
+            <a href="#why">Why it works</a>
+            <a href="#faq">Questions</a>
+            <Link href="/experiences">Write-ups</Link>
           </span>
-          {busy && (
-            <span className="t-label hidden items-center gap-3 md:inline-flex" style={{ color: 'var(--on-ink-faint)' }}>
-              <Presence count={crowd.count ?? 0} />
-              <Crowd crowd={crowd} />
-            </span>
-          )}
-          <span className="who">
+          <span className="who flex items-center gap-4">
             {signedIn ? (
-              <Link href="/home" className="btn-quiet" style={{ color: 'var(--accent)' }}>
-                OPEN XORICS
+              <Link href="/home" className="btn btn-primary front-top-go">
+                Open Xorics
               </Link>
             ) : (
-              <Link href="/signin?mode=login" className="btn-quiet" style={{ color: 'var(--accent)' }}>
-                LOG IN
-              </Link>
+              <>
+                <Link href="/signin?mode=login" className="front-login">
+                  Log in
+                </Link>
+                <Link href="/signin" className="btn btn-primary front-top-go">
+                  Get started
+                </Link>
+              </>
             )}
           </span>
         </nav>
       </header>
 
-      {/* ---- what it is ----------------------------------------------------
-          24 Oct, the Notebook (his pick, B): the headline set heavy with its
-          last word underlined by hand, a side note in the hand, and the two
-          of you sitting on top of the example, watching the cursor. */}
+      {/* ---- 1. what it is ----------------------------------------------- */}
       <section className="front-hero">
         <div className="min-w-0">
           <p className="hand is-red is-tilt">your coding doubts, out loud</p>
-          {/* What you do and what you get. The click is yours; we only get you
-              to the room (the example beside it stops at the door). */}
           <h1 className="front-title">
             <span className="drop">Talk</span> <span className="drop" style={{ animationDelay: '50ms' }}>it</span>{' '}
             <span className="drop" style={{ animationDelay: '100ms' }}>through</span>{' '}
@@ -139,277 +169,176 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
               <Scribble variant={1} delay={700} />
             </span>
           </h1>
-          <p
-            className="rise t-lede mt-7 max-w-[42ch]"
-            style={{ animationDelay: '320ms', color: 'var(--on-ink-read)', lineHeight: 1.4 }}
-          >
-            Say it the way you&rsquo;d tell a friend. Messy is fine. Xorics works out exactly what you mean and
-            talks it through with you, out loud, any time &mdash; and when a second mind would help, someone on the same
-            path is a room away.
+          <p className="front-lede rise" style={{ animationDelay: '320ms' }}>
+            Stuck on a coding doubt? Say it the messy way. Talk it through out loud with Xorics, any time, or with
+            someone on the same path.
           </p>
           <div className="rise actions who mt-9" style={{ animationDelay: '380ms' }}>
-            {signedIn ? (
-              <Link href="/home" className="btn btn-primary">
-                Open Xorics
-              </Link>
-            ) : (
-              <Link href="/signin" className="btn btn-primary">
-                Get started
-              </Link>
-            )}
+            <Link
+              href={begin}
+              className="btn btn-primary"
+              onPointerEnter={() => setLean('xo')}
+              onPointerLeave={() => setLean(null)}
+            >
+              {signedIn ? 'Open Xorics' : 'Get started, free'}
+            </Link>
             <a href="#how" className="btn btn-secondary">
-              See how it works
+              See how it goes
             </a>
           </div>
-          {/* What the room is, at a glance. NOT "never recorded" here (his
-              call, 19 Sep): true, but on the first screen it starts the
-              second thought - then who is watching? - before the first one
-              has landed. It is said where people look for it: PRIVATE BY
-              DESIGN and the questions. */}
-          <p
-            className="rise t-label mt-7 flex flex-wrap gap-x-6 gap-y-1"
-            style={{ animationDelay: '420ms', color: 'var(--on-ink-label)' }}
-          >
-            <span>VOICE AND SCREEN</span>
-            <span>NO CAMERA</span>
-            <span>NO REAL NAMES</span>
+          <p className="hand front-aside rise" style={{ animationDelay: '440ms' }}>
+            voice and screen &middot; no camera &middot; no real names
           </p>
-          {busy && (
-            <p className="t-label mt-6 flex items-center gap-3 md:hidden" style={{ color: 'var(--on-ink-faint)' }}>
-              <Presence count={crowd.count ?? 0} />
-              <Crowd crowd={crowd} />
-            </p>
+        </div>
+        <div className="front-pair">
+          <Living state="idle" size="100%" labels lean={lean} />
+          {busy && crowd.count !== null && (
+            <Link href={signedIn ? '/lobby' : '/signin'} className="sticky front-live">
+              <span className="sticky-title">
+                {crowd.count} {crowd.count === 1 ? 'room' : 'rooms'} open right now
+              </span>
+              <span className="sticky-foot">people waiting to talk</span>
+            </Link>
           )}
         </div>
-        <div className="min-w-0">
-          <Link
-            href={signedIn ? '/talk' : '/signin'}
-            className="living-door front-pair"
-            aria-label={signedIn ? 'Talk to Xorics' : 'Get started'}
-          >
-            <Living state="idle" size="100%" />
-          </Link>
-          <Example />
+      </section>
+
+      {/* ---- 2. two ways - the same two doors Home opens on ------------------ */}
+      <section className="front-part">
+        <div className="reveal">
+          <p className="hand is-red is-tilt">two ways to talk it through</p>
+          <h2 className="front-h2">Xorics right now, or someone on your path.</h2>
+        </div>
+        <div className="nb-doors front-doors">
+          <article className="nb-door is-xo reveal">
+            <span className="tape" aria-hidden />
+            <p className="hand">any time, day or night</p>
+            <h3 className="nb-door-title">Talk it through with Xorics</h3>
+            <p className="nb-door-line">
+              It listens, asks one thing at a time, waits while you think, and explains when you ask. It remembers what
+              you talked about. It&rsquo;s an AI, and it says so.
+            </p>
+            <Link href={talk} className="btn btn-paper nb-door-go who">
+              Talk to Xorics
+            </Link>
+          </article>
+          <article className="nb-door is-person reveal">
+            <span className="tape" aria-hidden />
+            <p className="hand">someone on your path</p>
+            <h3 className="nb-door-title">Talk to a person</h3>
+            <p className="nb-door-line">
+              Put your doubt up and someone joins you by voice, with screen sharing, straight between your two browsers.
+              No camera, no real names.
+            </p>
+            <Link href={post} className="btn btn-cream nb-door-go who">
+              Post a doubt
+            </Link>
+          </article>
         </div>
       </section>
 
-      {/* ---- Xorics, there to talk to (23 October) -------------------------
-          His words: "why are we not even highlighting" it - and it is not only
-          for doubts. Right under the first screen: when nobody is free, you
-          are still not thinking alone. Drawn the way Home draws Xorics' door. */}
-      <section id="xorics" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <div className="xo-hero">
-          <span className="tape" aria-hidden />
-          <Living state="idle" size="clamp(150px, 20vw, 230px)" />
-          <div className="relative min-w-0">
-            <p className="hand" style={{ color: 'var(--on-accent)' }}>
-              nobody free? talk to xorics
-            </p>
-            <h2 className="t-statement mt-2 max-w-[24ch] text-balance" style={{ fontWeight: 800 }}>
-              A voice that talks it through with you, any time.
-            </h2>
-            <p className="t-read mt-4 max-w-[54ch]">
-              A problem you cracked, one that&rsquo;s stuck, a rough contest, what to learn next. Talk the way
-              you would to a friend: it answers out loud, waits while you think, and remembers what you talked
-              about. It&rsquo;s an AI, and it says so.
-            </p>
-            <p className="t-label mt-5 flex flex-wrap gap-x-6 gap-y-1">
-              <span>OUT LOUD</span>
-              <span>WAITS WHILE YOU THINK</span>
-              <span>EVERY CONVERSATION KEPT FOR YOU</span>
+      {/* ---- 3. how it goes: his example, start to the door ------------------ */}
+      <section id="how" className="front-part landing-part">
+        <div className="reveal">
+          <p className="hand is-red is-tilt">how it goes</p>
+          <h2 className="front-h2">Say it. We say it back. Talk it through.</h2>
+        </div>
+        <div className="front-strip">
+          <div className="sticky front-said reveal">
+            <p className="hand">1. you say it</p>
+            <p className="mt-2">&ldquo;{SAID}&rdquo;</p>
+            <p className="sticky-foot mt-3">an example</p>
+          </div>
+          <Arrow />
+          <div className="card on-paper front-back reveal">
+            <p className="hand is-red">2. we say it back</p>
+            <dl className="example-brief mt-3">
+              {SAID_BACK.map(([label, line]) => (
+                <div key={label} className="contents">
+                  <dt className="t-label">{label}</dt>
+                  <dd>{line}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <Arrow />
+          <div className="card front-then reveal">
+            <p className="hand is-red">3. talk it through</p>
+            <Living state="idle" size={150} follow={false} />
+            <p className="front-then-line">
+              With Xorics right now, or with whoever joins you. They see the problem first, so nobody starts from zero.
             </p>
           </div>
         </div>
       </section>
 
-      {/* ---- how it works -------------------------------------------------- */}
-      <section id="how" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="hand is-red is-tilt">
-          how it works
-        </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
-          Say it. We say it back. Talk it through.
-        </h2>
-        <ol className="front-steps mt-10 grid gap-6 md:grid-cols-3 md:gap-8">
-          <Step
-            n="01"
-            title="Say it out loud"
-            body="The way it is in your head, half-formed is fine: the problem, what you tried, where it breaks. Typing works too."
-          />
-          <Step
-            n="02"
-            title="Check what we heard"
-            body="It comes back as a clear problem statement. Fix anything before anybody else reads it."
-          />
-          <Step
-            n="03"
-            title="Talk it through, live"
-            body="Someone joins you by voice, with screen sharing, straight between your two browsers."
-          />
-        </ol>
-      </section>
-
-      {/* ---- what is built ------------------------------------------------- */}
-      <section id="inside" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="hand is-red is-tilt">
-          what happens while you talk
-        </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
-          A lot happens while you just talk.
-        </h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <Feature
-            title="It hears the problem, not just the words"
-            body="However it comes out, you get it back as a problem statement, and the first thing a partner will ask that you didn't say."
-          >
-            <SaidBackMini />
-          </Feature>
-          <Feature
-            title="Matched on how you're stuck"
-            body="No tags, no levels to pick. The engine reads how you're stuck and looks for someone who'll see it differently. New here? It looks for someone steady."
-          >
-            <MatchMini />
-          </Feature>
-          <Feature
-            title="A minute to warm up"
-            body="Every room opens on one short puzzle, the same on both screens. Lock in, see where you split, then watch the code run line by line."
-          >
-            <PuzzleMini />
-          </Feature>
-          <Feature
-            title="No doubt left hanging"
-            body="Room didn't crack it? Put it back up for someone new, climb a worked answer one rung at a time, or see what to learn first."
-          >
-            <LadderMini />
-          </Feature>
-          <Feature
-            title="It learns how you think"
-            body="After a room, say how it went. A private record of patterns in your thinking builds up, each backed by your own words, and yours to correct or delete."
-          >
-            <RecordMini />
-          </Feature>
-          <Feature
-            title="A check that finds you"
-            body="Now and then the engine picks a fresh problem close to what you've been stuck on, talks it through with you, and shows the idea underneath."
-          >
-            <PickedMini />
-          </Feature>
+      {/* ---- 4. why it works: the name, and his duck ------------------------- */}
+      <section id="why" className="front-part landing-part">
+        <div className="reveal">
+          <p className="hand is-red is-tilt">why it works</p>
+          <h2 className="front-h2">Rubber duck debugging, with a duck that asks back.</h2>
         </div>
-      </section>
-
-      {/* ---- why it works: his rubber duck (19 September) -------------------
-          Every programmer knows the trick: explain it to a rubber duck and the
-          gap in your LOGIC shows itself. What a duck cannot do is ask back -
-          and the gaps in your ASSUMPTIONS only show up to a question you would
-          never have asked yourself. */}
-      <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="hand is-red is-tilt">
-          why it works
-        </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
-          Rubber duck debugging, with a duck that asks back.
-        </h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <div className="card front-duck flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8">
-            <Duck />
-            <div>
-              <h3 className="hand">the rubber duck</h3>
-              <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-                Say it out loud, step by step, and the gap in your logic often shows itself. Every room
-                starts there.
-              </p>
-            </div>
-          </div>
-          <div
-            className="card is-yours front-duck flex flex-col gap-5 p-6 sm:flex-row sm:items-center md:p-8"
-          >
-            <Duck asks />
-            <div>
-              <h3 className="hand is-red">the duck that asks back</h3>
-              <p className="t-lede mt-2 max-w-[32ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-                A duck can&rsquo;t ask you anything. A person who sees it differently can ask what you&rsquo;d
-                never think to ask yourself.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ---- the name: his a ^ a = 0, where it explains itself -------------- */}
-      <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="hand is-red is-tilt">
-          why the name
-        </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
-          Named after the one operator that rewards difference.
-        </h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <div className="card p-6 md:p-8">
+        <div className="front-why">
+          <div className="card front-xor reveal">
             <p className="hero-xor" aria-label="a XOR a equals 0.">
               a <span className="hero-op">^</span> a <span className="hero-op">=</span>{' '}
               <span style={{ color: 'var(--on-ink-faint)' }}>0</span>
             </p>
-            <p className="t-lede mt-6 max-w-[30ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-              The same mind twice. Same assumptions, same blind spots. It cancels out.
-            </p>
+            <p className="hand">the same mind twice cancels out</p>
+            <div className="front-duck">
+              <Duck />
+              <p>Say it out loud, step by step, and the gap in your logic often shows itself.</p>
+            </div>
           </div>
-          <div className="card is-yours p-6 md:p-8">
+          <div className="card is-yours front-xor reveal">
             <p className="hero-xor" aria-label="a XOR b equals 1.">
               a <span className="hero-op">^</span> <span style={{ color: 'var(--accent)' }}>b</span>{' '}
               <span className="hero-op">=</span> <span style={{ color: 'var(--accent)' }}>1</span>
             </p>
-            <p className="t-lede mt-6 max-w-[30ch]" style={{ fontWeight: 600, lineHeight: 1.3 }}>
-              Two minds that differ. That&rsquo;s where the answer turns up.
-            </p>
+            <p className="hand is-red">two minds that differ: it clicks</p>
+            <div className="front-duck">
+              <Duck asks />
+              <p>Another mind asks what you&rsquo;d never think to ask yourself. That&rsquo;s the name: XOR.</p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ---- what stays private -------------------------------------------- */}
-      <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="hand is-red is-tilt">
-          private, by design
-        </p>
-        <h2 className="t-statement mt-3 max-w-[30ch] text-balance" style={{ fontWeight: 800 }}>
-          Your room stays between the two of you.
-        </h2>
-        <div className="mt-10 grid gap-x-10 md:grid-cols-2 lg:grid-cols-4">
-          <Private
-            title="Never recorded"
-            body="Voice, screen and chat are encrypted from one browser to the other. We never hear them, so there is nothing to record."
-          />
-          <Private title="No real names" body="You pick a username. Nobody is asked for a name, a college or a face." />
-          <Private
-            title="In your control"
-            body="A shared screen stays hidden until you choose to see it. Silence, block or report at any moment."
-          />
-          <Private
-            title="Leave any time"
-            body="Close your doubt whenever you like. Delete your account, and everything with it, from your settings."
-          />
+      {/* ---- 5. what else happens: ticked off on one card -------------------- */}
+      <section className="front-part">
+        <div className="reveal">
+          <p className="hand is-red is-tilt">and while you talk</p>
+          <h2 className="front-h2">A lot happens while you just talk.</h2>
         </div>
-        <p className="t-label mt-8">
-          <Link href="/privacy" className="btn-quiet" style={{ color: 'var(--accent)' }}>
-            READ WHAT WE KEEP &rarr;
-          </Link>
-        </p>
+        <ul className="card on-paper front-ticks reveal">
+          {TICKS.map(([lead, rest]) => (
+            <li key={lead}>
+              <Tick />
+              <span>
+                <b>{lead}</b> {rest}
+              </span>
+            </li>
+          ))}
+          <li className="front-ticks-foot">
+            <Link href="/privacy" className="section-link">
+              Read what we keep
+              <span aria-hidden>&rarr;</span>
+            </Link>
+          </li>
+        </ul>
       </section>
 
-      {/* ---- questions: also what search engines and assistants quote ------- */}
-      <section id="faq" className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <p className="hand is-red is-tilt">
-          questions
-        </p>
-        <h2 className="t-statement mt-3" style={{ fontWeight: 800 }}>
-          Before you start
-        </h2>
-        <div className="mt-8 max-w-[860px]">
+      {/* ---- 6. questions: also what search engines and assistants quote ----- */}
+      <section id="faq" className="front-part landing-part front-faq">
+        <div className="reveal">
+          <p className="hand is-red is-tilt">questions</p>
+          <h2 className="front-h2">Before you start</h2>
+        </div>
+        <div className="reveal">
           {FAQ.map(([q, a]) => (
             <details key={q} className="faq rule-top">
               <summary>
-                <span className="t-lede" style={{ fontWeight: 600 }}>
-                  {q}
-                </span>
+                <span className="front-q">{q}</span>
                 <span className="faq-plus" aria-hidden="true">
                   +
                 </span>
@@ -420,52 +349,62 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
         </div>
       </section>
 
-      {/* ---- the way in ---------------------------------------------------- */}
-      <section className="landing-part mt-24 px-5 md:mt-32 md:px-16">
-        <Living state="idle" size={150} />
-        <h2 className="t-statement mt-6 max-w-[24ch] text-balance" style={{ fontWeight: 800 }}>
+      {/* ---- the way in ------------------------------------------------------ */}
+      <section className="front-part front-end reveal">
+        <Living state="idle" size={190} labels lean={lean} />
+        <h2 className="front-h2 mt-6">
           Bring the bug that{' '}
           <span className="scribbled">
             ate your evening.
             <Scribble variant={2} />
           </span>
         </h2>
-        <div className="actions who mt-6">
-          {signedIn ? (
-            <Link href="/talk" className="btn btn-primary">
-              Talk it through now
-            </Link>
-          ) : (
-            <Link href="/signin" className="btn btn-primary">
-              Get started - it&rsquo;s free
-            </Link>
-          )}
+        <div className="actions who mt-9 justify-center">
+          <Link
+            href={signedIn ? '/talk' : '/signin'}
+            className="btn btn-primary"
+            onPointerEnter={() => setLean('xo')}
+            onPointerLeave={() => setLean(null)}
+          >
+            {signedIn ? 'Talk it through now' : 'Get started, free'}
+          </Link>
         </div>
       </section>
 
-      <footer
-        className="mt-24 flex flex-col gap-5 px-5 py-10 md:flex-row md:items-center md:justify-between md:px-16"
-        style={{ borderTop: '2px solid var(--ink-rule)' }}
-      >
-        <Link href="/" className="brand" style={{ fontSize: 18 }} aria-label="Xorics, home">
+      <footer className="front-foot">
+        <Link href="/" className="brand" style={{ fontSize: 18 }} aria-label="Xorics">
           <Mark size={20} />
           <span>Xorics</span>
         </Link>
-        <p className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-          &copy; 2026 XORICS
-        </p>
+        <p className="hand">talk it through till it clicks</p>
         <div className="flex flex-wrap gap-x-6">
-          <Link href="/experiences" className="btn-quiet">
-            WRITE-UPS
+          <Link href="/experiences" className="section-link">
+            Write-ups
           </Link>
-          <Link href="/privacy" className="btn-quiet">
-            PRIVACY
+          <Link href="/privacy" className="section-link">
+            Privacy
           </Link>
+          <span className="section-link" style={{ color: 'var(--on-ink-faint)' }}>
+            &copy; 2026 Xorics
+          </span>
         </div>
       </footer>
     </main>
   );
 }
+
+/**
+ * What else happens, one line each - everything that used to be six tiles and
+ * four columns. Each is something the build does.
+ */
+const TICKS: [string, string][] = [
+  ['It says your problem back,', 'clearly, before anybody else reads it. Fix anything that’s off.'],
+  ['Matched on how you’re stuck.', 'No tags, no levels to pick, no rating anybody sees.'],
+  ['A one-minute puzzle', 'opens every room, the same on both screens. Then your doubt.'],
+  ['No doubt left hanging.', 'Put it back up, or climb a worked answer a step at a time.'],
+  ['Every conversation kept,', 'so Xorics remembers where you left off. Only you see them.'],
+  ['Never recorded.', 'Voice and screen go straight between the two browsers. Leave any time.'],
+];
 
 /**
  * The questions a stranger asks before trying it - each answer is something
@@ -475,11 +414,11 @@ function Landing({ signedIn, crowd, guess }: { signedIn: boolean; crowd: CrowdCo
 const FAQ: [string, string][] = [
   [
     'What is Xorics?',
-    'A place to talk a doubt through, live, with one other person. You say what you’re stuck on, Xorics turns it into a clear problem, and another person joins you by voice, with screen sharing.',
+    'A place to talk a coding doubt through out loud. Say what you’re stuck on, the messy way, and it comes back as a clear problem. Then talk it through with Xorics, an AI that talks with you any time, or live with another person by voice, with screen sharing.',
   ],
   [
     'Who is it for?',
-    'Anyone learning DSA and programming, in any language, who would rather think out loud with someone than stay stuck alone: a concept that won’t click, a problem you can’t find a way into, or a bug in your own project.',
+    'Anyone learning DSA and programming, in any language, who would rather think out loud than stay stuck alone: a concept that won’t click, a problem you can’t find a way into, or a bug in your own project.',
   ],
   [
     'Do I need to be good at DSA?',
@@ -487,15 +426,15 @@ const FAQ: [string, string][] = [
   ],
   [
     'Is this just rubber duck debugging?',
-    'It starts that way: saying it out loud is the oldest trick there is, and every room begins with you explaining. The difference is the duck. Here it’s a person who can ask the question you didn’t.',
+    'It starts that way: saying it out loud is the oldest trick there is. The difference is the duck. Here it asks back - Xorics, or a person who sees it differently.',
   ],
   [
     'Is the call recorded?',
-    'No. Voice, screen and chat are encrypted from one browser to the other. We never hear any of it.',
+    'No. Voice, screen and chat with another person are encrypted from one browser to the other. We never hear any of it.',
   ],
   [
     'What if nobody is online?',
-    'Your doubt stays up until you close it. Keep the tab open and we’ll let you know the moment someone comes in, with a puzzle to pass the time.',
+    'Talk it through with Xorics right away. Your doubt can also stay up for a person until you close it; keep the tab open and we’ll let you know the moment someone comes in.',
   ],
   [
     'What if the room doesn’t solve it?',
@@ -510,144 +449,44 @@ const FAQ: [string, string][] = [
 /* ---- the example ------------------------------------------------------------
  *
  * The commonest doubt in DSA, from the first month to the last: "I know the
- * code, I don't know why it works." Here, the slow and fast pointers that find
- * a loop in a linked list - said the way people say it (no language, no
- * problem-statement voice), then said back the way Xorics does, naming the
- * technique they never named. It is also the kind of doubt a fourth written
- * explanation does not fix, which is the point of a person.
+ * code, I don't know why it works." The slow and fast pointers that find a
+ * loop in a linked list - said the way people say it, then said back the way
+ * Xorics does, naming the technique they never named. His pick, 19 Sep.
  *
- * The third beat stops at the door, on purpose (his calls, 19 Sep): whoever
- * you are paired with sees the problem before you say hello, which is true
- * every time. Never WHO they are - "someone who knows linked lists" promised
- * an expert for every doubt, and with a handful of people online we cannot.
- * And what is said in a room is theirs; we never hear it, so we never script
- * it.
- *
- * Marked AN EXAMPLE, because a made-up doubt presented as somebody's live one
- * would be exactly the lie the rest of this page refuses to tell. The words
- * settle in one weight: `weigh()` knows too little of this vocabulary to light
- * it well, and a meter we do not have is not one to show.
+ * It stops at the door, on purpose: whoever you are paired with sees the
+ * problem first, which is true every time; never WHO they are, and never what
+ * is said once you are talking. Marked AN EXAMPLE: a made-up doubt shown as
+ * somebody's live one would be exactly the lie the rest of this page refuses.
  */
 const SAID =
-  'Okay so, the slow and fast pointer thing, for finding a loop in a linked list. I know the code, I’ve literally written it like ten times. But why do they have to meet? Why can’t the fast one just keep jumping over the slow one forever? Every explanation just says they meet and moves on.';
+  'Okay so, the slow and fast pointer thing, for finding a loop in a linked list. I know the code, I’ve literally written it like ten times. But why do they have to meet? Why can’t the fast one just keep jumping over the slow one forever?';
 
 const SAID_BACK: [string, React.ReactNode][] = [
   [
     'PROBLEM',
     'In a linked list with a loop, one pointer moves a step at a time and the other two. Why must they end up on the same node?',
   ],
-  ['TRIED', 'Writing it (it works), and explanations that say they meet but not why.'],
   ['STUCK AT', 'Why the fast one can never jump over the slow one.'],
   ['LOOKS LIKE', <strong key="known">Floyd&rsquo;s cycle detection</strong>],
 ];
 
-const WORD_STEP = 36;
-const WORDS = SAID.split(/(\s+)/).map((part) => ({ part, gap: /^\s+$/.test(part) }));
-const SAID_DONE = 220 + WORDS.filter((w) => !w.gap).length * WORD_STEP;
+/* ---- drawn by hand ---------------------------------------------------------- */
 
-function Example() {
-  let word = 0;
+/** An arrow from one beat to the next: across on a laptop, down on a phone. */
+function Arrow() {
   return (
-    <div className="relative">
-      <div className="front-card">
-        <span className="tape" aria-hidden />
-        <div className="front-beat justify-between">
-          <p className="hand">1. you say it</p>
-          <p className="t-label">AN EXAMPLE</p>
-        </div>
-        <p
-          className="t-read mt-3 pl-4"
-          style={{ color: 'var(--on-ink)', borderLeft: '3px solid var(--accent)' }}
-        >
-          &ldquo;
-          {WORDS.map(({ part, gap }, i) =>
-            gap ? (
-              <span key={i}>{part}</span>
-            ) : (
-              <span key={i} className="settling" style={{ animationDelay: `${220 + word++ * WORD_STEP}ms` }}>
-                {part}
-              </span>
-            ),
-          )}
-          &rdquo;
-        </p>
-
-        <div
-          className="settle mt-6 pt-5"
-          style={{ animationDelay: `${SAID_DONE + 200}ms`, borderTop: '1.5px dashed var(--ink-card-edge)' }}
-        >
-          <p className="hand">2. we say it back</p>
-          <dl className="example-brief mt-3">
-            {SAID_BACK.map(([label, line]) => (
-              <div key={label} className="contents">
-                <dt className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-                  {label}
-                </dt>
-                <dd className="t-read" style={{ color: 'var(--on-ink-read)' }}>
-                  {line}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <div
-          className="settle mt-6 pt-5"
-          style={{ animationDelay: `${SAID_DONE + 900}ms`, borderTop: '1.5px dashed var(--ink-card-edge)' }}
-        >
-          <div className="flex items-center gap-3">
-            <Mark size={22} />
-            <p className="hand">3. before you say hello</p>
-          </div>
-          <p className="t-lede mt-3" style={{ fontWeight: 700, lineHeight: 1.3 }}>
-            Whoever you&rsquo;re paired with sees this first.
-          </p>
-          <p className="t-read mt-2" style={{ color: 'var(--on-ink-read)' }}>
-            So nobody starts from zero. Then it&rsquo;s the two of you, voice and screen, talking it through.
-          </p>
-        </div>
-      </div>
-    </div>
+    <svg className="front-arrow reveal" viewBox="0 0 70 46" aria-hidden focusable={false}>
+      <path d="M4 22 C 22 10, 42 12, 60 22 M48 12 L61 23 L47 32" pathLength={100} />
+    </svg>
   );
 }
 
-/* ---- the pieces ------------------------------------------------------------ */
-
-function Step({ n, title, body }: { n: string; title: string; body: string }) {
+/** A tick, drawn as somebody would. */
+function Tick() {
   return (
-    <li className="card list-none p-6 md:p-7">
-      <p className="front-num" aria-label={`Step ${Number(n)}`}>
-        {Number(n)}
-      </p>
-      <h3 className="t-lede mt-4" style={{ fontWeight: 750 }}>
-        {title}
-      </h3>
-      <p className="t-read mt-2 max-w-[38ch]">{body}</p>
-    </li>
-  );
-}
-
-function Feature({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
-  return (
-    <div className="card flex flex-col p-5 md:p-6">
-      {/* A small piece of the real screen, not an illustration of an idea. */}
-      <div aria-hidden="true">{children}</div>
-      <h3 className="t-lede mt-5" style={{ fontWeight: 600, lineHeight: 1.25 }}>
-        {title}
-      </h3>
-      <p className="t-read mt-2">{body}</p>
-    </div>
-  );
-}
-
-function Private({ title, body }: { title: string; body: string }) {
-  return (
-    <div className="rule-top py-6">
-      <h3 className="t-lede" style={{ fontWeight: 600 }}>
-        {title}
-      </h3>
-      <p className="t-read mt-2 max-w-[40ch]">{body}</p>
-    </div>
+    <svg className="front-tick" viewBox="0 0 28 24" aria-hidden focusable={false}>
+      <path d="M3 13 C 6 15, 8 18, 10 21 C 14 13, 19 7, 26 3" pathLength={100} />
+    </svg>
   );
 }
 
@@ -659,8 +498,8 @@ function Duck({ asks = false }: { asks?: boolean }) {
   return (
     <svg
       viewBox="0 0 72 64"
-      width={88}
-      height={78}
+      width={80}
+      height={71}
       className="shrink-0"
       aria-hidden="true"
       fill="none"
@@ -693,164 +532,5 @@ function Duck({ asks = false }: { asks?: boolean }) {
         </text>
       )}
     </svg>
-  );
-}
-
-/* ---- each feature, drawn the way the product draws it -----------------------
- * Paper where the system is speaking (the said-back problem, the engine's
- * pick), ink where it is you and the other person - the design's one rule. */
-
-/** The read-back's own words: the problem, and what a partner will want to know. */
-function SaidBackMini() {
-  return (
-    <div className="mini on-paper">
-      <p className="mini-label">THE PROBLEM, AS YOUR PARTNER WILL READ IT</p>
-      <p className="mini-line">Merge overlapping time slots into as few blocks as possible.</p>
-      <p className="mini-label mt-3">A PARTNER WILL WANT TO KNOW</p>
-      <p className="mini-line" style={{ color: 'var(--accent)' }}>
-        Whether the slots come sorted, and if touching ones count as overlapping
-      </p>
-    </div>
-  );
-}
-
-/** Two dots, the mark's two people: same kind of problem, a different way of being stuck. */
-function MatchMini() {
-  return (
-    <div className="mini">
-      <div className="mini-match">
-        <span className="mini-who">
-          <i className="mini-dot" style={{ background: 'var(--on-ink)' }} />
-          YOU
-        </span>
-        <span className="mini-wire" />
-        <span className="mini-who">
-          THEM
-          <i className="mini-dot" style={{ background: 'var(--accent)' }} />
-        </span>
-      </div>
-      <p className="mini-label mt-4 text-center">SAME KIND OF PROBLEM</p>
-      <p className="mini-label text-center" style={{ color: 'var(--accent)' }}>
-        A DIFFERENT WAY OF BEING STUCK
-      </p>
-    </div>
-  );
-}
-
-/** The room's first minute: you on B, them on A. */
-function PuzzleMini() {
-  const options: [string, string, 'you' | 'them' | null][] = [
-    ['A', 'It prints 6', 'them'],
-    ['B', 'It prints 5', 'you'],
-    ['C', 'It never stops', null],
-  ];
-  return (
-    <div className="mini">
-      <p className="mini-label">CODE &middot; LOOPS &nbsp;&nbsp; B VS A</p>
-      <ul className="mt-2 flex flex-col gap-1.5">
-        {options.map(([letter, text, who]) => (
-          <li key={letter} className="mini-option">
-            <span style={{ color: 'var(--on-ink-faint)' }}>{letter}</span>
-            <span className="min-w-0 flex-1">{text}</span>
-            {who && (
-              <i
-                className="mini-dot"
-                style={{ background: who === 'you' ? 'var(--on-ink)' : 'var(--accent)' }}
-                title={who === 'you' ? 'you' : 'them'}
-              />
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** The worked answer's three rungs, the first one taken. */
-function LadderMini() {
-  const rungs = ['A nudge', 'The approach', 'The full solution'];
-  return (
-    <div className="mini">
-      <p className="mini-label">A WORKED ANSWER</p>
-      <ol className="mt-2 flex flex-col gap-1.5">
-        {rungs.map((rung, i) => (
-          <li
-            key={rung}
-            className="mini-option"
-            style={i === 0 ? { borderColor: 'rgba(255, 74, 28, 0.5)', color: 'var(--on-ink)' } : undefined}
-          >
-            <span style={{ color: i === 0 ? 'var(--accent)' : 'var(--on-ink-faint)' }}>{i + 1}</span>
-            <span className="min-w-0 flex-1" style={i === 0 ? undefined : { color: 'var(--on-ink-faint)' }}>
-              {rung}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="mini-label mt-2">THE NEXT RUNG ONLY WHEN YOU ASK</p>
-    </div>
-  );
-}
-
-/** One line of the record: a guess, and the person's own words under it. */
-function RecordMini() {
-  return (
-    <div className="mini">
-      <p className="mini-label">YOUR RECORD &middot; ONLY YOU SEE IT</p>
-      <p className="mini-line mt-2" style={{ color: 'var(--on-ink)' }}>
-        Starts typing before the approach is settled
-      </p>
-      <p className="mini-quote mt-2">&ldquo;I just started coding and figured I&rsquo;d fix it later&rdquo;</p>
-      <p className="mini-label mt-2">A GUESS &middot; 3 TIMES, IN YOUR WORDS &middot; CHANGE IT</p>
-    </div>
-  );
-}
-
-/** The engine's pick, as Home draws it - the system speaking, so paper. */
-function PickedMini() {
-  return (
-    <div className="mini on-paper">
-      <p className="mini-label" style={{ color: 'var(--accent)' }}>
-        PICKED FOR YOU
-      </p>
-      <p className="mini-line mt-2">Close to the one you solved on Tuesday, with a twist.</p>
-      <p className="mini-line mt-1" style={{ fontWeight: 800 }}>
-        The shortest stretch that reaches a target
-      </p>
-      <p className="mini-label mt-2">OUT LOUD, NO CODE, NO MARKS</p>
-    </div>
-  );
-}
-
-/**
- * The real number, or nothing at all.
- *
- * Null is not zero and must never render as it. "Nobody has a room open" is a
- * claim the product makes deliberately and stands behind; making it two seconds
- * early, before presence has converged, would be making it wrongly.
- */
-export function Crowd({
-  crowd,
-  others,
-}: {
-  crowd: ReturnType<typeof useCrowd>;
-  /**
-   * Their own room is up, so the count is of everybody ELSE. "No rooms open"
-   * above a card saying yours has been up two hours would be two claims on one
-   * screen that cannot both be true.
-   */
-  others?: boolean;
-}) {
-  // Not live, or not converged yet: say nothing rather than a number we lack.
-  if (!crowd.live || crowd.count === null) return null;
-  const n = crowd.count;
-  const other = others ? 'OTHER ' : '';
-  // "— AND WE SAY SO" used to follow the zero: the product narrating its own
-  // honesty. Saying it plainly is the honesty.
-  if (n === 0) return <>NO {other}ROOMS OPEN RIGHT NOW</>;
-  return (
-    <>
-      {n} {other}
-      {n === 1 ? 'ROOM' : 'ROOMS'} OPEN RIGHT NOW
-    </>
   );
 }

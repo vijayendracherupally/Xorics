@@ -467,6 +467,7 @@ node server/check-talk.ts                               # the older partner (the
 node server/check-live.ts                               # Xorics live: the gate ("yeah" never stops it), what it is told, the setup, the note
 node server/check-talks-sql.ts                          # talks.sql EXECUTED: only the owner reads/changes/deletes, cascade on delete
 node server/check-talk-list.ts                          # conversations as a daily list: by day, search, left open, the week, copy
+node server/check-home.ts                               # Home's scene: what Xorics says first, the lines you could say
 ENGINE_UNTIL=scale.sql node server/check-engine-sql.ts  # the whole engine suite against the database after scale.sql
 node server/bench-match.ts scale.sql                    # (not a suite) what match_me / rooms_now cost with 10-200 waiting
 node --no-warnings server/sim-talk.ts [pauser]          # (not a suite, spends free allowance) simulated students vs the voice partner

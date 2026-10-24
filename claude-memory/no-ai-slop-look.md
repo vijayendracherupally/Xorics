@@ -1,11 +1,11 @@
 ---
 name: no-ai-slop-look
-description: "24 Oct feedback: the AI-era restyle reads as AI slop (glow gradients, glass cards, pills, typed headline) and Home is static 'like a PDF'; he wants a big-tech feel of interacting, not another AI-generated site"
+description: "24 Oct: the AI-era look read as AI slop; he picked B (Notebook) from three felt directions, DARK BY DEFAULT and mandatory - built on every route the same day"
 metadata:
   node_type: memory
   type: feedback
   originSessionId: c1eae148-aea1-43b1-bda7-325543be4c5c
-  modified: 2026-10-24T05:12:27.811Z
+  modified: 2026-10-24T07:20:30.392Z
 ---
 
 24 Oct 2026, after the AI-era + two-doors build: "the more effort you try to
@@ -14,23 +14,28 @@ easily understand", Home "looks really very static... one straightforward
 PDF", and "when I see big tech platforms I get a vibe and a good feeling of
 interacting... not another AI generated site, we got to add something into it."
 
+Same day he felt three directions (canvas 37ZaEPJAqtXsWDKLZmZ9mx: A Ink &
+Paper, B Notebook, C Console). I recommended A; he asked "why isn't B a best
+option as per you?", I gave both sides, and he chose **B, with "dark theme
+by default... mandatory... there is no option"** - the front page included.
+Built and deployed on every route (CLAUDE.md "24 October, later - the
+Notebook, dark").
+
 **Why:** I built the 23 Oct look from the exact parts every AI page builder
-ships: dark ground with an orange radial glow, identical glass cards (icon in
-a circle, kind label, bold title, grey sentence, pill chips, glowing pill
-button), a typewriter headline, centred stacks of rounded cards. Motion was
-ambient (slow glow) instead of answering the person. The founding identity
-(Black and Paper, the two dots) was the distinctive part and I buried it.
+ships (glow gradients, glass cards with an icon in a circle, pills, typed
+headline, centred stacks, ambient-only motion) and buried the distinctive
+part (Black and Paper, the two dots).
 
 **How to apply:**
-- No gradient glows, glassmorphism, pill-chip rows, typewriter headlines,
-  "icon in a circle + label + title + grey line" cards. Check a screen against
-  that list before shipping.
-- Motion must answer the person (hover, press, cursor, real live data like a
-  waiting timer), not just loop in the background.
-- Show real content (their conversations, real rooms) instead of cards that
-  describe features.
-- When the look is a taste call, give him 2-3 directions he can FEEL
-  (interactive, animated), not a description - see [[vijayendra-founder]].
-- 24 Oct directions canvas: https://claude.ai/artifact/37ZaEPJAqtXsWDKLZmZ9mx
-  (A Ink & Paper, B Notebook, C Console). Related: [[feel-it-like-a-human]],
-  [[people-stay-the-core]].
+- Stay in the Notebook: dotted dark desk, one cream line + hard shadow on
+  everything pressable, press = sink, Caveat for small side notes only,
+  hand-drawn underlines/rings, the two dots as characters with eyes.
+- NEVER a light screen. Paper (the system speaking) is a dark ruled page.
+  Small yellow sticky notes are the only light objects.
+- Tilts and tape on Home and the front page only; lists, forms, reading and
+  the call stay straight; characters calm on /talk (my promise to him).
+- Never reintroduce glows, glass, gradients, pills, typed headlines, or
+  "icon in a circle + label + title + grey line" cards.
+- Motion answers the person (cursor, press, live data), not ambient loops.
+- Taste calls: let him FEEL 2-3 directions - see [[vijayendra-founder]],
+  [[feel-it-like-a-human]], [[people-stay-the-core]].

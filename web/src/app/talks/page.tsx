@@ -24,6 +24,12 @@
  * thing anybody opens this for sat third. Now: the heading, search and the
  * filters (LEFT OPEN among them, with how many), then the list. Picking up or
  * letting go of what was left open happens on the conversation itself.
+ *
+ * 24 OCTOBER, EVENING - A TAB, "CHATS" (his pick). It was a flow reached from
+ * Home and You only. Its "Talk to Xorics" button and the starter chips went
+ * with it: the Talk tab is beside this screen, and a second button that opens
+ * the same screen was exactly what he asked about ("why are there two
+ * separate routes?").
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -32,8 +38,6 @@ import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/Icons';
 import { KindIcon } from '@/components/TalkKind';
 import { Living } from '@/components/Living';
-import { STARTERS } from '@/lib/live-talk';
-import { startTalk } from '@/lib/talk-entry';
 import {
   agoOf,
   filtered,
@@ -65,24 +69,17 @@ export default function TalksPage() {
   const kinds = useMemo(() => kindsIn(talks), [talks]);
 
   if (!user) return <main className="min-h-dvh" />;
-  const talk = () => router.push(startTalk({ about: 'open' }));
 
   return (
     <main className="flex min-h-screen shrink-0 flex-col items-center">
       <div className="talks-wrap">
-        <header className="rise flex flex-col gap-5 pt-10 md:flex-row md:items-end md:justify-between md:pt-14">
-          <div>
-            <h1 className="screen-title">Your conversations</h1>
-            <p className="screen-sub">
-              {talks.length > 0
-                ? `${talks.length} so far. ${where === 'device' ? 'Kept on this device' : 'Kept on your account'} - only you can see them.`
-                : 'Everything you talk through with Xorics, kept for you. Only you can see them.'}
-            </p>
-          </div>
-          <button type="button" className="btn btn-primary self-start md:self-auto" onClick={talk}>
-            <Icon name="mic" size={18} />
-            Talk to Xorics
-          </button>
+        <header className="rise pt-10 md:pt-14">
+          <h1 className="screen-title">Your conversations</h1>
+          <p className="screen-sub">
+            {talks.length > 0
+              ? `${talks.length} so far. ${where === 'device' ? 'Kept on this device' : 'Kept on your account'} - only you can see them.`
+              : 'Everything you talk through with Xorics, kept for you. Only you can see them.'}
+          </p>
         </header>
 
         {!ready && talks.length === 0 ? (
@@ -93,15 +90,8 @@ export default function TalksPage() {
           <section className="card rise rise-1 mt-10 flex flex-col items-center gap-5 px-6 py-10 text-center">
             <Living state="idle" size={170} />
             <p className="t-lede max-w-[34ch]" style={{ fontWeight: 650 }}>
-              Nothing yet. Talk about anything - a problem you solved, one you&rsquo;re stuck on, how today went.
+              Nothing yet. Every time you talk to Xorics, it lands here.
             </p>
-            <div className="flex flex-wrap justify-center gap-2.5">
-              {STARTERS.map((s) => (
-                <button key={s.id} type="button" className="chip" onClick={() => router.push(startTalk({ about: s.id }))}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
           </section>
         ) : (
           <>

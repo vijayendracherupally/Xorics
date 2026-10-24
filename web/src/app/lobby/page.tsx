@@ -30,8 +30,10 @@
  * route but a room. This page reads what it holds and draws the list.
  */
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { generateRoomCode } from '@/lib/room-code';
 import { DoubtCard } from '@/components/DoubtCard';
 import { fitToShow, mostlyMash } from '@/lib/moderation';
 import { Icon } from '@/components/Icons';
@@ -154,13 +156,21 @@ export default function LobbyPage() {
             : 'When somebody puts a doubt up, it shows here.'
         }
         right={
-          // Only while it is true. Ordered for the reader, it says nothing: a
-          // list that explains its own order is the product narrating itself.
-          others.length > 1 && waiting.order === null ? (
-            <span className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
-              LONGEST WAIT FIRST
-            </span>
-          ) : null
+          <>
+            {/* Only while it is true. Ordered for the reader, it says nothing: a
+                list that explains its own order is the product narrating itself. */}
+            {others.length > 1 && waiting.order === null ? (
+              <span className="t-label" style={{ color: 'var(--on-ink-faint)' }}>
+                LONGEST WAIT FIRST
+              </span>
+            ) : null}
+            {/* Write-ups live here since 24 Oct (their tab became Chats): what
+                people on the same path went through, in their own words. */}
+            <Link href="/experiences" className="section-link">
+              <Icon name="writeups" size={16} />
+              Write-ups
+            </Link>
+          </>
         }
       />
 
@@ -249,6 +259,14 @@ export default function LobbyPage() {
           {open > 0 && !owed && talkNow}
           {/* Waiting for somebody is not watching a list. */}
           <SoloPuzzle userId={mine} label={waiting.mine ? 'WHILE YOU WAIT' : 'WHILE IT’S QUIET'} />
+          <PrivateRoom
+            onEnter={(code) => {
+              const clean = code.trim().toUpperCase();
+              if (!clean) return;
+              // Not even the back door skips the answer about the last room.
+              router.push(owed ? '/debrief' : `/room/${encodeURIComponent(clean)}`);
+            }}
+          />
         </aside>
       </div>
     </main>
@@ -423,6 +441,48 @@ function TalkNow({ alone, onTalk }: { alone: boolean; onTalk: () => void }) {
           Talk it through
         </button>
       )}
+    </section>
+  );
+}
+
+/**
+ * A room with somebody you already know, by code - no lobby, no matching.
+ * On Home until 24 October, where it was the one thing about rooms that was
+ * not in Rooms.
+ */
+function PrivateRoom({ onEnter }: { onEnter: (code: string) => void }) {
+  const [code, setCode] = useState('');
+  return (
+    <section className="card flex flex-col gap-3 p-5">
+      <p className="eyebrow">WITH SOMEBODY YOU KNOW</p>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onEnter(code);
+        }}
+      >
+        <label htmlFor="code" className="sr-only">
+          Room code
+        </label>
+        <input
+          id="code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="Have a room code?"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={12}
+          className="field min-w-0 flex-1"
+        />
+        <button type="submit" disabled={!code.trim()} className="btn btn-secondary">
+          Join
+        </button>
+      </form>
+      <button type="button" onClick={() => onEnter(generateRoomCode())} className="section-link self-start">
+        <Icon name="plus" size={16} />
+        Start a private room for a friend
+      </button>
     </section>
   );
 }

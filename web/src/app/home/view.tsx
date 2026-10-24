@@ -67,23 +67,31 @@
  * cards, your week is the days you talked circled by hand, new write-ups are
  * sticky notes. Everything on it is real: no feature cards, no glow.
  *
+ * 24 OCTOBER, EVENING - ONLY WHAT IS YOURS, RIGHT NOW (his pick). He asked
+ * why two buttons opened the same screen, and whether each thing here had a
+ * reason to be. Counted: 17 buttons and links, 9 of them a tab's own (Talk 4
+ * ways, Rooms 3, Write-ups 3). The rule now: NOTHING ON HOME REPEATS A TAB.
+ * It holds the greeting and the two of you, what is live with people (Now),
+ * and what is waiting on you - each with a button no tab has. Moved, not
+ * lost: conversations to the Chats tab, the room code to Rooms, the people
+ * you kept to You. Gone: the doors, the starters, the week, the write-ups.
+ *
  * It still routes. Away for a few days with things on the record means the
  * return screen is the one thing offered, so neither screen has to know about
  * the other.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DoubtCard } from '@/components/DoubtCard';
 import { Icon } from '@/components/Icons';
 import { Living } from '@/components/Living';
-import { RINGS, Scribble } from '@/components/Scribble';
-import { STARTERS } from '@/lib/live-talk';
-import { startTalk, useTalkAvailable, type TalkStart } from '@/lib/talk-entry';
-import { agoOf, lengthOf, rhythm, stillOpen as stillOpenTalks } from '@/lib/talk-list';
-import { KindTag } from '@/components/TalkKind';
+import { Scribble } from '@/components/Scribble';
+import { startTalk } from '@/lib/talk-entry';
+import { stillOpen as stillOpenTalks } from '@/lib/talk-list';
 import { nameOf, useTalks, type Talk } from '@/lib/talks';
+import { generateRoomCode } from '@/lib/room-code';
 import { usePeople } from '@/components/People';
 import { howLong } from '@/lib/debrief';
 import { deferred, useIntroduced } from '@/lib/intros';
@@ -100,8 +108,6 @@ import { live, type Picked } from '@/lib/checkin';
 import { consider, dismiss, useCheckin } from '@/lib/use-checkin';
 import { type Ledger } from '@/lib/ledger';
 import { useLedger } from '@/lib/use-ledger';
-import { newestFirst, summary } from '@/lib/writeup';
-import { useWriteups } from '@/lib/writeups';
 import { GAP_DAYS } from '@/app/return/page';
 
 /** Days since anything was last written down, or null if nothing ever was. */
@@ -109,14 +115,6 @@ function daysAway(ledger: Ledger, now: number): number | null {
   const latest = ledger.beliefs.reduce((max, b) => Math.max(max, b.last), 0);
   if (!latest) return null;
   return Math.max(0, Math.floor((now - latest) / (24 * 60 * 60 * 1000)));
-}
-
-/** Short, unambiguous codes: no 0/O or 1/I to confuse anyone reading them out. */
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-function generateRoomCode(length = 6): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
 }
 
 export function HomeView() {
@@ -207,17 +205,6 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
     if (ready && !owed) void consider(userId, 'home');
   }, [userId, ready, owed]);
 
-  const enter = (roomCode: string) => {
-    const clean = roomCode.trim().toUpperCase();
-    if (!clean) return;
-    // Not even the back door skips the answer about the last room.
-    if (owed) {
-      router.push('/debrief');
-      return;
-    }
-    router.push(`/room/${encodeURIComponent(clean)}`);
-  };
-
   // What is left to set up, as rows in one panel - never a card each.
   const todo: Todo[] = [
     ...(mustCheck(checks) && !owed
@@ -249,47 +236,40 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
       : []),
   ];
 
+  // Conversations with Xorics that ended with something left hanging - the
+  // two newest. All of them are on Chats; these are the ones waiting on you.
   const { talks } = useTalks(userId);
+  const leftOpen = stillOpenTalks(talks).slice(0, 2);
   const forYou =
     Boolean(owed) ||
     returning ||
     Boolean(picked) ||
     (!owed && stillOpen.length > 0) ||
+    leftOpen.length > 0 ||
     todo.length > 0 ||
     Boolean(nudge);
 
   return (
     <main className="nb-home flex min-h-screen shrink-0 flex-col pb-20">
-      <Hero
-        username={username}
-        now={now}
-        talks={talks}
-        count={crowd.count}
-        room={room}
-        owed={Boolean(owed)}
-        onTalk={(s) => router.push(startTalk(s))}
-      />
+      <Hero username={username} now={now}>
+        <Now count={crowd.count} room={room} people={people} now={now} />
+      </Hero>
 
-      {/* What needs them, before anything else: a room owed an answer, the
-          engine's offer, an open doubt, set-up, a reminder. (Their own room
-          is the sticky note on the person's door.) */}
-      {forYou && (
+      {/* What needs them, in order: a room owed an answer, the engine's
+          offer, a doubt a room did not solve, what was left open with Xorics,
+          set-up, a reminder. Each one's button does something no tab does. */}
+      {forYou ? (
         <section className="nb-needs rise rise-3 [&>*]:max-w-none">
           {owed ? <Owed seconds={owed.seconds} /> : returning ? <Returning away={away ?? 0} /> : null}
           {picked && <PickedForYou picked={picked} onNotNow={() => dismiss(userId)} />}
           {!owed && stillOpen.map((o) => <StillOpen key={keyOf(o)} open={o} />)}
+          {leftOpen.length > 0 && <LeftOpen talks={leftOpen} />}
           {todo.length > 0 && <SetUp todo={todo} />}
           {nudge && <Reminder what={nudge.what} because={nudge.because} onClear={() => clearNudge(userId)} />}
         </section>
+      ) : (
+        <p className="hand nb-clear rise rise-3">nothing&rsquo;s waiting on you.</p>
       )}
-
-      {talks.length > 0 && <Recent talks={talks} now={now} />}
-
-      <section className="nb-under rise rise-4">
-        <Week talks={talks} now={now} />
-        <Together people={people} onEnter={enter} onNew={() => enter(generateRoomCode())} />
-        <Latest />
-      </section>
     </main>
   );
 }
@@ -314,175 +294,116 @@ function named(username: string): string {
 }
 
 /**
- * THE HERO: THE DATE, YOU, AND TWO DOORS.
+ * THE HERO: THE DATE, YOU, AND WHAT IS GOING ON.
  *
  * 23 October, night - his words: "when I come to the home screen, I just
  * can't see the post a doubt, talk to a person... we gotta give priority to
- * both of these." So the first thing on Home is the choice, both sides the
- * same size: XORICS, any time (one press and it is talking), and A PERSON
- * (one press to say the doubt and put it up).
+ * both of these." That became two equal doors, Xorics and a person.
  *
- * 24 October - the Notebook (his pick, B). The two doors are cards taped to
- * the desk, the Xorics one in the accent, the person's drawn in the line;
- * side by side from 640px, stacked on a phone with both above the fold (the
- * phone he was shown). Reaching for one tells the two of you up top: Xorics
- * hops ("let's go"), or a person peeks into the room.
+ * 24 October, evening - his words: "why are there two separate routes? Even
+ * if I click on start talking, it redirects to the same route. If I click on
+ * the talk, it redirects to the same thing", and the four starters ("A problem
+ * I solved"...) each needed "a thoughtful process behind it" - they all opened
+ * the same screen with a different first line. Counted: Home had 17 buttons
+ * and links, 9 of them a tab's own. He chose (one question, two options) a
+ * Home that holds only what is his right now. So the doors went; people keep
+ * the top of Home as what is LIVE - the rooms open this minute, your room and
+ * how long it has been up, which of your people are here, who wrote to you -
+ * and Talk is the button in the middle of the frame, never repeated here.
  */
-function Hero({
-  username,
-  now,
-  talks,
-  count,
-  room,
-  owed,
-  onTalk,
-}: {
-  username: string;
-  now: number;
-  talks: Talk[];
-  count: number | null;
-  room: Doubt | null;
-  owed: boolean;
-  onTalk: (s: TalkStart) => void;
-}) {
-  const available = useTalkAvailable();
-  const open = stillOpenTalks(talks).slice(0, 2);
-  const [lean, setLean] = useState<'xo' | 'people' | null>(null);
+function Hero({ username, now, children }: { username: string; now: number; children: React.ReactNode }) {
   return (
-    <section>
-      <div className="nb-hero">
-        <div className="min-w-0">
-          <p className="hand is-red is-tilt">{dated(now)}</p>
-          <h1 className="nb-hello">
-            <span className="drop">{greeting(now)}</span>
-            {username ? (
-              <>
-                <span className="drop">,</span>{' '}
-                <span className="scribbled">
-                  <span className="drop" style={{ animationDelay: '110ms' }}>
-                    {named(username)}.
-                  </span>
-                  <Scribble />
+    <section className="nb-hero">
+      <div className="min-w-0">
+        <p className="hand is-red is-tilt">{dated(now)}</p>
+        <h1 className="nb-hello">
+          <span className="drop">{greeting(now)}</span>
+          {username ? (
+            <>
+              <span className="drop">,</span>{' '}
+              <span className="scribbled">
+                <span className="drop" style={{ animationDelay: '110ms' }}>
+                  {named(username)}.
                 </span>
-              </>
-            ) : (
-              <span className="drop">.</span>
-            )}
-          </h1>
-          <div className="nb-ask">
-            <span className="nb-pair-small">
-              <Living state="idle" size="100%" lean={lean} />
-            </span>
-            <p className="hand is-tilt" style={{ color: 'var(--on-ink)' }}>
-              what are we cracking today?
-            </p>
-            <svg width="58" height="40" viewBox="0 0 70 46" aria-hidden className="hidden sm:block">
-              <path d="M4 8 C 30 4, 52 14, 56 38 M44 30 L56 40 L64 26" pathLength={100} />
-            </svg>
-          </div>
-        </div>
-        <div className="nb-pair">
-          <Living state="idle" size="100%" labels lean={lean} />
-        </div>
-      </div>
-
-      <div className="nb-doors rise rise-1">
-        <article className="nb-door is-xo" onPointerEnter={() => setLean('xo')} onPointerLeave={() => setLean(null)}>
-          <span className="tape" aria-hidden />
-          <p className="hand">any time, day or night</p>
-          <h2 className="nb-door-title">Talk it through with Xorics</h2>
-          <p className="nb-door-line">Say it messy. It listens, asks one thing at a time, and explains when you ask.</p>
-          <div className="nb-tags">
-            {open.map((t) => (
-              <button key={t.id} type="button" className="chip" onClick={() => onTalk({ about: 'again', again: t.id })}>
-                Pick up: {short(t.open ?? '', 30)}
-              </button>
-            ))}
-            {STARTERS.slice(0, open.length ? 2 : 3).map((s) => (
-              <button key={s.id} type="button" className="chip" onClick={() => onTalk({ about: s.id })}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-          {available === false ? (
-            <p className="nb-door-off">Not switched on yet</p>
+                <Scribble />
+              </span>
+            </>
           ) : (
-            <button type="button" className="btn btn-paper nb-door-go" onClick={() => onTalk({ about: 'open' })}>
-              <Icon name="mic" size={18} />
-              Start talking
-            </button>
+            <span className="drop">.</span>
           )}
-        </article>
-
-        <PersonDoor count={count} room={room} owed={owed} now={now} onLean={setLean} />
+        </h1>
+        <div className="nb-ask">
+          <span className="nb-pair-small">
+            <Living state="idle" size="100%" />
+          </span>
+          <p className="hand is-tilt" style={{ color: 'var(--on-ink)' }}>
+            what are we cracking today?
+          </p>
+        </div>
+        {children}
+      </div>
+      <div className="nb-pair">
+        <Living state="idle" size="100%" labels />
       </div>
     </section>
   );
 }
 
 /**
- * The other door: a person. What is on it is real - how many rooms are open
- * this minute, and your own room as a sticky note with how long it has been
- * up. Nobody here says so in words; nothing is drawn to look busy.
+ * What is going on right now, with people - real, live, and each one a press
+ * to the place it is about: your room (a sticky note with how long it has
+ * been up), the rooms open this minute, the people you kept who are here, and
+ * anybody you kept who wrote to you. Nothing drawn to look busy: no rooms
+ * open says so.
  */
-function PersonDoor({
+function Now({
   count,
   room,
-  owed,
+  people,
   now,
-  onLean,
 }: {
   count: number | null;
   room: Doubt | null;
-  owed: boolean;
+  people: ReturnType<typeof usePeople>;
   now: number;
-  onLean: (l: 'people' | null) => void;
 }) {
   const n = count ?? 0;
-  const go = owed
-    ? { href: '/debrief', label: 'Your last room first' }
-    : room
-      ? { href: '/lobby', label: 'Go to your room' }
-      : { href: '/speak', label: 'Post your doubt' };
-  const note = owed
-    ? 'say how your last room went first'
-    : room
-      ? `your room is up · ${upFor(room.openedAt, now).toLowerCase()}`
-      : count === null
-        ? 'someone on your path'
-        : n === 0
-          ? 'no rooms open this minute'
-          : `${n} ${n === 1 ? 'room' : 'rooms'} open right now!`;
+  const here = people.kept.filter((k) => people.here.has(k.id));
+  const wrote = people.kept.filter((k) => people.unread.has(k.id) && !people.here.has(k.id));
+  const name = (k: { theirs?: string | null }) => k.theirs || 'Somebody you kept';
   return (
-    <article className="nb-door is-person" onPointerEnter={() => onLean('people')} onPointerLeave={() => onLean(null)}>
-      <span className="tape" aria-hidden />
-      <p className="hand">{note}</p>
-      <h2 className="nb-door-title">Talk to a person</h2>
-      <p className="nb-door-line">
-        Post your doubt and someone on the same path walks in. Voice and screen, no camera, no real names.
-      </p>
-      {room ? (
-        <div className="nb-slips">
-          <Link href="/lobby" className="sticky">
-            <span className="sticky-title">{short(room.asks[0] ?? room.said, 90)}</span>
+    <div className="nb-now rise rise-1">
+      <p className="hand">right now</p>
+      <div className="nb-now-row">
+        {room && (
+          <Link href="/lobby" className="sticky nb-now-room">
+            <span className="sticky-title">{short(room.asks[0] ?? room.said, 70)}</span>
             <span className="sticky-foot">Your room &middot; up {upFor(room.openedAt, now).toLowerCase()}</span>
           </Link>
-        </div>
-      ) : (
-        <div className="nb-tags">
-          <Link href="/lobby" className="chip">
-            See who&rsquo;s here
+        )}
+        <Link href="/lobby" className="chip nb-now-chip">
+          <i className={`live-dot${count !== null && n > 0 ? ' is-on' : ''}`} aria-hidden />
+          {count === null
+            ? 'Looking who’s here'
+            : n === 0
+              ? 'No rooms open this minute'
+              : `${n} ${n === 1 ? 'room' : 'rooms'} open now`}
+        </Link>
+        {here.map((k) => (
+          <Link key={k.id} href={`/people/${k.id}`} className="chip nb-now-chip">
+            <span className="person-dot is-here" aria-hidden />
+            {name(k)} is here
+            {people.unread.has(k.id) ? ' · wrote to you' : ''}
           </Link>
-          <Link href="/experiences" className="chip">
-            Read write-ups
+        ))}
+        {wrote.map((k) => (
+          <Link key={k.id} href={`/people/${k.id}`} className="chip nb-now-chip">
+            <span className="person-dot" aria-hidden />
+            {name(k)} wrote to you
           </Link>
-        </div>
-      )}
-      <Link href={go.href} className="btn btn-cream nb-door-go">
-        <Icon name="rooms" size={18} />
-        {go.label}
-      </Link>
-    </article>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -491,164 +412,38 @@ function short(s: string, n: number): string {
   return t.length <= n ? t : `${t.slice(0, n - 1).trimEnd()}…`;
 }
 
-/** The conversations they had, as index cards to open or carry on. */
-function Recent({ talks, now }: { talks: Talk[]; now: number }) {
-  return (
-    <section className="nb-section rise rise-4">
-      <div className="section-head">
-        <h2 className="section-title">Pick up where you left off</h2>
-        <Link href="/talks" className="section-link">
-          All {talks.length}
-          <Icon name="arrow" size={16} />
-        </Link>
-      </div>
-      <div className="convo-cards">
-        {talks.slice(0, 6).map((t) => (
-          <Link key={t.id} href={`/talks/${t.id}`} className="card convo-card">
-            <KindTag kind={t.source} />
-            <span className="convo-card-title">{nameOf(t)}</span>
-            {t.summary && <span className="convo-card-gist">{t.summary}</span>}
-            <span className="convo-card-foot">
-              <span>
-                {agoOf(t.startedAt, now)} &middot; {lengthOf(t.seconds)}
-              </span>
-              {t.open && <span className="open-tag">Still open</span>}
-            </span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /**
- * Their week, written down: the last seven days, each one they talked circled
- * by hand. A fact about their own week - never a score, never a streak to lose.
+ * What was left open with Xorics - the newest two. Picking one up is a new
+ * conversation that starts where that one stopped, which no tab does; the
+ * rest of them, and every conversation, are on Chats.
  */
-function Week({ talks, now }: { talks: Talk[]; now: number }) {
-  const r = rhythm(talks, now);
-  let circled = 0;
+function LeftOpen({ talks }: { talks: Talk[] }) {
+  const router = useRouter();
   return (
-    <section>
-      <h2 className="section-title">
-        Your week
-        <span className="hand is-red">the last seven days</span>
-      </h2>
-      <div className="nb-week-days">
-        {r.days.map((d, i) => (
-          <span
-            key={d.day}
-            className={`nb-day${d.count ? ' has' : ''}${d.today ? ' is-today' : ''}`}
-            title={`${d.today ? 'Today' : d.label}: ${
-              d.count ? `${d.count} conversation${d.count === 1 ? '' : 's'}, ${d.minutes} min` : 'nothing'
-            }`}
-          >
-            {d.label.charAt(0)}
-            {d.count > 0 && (
-              <svg viewBox="0 0 40 36" aria-hidden>
-                <path d={RINGS[i % RINGS.length]} pathLength={100} style={{ animationDelay: `${900 + circled++ * 160}ms` }} />
-              </svg>
-            )}
-          </span>
-        ))}
-      </div>
-      <p className="nb-week-sum">
-        {r.count > 0 ? (
-          <>
-            <b>{r.count}</b> {r.count === 1 ? 'conversation' : 'conversations'}, <b>{r.minutes}</b> minutes, on{' '}
-            <b>{r.daysTalked}</b> {r.daysTalked === 1 ? 'day' : 'days'}.
-          </>
-        ) : (
-          'Your week starts with one conversation. Tell it what you did today.'
-        )}
+    <section className="card overflow-clip">
+      <p className="px-5 pt-4 text-[13.5px] font-semibold" style={{ color: 'var(--on-ink-label)' }}>
+        Left open with Xorics
       </p>
-      <Link href="/talks" className="section-link mt-1">
-        Conversations
-        <Icon name="arrow" size={16} />
-      </Link>
-    </section>
-  );
-}
-
-/**
- * The people side of your week: the people you kept (both said yes after a
- * room), who of them is here now, and a room for a friend by its code - the
- * one way two people who already know each other sit together.
- */
-function Together({
-  people,
-  onEnter,
-  onNew,
-}: {
-  people: ReturnType<typeof usePeople>;
-  onEnter: (code: string) => void;
-  onNew: () => void;
-}) {
-  const [code, setCode] = useState('');
-  const kept = people.kept.slice(0, 3);
-  return (
-    <section className="card people-card">
-      <div className="section-head" style={{ marginBottom: 0 }}>
-        <h2 className="section-title">Your people</h2>
-        <Link href="/lobby" className="section-link">
-          Rooms
-          <Icon name="arrow" size={16} />
-        </Link>
+      <div className="rows">
+        {talks.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className="row-link w-full text-left"
+            onClick={() => router.push(startTalk({ about: 'again', again: t.id }))}
+          >
+            <span className="min-w-0">
+              <span className="t-read block" style={{ color: 'var(--on-ink)', fontWeight: 650 }}>
+                {short(t.open ?? nameOf(t), 90)}
+              </span>
+              <span className="block text-[14px]" style={{ color: 'var(--on-ink-faint)' }}>
+                From &ldquo;{short(nameOf(t), 48)}&rdquo; &middot; pick it up
+              </span>
+            </span>
+            <Icon name="mic" size={18} className="shrink-0" />
+          </button>
+        ))}
       </div>
-      {kept.length > 0 ? (
-        <div className="rows -mx-1">
-          {kept.map((k) => {
-            const here = people.here.has(k.id);
-            return (
-              <Link key={k.id} href={`/people/${k.id}`} className="person-row">
-                <span className={`person-dot${here ? ' is-here' : ''}`} aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold" style={{ color: 'var(--on-ink)' }}>
-                    {k.theirs || 'Somebody you sat with'}
-                  </span>
-                  <span className="block text-[13.5px]" style={{ color: here ? 'var(--accent-lit)' : 'var(--on-ink-faint)' }}>
-                    {here ? 'Here now' : 'Kept after a room'}
-                    {people.unread.has(k.id) ? ' · new message' : ''}
-                  </span>
-                </span>
-                <Icon name="arrow" size={16} className="shrink-0" />
-              </Link>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="t-read" style={{ color: 'var(--on-ink-label)' }}>
-          Sat with someone who really got it? Both say yes after the room, and you&rsquo;ll find each other here.
-        </p>
-      )}
-      <form
-        className="mt-auto flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onEnter(code);
-        }}
-      >
-        <label htmlFor="code" className="sr-only">
-          Room code
-        </label>
-        <input
-          id="code"
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="Have a room code?"
-          autoComplete="off"
-          spellCheck={false}
-          maxLength={12}
-          className="field min-w-0 flex-1"
-        />
-        <button type="submit" disabled={!code.trim()} className="btn btn-secondary">
-          Join
-        </button>
-      </form>
-      <button type="button" onClick={onNew} className="section-link self-start">
-        <Icon name="plus" size={16} />
-        Start a private room for a friend
-      </button>
     </section>
   );
 }
@@ -677,34 +472,6 @@ function SetUp({ todo }: { todo: Todo[] }) {
           </Link>
         ))}
       </div>
-    </section>
-  );
-}
-
-/**
- * The newest write-ups, beside your status. Something real to read while a
- * room is up and nobody has come - the one public thing in the product, one
- * press from the screen everybody opens first. Nothing if there are none, or
- * if they could not be fetched: Write-ups says which, this does not need to.
- */
-function Latest() {
-  const shelf = useWriteups();
-  const latest = useMemo(() => newestFirst(shelf.all).slice(0, 3), [shelf.all]);
-  if (!shelf.ready || shelf.failed || latest.length === 0) return null;
-  // Sticky notes: what somebody stuck up about an interview they sat.
-  return (
-    <section className="nb-notes">
-      {latest.slice(0, 2).map((w) => (
-        <Link key={w.id} href={`/experiences/${w.id}`} className="sticky">
-          <span className="hand block">new write-up</span>
-          <span className="sticky-title">{w.company}</span>
-          {summary(w).length > 0 && <span className="mt-1 block text-[15px]">{summary(w).join(' · ')}</span>}
-        </Link>
-      ))}
-      <Link href="/experiences" className="section-link self-start">
-        All write-ups
-        <Icon name="arrow" size={16} />
-      </Link>
     </section>
   );
 }

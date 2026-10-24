@@ -18,6 +18,11 @@
  * leaving set apart at the foot, where it has to be reached on purpose.
  *
  * A flow: the close on a phone, the rail on a laptop, and You stays lit.
+ *
+ * 24 OCTOBER, EVENING - SETTINGS ONLY. "You on Xorics" (About you,
+ * Conversations, Rooms) went: two were tabs and one is on You itself, and a
+ * settings screen that lists places is a second navigation. So did the
+ * laptop's "You" back button - the lit You in the rail is that.
  */
 
 import { useEffect, useState } from 'react';
@@ -27,7 +32,6 @@ import { signOut } from '@/lib/auth';
 import { deleteMyAccount, useRecoveryKept } from '@/lib/recovery';
 import { useUser } from '@/lib/use-user';
 import { useChecks } from '@/lib/checks';
-import { useIntroduced } from '@/lib/intros';
 import { Icon, type IconName } from '@/components/Icons';
 import { initials } from '@/lib/initials';
 
@@ -102,7 +106,6 @@ function Account({ userId, username }: { userId: string; username: string }) {
   const router = useRouter();
   const kept = useRecoveryKept(userId);
   const checks = useChecks(userId);
-  const introduced = useIntroduced(userId);
   const [leaving, setLeaving] = useState(false);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
@@ -141,41 +144,10 @@ function Account({ userId, username }: { userId: string; username: string }) {
             </p>
             <h1 className="profile-name">{username}</h1>
           </div>
-          {/* A phone has the frame's close for this; a laptop keeps the rail, so it gets a way back. */}
-          <span className="hidden shrink-0 self-start md:block">
-            <Link href="/record" className="pill-btn" aria-label="Back to your profile">
-              <Icon name="back" size={16} />
-              You
-            </Link>
-          </span>
         </div>
       </section>
 
       <div className="profile-body" style={{ maxWidth: 'calc(760px + 2 * var(--gutter))' }}>
-        <section className="card profile-card rise rise-1">
-          <div className="section-head">
-            <h2 className="section-title">You on Xorics</h2>
-          </div>
-          <div className="settings">
-            <Setting
-              icon="you"
-              tone="#c084fc"
-              title="About you"
-              state={
-                introduced === 'yes'
-                  ? 'What Xorics knows when you talk to it'
-                  : introduced === 'no'
-                    ? 'Not done yet · four quick questions'
-                    : 'Four quick questions'
-              }
-              due={introduced === 'no'}
-              href={introduced === 'yes' ? '/record' : '/hello'}
-            />
-            <Setting icon="mic" tone="var(--accent)" title="Conversations" state="Everything you talked through with Xorics" href="/talks" />
-            <Setting icon="rooms" tone="#60a5fa" title="Rooms" state="Talk a doubt through with a person" href="/lobby" />
-          </div>
-        </section>
-
         {/* Only once the database has answered - a row that appears and then
             vanishes when it turns out recovery is not switched on is worse than
             a row that waits. */}

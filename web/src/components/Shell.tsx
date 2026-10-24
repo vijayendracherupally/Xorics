@@ -12,7 +12,9 @@
  * Instagram, WhatsApp and Uber do it.
  *
  * FIVE PLACES, AND THE MICROPHONE IN THE MIDDLE. He picked it: Home, Rooms,
- * Speak, Write-ups, You. Along the bottom on a phone, down the left on a laptop,
+ * Speak, Write-ups, You - since 24 Oct Home, Rooms, Talk, Chats, You (each
+ * place has ONE way in from the frame, and no screen repeats a tab's button).
+ * Along the bottom on a phone, down the left on a laptop,
  * same five in the same order with the same icons, so learning one is learning
  * both.
  *
@@ -43,7 +45,7 @@ import { useUser } from '@/lib/use-user';
 import { TALK_AGAIN } from '@/lib/talk-entry';
 
 type Tab = {
-  href: '/home' | '/lobby' | '/talk' | '/experiences' | '/record';
+  href: '/home' | '/lobby' | '/talk' | '/talks' | '/record';
   label: string;
   icon: IconName;
   /** Which paths light this tab up. A write-up in progress is under Write-ups. */
@@ -54,12 +56,19 @@ type Tab = {
 const TABS: Tab[] = [
   // A doubt still open lives on Home, so its screens light Home.
   { href: '/home', label: 'Home', icon: 'home', owns: (p) => p === '/home' || p === '/doubt' || p === '/answer' },
-  // Saying a doubt for a person is the way into Rooms, so its screens light Rooms.
+  // Saying a doubt for a person is the way into Rooms, so its screens light
+  // Rooms. So do write-ups since 24 Oct: people's own accounts of a round,
+  // read when you want a person's view - opened from the top of Rooms.
   {
     href: '/lobby',
     label: 'Rooms',
     icon: 'rooms',
-    owns: (p) => p.startsWith('/lobby') || p === '/speak' || p === '/understood',
+    owns: (p) =>
+      p.startsWith('/lobby') ||
+      p === '/speak' ||
+      p === '/understood' ||
+      p.startsWith('/experiences') ||
+      p.startsWith('/write-up'),
   },
   // THE CENTRE IS XORICS (23 October). His words: the voice "should be
   // accessible at any way", and highlighted - and the agreed order since 22
@@ -69,14 +78,19 @@ const TABS: Tab[] = [
     href: '/talk',
     label: 'Talk',
     icon: 'mic',
-    owns: (p) => p === '/talk' || p.startsWith('/talks'),
+    owns: (p) => p === '/talk',
     speak: true,
   },
+  // CHATS, 24 October, his pick. Conversations were in four places (Home
+  // twice, You, Account) and in none of the navigation - the Talk tab "owned"
+  // them but could never open them, because pressing Talk starts talking. His
+  // words: "I can't really see anything for conversations tab. We just have to
+  // scroll." The daily things get the tabs; write-ups moved under Rooms.
   {
-    href: '/experiences',
-    label: 'Write-ups',
-    icon: 'writeups',
-    owns: (p) => p.startsWith('/experiences') || p.startsWith('/write-up'),
+    href: '/talks',
+    label: 'Chats',
+    icon: 'chats',
+    owns: (p) => p.startsWith('/talks'),
   },
   {
     href: '/record',
@@ -143,7 +157,13 @@ function useRailSize(): [RailSize, () => void] {
 function placeOf(path: string): Place {
   // /stats is his own page with its own login, not part of the product.
   if (path.startsWith('/room/') || path === '/stats') return 'bare';
-  if (path === '/home' || path === '/lobby' || path === '/record' || path.startsWith('/experiences')) {
+  if (
+    path === '/home' ||
+    path === '/lobby' ||
+    path === '/record' ||
+    path === '/talks' ||
+    path.startsWith('/experiences')
+  ) {
     return 'tab';
   }
   return 'flow';

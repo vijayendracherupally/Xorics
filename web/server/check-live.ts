@@ -20,7 +20,6 @@ import {
   PREROLL,
   REPLY_LEAD,
   START,
-  STARTERS,
   VOICES,
   ago,
   cleanSummary,
@@ -173,6 +172,15 @@ console.log('\nwhat it is told');
   ok('it never changes the subject itself', /Never change the subject yourself/.test(first));
   ok('a one-word answer is a whole answer', /A one-word answer is a whole answer/.test(first));
   ok('English, always', /Always speak English/.test(first) && !/Hinglish/.test(first));
+  // His 24 Oct note: "for every question it gives answer and I have to ask to
+  // keep continuing... sometimes it feels annoying". MEASURED: under "about
+  // forty words at most" Dijkstra took four replies, one ending "does that
+  // core idea make sense so far?"; under PACING the first reply was the whole
+  // core (33s) and no reply in five scenarios asked leave to go on.
+  ok('an explanation is not chopped into forty-word crumbs', /PACING/.test(first) && !/forty words/.test(first));
+  ok('it never asks leave to carry on', /never ask leave to carry on/.test(first));
+  ok('"go on" once means the rest in one go', /they want the rest: give all of it in one go/.test(first));
+  ok('a carried doubt is paced the same way', /paced the way PACING says/.test(doubt));
   const mem = systemText({
     intent: 'open',
     first: false,
@@ -183,7 +191,7 @@ console.log('\nwhat it is told');
   ok('and is background, never steered towards', /Background only: never steer/.test(mem));
   const tapped = systemText({ intent: 'day', first: false, memory: [{ at: '2026-10-21T10:00:00Z', title: 'x', summary: 'y' }], now });
   ok('what they tapped comes before anything remembered', /What they tapped comes first/.test(tapped));
-  ok('every starter is a way in', STARTERS.every((s) => intentOf(s.id) === s.id));
+  ok('the older ways in still read back', ['solved', 'stuck', 'learn', 'day'].every((s) => intentOf(s) === s));
   ok('anything else is the open door', intentOf('hack') === 'open');
 }
 

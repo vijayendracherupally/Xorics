@@ -50,12 +50,10 @@ import { update, useLedger, wipe } from '@/lib/use-ledger';
 import { canShowEvidence, worthAsking } from '@/lib/assessment';
 import { usePeople, type People } from '@/components/People';
 import { Icon } from '@/components/Icons';
-import { KindTag } from '@/components/TalkKind';
 import { useUser } from '@/lib/use-user';
 import { initials } from '@/lib/initials';
 import { quoteAdds } from '@/lib/intro';
-import { agoOf, lengthOf } from '@/lib/talk-list';
-import { nameOf, useTalks, type Talk } from '@/lib/talks';
+import { useTalks } from '@/lib/talks';
 
 export default function RecordPage() {
   const { user, loading } = useUser();
@@ -147,10 +145,10 @@ export default function RecordPage() {
         </div>
 
         <div className="profile-stats rise rise-1">
-          <Fact n={talks.length} one="conversation" many="conversations" href="/talks" />
-          <Fact n={minutes} one="minute talked" many="minutes talked" href="/talks" />
-          <Fact n={ledger.sessions} one="doubt brought" many="doubts brought" href="/lobby" />
-          <Fact n={people.kept.length} one="person kept" many="people kept" href="/lobby" />
+          <Fact n={talks.length} one="conversation" many="conversations" />
+          <Fact n={minutes} one="minute talked" many="minutes talked" />
+          <Fact n={ledger.sessions} one="doubt brought" many="doubts brought" />
+          <Fact n={people.kept.length} one="person kept" many="people kept" />
         </div>
       </section>
 
@@ -162,10 +160,14 @@ export default function RecordPage() {
             <section className="card profile-card rise rise-2">
               <div className="section-head">
                 <h2 className="section-title">About you</h2>
-                <Link href="/hello" className="section-link">
-                  {told.length ? 'Redo' : 'Introduce yourself'}
-                  <Icon name="arrow" size={16} />
-                </Link>
+                {/* Only once there is something to redo - before that, the
+                    card's own button says the same thing, one press lower. */}
+                {told.length > 0 && (
+                  <Link href="/hello" className="section-link">
+                    Redo
+                    <Icon name="arrow" size={16} />
+                  </Link>
+                )}
               </div>
               <p className="profile-note">
                 <i className="door-dot" aria-hidden />
@@ -200,7 +202,6 @@ export default function RecordPage() {
           </div>
 
           <div className="flex min-w-0 flex-col gap-5">
-            <Conversations talks={talks} now={now} />
             <KeptList people={people} now={now} />
             <Holes sessions={ledger.sessions} />
           </div>
@@ -245,54 +246,17 @@ export default function RecordPage() {
 
 /* ---- pieces ------------------------------------------------------------ */
 
-/** One plain fact about their time here: a count of what they did, never a score. */
-function Fact({ n, one, many, href }: { n: number; one: string; many: string; href: string }) {
+/**
+ * One plain fact about their time here: a count of what they did, never a
+ * score. Not a link since 24 Oct - each one pointed at a tab (Chats, Rooms),
+ * and nothing on a screen repeats a tab.
+ */
+function Fact({ n, one, many }: { n: number; one: string; many: string }) {
   return (
-    <Link href={href} className="profile-fact">
+    <div className="profile-fact">
       <b>{n}</b>
       <span>{n === 1 ? one : many}</span>
-    </Link>
-  );
-}
-
-/** Their conversations with Xorics, the three newest, one press to all of them. */
-function Conversations({ talks, now }: { talks: Talk[]; now: number }) {
-  return (
-    <section className="card profile-card rise rise-2">
-      <div className="section-head">
-        <h2 className="section-title">Conversations</h2>
-        <Link href="/talks" className="section-link">
-          {talks.length ? `All ${talks.length}` : 'Open'}
-          <Icon name="arrow" size={16} />
-        </Link>
-      </div>
-      {talks.length === 0 ? (
-        <div className="profile-empty">
-          <p>Everything you talk through with Xorics is kept here, with a short note on each.</p>
-          <Link href="/talk" className="btn btn-secondary">
-            <Icon name="mic" size={18} />
-            Start talking
-          </Link>
-        </div>
-      ) : (
-        <div className="flex flex-col">
-          {talks.slice(0, 3).map((t) => (
-            <Link key={t.id} href={`/talks/${t.id}`} className="person-row">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold" style={{ color: 'var(--on-ink)' }}>
-                  {nameOf(t)}
-                </span>
-                <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]" style={{ color: 'var(--on-ink-faint)' }}>
-                  <KindTag kind={t.source} />
-                  {agoOf(t.startedAt, now)} · {lengthOf(t.seconds)}
-                </span>
-              </span>
-              <Icon name="arrow" size={16} className="shrink-0" />
-            </Link>
-          ))}
-        </div>
-      )}
-    </section>
+    </div>
   );
 }
 
@@ -501,18 +465,10 @@ function KeptList({ people, now }: { people: People; now: number }) {
     <section className="card profile-card rise rise-3">
       <div className="section-head">
         <h2 className="section-title">People you kept</h2>
-        <Link href="/lobby" className="section-link">
-          Rooms
-          <Icon name="arrow" size={16} />
-        </Link>
       </div>
       {people.kept.length === 0 ? (
         <div className="profile-empty">
           <p>Sat with someone who really got it? Both say yes after the room, and you&rsquo;ll find each other here.</p>
-          <Link href="/speak" className="btn btn-secondary">
-            <Icon name="rooms" size={18} />
-            Talk to a person
-          </Link>
         </div>
       ) : (
         <div className="flex flex-col">

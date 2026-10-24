@@ -22,10 +22,3 @@ export function Scribble({ variant = 0, delay }: { variant?: number; delay?: num
     </svg>
   );
 }
-
-/** A ring drawn round a day, one of three hands so no two look stamped. */
-export const RINGS = [
-  'M6 18 C 4 6, 34 4, 35 17 C 36 30, 8 32, 6 20',
-  'M5 16 C 6 4, 36 6, 34 19 C 32 31, 6 30, 6 18',
-  'M6 17 C 5 5, 35 5, 35 18 C 35 31, 7 31, 6 19',
-];

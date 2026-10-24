@@ -27,6 +27,19 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**24 OCT, NIGHT - DEPLOYED `dpl_GdjMmgq9GSrUg3x2tBpjAVhhG44M`: ONE WAY IN TO
+EACH PLACE. TABS ARE HOME · ROOMS · TALK · CHATS · YOU; HOME HOLDS ONLY WHAT
+IS YOURS RIGHT NOW; XORICS EXPLAINS IN ONE GO.** His notes: "Start talking"
+and the Talk tab open the same screen ("why are there two separate routes?"),
+the four starters need "a thoughtful process behind it", conversations had no
+place ("we just have to scroll"), and "in the engineering you really messed
+up... be the first person to recognize that". And Xorics: "I have to ask to
+keep continuing... sometimes it feels annoying". He picked both structural
+options (Chats tab, Write-ups under Rooms; Home = only what is yours). See
+"24 October, night". Checked: tsc, eslint, every pure suite, a production
+build with a `useUser` stub (restored from git) at 1440x900 and 390x844, live
+pages 200. Pacing MEASURED on Gemini Live. **NOT verified: his phone, a real
+voice through the new pacing.**
 **24 OCT, EVENING - DEPLOYED `dpl_AUWWDxo96dxJeb2iXYcSg3CS2dbY`: THE FRONT
 PAGE REBUILT AND CUT, TALK AS ONE THREAD, CONVERSATIONS LIST-FIRST, THE LOGO
 GOES TO `/`.** His notes: the logo and Home both went to /home; the front
@@ -517,7 +530,8 @@ screen carried one 15px wordmark with a 20px tap target, everything went through
 already-compiled screens took 1.0–1.7s. His words: *"you need not go to home
 page again, it gotta be one click away for everything"*, with Reddit, Instagram,
 WhatsApp, Apple and Uber as the standard. **He chose the tabs**: Home, Rooms,
-SPEAK (dead centre), Write-ups, You — along the bottom on a phone, down an 88px
+SPEAK (dead centre), Write-ups, You (**since 24 Oct: Home, Rooms, Talk,
+Chats, You, and no screen repeats a tab - "24 October, night"**) — along the bottom on a phone, down an 88px
 rail on a laptop. `src/components/Shell.tsx` lives in the root layout and is
 never remounted.
 **Every route is one of three kinds, and a new screen must be put in one.** A
@@ -3307,6 +3321,57 @@ to git, no markers left); 1440x900 screenshots of every part of `/`, /talk,
 /talks/[id], and /talk exactly the screen height. Live: pages 200, new HTML
 and CSS served. **NOT verified**: a real voice through the thread, the
 scroll-in on a real visible tab (the hidden pane draws no frames), his phone.
+
+## 24 October, night - one way in to each place, and Xorics in one go (DEPLOYED `dpl_GdjMmgq9…`)
+
+**THE RULE, HIS, AND IT IS FOR EVERY SCREEN: each place has ONE way in from
+the frame, and NO SCREEN REPEATS A TAB'S BUTTON.** Before adding a button,
+ask what it opens and whether the frame already opens it; before adding a
+section, ask what job it does for this person right now. Counted when he
+asked: Home had 17 buttons and links, 9 a tab's own (the Talk screen 4 ways,
+Rooms 3, Write-ups 3); conversations were in four places (Home twice, You,
+Account) and in no navigation - the Talk tab "owned" /talks but could not open
+it, because pressing Talk starts talking. He was asked ONE question with two
+options each and picked:
+- **Tabs: Home · Rooms · Talk · Chats · You** (Shell.tsx). Chats = /talks, a
+  TAB now (bar shown), heading "Your conversations" (not "Chats" - the phone's
+  top already says it). /talks/[id] stays a flow. Write-ups light Rooms and
+  open from the top of Rooms (head, right) and the front page; their URLs,
+  sitemap and server HTML are unchanged.
+- **Home = only what is yours, right now** (home/view.tsx). The greeting and
+  the two of you; `Now` (live with people: your room as a sticky note, rooms
+  open this minute, kept people here, who wrote to you); then what is waiting:
+  owed room, away, PICKED FOR YOU, a doubt still open, `LeftOpen` (the two
+  newest left-open Xorics conversations, a press starts one from there), set-up,
+  the reminder. Nothing waiting -> "nothing's waiting on you." in hand. GONE:
+  the two doors, "Start talking", the four starters (STARTERS deleted - they
+  only changed the first line; old conversations still carry the kinds), See
+  who's here, Read write-ups, the recent cards, the week circles (RINGS
+  deleted), write-up stickies. The room code moved to Rooms (`PrivateRoom`,
+  `lib/room-code.ts`). This REPLACES his 23 Oct "two equal doors" - he chose it
+  knowing that; people keep the top of Home as live status instead.
+- **Also cut, same rule:** /talks' "Talk to Xorics" button and starter chips;
+  You's Conversations section and its fact tiles as links (plain counts now),
+  "Rooms" on People you kept, "Talk to a person" in its empty state, the
+  duplicate "Introduce yourself" header link; Account's "You on Xorics" rows
+  (About you, Conversations, Rooms) and its laptop "You" back button. Dead CSS
+  for all of it removed (the front page still uses `.nb-door*`).
+
+**XORICS, PACED** (`PACING` in live-talk.ts `WHO`). His words: "for every
+question it gives answer and I have to ask to keep continuing... very good but
+sometimes it feels annoying". The cause was ours: "about forty words at most"
+and "a bit at a time - then stop and check it landed, or offer to go deeper".
+MEASURED on Gemini Live with spoken student lines (scratch `pace.mjs`):
+before, Dijkstra took FOUR replies of 33-50 words to reach the core, one ending
+"does that core idea make sense so far?"; Floyd three, one ending "Does that
+make sense?". After: the first reply is the whole core (Dijkstra 24-33s,
+recursion 35s), no reply in five scenarios asked leave to go on. Rules: size it
+to the question; a big one in one go (up to about a minute), else two or three
+whole pieces; never "shall I continue?"; "fully" means all of it; one "go on"
+means the rest in one go, twice means everything in one go from then on; stop
+when finished. Still seen once: "Awesome. Anything else you're working on
+today?" after "okay, got it" (the closing rule asks it not to). check-live
+pins the rules.
 
 ## Environment traps
 

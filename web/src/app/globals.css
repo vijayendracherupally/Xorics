@@ -4867,12 +4867,6 @@ a.chip:active {
 .nb-door.is-person .nb-door-line {
   color: var(--on-ink-read);
 }
-.nb-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
-}
 .nb-door.is-xo .chip {
   background: var(--line);
   color: var(--on-accent);
@@ -4883,42 +4877,13 @@ a.chip:active {
   background: #fff6e6;
   box-shadow: 3px 4px 0 var(--on-accent);
 }
-.nb-tags > :nth-child(odd) {
-  rotate: -1.2deg;
-}
-.nb-tags > :nth-child(even) {
-  rotate: 0.9deg;
-}
 .nb-door-go {
   align-self: flex-start;
   margin-top: 22px;
 }
-.nb-door-off {
-  margin-top: 22px;
-  font-size: 15px;
-  font-weight: 700;
-}
-.nb-slips {
-  display: grid;
-  gap: 12px;
-  margin-top: 16px;
-}
-@media (min-width: 900px) {
-  .nb-slips.is-two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.nb-slips > :nth-child(odd) {
-  rotate: -1.6deg;
-}
-.nb-slips > :nth-child(even) {
-  rotate: 1.2deg;
-}
 /* On a phone the doors say only what they are, and the way in. */
 @media (max-width: 639px) {
-  .nb-door-line,
-  .nb-door .nb-tags,
-  .nb-door .nb-slips {
+  .nb-door-line {
     display: none;
   }
   .nb-door-go {
@@ -4927,7 +4892,34 @@ a.chip:active {
   }
 }
 
-/* What needs them: under the doors, straight. */
+/* What is live with people, under the greeting (24 Oct, the doors gone):
+   your room as a sticky note, the rooms open now, your people here. */
+.nb-now {
+  margin-top: 26px;
+}
+.nb-now > .hand {
+  color: var(--on-ink-label);
+}
+.nb-now-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 10px;
+}
+.sticky.nb-now-room {
+  max-width: 320px;
+  rotate: -1.4deg;
+}
+.chip.nb-now-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+/* What is waiting on them: under the greeting, straight. */
 .nb-needs {
   display: flex;
   max-width: 760px;
@@ -4935,8 +4927,9 @@ a.chip:active {
   gap: 18px;
   margin-top: 44px;
 }
-.nb-section {
-  margin-top: 52px;
+.nb-clear {
+  margin-top: 44px;
+  color: var(--on-ink-label);
 }
 .section-head {
   display: flex;
@@ -4982,90 +4975,6 @@ a.chip:active {
   transform: translateX(3px);
 }
 
-/* Conversations: index cards with the red rule along the top. */
-.convo-cards {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(250px, 80%);
-  gap: 18px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  margin: 0 -20px;
-  padding: 8px 20px 18px;
-}
-.convo-cards::-webkit-scrollbar {
-  display: none;
-}
-@media (min-width: 768px) {
-  .convo-cards {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-    gap: 22px;
-    margin: 0;
-    padding: 6px 6px 8px 0;
-    overflow: visible;
-  }
-}
-.card.convo-card {
-  display: flex;
-  min-height: 176px;
-  flex-direction: column;
-  gap: 8px;
-  padding: 18px 18px 16px;
-  scroll-snap-align: start;
-  background-color: var(--paper);
-  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--paper-line) 27px 28px);
-  background-position: 0 44px;
-  box-shadow: inset 0 3px 0 var(--accent);
-}
-.card.convo-card:hover {
-  box-shadow:
-    inset 0 3px 0 var(--accent),
-    5px 5px 0 var(--line);
-}
-@media (min-width: 768px) {
-  .convo-cards > .convo-card:nth-child(3n + 1) {
-    rotate: -0.6deg;
-  }
-  .convo-cards > .convo-card:nth-child(3n + 2) {
-    rotate: 0.5deg;
-  }
-  .convo-cards > .convo-card:hover {
-    rotate: 0deg;
-  }
-}
-.card.convo-card.is-short {
-  min-height: 0;
-}
-.convo-card-title {
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  color: var(--on-ink);
-}
-.convo-card-gist {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--on-ink-read);
-}
-.convo-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--on-ink-faint);
-}
 .kind {
   display: inline-flex;
   align-items: center;
@@ -5126,82 +5035,6 @@ a.chip:active {
   background: var(--accent);
 }
 
-/* The lower row: your week, your people, the newest write-ups. */
-.nb-under {
-  display: grid;
-  gap: 26px;
-  margin-top: 52px;
-}
-@media (min-width: 1024px) {
-  .nb-under {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.85fr);
-    align-items: start;
-    gap: 36px;
-  }
-}
-/* Your week, written down: the days you talked circled by hand. */
-.nb-week-days {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-  font-family: var(--font-jetbrains), ui-monospace, monospace;
-  font-size: 15px;
-  font-weight: 700;
-}
-.nb-day {
-  position: relative;
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  color: var(--on-ink-faint);
-}
-.nb-day.has,
-.nb-day.is-today {
-  color: var(--on-ink);
-}
-.nb-day svg {
-  position: absolute;
-  inset: -6px -5px;
-  width: calc(100% + 10px);
-  height: calc(100% + 12px);
-  overflow: visible;
-}
-.nb-day path {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: ink 700ms cubic-bezier(0.6, 0, 0.3, 1) forwards;
-}
-.nb-day.is-today::after {
-  content: '';
-  position: absolute;
-  bottom: -3px;
-  left: 50%;
-  width: 12px;
-  height: 2px;
-  translate: -50% 0;
-  background: var(--on-ink-label);
-}
-.nb-week-sum {
-  margin-top: 12px;
-  font-size: 16px;
-  line-height: 1.45;
-  color: var(--on-ink-read);
-}
-.nb-week-sum b {
-  color: var(--on-ink);
-  font-weight: 800;
-}
-.people-card {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px;
-}
 .person-row {
   display: flex;
   align-items: center;
@@ -5226,29 +5059,6 @@ a.chip:active {
 .person-dot.is-here {
   background: var(--accent);
 }
-.nb-notes {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-.nb-notes > .sticky:nth-child(odd) {
-  rotate: 1.6deg;
-}
-.nb-notes > .sticky:nth-child(even) {
-  rotate: -1.2deg;
-}
-.nb-notes .sticky {
-  padding: 12px 14px 13px;
-}
-.nb-notes .sticky .hand {
-  color: var(--on-sticky);
-  font-size: 21px;
-}
-.nb-notes .sticky-title {
-  font-size: 18px;
-  font-weight: 800;
-}
-
 /* ==== Talking (app/talk/page.tsx) ==== */
 .talk-live {
   position: relative;
@@ -6606,7 +6416,6 @@ mark.hit {
   .drop,
   .scribble path,
   .nb-ask path,
-  .nb-day path,
   .caption > span,
   .bubble,
   .state-dot,
@@ -6616,8 +6425,7 @@ mark.hit {
     transition: none !important;
   }
   .scribble path,
-  .nb-ask path,
-  .nb-day path {
+  .nb-ask path {
     stroke-dashoffset: 0;
   }
   .lv-look {

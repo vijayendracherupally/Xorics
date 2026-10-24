@@ -13,6 +13,7 @@ export type IconName =
   | 'micOff'
   | 'pause'
   | 'writeups'
+  | 'chats'
   | 'you'
   | 'close'
   | 'share'
@@ -68,6 +69,13 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <path d="M6 3h9l3 3v15H6z" />
       <path d="M9 10h6M9 14h6M9 18h3.5" />
+    </>
+  ),
+  // Two speech bubbles, yours and Xorics', one behind the other.
+  chats: (
+    <>
+      <path d="M3.5 4.5h12v8.5H8.5l-3.5 3v-3H3.5z" />
+      <path d="M18.5 8.5h2v8.5H19v3l-3.5-3H10v-1.5" />
     </>
   ),
   you: (

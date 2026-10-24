@@ -27,6 +27,23 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**24 OCT - DEPLOYED `dpl_GxXQGefEk5spbpkGddkBgdLPBBcD`: HOME'S PICKED FOR YOU
+OPENS XORICS.** His report: Home's "Think it through", then "Let's go",
+opened the older watched check (a microphone and a box to type in) - "we
+thought that we're gonna replace with the voice agent". Now the press starts
+a live conversation with the problem carried in (`pickedOf` / `pickedText` in
+live-talk.ts, `TalkStart.picked` in talk-entry.ts; source saved as `open`, so
+talks.sql's check is untouched). MEASURED on Gemini Live with spoken student
+lines: it opens with why this one and the problem, no giveaway; the first
+version asked a question after "I don't know" - the rule now forces a plain
+nudge, and "just explain it" gets the explanation. `/assessment` still exists
+(You's older pattern check links to it). **His other note: the look reads as
+"AI slop" and Home is "static... like a PDF"** - three directions for Home
+(A Ink & Paper, B Notebook, C Console), interactive, laptop + phone, on
+https://claude.ai/artifact/37ZaEPJAqtXsWDKLZmZ9mx, HIS PICK PENDING; then it
+goes to every route (memory `no-ai-slop-look`). **Trap, 24 Oct: `next dev`
+answered 404 for every route but `/`** (cause unknown, after a fresh build);
+a local production build on 3005 (`honest-room-prod`) worked.
 **23 OCT, LATE NIGHT - DEPLOYED `dpl_EMwrq56CzJsZHBqNbkAHM1UABmaw`: PEOPLE
 BESIDE XORICS, ENGLISH ONLY, XORICS KNOWS WHO YOU ARE, YOU + ACCOUNT
 REBUILT.** His notes after using the night's build: transcription must be

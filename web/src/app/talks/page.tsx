@@ -38,6 +38,7 @@ import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/Icons';
 import { KindIcon } from '@/components/TalkKind';
 import { Living } from '@/components/Living';
+import { startTalk } from '@/lib/talk-entry';
 import {
   agoOf,
   filtered,
@@ -92,6 +93,11 @@ export default function TalksPage() {
             <p className="t-lede max-w-[34ch]" style={{ fontWeight: 650 }}>
               Nothing yet. Every time you talk to Xorics, it lands here.
             </p>
+            {/* An empty list is the one place a way to start belongs here. */}
+            <button type="button" className="btn btn-primary" onClick={() => router.push(startTalk({ about: 'open' }))}>
+              <Icon name="mic" size={18} />
+              Have your first one
+            </button>
           </section>
         ) : (
           <>

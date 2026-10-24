@@ -14,6 +14,7 @@ export type IconName =
   | 'pause'
   | 'writeups'
   | 'chats'
+  | 'again'
   | 'you'
   | 'close'
   | 'share'
@@ -69,6 +70,13 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <path d="M6 3h9l3 3v15H6z" />
       <path d="M9 10h6M9 14h6M9 18h3.5" />
+    </>
+  ),
+  // Round again: deal three more.
+  again: (
+    <>
+      <path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5" />
+      <path d="M19.5 4.5v4.5H15" />
     </>
   ),
   // Two speech bubbles, yours and Xorics', one behind the other.

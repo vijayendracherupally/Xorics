@@ -27,6 +27,19 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**24 OCT, LATE NIGHT - DEPLOYED `dpl_ECwW9BttrfDPEoVbk7AYgbUcxioL`: HOME
+OPENS ON A CONVERSATION ALREADY UNDER WAY.** The night's "only what is
+yours" Home was WRONG and he said so: "right after the sign up... the blank
+home screen... how does the user even know that there is a voice agent
+present?... you just destroyed the entire look of the platform... be more
+creative than me." Now: Xorics talks first in its own bubble (a line that
+fits where you are), a big mic answers it, "or say..." lines in your own
+bubbles each START that conversation, "other ideas" deals more; the person's
+door beside it; then waiting-on-you, conversation cards, week, people,
+write-ups (restored). See "24 October, late night". Checked: every suite,
+newcomer + returning Home at 1440x900 and 390x844 (both doors above the
+fold on a phone), a line pressed carries into /talk, three lines' openings
+measured on Gemini Live. **NOT verified: his phone.**
 **24 OCT, NIGHT - DEPLOYED `dpl_GdjMmgq9GSrUg3x2tBpjAVhhG44M`: ONE WAY IN TO
 EACH PLACE. TABS ARE HOME · ROOMS · TALK · CHATS · YOU; HOME HOLDS ONLY WHAT
 IS YOURS RIGHT NOW; XORICS EXPLAINS IN ONE GO.** His notes: "Start talking"
@@ -3372,6 +3385,51 @@ means the rest in one go, twice means everything in one go from then on; stop
 when finished. Still seen once: "Awesome. Anything else you're working on
 today?" after "okay, got it" (the closing rule asks it not to). check-live
 pins the rules.
+
+## 24 October, late night - Home opens on a conversation (DEPLOYED `dpl_ECwW9Btt…`)
+
+**THE RULE ABOVE, CORRECTED BY HIM.** "No screen repeats a tab" was taken too
+literally and Home became a status list - for a newcomer, a blank page that
+never said a voice agent exists. His words: "when the user comes in, you just
+need to give the complete vibe of having a conversation... how does the user
+even know that there is a voice agent present out there?... I want that
+creativity to come back up. Every font or lining or action... have to be
+creative... just don't disappoint the first newcomer user." **What he objects
+to is a THOUGHTLESS repeat (a second button that does exactly what the tab
+does, starters that only changed one sentence), never an inviting Home.**
+Home's invitation is allowed because it does what the tab cannot: Xorics
+speaks first, in context, and your words are carried in.
+
+**The scene** (`Scene` in home/view.tsx, `lib/home-scene.ts` pure,
+`server/check-home.ts` 22 checks, `.scene`/`.xo-bubble`/`.say` in globals.css):
+- the two of you, large; Xorics' line in a hand-drawn PAPER bubble (paper =
+  the system speaking) with "..." first, then the words. `xoLine` picks it:
+  first time ("Hey <name>! I'm Xorics, an AI you can talk to out loud. What
+  are you working on? Messy is fine.") > your room up ("think it through with
+  me while you wait?" - the mic carries the room's doubt in, from 'lobby') >
+  something left open ("Last time we stopped at <it>. Want to pick it up?" -
+  the mic picks it up) > back after 3+ days > the hour. Until the list is
+  read nobody counts as new (no first-time flash at a regular);
+- a big mic (86px, circled by hand in a dashed accent ring that turns on
+  hover) titled by what it will do ("Tap and talk" / "Tap to pick it up");
+- "or say..." - three lines in YOUR bubbles (cream dot = you), one each from
+  stuck / explain / share / what-next (`SAY`), the same all India-day,
+  "other ideas" deals three more. A press carries the line in
+  (`carryToTalk({from:'home'})` -> `/talk?with=doubt`) and Xorics answers it
+  first - MEASURED on Gemini Live: "The contest went badly today" -> warm, then
+  "want to talk about what went wrong?"; "Quiz me on linked lists" -> the
+  first question at once; "I solved one today..." -> "tell me about it".
+  Lines are never interview prep and never one language (pinned);
+- pressing either makes Xorics hop ("xorics! let's go") before the screen
+  changes. On a phone "or say" is one swipeable row so the person's door
+  (now titled "Or talk to a person") is above the fold too (button at 741 of
+  844). Reduced motion: no pop, no dots.
+- Restored from before the night's cut: the person's door (live count, your
+  room sticky, kept people here; no chips that were tabs), conversation index
+  cards ("All N in Chats"), your week (RINGS back in Scribble.tsx), your
+  people (no room code - that stays in Rooms), new write-ups as stickies.
+  Chats' empty state got "Have your first one". `Now` and `LeftOpen` are gone
+  (the bubble offers the newest left-open thing; cards show "Still open").
 
 ## Environment traps
 

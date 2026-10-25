@@ -10,6 +10,8 @@ metadata:
 
 Published artifacts, newest first. The first one is the only live reference.
 
+- **Pitch deck v2026-10-25** (15 slides, Slides type, Notebook dark): https://claude.ai/artifact/8xPnbFaNBmg7ipkcSHv4Zx - sources in `applications/pitch-deck/project/`. Supersedes the 2dAXMvQWa3AJXdTDGrqxrA deck. **Pitch Book** (every answer, phone page): https://claude.ai/artifact/FTz1qoqq88VdAxdyx7wh8S. See [[pitch-book-oct-25]].
+
 - **Black and Paper** — 37 screens, **approved 7 September 2026**
   https://claude.ai/code/artifact/85422aa7-34ce-4e51-a8f9-32de73e2f9da
   The whole product across six pages: getting in, posting and the lobby, the

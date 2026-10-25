@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 55397292-c65c-463a-8e13-9a9e9b8d4d0e
-  modified: 2026-10-21T09:26:28.179Z
+  modified: 2026-10-24T15:17:59.567Z
 ---
 
 **21 Oct 2026, back after ~4 weeks.** He applied to "many" accelerators/grants by
@@ -43,3 +43,22 @@ count on every answer) and `applications/Xorics-Answer-Bank-phone.pdf` (100x200m
 the bank changes, edit the .md first, then regenerate the page, republish to that URL
 and reprint the PDF.
 See [[why-xorics-exists]], [[one-stop-positioning]], [[funding-pipeline]].
+
+**24 Oct - he asked again, brutally honest ("YC is the only hope"; nobody has
+accepted him: EF, PearX, Thiel, Z Fellows, Emergent Ventures, 500 Global, HF0,
+Alliance; WISE still todo, closes 31 Oct).** My verdict: W27 as it stands, no -
+well under 1 in 100. In order: no outside users (outreach began 21 Oct, one
+Redditor said yes; I cannot see /stats); the pitch has changed ~5 times in 7
+weeks and the product is now two products (a Gemini Live voice companion + peer
+rooms), each with a known way to die (ChatGPT/Gemini voice already does it free;
+peer rooms = tarpit + [[prior-art-graveyard]]); solo, part-time student, code by
+an AI agent (fine in 2026 only if users prove the judgement); ~10 deploys and 6
+versions of Home in 48 hours before any outsider used it. I owned my part:
+built every redesign without stopping him, and drafted false lines ("I wrote
+every line", "the AI never answers") that went into September applications.
+Advised: freeze the product until 2 Nov except bugs blocking a real user; get
+30-50 students through; watch who returns unasked; write the YC app from the
+true numbers and ONE sentence; plan to reapply (YC rewards progress between
+applications). A YC no is not the end of Xorics.
+
+**25 Oct - superseded by [[pitch-book-oct-25]]**: the framing is now "learning out loud" (talk-first learning, coding first, any talkable subject next), written up as PITCH-BOOK.md + a new deck. The answer bank above is kept for programme-specific essays only.

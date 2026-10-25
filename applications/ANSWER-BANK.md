@@ -8,6 +8,10 @@ Vijayendra Cherupally · Founder, Xorics · https://xorics.com
 
 ---
 
+## 25 OCTOBER 2026: THE FRAMING HERE IS SUPERSEDED
+
+**Use `PITCH-BOOK.md` (phone page: https://claude.ai/artifact/FTz1qoqq88VdAxdyx7wh8S) for every framing answer** (what Xorics is, problem, insight, why now, market, competition, model, traction, founder, YC fields, interview questions). It tells one story: learning out loud, with Xorics (the voice AI) and people on your path; ID verification before Rooms open to the public is what the first money pays for. This file is kept for programme-specific essays (Thiel, Z Fellows, PearX fields) and older facts; where the two disagree, `PITCH-BOOK.md` wins. One fact here was wrong and is corrected there: asking for help CAN lower a hidden rating (only a room never counts against you).
+
 ## WHAT CHANGED SINCE 24 SEPTEMBER (updated 21 October 2026)
 
 - **The microphone was rebuilt.** Signed in, your words are transcribed phrase by phrase by a speech model (Whisper), about 98% accurate on Indian-accented test doubts. **Your voice now passes through our server** on its way to the model and is never stored, so never write "audio never leaves your browser". Parts 1, 5, 15 and 17 are updated.

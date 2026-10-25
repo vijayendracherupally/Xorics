@@ -1,0 +1,20 @@
+{
+  "v": 4,
+  "createdOnFiles": { "v": 1, "at": "2026-10-25T10:30:00Z" },
+  "lists": "css",
+  "title": "Xorics Pitch Deck",
+  "cover": "cover",
+  "order": ["cover", "problem", "insight", "whynow", "product", "example", "flywheel", "field", "graveyard", "market", "status", "safety", "funds", "team", "close"],
+  "sections": {
+    "why": { "description": "Why: everyone learns alone, and understanding happens out loud.", "start": "cover" },
+    "what": { "description": "What: Xorics, two partners for one act, talking it through.", "start": "product" },
+    "wins": { "description": "Why it wins: it compounds, it stands apart, and it is built around how live talk has failed before.", "start": "flywheel" },
+    "next": { "description": "Where it is, what the first money does, and who is building it.", "start": "market" }
+  },
+  "faces": {
+    "bricolage-grotesque": { "family": "Bricolage Grotesque", "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" },
+    "jetbrains-mono": { "family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" },
+    "caveat": { "family": "Caveat", "href": "https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" }
+  },
+  "designSystems": []
+}

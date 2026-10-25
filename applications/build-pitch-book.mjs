@@ -1,6 +1,9 @@
-// Builds pitch-book.html (the phone page) from PITCH-BOOK.md.
-// Run from anywhere:  node applications/build-pitch-book.mjs
-// Then republish pitch-book.html to the same artifact URL (see README in the book's header).
+// Builds a phone page of copyable answers from a markdown book.
+// Run from anywhere:
+//   node applications/build-pitch-book.mjs                         PITCH-BOOK.md -> pitch-book.html
+//   node applications/build-pitch-book.mjs YC-W27.md yc-w27.html   any other book
+// A book may open with an HTML comment of `page:` / `hand:` / `hero:` / `lede:` lines for its page.
+// Then republish the html to the same artifact URL.
 //
 // Markdown handled: # part, ## section, ### question, ``` answer cards, | tables |,
 // - and 1. lists, **bold**, `code`, bare URLs. Nothing else is needed by the book.
@@ -10,7 +13,17 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const md = readFileSync(join(here, 'PITCH-BOOK.md'), 'utf8').replace(/\r\n/g, '\n');
+const [input = 'PITCH-BOOK.md', output = 'pitch-book.html'] = process.argv.slice(2);
+const source = readFileSync(join(here, input), 'utf8').replace(/\r\n/g, '\n');
+const head = source.match(/^<!--([\s\S]*?)-->\n?/);
+const meta = Object.fromEntries(
+  (head ? head[1] : '')
+    .split('\n')
+    .map((l) => l.match(/^\s*(\w+):\s*(.+)$/))
+    .filter(Boolean)
+    .map((m) => [m[1], m[2].trim()]),
+);
+const md = head ? source.slice(head[0].length) : source;
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -191,7 +204,7 @@ const renderBlock = (b, p) => {
   return `<section class="block ${b.kind}"${id ? ` id="${id}"` : ''} data-text="${esc((b.title + ' ' + b.text).toLowerCase())}">${head}${b.html.join('')}</section>`;
 };
 
-const html = `<title>Xorics Pitch Book</title>
+const html = `<title>${meta.page || 'Xorics Pitch Book'}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -297,15 +310,15 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
       <span class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8 5 H4 V23 H8" fill="none" stroke="#ece2cf" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 5 H24 V23 H20" fill="none" stroke="#ece2cf" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="14" r="2.8" fill="#ece2cf"/><circle cx="17" cy="14" r="2.8" fill="#ff4a1c"/></svg>Pitch Book</span>
       <label class="search" for="q"><input id="q" type="search" placeholder="Find a question: moat, ChatGPT, safety..." autocomplete="off"><span class="hits" id="hits"></span></label>
     </div>
-    <nav class="chips" aria-label="Parts">${parts.map((p) => `<a href="#${p.id}">${esc(SHORT[p.id] || p.title)}</a>`).join('')}</nav>
+    <nav class="chips" aria-label="Parts">${parts.map((p) => `<a href="#${p.id}">${esc((head ? null : SHORT[p.id]) || p.title)}</a>`).join('')}</nav>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
-    <span class="hand">say it, don't read it</span>
-    <h1>Talk it through till it <em>clicks.</em></h1>
-    <p>Every answer for YC, accelerators, incubators, grants and investors, built on one story. Copy an answer, fill every <mark class="fill">[bracket]</mark> with a true number, or delete that sentence.</p>
+    <span class="hand">${meta.hand || "say it, don't read it"}</span>
+    <h1>${meta.hero || 'Talk it through till it <em>clicks.</em>'}</h1>
+    <p>${meta.lede || 'Every answer for YC, accelerators, incubators, grants and investors, built on one story. Copy an answer, fill every <mark class="fill">[bracket]</mark> with a true number, or delete that sentence.'}</p>
     <div class="stats"><span><b>${questions}</b> questions</span><span><b>${answers}</b> answers</span><span>Updated <b>25 Oct 2026</b></span></div>
   </section>
   ${parts
@@ -361,5 +374,5 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 </script>
 `;
 
-writeFileSync(join(here, 'pitch-book.html'), html);
-console.log(`pitch-book.html: ${parts.length} parts, ${questions} questions, ${answers} answers, ${Math.round(html.length / 1024)} KB`);
+writeFileSync(join(here, output), html);
+console.log(`${output}: ${parts.length} parts, ${questions} questions, ${answers} answers, ${Math.round(html.length / 1024)} KB`);

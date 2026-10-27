@@ -27,7 +27,7 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
-**27 OCT - BUILT, NOT DEPLOYED: IN AT ONCE, AND QUIET.** His notes, recalling
+**27 OCT - DEPLOYED `dpl_AtTHLgBkg2JcSP1BCU5yJTh5J8H1` (19:28 IST, first try): IN AT ONCE, AND QUIET.** His notes, recalling
 the demo: the sign-up layers made getting in "too hard", with too much
 "latency... to introduce the platform"; the standard is a ready voice that
 welcomes you and asks a few basic questions, and knowing the person stays
@@ -3445,7 +3445,7 @@ speaks first, in context, and your words are carried in.
   Chats' empty state got "Have your first one". `Now` and `LeftOpen` are gone
   (the bubble offers the newest left-open thing; cards show "Still open").
 
-## 27 October - in at once, three questions out loud, and quiet (NOT DEPLOYED)
+## 27 October - in at once, three questions out loud, and quiet (DEPLOYED `dpl_AtTHLgBk…`)
 
 His words: the sign-up flow added "an extra layer that is making user too
 hard" and was "not acceptable because of the amount of latency" before
@@ -3511,6 +3511,9 @@ signed-out /talk -> /, no hydration errors without the stub. **My slip:**
 during the /hello check I pressed Quiet before the conversation had started
 and its voice was on for ~8s in the pane. **NOT verified:** a real account
 saving the intro, a real microphone, a phone, the 30s phone pause.
+**Checked live after the deploy:** every page 200, /privacy dated 27 Oct with
+the new sentence, /api/live available, its token and /api/intro 401 signed
+out, the new styles served, bom1.
 
 ## Environment traps
 

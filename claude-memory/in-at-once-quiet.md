@@ -14,6 +14,8 @@ metadata:
 - **Sign-up lands on HOME, never straight into a live voice.** "Straight away it's like, voice mode activated... not so cool actually... first we need to redirect it to the homepage." Home's Xorics bubble says the questions come first; one press on the mic starts them.
 - **Spoken questions must be concrete and meaningful.** I handed Xorics the screen's "Where are you right now?" (it relied on a hint under it) and it said exactly that: "What kind of shit is that, man?... What does that even mean?" Now (`SPOKEN` in intro.ts): "Are you in college or working? If you're in college, which year and branch?" / "What are you learning these days? DSA, development, a college subject - anything counts." / "What's a problem you got stuck on recently, and what did you do about it?" - and Xorics says why ("so I can explain things at your level and connect you with others"). Before shipping any spoken line, HEAR the exact words the model says (hello-live script) and ask: would a stranger know what to answer?
 
+- **Nobody meets a person without the questions** (his "ugly bug", same night): posting a doubt and Go in send an untold person to /hello (BEFORE YOU MEET SOMEONE), and the conversation's end goes back there. Going through them counts, answered or skipped - never a wall.
+
 **Why:** first impressions decide; every screen before the product is a reason to leave, and a voice product that can only be used out loud fails half the places students are.
 
 **How to apply:**

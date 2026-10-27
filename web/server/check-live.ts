@@ -179,8 +179,17 @@ console.log('\nwhat it is told');
   // core idea make sense so far?"; under PACING the first reply was the whole
   // core (33s) and no reply in five scenarios asked leave to go on.
   ok('an explanation is not chopped into forty-word crumbs', /PACING/.test(first) && !/forty words/.test(first));
-  ok('it never asks leave to carry on', /never ask leave to carry on/.test(first));
-  ok('"go on" once means the rest in one go', /they want the rest: give all of it in one go/.test(first));
+  // His 27 Oct note, the other way: "I ask a simple question, it keep on
+  // explaining and explaining... there should be a good proper conversation."
+  // MEASURED: "okay" after Dijkstra drew 42 more words of lecture and every
+  // reply ended flat; after this, 18 words, and replies end on a question that
+  // makes them think ("how many times can you halve a list of eight?").
+  ok('a real conversation, never a minute-long speech', /back and forth, never a lecture/.test(first) && /never a minute-long speech/.test(first));
+  ok('short replies, explaining included', /two or three spoken sentences/.test(first));
+  ok('it keeps the conversation going itself', /so they never have to say "continue"/.test(first) && /ONE natural follow-up/.test(first));
+  ok('"okay" is listening, not "more please"', /is them listening, not asking for more/.test(first) && !/"yeah" or "and then\?", they want the rest/.test(first));
+  ok('never a hollow check, in any words', /Never check whether it landed, in any words/.test(first));
+  ok('long only when they ask for it', /Go long only when they ask for it/.test(first));
   ok('a carried doubt is paced the same way', /paced the way PACING says/.test(doubt));
   const mem = systemText({
     intent: 'open',

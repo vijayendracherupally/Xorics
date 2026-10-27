@@ -27,6 +27,31 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**27 OCT, NIGHT - DEPLOYED `dpl_CWaWboanoGzTx1MC5BMAd6ns86jY`: THE LINE
+STOPS DROPPING, A REAL CONVERSATION, NO PERSON WITHOUT THE QUESTIONS.** His
+report: "the line is constantly getting dropped", "I ask a simple question, it
+keep on explaining and explaining", and a newcomer could post a doubt for a
+person without Xorics' questions ("an ugly bug"). (1) THE DROPS, REPRODUCED
+from node the browser's way (`hold-live.mts` in the scratchpad: ephemeral
+token, constrained socket, 100ms audio): the service closed the line 1011
+"Internal error encountered." 6 times in 6, 3-68s in, and the resumption
+handle was then dead (1008 "session not found or expired") so every
+reconnect failed. The cause: `inputAudioTranscription: { languageCodes:
+['en-IN'] }` (23 Oct). Without it: 0 drops in 3 x 90s and 2 x 120s. Also: a
+reconnect that cannot resume now opens a FRESH line told the conversation so
+far (`carryOn` in live-talking.ts `tokenFor`). (2) PACING rewritten
+("back and forth, never a lecture"): 2-3 sentences, ONE follow-up that makes
+them think, "okay"/"yeah" is listening not "more please", never a hollow
+check in any words, long only when asked. MEASURED (`pace.mts`): "okay" after
+Dijkstra 42 -> 18 words; replies 18-49 words, 7-16s, ending on questions like
+"How many times do you think you can halve a list of eight?". (3) /speak and
+Rooms' Go in send an untold person to /hello (now the screen BEFORE YOU MEET
+SOMEONE -> Answer them now), the conversation's end goes back
+(`TalkStart.then`); going through the questions in the tab counts
+(`markAsked`, `mustIntroduce` in intros.ts), answered or skipped. Checked: all
+34 suites, build, live pages 200, token 401 signed out. NOT verified: a real
+mic through the fixed line on xorics.com, the fresh-line carry-on (no drop
+could be forced after the fix).
 **27 OCT, LATER - DEPLOYED `dpl_BJQVYD5k1MMNR125oKbnJNAq6SBA`: HIS
 CORRECTION AFTER TESTING WITH USERS.** Sign-up lands on HOME again, never
 straight into a live voice ("voice mode activated... not so cool"); and the

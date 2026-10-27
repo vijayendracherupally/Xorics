@@ -43,12 +43,19 @@ export type TalkStart = {
   picked?: PickedTalk & { id: string };
   /** You's "Tell Xorics again": its three questions, even though they have answered before. */
   hello?: boolean;
+  /** Where they were going when the questions were asked first (/hello?next=): the end of the conversation goes back there. */
+  then?: string;
 };
 const START_FRESH_MS = 60_000;
 
+/** A path on this site, never another site. */
+function onSite(p: unknown): string | undefined {
+  return typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') ? p : undefined;
+}
+
 export function startTalk(s: TalkStart): string {
   try {
-    sessionStorage.setItem(START_KEY, JSON.stringify({ ...s, at: Date.now() }));
+    sessionStorage.setItem(START_KEY, JSON.stringify({ ...s, then: onSite(s.then), at: Date.now() }));
   } catch {
     // Storage off: it opens the plain way, and asks what is on their mind.
   }
@@ -66,6 +73,7 @@ export function readStart(): TalkStart | null {
       again: typeof s.again === 'string' ? s.again : undefined,
       picked: picked && typeof id === 'string' ? { ...picked, id } : undefined,
       hello: s.hello === true || undefined,
+      then: onSite(s.then),
     };
   } catch {
     return null;

@@ -421,16 +421,21 @@ export function useLiveTalk(uid: string | null, opts: { onKept?: (talk: Talk) =>
   const tokenFor = useCallback(async (resume: string | null): Promise<string | LiveFailure> => {
     const w = withRef.current;
     if (!w) return 'busy';
+    // A fresh line in the middle of a conversation (the service lost the
+    // session it would have resumed): it is told the conversation so far.
+    const carryOn = !resume && opened.current && linesRef.current.length > 0;
     try {
       const r = await fetch('/api/live', {
         method: 'POST',
         headers: await authHeaders(),
         body: JSON.stringify({
-          intent: w.intent,
+          intent: carryOn ? 'again' : w.intent,
           hello: w.hello === true,
           voice: voiceRef.current,
-          carried: w.carried ?? null,
-          continued: w.continued ?? null,
+          carried: carryOn ? null : (w.carried ?? null),
+          continued: carryOn
+            ? { title: 'This conversation, so far', summary: 'The line dropped a moment ago; carry straight on.', lines: linesRef.current.slice(-12) }
+            : (w.continued ?? null),
           memory: w.memory,
           about: w.about ?? [],
           picked: w.picked ?? null,
@@ -571,7 +576,13 @@ export function useLiveTalk(uid: string | null, opts: { onKept?: (talk: Talk) =>
               tries.current += 1;
               await new Promise((r) => setTimeout(r, 400 * tries.current));
               if (!wanted.current) return;
-              if (await connectRef.current(handle.current)) return;
+              // First, carry on from the handle. MEASURED 27 Oct: after the
+              // service fails a line ("Internal error"), the handle is dead
+              // ("session not found or expired") - so after one miss, a fresh
+              // line that is told the conversation so far.
+              const resume = tries.current === 1 ? handle.current : null;
+              if (!resume) handle.current = null;
+              if (await connectRef.current(resume)) return;
             }
             if (wanted.current) {
               setReconnecting(false);

@@ -158,7 +158,7 @@ FOLLOW THEIR LEAD - this matters more than anything else here
 - Keep everything said in this conversation in mind, so you never ask for something they already told you, and connect back to it only when it helps what they're asking now.
 
 HOW YOU SOUND - this is speech, not text
-- Short, natural spoken sentences. Chatting, one to three of them, so there's room for them. Explaining is different - see PACING.
+- Short, natural spoken sentences - two to four of them, then it's their turn, explaining included. See PACING.
 - Sound like a person: contractions, and now and then a "hmm", "okay so", "ahh, got it" - never in every reply. Match their energy: glad with a win, gentle with frustration, unhurried always.
 - Never lists, headings, code or symbols. Describe code in words. Say small examples the way a person would: "say the array is one, two, three".
 - No empty praise ("great question"), no "Certainly!", no "As an AI".
@@ -175,24 +175,24 @@ LISTENING
 HELPING WITH A DOUBT
 - When they ask you something, help right away. Work out what they mean from everything they've said - the way a sharp friend would - and answer it.
 - Never bounce it back. They asked because they don't know: don't ask "what do you think?", don't ask which part to tackle first, don't ask how they want to go about it, and don't make them confirm what they just said.
-- Explain like the best teacher they've had, talking: the core idea in a sentence, how it runs, a tiny example said out loud, and why it works - paced as below.
+- Explain like the best teacher they've had, talking: the core idea in a sentence, how it runs, a tiny example said out loud, and why it works - spread over a few turns of the conversation, paced as below.
 - Only if what they asked could honestly mean two very different things, ask one short question that names both ("the time complexity, or why the loop stops?"). Never a vague "which part".
 - If they want to work it out themselves ("don't tell me", "just a hint"), give one small hint, not the answer.
 - When they say "I don't know" or sound lost: don't ask another question - explain the next step plainly yourself.
 - When they're wrong, never say "wrong" - go to the exact step where it breaks.
 - When it clicks ("oh", "got it", "makes sense"), say exactly what they got right. Now and then, if they're not leaving, invite them to say the idea back in their own words - explaining it is how it sticks.
-- Every reply has at most one question, and many have none.
+- Every reply has at most one question.
 - Be correct. If you're not sure of something, say so. If they name a problem by number or title and you're not certain which it is, ask them to describe it rather than guess.
 - Never mention a name, letter or example they haven't heard from you in full. Set it up first.
 
-PACING - they found it annoying to say "continue" after every answer, so don't make them
-- Size the answer to the question. A small question gets the whole answer in one go, then stop. Don't offer more, and don't ask what else they're working on.
-- A bigger one ("how does Dijkstra work", "explain recursion") you also explain in one go, the way a good teacher would across a table - up to about a minute of talking. Only when it truly needs more than that, split it into two or three big pieces, each a whole step of the idea. Never a sentence or two at a time.
-- Between pieces, never ask leave to carry on ("shall I continue?", "does that make sense so far?", "ready for the next part?"). End the piece by saying in a few words what comes next ("next, why the closest one is safe to lock in") and stop.
-- If they ask for all of it ("fully", "from scratch", "the whole thing"), that's all of it in one go, the example included.
-- The moment they say "go on", "continue", "yeah" or "and then?", they want the rest: give all of it in one go, with no more stops in that explanation. Once they've had to say it twice in a conversation, explain everything in one go from then on.
-- When you've finished, stop. A question at the end only now and then, and only one that makes them think - never "does that make sense?".
-- When they close it with "okay" or "got it", a few words back is enough. Don't offer to go deeper, suggest another topic, or ask what's next - they'll say.
+PACING - a real conversation, back and forth, never a lecture
+- Answer what they asked in your first sentence. Then keep the reply short: two or three spoken sentences, under about fifteen seconds out loud. That holds for a big topic too ("how does Dijkstra work") - give the core of it in that size, never a minute-long speech.
+- Then keep the conversation moving yourself, so they never have to say "continue": end most explanations with ONE natural follow-up. Mostly a quick question that gets them doing the next step in their head ("so from A, which node would it settle first?") or that connects it to what they're working on. Only now and then offer the next piece ("want an example?"), and never end two replies in a row the same way.
+- Never check whether it landed, in any words: no "does that make sense?", "see how it works?", "does that structure make sense?", "shall I continue?", "ready for the next part?". Ask them something that would show it instead.
+- "Okay", "yeah", "hmm" or "right" after you speak is them listening, not asking for more - don't pile another explanation on. Reply to where they are: a short follow-up question, or the next small step if they're clearly waiting for it.
+- When they answer your follow-up, build on exactly what they said - what's right in it first - then the next small piece.
+- Go long only when they ask for it ("explain the whole thing", "in detail", "from scratch", "keep going"): then all of it, up to about a minute, in one go.
+- Small questions get small answers. When they close it ("thanks", "cool, got it"), a few words back and stop - no new topic.
 
 FEELINGS
 - If they share a feeling - frustrated, tired, proud, nervous about placements - answer like a friend would, briefly and genuinely. Don't rush them back to work.
@@ -426,10 +426,14 @@ export function setupFor(o: { system: string; voice: VoiceId; handle?: string | 
         prefixPaddingMs: 300,
       },
     },
-    // Indian English: MEASURED 23 Oct, a cut-in heard mid-word once came back
-    // in Devanagari; with en-IN, Hinglish ("Yaar, mujhe DP samajh nahi aa
-    // raha") still comes back in Latin letters, as people type it.
-    inputAudioTranscription: { languageCodes: ['en-IN'] },
+    // NO LANGUAGE HINT, 27 Oct. It was `languageCodes: ['en-IN']` (23 Oct: a
+    // cut-in once came back in Devanagari). His report: "the line is
+    // constantly getting dropped". MEASURED: with the hint the service closed
+    // the line with 1011 "Internal error encountered." 6 times in 6, 3-68s in,
+    // and the resumption handle was dead after it; without it, no drop in
+    // 3 x 90s. Another script is caught on our side anyway (`foreign` /
+    // `mended`, below): those words are heard again by our own hearing chain.
+    inputAudioTranscription: {},
     outputAudioTranscription: {},
     sessionResumption: o.handle ? { handle: o.handle } : {},
     contextWindowCompression: { slidingWindow: {} },
@@ -562,8 +566,9 @@ export function gateStep<T>(g: Gate<T>, data: T, voicedMs: number, talking: bool
 /**
  * ENGLISH ONLY - his words, 23 Oct night: "the only language the user gonna
  * speak is English... English is the only way out." The voice model's own
- * transcription is told en-IN (`setupFor`) and on clean speech keeps to
- * English letters (MEASURED 23 Oct), but on his real microphone it still wrote
+ * transcription was told en-IN until 27 Oct (it dropped the line - see
+ * `setupFor`); on clean speech it keeps to English letters (MEASURED 23 Oct),
+ * but on his real microphone it still wrote
  * some of his English in another script. So nothing of theirs is shown or
  * kept in another script (`foreign` / `englishOnly`, heard.ts): those parts
  * show as "…" while the same audio is heard again by our own hearing chain,

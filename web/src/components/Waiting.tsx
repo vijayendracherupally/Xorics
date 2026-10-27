@@ -67,6 +67,7 @@ import { useStanding } from '@/lib/use-standing';
 import { arm, callThemBack, unflash } from '@/lib/alarm';
 import { useUser } from '@/lib/use-user';
 import { canMeet, checksOn, mustCheck, useChecks } from '@/lib/checks';
+import { mustIntroduce, useIntroduced } from '@/lib/intros';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase-client';
 import { connectionKey, modeFor, type WaitMode } from '@/lib/waiting';
 
@@ -265,6 +266,8 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
   const checks = useChecks(userId);
   const unchecked = mustCheck(checks);
   const gateOn = checksOn(checks);
+  // Xorics' three questions come before going into anybody's room (27 Oct).
+  const introduced = useIntroduced(userId);
   // Read by the door handler, which is built once per connection.
   const gateRef = useRef(false);
   useEffect(() => {
@@ -611,6 +614,10 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
         router.push('/verify?next=/lobby');
         return;
       }
+      if (mustIntroduce(introduced, userId)) {
+        router.push('/hello?next=/lobby');
+        return;
+      }
       const r = roomsRef.current;
       const card = r.cards[peerId] ?? r.away.find((d) => d.userId === peerId);
       if (!card) return;
@@ -625,7 +632,7 @@ export function WaitingProvider({ children }: { children: React.ReactNode }) {
         if (yes) lobby.current?.walkIn(peer);
       });
     },
-    [owes, unchecked, gateOn, router],
+    [owes, unchecked, introduced, userId, gateOn, router],
   );
 
   const postAgain = useCallback(() => {

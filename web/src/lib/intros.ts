@@ -121,6 +121,40 @@ export async function introFromTalk(userId: string, talk: readonly Spoken[]): Pr
   }
 }
 
+/* ---- before meeting a person ----------------------------------------------- */
+
+/**
+ * NOBODY MEETS A PERSON WITHOUT XORICS' QUESTIONS (27 Oct, his words: "how
+ * can we let in a person to a room without... asking those basic
+ * questions?... That's just an ugly bug"). Posting a doubt and going into
+ * somebody's room both send an untold person to /hello first, which opens
+ * the questions. Going through them in this tab counts, answered or skipped
+ * - so the reading taking a moment, or "rather not say", is never a wall -
+ * and Xorics asks again next time if nothing was kept.
+ */
+const ASKED = 'honest-room.asked';
+
+export function markAsked(userId: string): void {
+  try {
+    sessionStorage.setItem(`${ASKED}.${userId}`, '1');
+  } catch {
+    // Storage off: the questions come back next time, which is the safe side.
+  }
+}
+
+function askedNow(userId: string): boolean {
+  try {
+    return sessionStorage.getItem(`${ASKED}.${userId}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Whether they must go through the questions before meeting anybody: only on a definite "never told us". */
+export function mustIntroduce(introduced: 'unknown' | 'yes' | 'no' | 'unavailable', userId: string | null): boolean {
+  return introduced === 'no' && !(userId && askedNow(userId));
+}
+
 /**
  * Whether this person has told us who they are.
  *

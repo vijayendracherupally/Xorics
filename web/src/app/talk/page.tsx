@@ -31,7 +31,7 @@ import { ScreenHead } from '@/components/ui';
 import { useWaiting } from '@/components/Waiting';
 import { useChrome } from '@/lib/chrome';
 import { letGo } from '@/lib/following';
-import { introFromTalk, introOf } from '@/lib/intros';
+import { introFromTalk, introOf, markAsked } from '@/lib/intros';
 import { fingerprintOf, idFor, type Ledger } from '@/lib/ledger';
 import { aboutOf, VOICES, type Continued, type VoiceId } from '@/lib/live-talk';
 import { useLiveTalk, type LiveTalk, type StartWith } from '@/lib/live-talking';
@@ -158,7 +158,10 @@ function LiveRoom({
   const asking = useRef(false);
   const t = useLiveTalk(uid, {
     onKept: (talk) => {
-      if (asking.current) void introFromTalk(uid, talk.lines);
+      if (!asking.current) return;
+      // Gone through, answered or skipped: a person may be met in this tab while it is read.
+      markAsked(uid);
+      void introFromTalk(uid, talk.lines);
     },
   });
   const talks = useTalks(uid);
@@ -282,6 +285,7 @@ function LiveRoom({
         carried={carried}
         outcome={outcome}
         roomUp={Boolean(waiting.mine)}
+        then={begin?.then ?? null}
         onDecide={decide}
         onAgain={() => {
           dropCarried();
@@ -648,6 +652,7 @@ function Ended({
   carried,
   outcome,
   roomUp,
+  then,
   onDecide,
   onAgain,
   onRead,
@@ -657,6 +662,8 @@ function Ended({
   carried: Carried | null;
   outcome: Outcome;
   roomUp: boolean;
+  /** Where they were going when the questions came first: the way on goes back there. */
+  then: string | null;
   onDecide: (o: Outcome) => void;
   onAgain: () => void;
   onRead: (id: string) => void;
@@ -739,7 +746,12 @@ function Ended({
               Talk to a person
             </Link>
           )}
-          {roomUp && outcome !== 'solved' ? (
+          {then && kept ? (
+            <button type="button" className="btn btn-primary act-accent" onClick={() => router.push(then)}>
+              {then.startsWith('/speak') ? 'Post your doubt' : then.startsWith('/lobby') ? 'Back to Rooms' : 'Carry on'}
+              <Icon name="arrow" size={18} />
+            </button>
+          ) : roomUp && outcome !== 'solved' ? (
             <button type="button" className="btn btn-primary act-accent" onClick={() => router.push('/lobby')}>
               Back to Rooms
               <Icon name="arrow" size={18} />

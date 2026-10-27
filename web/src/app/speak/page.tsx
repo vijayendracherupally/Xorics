@@ -31,6 +31,7 @@ import { forget, keep, useSpoken } from '@/lib/session';
 import { clear as clearNudge, useNudge, type Nudge } from '@/lib/nudge';
 import { useUser } from '@/lib/use-user';
 import { mustCheck, useChecks } from '@/lib/checks';
+import { mustIntroduce, useIntroduced } from '@/lib/intros';
 // The one editable surface, and the caret rule that governs it. Shared with the
 // debrief, because two implementations of that rule is how it drifts back into
 // dragging somebody's cursor backwards mid-sentence.
@@ -62,12 +63,17 @@ export default function SpeakPage() {
   const router = useRouter();
   const { user } = useUser();
   const unchecked = mustCheck(useChecks(user?.id ?? null));
+  // Xorics' three questions come before a doubt goes up for a person (27 Oct).
+  const introduced = useIntroduced(user?.id ?? null);
+  const untold = mustIntroduce(introduced, user?.id ?? null);
+  const knowing = Boolean(user) && introduced === 'unknown';
 
   useEffect(() => {
     if (unchecked) router.replace('/verify?next=/speak');
-  }, [unchecked, router]);
+    else if (untold) router.replace('/hello?next=/speak');
+  }, [unchecked, untold, router]);
 
-  if (unchecked) return <main className="min-h-dvh" />;
+  if (unchecked || untold || knowing) return <main className="min-h-dvh" />;
   return <Speak />;
 }
 

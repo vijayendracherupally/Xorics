@@ -294,7 +294,7 @@ console.log('getting to know them, out loud (27 Oct)');
   const now = new Date('2026-10-27T14:00:00Z');
   const asks = helloText(true);
   ok('three questions, numbered, one at a time', /1. /.test(asks) && /2. /.test(asks) && /3. /.test(asks) && !/4. /.test(asks) && /one at a time/.test(asks));
-  ok('the story question is one of them - the engine starts from it', /last problem that made you stop and think/i.test(asks));
+  ok('the story question is one of them - the engine starts from it', /got stuck on recently/i.test(asks));
   ok('never interview prep, never how good they are', !/compan|interview|placement|how good|rating(?! )/i.test(asks.replace(/never mention ratings, levels or scores/i, '')));
   ok('never a form, a survey or a test', /Never call it a form, a survey, a test or an assessment/.test(asks));
   ok('a skip is fine, and never asked twice', /"Skip"/.test(asks) && /Never ask the same question twice/.test(asks));

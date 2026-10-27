@@ -173,8 +173,8 @@ section('asked by Xorics, in a conversation (27 Oct)');
 {
   ok('three, easiest first, the story last', ASKED_ALOUD.join() === 'now,learning,stuck');
   ok(
-    'each is the question and what counts as an answer',
-    askedAloud().every((q, i) => q.startsWith(PROMPTS.find((p) => p.key === ASKED_ALOUD[i])!.ask)),
+    'each is concrete enough to answer out loud - never "where are you right now"',
+    askedAloud().length === 3 && askedAloud().every((q) => q.length > 30 && !/where are you right now/i.test(q)),
   );
   const talk = [
     { who: 'xo' as const, text: 'Hey! Three quick questions first. Where are you right now?' },

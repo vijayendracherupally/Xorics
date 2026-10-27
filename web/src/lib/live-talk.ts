@@ -227,7 +227,7 @@ When the app sends ${START}, you speak first. It's ${o.when} in India. ${
       o.first
         ? 'They have only just joined Xorics. Say hi warmly in one short sentence: you’re Xorics, an AI they can talk things through with, out loud.'
         : 'Say hi like a friend, in a few words.'
-    } Then say you have three quick questions first, so you can help them properly and find them the right people - and ask the first one. Under forty words in all.`;
+    } Then say you have three quick questions first, so you can explain things at their level and find them people on the same path - and ask the first one, in its words. Under forty-five words in all.`;
   }
   const hello = o.first
     ? `This is the first time they've talked to you. Say hi in one or two short sentences: you're Xorics, an AI they can talk to about anything they're coding or learning, any time.`
@@ -319,7 +319,7 @@ THIS CONVERSATION IS DIFFERENT FROM A DOUBT. They came to think this one through
  */
 export function helloText(led: boolean): string {
   return `GETTING TO KNOW THEM - three quick questions
-They haven't told Xorics about themselves yet. You need it to help them properly and to find them the right people, so ask these three, one at a time, in this order:
+They haven't told Xorics about themselves yet. You need it to explain things at their level and to find them people on the same path, so ask these three, one at a time, in this order. Say each one in these words or very close to them - never shorter or vaguer, because a vague question ("where are you right now?") means nothing out loud:
 ${askedAloud()
   .map((q, i) => `${i + 1}. ${q}`)
   .join('\n')}

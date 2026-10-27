@@ -27,6 +27,16 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**27 OCT, LATER - DEPLOYED `dpl_BJQVYD5k1MMNR125oKbnJNAq6SBA`: HIS
+CORRECTION AFTER TESTING WITH USERS.** Sign-up lands on HOME again, never
+straight into a live voice ("voice mode activated... not so cool"); and the
+spoken questions were vague - "Where are you right now?... What does that even
+mean?" - so they are concrete now (`SPOKEN` in intro.ts): college or working
+and which year and branch / what you're learning (DSA, development, a college
+subject) / a problem you got stuck on recently and what you did. HEARD on
+Gemini Live: said in those words, with why ("so I can explain things at your
+level and connect you with others"). Live checked: pages 200, /privacy wording,
+token 401 signed out.
 **27 OCT - DEPLOYED `dpl_AtTHLgBkg2JcSP1BCU5yJTh5J8H1` (19:28 IST, first try): IN AT ONCE, AND QUIET.** His notes, recalling
 the demo: the sign-up layers made getting in "too hard", with too much
 "latency... to introduce the platform"; the standard is a ready voice that

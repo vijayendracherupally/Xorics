@@ -83,7 +83,7 @@ export default function PrivacyPage() {
           was said, both ways, comes back as words: we keep those words on your account with a short
           note on what it was about, so you can read any conversation back, and so Xorics remembers
           what you&rsquo;ve talked about before. In your first conversation it asks three quick
-          questions about where you are; your answers are read into a few short lines about you, shown
+          questions (college or work, what you&rsquo;re learning, a problem you got stuck on); your answers are read into a few short lines about you, shown
           on You. It is told those lines, so it can talk to you as you - remove a line on You and it
           is no longer told. If you choose quiet, its voice stays silent and your microphone is never
           opened: you type, and read what it says. If a word of yours comes back written in another

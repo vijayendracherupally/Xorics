@@ -110,12 +110,12 @@ export function AuthForm({
       setBusy(false);
       return;
     }
-    // Into the app, or back to where they were when something asked them to
-    // sign in. A NEW ACCOUNT GOES STRAIGHT INTO ITS FIRST CONVERSATION (27
-    // Oct, his words: the platform he holds us to "just doesn't ask for
-    // anything" - a ready voice welcomes you and asks a few basic questions).
-    // Xorics greets them and asks its three questions there; no screens first.
-    router.push(mode === 'signup' && !next ? '/talk' : safeNext(next));
+    // Into the app - Home - or back to where they were when something asked
+    // them to sign in. NEVER STRAIGHT INTO A LIVE VOICE (27 Oct, his words:
+    // "straight away it's like, voice mode activated... not so cool... first
+    // we need to redirect it to the homepage"). Home's Xorics says the three
+    // questions come first, and one press on the mic starts them.
+    router.push(safeNext(next));
   };
 
   /*

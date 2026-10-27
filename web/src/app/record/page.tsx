@@ -176,7 +176,7 @@ export default function RecordPage() {
               </p>
               {told.length === 0 ? (
                 <div className="profile-empty">
-                  <p>Three quick questions Xorics asks out loud: where you are, what you&rsquo;re learning, and the last problem that made you stop and think.</p>
+                  <p>Three quick questions Xorics asks out loud: college or work, what you&rsquo;re learning, and a problem you got stuck on recently.</p>
                   <Link href="/talk" className="btn btn-secondary" onClick={() => startTalk({ about: 'open', hello: true })}>
                     Answer them now
                   </Link>

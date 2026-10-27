@@ -119,11 +119,25 @@ export function joined(answers: readonly string[]): string {
  * want to get better at - is not asked; it comes out of what they talk about.
  * The reading takes all four parts wherever they turn up.
  */
-export const ASKED_ALOUD: readonly Part[] = ['now', 'learning', 'stuck'];
+export const ASKED_ALOUD = ['now', 'learning', 'stuck'] as const satisfies readonly Part[];
 
-/** The questions Xorics asks, as it is told them: the question, then what counts as an answer. */
+/**
+ * THE WORDS XORICS SAYS, 27 OCTOBER, his correction the same day: the first
+ * version handed it the screen's question, "Where are you right now?", and it
+ * said exactly that - "What kind of shit is that, man?... What does that even
+ * mean? I told you to ask some meaningful questions." On a screen the hint
+ * under it did the explaining; spoken bare, it means nothing. So each one is
+ * concrete enough to answer at once, and says what it is about.
+ */
+export const SPOKEN: Record<(typeof ASKED_ALOUD)[number], string> = {
+  now: 'Are you in college or working? If you’re in college, which year and branch?',
+  learning: 'What are you learning these days? DSA, development, a college subject - anything counts.',
+  stuck: 'What’s a problem you got stuck on recently, and what did you do about it?',
+};
+
+/** The questions Xorics asks, in its words. */
 export function askedAloud(): string[] {
-  return ASKED_ALOUD.map((k) => PROMPTS.find((p) => p.key === k)!).map((p) => `${p.ask} (${p.hint})`);
+  return ASKED_ALOUD.map((k) => SPOKEN[k]);
 }
 
 /** A conversation's line, as far as an introduction cares. */

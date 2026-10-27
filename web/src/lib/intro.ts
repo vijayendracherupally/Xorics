@@ -107,6 +107,41 @@ export function joined(answers: readonly string[]): string {
     .join('\n');
 }
 
+/**
+ * ASKED BY XORICS, IN ITS FIRST CONVERSATION, SINCE 27 OCTOBER. His words,
+ * recalling the demo: the sign-up layers were "making user too hard" to get
+ * in, and the platform he holds it to "just doesn't ask for anything" - right
+ * after sign-up a ready voice gives a warm welcome and asks a few basic
+ * questions. Getting to know people is still mandatory ("I can't really say we
+ * can neglect it"), so it is not dropped: four screens and a review became
+ * three crisp questions Xorics asks out loud, one at a time, at the start of
+ * the first conversation (live-talk.ts, `helloText`). The fourth - what you
+ * want to get better at - is not asked; it comes out of what they talk about.
+ * The reading takes all four parts wherever they turn up.
+ */
+export const ASKED_ALOUD: readonly Part[] = ['now', 'learning', 'stuck'];
+
+/** The questions Xorics asks, as it is told them: the question, then what counts as an answer. */
+export function askedAloud(): string[] {
+  return ASKED_ALOUD.map((k) => PROMPTS.find((p) => p.key === k)!).map((p) => `${p.ask} (${p.hint})`);
+}
+
+/** A conversation's line, as far as an introduction cares. */
+type Spoken = { who: 'you' | 'xo'; text: string };
+
+/** What they said in a conversation, and nothing of Xorics': what quotes are checked against. */
+export function talkSaid(lines: readonly Spoken[]): string {
+  return joined(lines.filter((l) => l.who === 'you').map((l) => l.text));
+}
+
+/** The conversation as the reading sees it: who said what, so it knows what was asked. */
+export function talkShown(lines: readonly Spoken[]): string {
+  return lines
+    .map((l) => `${l.who === 'you' ? 'They said' : 'Xorics said'}: ${l.text.trim()}`)
+    .filter((l) => !l.endsWith(': '))
+    .join('\n');
+}
+
 export type Part = (typeof PROMPTS)[number]['key'];
 
 const PARTS = new Set<string>(PROMPTS.map((p) => p.key));

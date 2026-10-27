@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: aec5d883-5e75-4fce-b8fc-09db4a150d9f
-  modified: 2026-09-17T13:06:02.141Z
+  modified: 2026-10-26T07:39:50.392Z
 ---
 
 On 17 Sep 2026 he corrected the framing, and asked me to remember it. I had
@@ -100,6 +100,11 @@ Play it alone while waiting, or together as a room's first minute. Never
 scored, never a gate, never a label. Not before the first real conversations,
 unless empty rooms prove to be the failure. Asked him which pull matters more
 to him: understanding people faster, or giving people a reason to come.
+
+**26 Oct, after we analysed Filo (instant paid tutors, K-12/JEE/NEET, ~$25M raised):** he imagined being Filo's CEO and arrived at a loop: learn a concept from a tutor or mentor, then immediately "put it back up with a student". Explain it to someone on the same path, play, compete, study together, let students speak for themselves. "You need to explain, they need to explain... a common playground." He said integrating Xorics and Filo "would be crucial", and that Filo's network is "way too powerful". Even so, Filo feels traditional to him (courses), and he HATES Indian edtech's turn to selling courses that "suck away the money": "Indian students deserve way more better... the world is way too ahead of them." His mission "stands really still and strong". He said it to get it out, not as a request.
+My additions:
+- Filo's audience is under 18. That makes anonymous peer rooms close to impossible for Filo, which is a concrete, checkable reason Filo can't easily copy us (unlike my assumption that OpenAI and Google won't).
+- The playground and competition parts are mostly unbuilt; the room puzzle is the only seed.
 
 **Why:** a pitch or a screen built on "placement prep" describes a different
 product from the one he started, and he will reject it.

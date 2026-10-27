@@ -101,7 +101,7 @@ import { Icon } from '@/components/Icons';
 import { Living } from '@/components/Living';
 import { RINGS, Scribble } from '@/components/Scribble';
 import { KindTag } from '@/components/TalkKind';
-import { carryToTalk, startTalk, TALK_ABOUT_IT, useTalkAvailable } from '@/lib/talk-entry';
+import { carryToTalk, keepQuiet, readQuiet, startTalk, TALK_ABOUT_IT, useTalkAvailable } from '@/lib/talk-entry';
 import { agoOf, lengthOf, rhythm, stillOpen as stillOpenTalks } from '@/lib/talk-list';
 import { nameOf, useTalks, type Talk } from '@/lib/talks';
 import { dayOf, sayLines, xoLine, type XoLine } from '@/lib/home-scene';
@@ -110,7 +110,7 @@ import { useWriteups } from '@/lib/writeups';
 import { generateRoomCode } from '@/lib/room-code';
 import { usePeople } from '@/components/People';
 import { howLong } from '@/lib/debrief';
-import { deferred, useIntroduced } from '@/lib/intros';
+import { useIntroduced } from '@/lib/intros';
 import { useRecoveryKept } from '@/lib/recovery';
 import { mustCheck, useChecks } from '@/lib/checks';
 import { useUser } from '@/lib/use-user';
@@ -151,7 +151,6 @@ export function HomeView() {
 /* ---- signed in: Home ---------------------------------------------------- */
 
 function SignedIn({ userId, username }: { userId: string; username: string }) {
-  const router = useRouter();
   const { ledger, ready } = useLedger(userId);
   /**
    * The room and the count both come from the frame - see Waiting.tsx, which
@@ -190,17 +189,11 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
   const { owed } = people;
 
   /**
-   * WHO YOU ARE, asked once. A new account goes straight to it; so does every
-   * account made before it existed, the next time Home opens. "Later" is
-   * allowed once per device, and then this stays until it is answered.
-   * Nothing routes while the answer is unknown, or while the table is not
-   * there to keep it - see `useIntroduced`.
+   * WHO YOU ARE. Since 27 October nobody is sent to a screen of questions:
+   * Xorics asks its three out loud in the next conversation, and its line
+   * here says so until they have answered (`untold` in home-scene.ts).
    */
   const introduced = useIntroduced(userId);
-  const [later] = useState(() => deferred(userId));
-  useEffect(() => {
-    if (introduced === 'no' && !later) router.replace('/hello');
-  }, [introduced, later, router]);
 
   // No email is ever asked for, so without a recovery code a forgotten
   // password is the end of the account. Asked for on Home until it is made;
@@ -223,6 +216,8 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
     if (ready && !owed) void consider(userId, 'home');
   }, [userId, ready, owed]);
 
+  const { talks, ready: talksReady } = useTalks(userId);
+
   // What is left to set up, as rows in one panel - never a card each.
   const todo: Todo[] = [
     ...(mustCheck(checks) && !owed
@@ -234,16 +229,8 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
           },
         ]
       : []),
-    ...(introduced === 'no' && later
-      ? [
-          {
-            href: '/hello',
-            title: 'Introduce yourself',
-            why: 'Four quick questions, so it knows where you are',
-          },
-        ]
-      : []),
-    ...(recovery === 'no'
+    // Not before their first conversation: a way back in matters once there is something to come back to.
+    ...(recovery === 'no' && talks.length > 0
       ? [
           {
             href: '/recovery',
@@ -254,7 +241,6 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
       : []),
   ];
 
-  const { talks, ready: talksReady } = useTalks(userId);
   const newest = talks[0];
   const open = stillOpenTalks(talks)[0];
   const line = xoLine({
@@ -266,6 +252,7 @@ function SignedIn({ userId, username }: { userId: string; username: string }) {
     leftOpen: open?.open ? { id: open.id, open: open.open } : null,
     daysAway: newest ? Math.max(0, Math.floor((now - Date.parse(newest.updatedAt)) / 86_400_000)) : null,
     room: room ? { said: room.said, asks: room.asks ?? [] } : null,
+    untold: introduced === 'no',
   });
 
   const forYou =
@@ -387,6 +374,8 @@ function Scene({
   const available = useTalkAvailable();
   const [turn, setTurn] = useState(0);
   const [going, setGoing] = useState(false);
+  // Quiet on this device (27 Oct): it writes, they type. Said here before they press.
+  const [quiet, setQuiet] = useState(() => readQuiet());
   const off = available === false;
   const say = sayLines(dayOf(now), turn);
 
@@ -436,9 +425,9 @@ function Scene({
           onClick={answer}
           onPointerEnter={() => onLean('xo')}
           onPointerLeave={() => !going && onLean(null)}
-          aria-label={line.pick ? 'Pick it up with Xorics' : 'Talk to Xorics'}
+          aria-label={line.pick ? 'Pick it up with Xorics' : quiet ? 'Type to Xorics' : 'Talk to Xorics'}
         >
-          <Icon name="mic" size={32} />
+          <Icon name={quiet ? 'edit' : 'mic'} size={32} />
         </button>
         <div className="min-w-0">
           <p className="scene-go-title">
@@ -448,11 +437,32 @@ function Scene({
                 ? 'Tap to pick it up'
                 : line.room
                   ? 'Tap to think it through'
-                  : 'Tap and talk'}
+                  : quiet
+                    ? 'Tap and type'
+                    : 'Tap and talk'}
           </p>
           <p className="hand">
-            {off ? 'a person is still a room away' : 'out loud · it waits while you think'}
+            {off
+              ? 'a person is still a room away'
+              : quiet
+                ? 'quiet · it writes, you type'
+                : 'out loud · it waits while you think'}
           </p>
+          {/* On a bus, in a library, no headset: the same conversation, typed and read. */}
+          {!off && (
+            <button
+              type="button"
+              className="scene-alt"
+              onClick={() => {
+                // Remembered on this device, and the conversation starts the new way at once.
+                keepQuiet(!quiet);
+                setQuiet(!quiet);
+                answer();
+              }}
+            >
+              {quiet ? 'or talk out loud' : 'or type instead'}
+            </button>
+          )}
         </div>
       </div>
 

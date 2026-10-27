@@ -15,9 +15,13 @@ import {
   MAX_LINES,
   NOTHING_READ,
   PROMPTS,
+  ASKED_ALOUD,
+  askedAloud,
   asked,
   cleanIntro,
   joined,
+  talkSaid,
+  talkShown,
   quoteAdds,
   notYet,
 } from '../src/lib/intro.ts';
@@ -163,6 +167,36 @@ section('a handful, and each one a line');
     SAID,
   );
   ok('the same line twice is one line', dupes.lines.length === 1);
+}
+
+section('asked by Xorics, in a conversation (27 Oct)');
+{
+  ok('three, easiest first, the story last', ASKED_ALOUD.join() === 'now,learning,stuck');
+  ok(
+    'each is the question and what counts as an answer',
+    askedAloud().every((q, i) => q.startsWith(PROMPTS.find((p) => p.key === ASKED_ALOUD[i])!.ask)),
+  );
+  const talk = [
+    { who: 'xo' as const, text: 'Hey! Three quick questions first. Where are you right now?' },
+    { who: 'you' as const, text: 'second year CSE' },
+    { who: 'xo' as const, text: 'Nice. What are you learning these days?' },
+    { who: 'you' as const, text: 'recursion, and it is melting my brain' },
+  ];
+  ok('only their words are theirs', talkSaid(talk) === 'second year CSE\nrecursion, and it is melting my brain');
+  ok(
+    'the reading sees who said what',
+    talkShown(talk).startsWith('Xorics said: Hey!') && talkShown(talk).includes('They said: second year CSE'),
+  );
+  ok(
+    'a quote from what Xorics said is not theirs',
+    cleanIntro({ lines: [{ text: 'Learning recursion', quote: 'What are you learning these days' }] }, talkSaid(talk)).lines[0]
+      .quote === undefined,
+  );
+  ok(
+    'a quote from what they said is',
+    cleanIntro({ lines: [{ text: 'Learning recursion', quote: 'recursion, and it is melting my brain' }] }, talkSaid(talk))
+      .lines[0].quote === 'recursion, and it is melting my brain',
+  );
 }
 
 console.log(failed === 0 ? '\nall passed' : `\n${failed} FAILED`);

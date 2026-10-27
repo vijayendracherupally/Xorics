@@ -11,6 +11,7 @@
 import {
   ABOUT_MOST,
   aboutOf,
+  helloText,
   englishOnly,
   foreign,
   mended,
@@ -286,6 +287,26 @@ console.log('\na problem picked for them (his report, 24 Oct)');
   ok('it still teaches the idea at the end', /name the idea underneath/i.test(told));
   ok('never a test', /never call it a test/i.test(told));
   ok('nothing picked: nothing said about it', !systemText({ intent: 'open', first: false, memory: [], now }).includes('PICKED FOR THEM'));
+}
+
+console.log('getting to know them, out loud (27 Oct)');
+{
+  const now = new Date('2026-10-27T14:00:00Z');
+  const asks = helloText(true);
+  ok('three questions, numbered, one at a time', /1. /.test(asks) && /2. /.test(asks) && /3. /.test(asks) && !/4. /.test(asks) && /one at a time/.test(asks));
+  ok('the story question is one of them - the engine starts from it', /last problem that made you stop and think/i.test(asks));
+  ok('never interview prep, never how good they are', !/compan|interview|placement|how good|rating(?! )/i.test(asks.replace(/never mention ratings, levels or scores/i, '')));
+  ok('never a form, a survey or a test', /Never call it a form, a survey, a test or an assessment/.test(asks));
+  ok('a skip is fine, and never asked twice', /"Skip"/.test(asks) && /Never ask the same question twice/.test(asks));
+  ok('a doubt halfway is helped with first', /help with it properly first/.test(asks));
+  const first = systemText({ intent: 'open', first: true, memory: [], hello: true, now });
+  ok('a newcomer is welcomed, told why, and asked the first one', /three quick questions first/.test(first) && /only just joined Xorics/.test(first) && /ask the first one/.test(first));
+  ok('the questions come straight after the hello', /straight after your hello/.test(first));
+  ok('the plain "what is on your mind" opening is not used', !/ask what’s on their mind today/.test(first));
+  const doubt = systemText({ intent: 'doubt', first: true, memory: [], hello: true, carried: { said: 'why do fast and slow pointers meet', problem: null }, now });
+  ok('they came with a doubt: helped first, asked after', /First help with what they came for/.test(doubt) && /never ask them to say it again/.test(doubt));
+  const known = systemText({ intent: 'open', first: false, memory: [], now });
+  ok('somebody who told it already is never asked', !/GETTING TO KNOW THEM/.test(known) && !/three quick questions/.test(known));
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nall passed');

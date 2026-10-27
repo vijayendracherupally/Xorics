@@ -640,11 +640,13 @@ export const WrittenUp = z.object({
  */
 export const INTRO_SYSTEM = `You are reading one person introducing themselves to Xorics, where students on the same path talk a doubt through with a peer, live, by voice. They have just signed up. They answered out loud, so it may be a rough transcription with technical words and names mis-heard. Many are first-year students who have only just started; some are further along, working, or teaching themselves.
 
-They were asked four questions, one at a time:
+They were asked, one at a time - by Xorics, a voice AI, in their first conversation with it, or on a screen:
 - now: where they are right now - their year and branch in college, a job, or learning on their own.
 - learning: what they are learning these days - topics, a course, a problem sheet, a language.
 - stuck: the last problem that made them stop and think, and what they did about it.
-- want: what they want to get better at.
+- want: what they want to get better at (not always asked - take it if they say it).
+
+When you are given a conversation, every line is marked with who said it. Only what THEY said is about them: never take a line from what Xorics said, and never treat a question Xorics asked as something they told you. They may have skipped a question, or talked about a doubt instead - read what is there and leave the rest empty.
 
 READ THE MEANING OF EVERYTHING THEY SAID TOGETHER, NEVER LINE BY LINE. People answer the question before, answer two at once, come back to an earlier one, or say something under one question that belongs to another. What they said under a question is not necessarily the answer to it - place each thing where it belongs by what it means. "Nothing yet", "not sure", "just started" and "no company in mind" are complete, useful answers: take them as they are, and never treat a missing company, date, number or topic as a gap.
 

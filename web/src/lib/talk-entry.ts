@@ -41,6 +41,8 @@ export type TalkStart = {
   again?: string;
   /** Home's PICKED FOR YOU (24 Oct): the problem, thought through with Xorics; `id` and `idea` close the offer. */
   picked?: PickedTalk & { id: string };
+  /** You's "Tell Xorics again": its three questions, even though they have answered before. */
+  hello?: boolean;
 };
 const START_FRESH_MS = 60_000;
 
@@ -63,6 +65,7 @@ export function readStart(): TalkStart | null {
       about: s.about as Intent,
       again: typeof s.again === 'string' ? s.again : undefined,
       picked: picked && typeof id === 'string' ? { ...picked, id } : undefined,
+      hello: s.hello === true || undefined,
     };
   } catch {
     return null;
@@ -202,5 +205,33 @@ export function keepVoice(v: VoiceId): void {
     localStorage.setItem(VOICE_KEY, v);
   } catch {
     // Blocked storage: it is used for this conversation and forgotten.
+  }
+}
+
+/* ---- quiet, on this device ------------------------------------------------ */
+
+/**
+ * QUIET (27 October): its voice silent, the microphone never opened - they
+ * type and read. Remembered on this device, because the next conversation
+ * starts the moment the screen opens, and the bus they were on is usually
+ * still the bus: Xorics must not start talking out loud before they can stop
+ * it. One press turns it back on, and the screen always says which it is.
+ */
+const QUIET_KEY = 'honest-room.talk.quiet';
+
+export function readQuiet(): boolean {
+  try {
+    return localStorage.getItem(QUIET_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function keepQuiet(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(QUIET_KEY, '1');
+    else localStorage.removeItem(QUIET_KEY);
+  } catch {
+    // Blocked storage: this conversation only.
   }
 }

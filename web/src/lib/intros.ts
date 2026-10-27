@@ -10,13 +10,21 @@
  *    the debrief already sends the record's lines as context, which means the
  *    twenty seconds after a room is read knowing what they are preparing for.
  *
- * "LATER" IS ALLOWED ONCE, AND ONLY ON THIS DEVICE. Home keeps asking until it
- * is answered. Kept in localStorage because it is a courtesy, not a record.
+ * Since 27 October nobody is sent to a screen of questions: Xorics asks them
+ * out loud in the first conversation, and `introFromTalk` keeps the answers.
  */
 
 import { useEffect, useState } from 'react';
 import { getSupabase } from '@/lib/supabase-client';
-import type { Line } from '@/lib/intro';
+import { INTRO_AT_LEAST, talkSaid, type Line } from '@/lib/intro';
+import { authHeaders } from '@/lib/api';
+import { cleanStart } from '@/lib/filing';
+import { note } from '@/lib/ledger';
+import { seed } from '@/lib/matchmaker';
+import { wordCount } from '@/lib/reading';
+import { update } from '@/lib/use-ledger';
+
+type Spoken = { who: 'you' | 'xo'; text: string };
 
 type Row = { said: string; lines: unknown; updated_at: string };
 
@@ -61,23 +69,55 @@ export async function saveIntro(userId: string, said: string, lines: Line[]): Pr
   return !error;
 }
 
-/* ---- "later", once -------------------------------------------------------- */
-
-const LATER = 'honest-room.hello-later';
-
-export function deferred(userId: string): boolean {
+/**
+ * WHO THEY ARE, FROM THEIR FIRST CONVERSATION (27 October). Xorics asked its
+ * three questions out loud (live-talk.ts `helloText`); when the conversation
+ * ends, what THEY said is read once, whole, and kept the way /hello kept it:
+ * in `introductions`, line by line on their record as `signup` (You shows
+ * them, and any line can be taken off there), and where the engine starts
+ * them. No review screen in between - that was a fifth step before the
+ * product, and the lines stay theirs to remove. Nothing is kept from a
+ * conversation that never got to them (no lines read), so Xorics asks again
+ * next time. Never throws: a failed read is the same as nothing read.
+ */
+export async function introFromTalk(userId: string, talk: readonly Spoken[]): Promise<boolean> {
+  const said = talkSaid(talk);
+  if (wordCount(said) < INTRO_AT_LEAST) return false;
   try {
-    return window.localStorage.getItem(`${LATER}.${userId}`) === '1';
+    const r = await fetch('/api/intro', {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify({ talk: talk.map((l) => ({ who: l.who, text: l.text })) }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!r.ok) return false;
+    const data = (await r.json()) as { lines?: Line[]; start?: unknown; source?: string };
+    const lines = data.source === 'model' && Array.isArray(data.lines) ? data.lines : [];
+    if (lines.length === 0) return false;
+    const kept: Line[] = lines.map((l) => ({
+      text: l.text,
+      ...(l.quote ? { quote: l.quote } : {}),
+      ...(l.part ? { part: l.part } : {}),
+    }));
+    if (!(await saveIntro(userId, said, kept))) return false;
+    // Where the engine starts them - once, never shown, and only from a real reading.
+    const supabase = getSupabase();
+    if (supabase) await seed(supabase, cleanStart(data.start));
+    const now = Date.now();
+    update(userId, (ledger) =>
+      kept.reduce(
+        (acc, l) =>
+          note(
+            acc,
+            { text: l.text, source: 'signup', confident: true, quote: l.quote ? { text: l.quote, at: now } : undefined },
+            now,
+          ),
+        ledger,
+      ),
+    );
+    return true;
   } catch {
     return false;
-  }
-}
-
-export function defer(userId: string) {
-  try {
-    window.localStorage.setItem(`${LATER}.${userId}`, '1');
-  } catch {
-    /* forgetting a courtesy is harmless; they get asked again */
   }
 }
 

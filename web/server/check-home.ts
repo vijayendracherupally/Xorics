@@ -58,5 +58,16 @@ console.log('\nwhat you could say');
   ok('India’s midnight turns the day', dayOf(Date.parse('2026-10-24T18:29:00Z')) !== dayOf(Date.parse('2026-10-24T18:31:00Z')));
 }
 
+console.log('the three questions, until answered (27 Oct)');
+{
+  const fresh = xoLine({ ...base, talks: 0, untold: true });
+  ok('a newcomer is told three quick questions come first', /I'm Xorics/.test(fresh.text) && /Three quick questions first/.test(fresh.text), fresh);
+  const later = xoLine({ ...base, untold: true, leftOpen: { id: 'x', open: 'y' } });
+  ok('still untold: asked before anything left open', /Three quick questions before anything else/.test(later.text) && !later.pick, later);
+  const room = xoLine({ ...base, untold: true, room: { said: 'z', asks: [] } });
+  ok('a room up still comes first', Boolean(room.room), room);
+  ok('told: never mentioned', !/quick questions/.test(xoLine({ ...base, untold: false }).text));
+}
+
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');
 if (failed) process.exit(1);

@@ -54,6 +54,7 @@ import { useUser } from '@/lib/use-user';
 import { initials } from '@/lib/initials';
 import { quoteAdds } from '@/lib/intro';
 import { useTalks } from '@/lib/talks';
+import { startTalk } from '@/lib/talk-entry';
 
 export default function RecordPage() {
   const { user, loading } = useUser();
@@ -163,7 +164,7 @@ export default function RecordPage() {
                 {/* Only once there is something to redo - before that, the
                     card's own button says the same thing, one press lower. */}
                 {told.length > 0 && (
-                  <Link href="/hello" className="section-link">
+                  <Link href="/talk" className="section-link" onClick={() => startTalk({ about: 'open', hello: true })}>
                     Redo
                     <Icon name="arrow" size={16} />
                   </Link>
@@ -175,9 +176,9 @@ export default function RecordPage() {
               </p>
               {told.length === 0 ? (
                 <div className="profile-empty">
-                  <p>Four quick questions: where you are, what you&rsquo;re learning, the last problem that made you stop, and what you want to get better at.</p>
-                  <Link href="/hello" className="btn btn-secondary">
-                    Introduce yourself
+                  <p>Three quick questions Xorics asks out loud: where you are, what you&rsquo;re learning, and the last problem that made you stop and think.</p>
+                  <Link href="/talk" className="btn btn-secondary" onClick={() => startTalk({ about: 'open', hello: true })}>
+                    Answer them now
                   </Link>
                 </div>
               ) : (

@@ -28,6 +28,11 @@ export type SceneCtx = {
   daysAway: number | null;
   /** Their doubt is up for a person, in their words. */
   room: { said: string; asks: string[] } | null;
+  /**
+   * They have never told Xorics who they are (27 Oct): its three questions
+   * come first, said out loud in the next conversation - here, it says so.
+   */
+  untold?: boolean;
 };
 
 /**
@@ -43,11 +48,19 @@ export function xoLine(c: SceneCtx): XoLine {
   const hi = c.name ? `Hey ${c.name}!` : 'Hey!';
   // The first time, before anything else: who it is, and that it talks.
   if (c.talks === 0) {
-    return { text: `${hi} I'm Xorics, an AI you can talk to out loud. What are you working on? Messy is fine.` };
+    return {
+      text: c.untold
+        ? `${hi} I'm Xorics, an AI you can talk to out loud. Three quick questions first, so I can help you properly. Ready?`
+        : `${hi} I'm Xorics, an AI you can talk to out loud. What are you working on? Messy is fine.`,
+    };
   }
   // A person comes first: while they wait, Xorics offers to think it through.
   if (c.room) {
     return { text: 'Your doubt is up for a person. Want to think it through with me while you wait?', room: true };
+  }
+  // Getting to know them is not optional; asked before anything left open.
+  if (c.untold) {
+    return { text: `${hi} Three quick questions before anything else, so I can help you properly and find you the right people.` };
   }
   if (c.leftOpen) {
     return { text: `Last time we stopped at ${trimmed(c.leftOpen.open, 70)}. Want to pick it up?`, pick: c.leftOpen.id };

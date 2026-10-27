@@ -5095,6 +5095,25 @@ a.chip:active {
   margin-top: 4px;
   color: var(--on-ink-label);
 }
+/* The other way in, by hand under the mic (27 Oct): typed and read, or out loud again. */
+.scene-alt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-top: 2px;
+  padding: 0;
+  font-family: var(--hand);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.scene-alt:hover {
+  color: var(--accent-lit);
+}
 
 /* What you could say: your bubbles. The cream dot is you. */
 .scene-say > .hand {
@@ -5215,6 +5234,13 @@ a.chip:active {
   }
   .scene-go-title {
     font-size: 20px;
+  }
+  /* "or type instead" takes the side note's place, so the person's door stays above the fold. */
+  .scene-go .hand {
+    display: none;
+  }
+  .scene-alt {
+    margin-top: 0;
   }
   /* One row you swipe, so the person's door still shows above the fold. */
   .say-row {
@@ -5576,6 +5602,12 @@ a.chip:active {
   .talk-top {
     padding: 22px var(--gutter) 0;
   }
+}
+/* Quiet and the voice, together on the right (27 Oct). */
+.talk-top-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .state-pill {
   display: inline-flex;

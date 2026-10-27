@@ -4,6 +4,8 @@
  * WRITTEN FROM THE CODE, NOT FROM A TEMPLATE, 14 September 2026, the day before
  * going public. Every line is something the build actually does; where it
  * changes, this page changes with it or it becomes the one lie on the site.
+ * 27 October: the introduction is three questions Xorics asks out loud, and
+ * quiet (no sound, no microphone) is a choice.
  * 23 October: talking to Xorics - voice straight to the voice service, the
  * words kept on the account (`lib/live-talking.ts`, `supabase/talks.sql`).
  * 15 September: the checks before meeting anybody - a number, an email, 18 or
@@ -32,7 +34,7 @@ export default function PrivacyPage() {
       <header className="page-head">
         <p className="eyebrow">PRIVACY</p>
         <p className="t-label md:text-right" style={{ color: 'var(--on-ink-faint)' }}>
-          23 OCTOBER 2026
+          27 OCTOBER 2026
         </p>
       </header>
 
@@ -80,9 +82,11 @@ export default function PrivacyPage() {
           answers out loud. It never passes through our servers, and we never have the audio. What
           was said, both ways, comes back as words: we keep those words on your account with a short
           note on what it was about, so you can read any conversation back, and so Xorics remembers
-          what you&rsquo;ve talked about before. It is also told what you said about yourself when you
-          introduced yourself (the lines you kept), so it can talk to you as you - change or remove a
-          line on You and it is no longer told. If a word of yours comes back written in another
+          what you&rsquo;ve talked about before. In your first conversation it asks three quick
+          questions about where you are; your answers are read into a few short lines about you, shown
+          on You. It is told those lines, so it can talk to you as you - remove a line on You and it
+          is no longer told. If you choose quiet, its voice stays silent and your microphone is never
+          opened: you type, and read what it says. If a word of yours comes back written in another
           script, that part of your voice is sent once to our own speech service, which writes it in
           English and keeps nothing. Your username is never sent. Delete a conversation
           and it&rsquo;s gone - the words, the note, and what it remembered from it. Some AI services

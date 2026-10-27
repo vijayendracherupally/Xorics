@@ -12,10 +12,12 @@
  * Since 24 September the screen asks four questions one at a time and sends
  * `answers`, one per question; the model reads each under its question and
  * the quotes are checked against their words alone. A bare `said` still works.
+ * Since 27 October the questions are asked by Xorics in their first
+ * conversation, and `talk` sends that conversation: only their lines count.
  */
 
 import { introIt, providers } from '@/lib/reader';
-import { INTRO_AT_LEAST, PROMPTS, asked, joined } from '@/lib/intro';
+import { INTRO_AT_LEAST, PROMPTS, asked, joined, talkSaid, talkShown } from '@/lib/intro';
 import { wordCount } from '@/lib/reading';
 import { admit } from '@/lib/gate';
 
@@ -50,7 +52,17 @@ export async function POST(request: Request) {
   let shown = '';
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    if (Array.isArray(body.answers)) {
+    if (Array.isArray(body.talk)) {
+      // Since 27 Oct: their first conversation with Xorics, which asked the questions out loud.
+      const lines = (body.talk as unknown[])
+        .map((l) => l as { who?: unknown; text?: unknown })
+        .filter((l) => typeof l?.text === 'string')
+        .map((l) => ({ who: l.who === 'you' ? ('you' as const) : ('xo' as const), text: String(l.text).slice(0, 2000) }));
+      // The questions come at the start, or after a doubt is settled: a long one keeps both ends.
+      const kept = lines.length > 60 ? [...lines.slice(0, 30), ...lines.slice(-30)] : lines;
+      said = talkSaid(kept).slice(0, TOO_LONG);
+      shown = talkShown(kept).slice(0, TOO_LONG * 2);
+    } else if (Array.isArray(body.answers)) {
       const answers = PROMPTS.map((_, i) => {
         const a = (body.answers as unknown[])[i];
         return typeof a === 'string' ? a.slice(0, TOO_LONG / PROMPTS.length) : '';

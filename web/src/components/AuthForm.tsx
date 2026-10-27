@@ -110,11 +110,12 @@ export function AuthForm({
       setBusy(false);
       return;
     }
-    // Into the app. Since 19 September `/` is the front page for everybody, so
-    // signing in no longer changes what it shows - Home is at /home, and it
-    // sends a new account on to /hello by itself. Or back to where they were
-    // when something asked them to sign in.
-    router.push(safeNext(next));
+    // Into the app, or back to where they were when something asked them to
+    // sign in. A NEW ACCOUNT GOES STRAIGHT INTO ITS FIRST CONVERSATION (27
+    // Oct, his words: the platform he holds us to "just doesn't ask for
+    // anything" - a ready voice welcomes you and asks a few basic questions).
+    // Xorics greets them and asks its three questions there; no screens first.
+    router.push(mode === 'signup' && !next ? '/talk' : safeNext(next));
   };
 
   /*

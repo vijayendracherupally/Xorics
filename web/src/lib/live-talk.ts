@@ -27,6 +27,7 @@
  */
 
 import { englishOnly, foreign } from './heard.ts';
+import { askedAloud } from './intro.ts';
 
 /** The model. Stable since September 2026; see `docs/models/gemini-3.8-live`. */
 export const LIVE_MODEL = 'gemini-3.8-live';
@@ -212,12 +213,21 @@ function opening(o: {
   remembered: boolean;
   carried?: Carried | null;
   picked?: PickedTalk | null;
+  hello?: boolean;
 }): string {
   if (o.picked) {
     return `HOW TO OPEN
 When the app sends ${START}, you speak first. They pressed "Think it through" on a problem you picked for them (below), so they're here to think it through out loud - never ask what's on their mind. ${
       o.first ? 'This is the first time they’ve talked to you: say hi in a short sentence - you’re Xorics, an AI they can think things through with.' : 'Say hi in a few words.'
     } Say in one sentence why you picked this one for them, in your own words, then tell them the problem simply, the way you'd say it to a friend, and ask how they'd start. Under sixty words in all.`;
+  }
+  if (o.hello && o.intent === 'open') {
+    return `HOW TO OPEN
+When the app sends ${START}, you speak first. It's ${o.when} in India. ${
+      o.first
+        ? 'They have only just joined Xorics. Say hi warmly in one short sentence: you’re Xorics, an AI they can talk things through with, out loud.'
+        : 'Say hi like a friend, in a few words.'
+    } Then say you have three quick questions first, so you can help them properly and find them the right people - and ask the first one. Under forty words in all.`;
   }
   const hello = o.first
     ? `This is the first time they've talked to you. Say hi in one or two short sentences: you're Xorics, an AI they can talk to about anything they're coding or learning, any time.`
@@ -299,6 +309,33 @@ THIS CONVERSATION IS DIFFERENT FROM A DOUBT. They came to think this one through
 }
 
 /**
+ * GETTING TO KNOW THEM, OUT LOUD (27 October). Until somebody has told Xorics
+ * about themselves, every conversation carries this: three quick questions,
+ * one at a time (`ASKED_ALOUD` in intro.ts). His words: the product he holds
+ * it to "just doesn't ask for anything" - a ready voice welcomes you and asks
+ * a few basic questions - and knowing the person is still mandatory. `led`:
+ * the conversation opened on them (sign-up, or Home's mic). Otherwise they
+ * came with something, which is helped with first.
+ */
+export function helloText(led: boolean): string {
+  return `GETTING TO KNOW THEM - three quick questions
+They haven't told Xorics about themselves yet. You need it to help them properly and to find them the right people, so ask these three, one at a time, in this order:
+${askedAloud()
+  .map((q, i) => `${i + 1}. ${q}`)
+  .join('\n')}
+- ${
+    led
+      ? 'Ask them straight after your hello, before anything else.'
+      : 'First help with what they came for, the normal way. Once it is settled, or at the first natural pause, say you have three quick questions so you can help them better and find them the right people, then ask them one at a time.'
+  }
+- After each answer, a few words back at most ("nice, second year"), then the next question. No teaching, advice or long comments in between.
+- A short answer is a whole answer. "Skip" or "rather not say" is fine: say no problem and go on. Never ask the same question twice.
+- If they bring up a doubt or a question halfway, help with it properly first, then ask whatever is left.
+- After the last one, thank them in a few words, say that's all you needed, and ask what's on their mind - unless they are already talking about something.
+- Never call it a form, a survey, a test or an assessment, and never mention ratings, levels or scores.`;
+}
+
+/**
  * Everything it is told, built on our server and locked into the browser's
  * token. Their username is never in it (/privacy: never sent to a model).
  */
@@ -310,6 +347,8 @@ export function systemText(o: {
   carried?: Carried | null;
   continued?: Continued | null;
   picked?: PickedTalk | null;
+  /** They have not told Xorics about themselves yet: it asks (`helloText`). */
+  hello?: boolean;
   now: Date;
 }): string {
   const memory = o.memory.slice(0, REMEMBER);
@@ -322,8 +361,10 @@ export function systemText(o: {
       remembered: memory.length > 0,
       carried: o.carried,
       picked: o.picked,
+      hello: o.hello,
     }),
   ];
+  if (o.hello) parts.push(helloText(o.intent === 'open' && !o.carried && !o.picked));
   if (o.picked) parts.push(pickedText(o.picked));
   const about = aboutOf(o.about ?? []);
   if (about.length > 0) {

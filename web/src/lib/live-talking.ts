@@ -24,6 +24,10 @@
  *    knew what was said before the reconnect).
  *  - somebody in distress: matched here on their words, not left to a model,
  *    and the screen shows the number too.
+ *  - QUIET (27 Oct): its voice can be silent and the microphone never opened
+ *    - a bus, a library, no headset - and a microphone that is refused or
+ *    missing no longer ends the conversation: it goes on typed. On a phone
+ *    put away for half a minute, the microphone pauses.
  */
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
@@ -71,7 +75,18 @@ export type StartWith = {
   /** A problem the engine picked for them, to think through out loud. */
   picked?: PickedTalk | null;
   first: boolean;
+  /** They have not told Xorics about themselves yet: it asks its three questions (live-talk.ts `helloText`). */
+  hello?: boolean;
 };
+
+/**
+ * QUIET (27 October). His words: a student travelling "can't simply let the
+ * mic open", the voice out loud is a nuisance to everybody around, "and
+ * everyone won't have a ready headset". So a conversation can start with its
+ * voice silent and the microphone never opened - they type, and read what it
+ * says as it says it. Either half can be turned back on mid-conversation.
+ */
+export type StartHow = { quiet?: boolean };
 
 const SOCKET =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
@@ -147,7 +162,26 @@ function samplesOf(data: string): Float32Array {
   return out;
 }
 
-type Graph = { ctx: AudioContext; mic: MediaStream; node: AudioWorkletNode; out: GainNode; meter: AnalyserNode };
+/** The microphone is opened only when it is wanted: never in quiet, and after a refusal only on a press. */
+type Graph = {
+  ctx: AudioContext;
+  mic: MediaStream | null;
+  node: AudioWorkletNode | null;
+  out: GainNode;
+  meter: AnalyserNode;
+};
+
+/** On a phone, hidden this long - locked, in a pocket, another app - and the microphone pauses. */
+const AWAY_MS = 30_000;
+
+/** A phone, as far as a page can tell: the microphone travels with it. */
+function onPhone(): boolean {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches;
+  } catch {
+    return false;
+  }
+}
 
 type ServerMsg = {
   setupComplete?: unknown;
@@ -168,7 +202,7 @@ type ServerMsg = {
 const DISTRESS_NOTE =
   '(A note from the app, not from them: what they just said may mean they are in real distress. Stop the coding now. In your own warm words: say it sounds really heavy; that if any part of them means it, please talk to someone right now - Tele-MANAS is free, any time of day, one four four one six; and that you are still here and the problem can wait. Then let them lead.)';
 
-export function useLiveTalk(uid: string | null) {
+export function useLiveTalk(uid: string | null, opts: { onKept?: (talk: Talk) => void } = {}) {
   const [phase, setPhase] = useState<LivePhase>('idle');
   const [floor, setFloor] = useState<Floor>('quiet');
   const [lines, setLines] = useState<Line[]>([]);
@@ -187,6 +221,15 @@ export function useLiveTalk(uid: string | null) {
   const [distress, setDistress] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  /** Its voice out loud. Off: its words still arrive on screen, nothing plays. */
+  const [sound, setSoundState] = useState(true);
+  const soundRef = useRef(true);
+  /** The microphone was refused or is not there: they type, and the screen says why. */
+  const [micProblem, setMicProblem] = useState<'denied' | 'no-mic' | null>(null);
+  const onKept = useRef(opts.onKept);
+  useEffect(() => {
+    onKept.current = opts.onKept;
+  }, [opts.onKept]);
 
   /** Their level and its level, 0-1, read by the screen every frame - never a render each. */
   const youLevel = useRef(0);
@@ -336,7 +379,8 @@ export function useLiveTalk(uid: string | null) {
 
   const play = useCallback((data: string) => {
     const g = graph.current;
-    if (!g) return;
+    // Quiet: its words arrive on screen; its voice goes nowhere.
+    if (!g || !soundRef.current) return;
     const samples = samplesOf(data);
     if (!samples.length) return;
     const buf = g.ctx.createBuffer(1, samples.length, OUT_RATE);
@@ -362,7 +406,8 @@ export function useLiveTalk(uid: string | null) {
    */
   const talking = useCallback(() => {
     const g = graph.current;
-    if (!g) return false;
+    // With its voice off there is no echo to guard against: their voice goes straight up.
+    if (!g || !soundRef.current) return false;
     return (xoTurnOpen.current && !barged.current) || g.ctx.currentTime < audibleEnd.current + TALKING_TAIL_S;
   }, []);
 
@@ -382,6 +427,7 @@ export function useLiveTalk(uid: string | null) {
         headers: await authHeaders(),
         body: JSON.stringify({
           intent: w.intent,
+          hello: w.hello === true,
           voice: voiceRef.current,
           carried: w.carried ?? null,
           continued: w.continued ?? null,
@@ -543,17 +589,19 @@ export function useLiveTalk(uid: string | null) {
 
   /* ---- the microphone ---- */
 
-  const openMic = useCallback(async (ctx: AudioContext): Promise<LiveFailure> => {
-    let mic: MediaStream;
-    try {
-      mic = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
-      });
-    } catch (e) {
-      const name = e instanceof DOMException ? e.name : '';
-      return name === 'NotFoundError' || name === 'OverconstrainedError' ? 'no-mic' : 'denied';
-    }
-    await ctx.audioWorklet.addModule('/phrase-capture.js');
+  /** Its voice's way out, through a meter so the screen moves with it. Made with the line, microphone or not. */
+  const buildGraph = useCallback((ctx: AudioContext) => {
+    const out = ctx.createGain();
+    const meter = ctx.createAnalyser();
+    meter.fftSize = 512;
+    out.connect(meter);
+    meter.connect(ctx.destination);
+    graph.current = { ctx, mic: null, node: null, out, meter };
+  }, []);
+
+  /** Their voice, from an open microphone: measured, gated, and sent up. */
+  const listenTo = useCallback((g: Graph, mic: MediaStream) => {
+    const ctx = g.ctx;
     const node = new AudioWorkletNode(ctx, 'phrase-capture', { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1] });
     const source = ctx.createMediaStreamSource(mic);
     const smooth = ctx.createBiquadFilter();
@@ -574,13 +622,8 @@ export function useLiveTalk(uid: string | null) {
     mute.gain.value = 0;
     node.connect(mute);
     mute.connect(ctx.destination);
-    // Its voice: through a meter, so the screen moves with it.
-    const out = ctx.createGain();
-    const meter = ctx.createAnalyser();
-    meter.fftSize = 512;
-    out.connect(meter);
-    meter.connect(ctx.destination);
-    graph.current = { ctx, mic, node, out, meter };
+    g.mic = mic;
+    g.node = node;
 
     const voice = newVoice();
     const gate = newGate<string>();
@@ -632,8 +675,42 @@ export function useLiveTalk(uid: string | null) {
       turnAudio.current.push(...step.up);
       if (turnAudio.current.length > TURN_AUDIO_MOST) turnAudio.current.splice(0, turnAudio.current.length - TURN_AUDIO_MOST);
     };
-    return null;
   }, [send, talking, hush, commitXo]);
+
+  /**
+   * The microphone, opened when it is wanted: with the line unless they start
+   * quiet, or on a press of the mic later. A refusal is no longer the end of
+   * the conversation (27 Oct) - a college lab machine with no microphone, or a
+   * browser that said no, still gets Xorics by typing.
+   */
+  const attaching = useRef<Promise<'denied' | 'no-mic' | null> | null>(null);
+  const attachMic = useCallback((): Promise<'denied' | 'no-mic' | null> => {
+    attaching.current ??= (async () => {
+      const g = graph.current;
+      if (!g) return 'no-mic' as const;
+      if (g.mic) return null;
+      let mic: MediaStream;
+      try {
+        mic = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+        });
+      } catch (e) {
+        const name = e instanceof DOMException ? e.name : '';
+        return name === 'NotFoundError' || name === 'OverconstrainedError' ? ('no-mic' as const) : ('denied' as const);
+      }
+      if (graph.current !== g || !wanted.current) {
+        // Ended while the browser was asking.
+        mic.getTracks().forEach((t) => t.stop());
+        return null;
+      }
+      await g.ctx.audioWorklet.addModule('/phrase-capture.js');
+      listenTo(g, mic);
+      return null;
+    })().finally(() => {
+      attaching.current = null;
+    });
+    return attaching.current;
+  }, [listenTo]);
 
   const closeAll = useCallback(() => {
     wanted.current = false;
@@ -648,16 +725,28 @@ export function useLiveTalk(uid: string | null) {
     const g = graph.current;
     graph.current = null;
     if (g) {
-      g.node.port.onmessage = null;
-      g.mic.getTracks().forEach((t) => t.stop());
+      if (g.node) g.node.port.onmessage = null;
+      g.mic?.getTracks().forEach((t) => t.stop());
       void g.ctx.close().catch(() => {});
     }
   }, [hush]);
 
+  /** The microphone on or off. Off means nothing of theirs goes up; it stays open only while it is on or paused. */
+  const micTo = useCallback(
+    (on: boolean) => {
+      mutedRef.current = !on;
+      setMuted(!on);
+      setIdle(false);
+      if (!on) send({ realtimeInput: { audioStreamEnd: true } });
+      else anyoneAt.current = Date.now();
+    },
+    [send],
+  );
+
   /* ---- what the screen presses ---- */
 
   const start = useCallback(
-    async (w: StartWith, voice: VoiceId) => {
+    async (w: StartWith, voice: VoiceId, how: StartHow = {}) => {
       if (wanted.current || !uid) return;
       wanted.current = true;
       withRef.current = w;
@@ -673,34 +762,42 @@ export function useLiveTalk(uid: string | null) {
       talkId.current = newTalkId();
       startedAt.current = Date.now();
       anyoneAt.current = Date.now();
+      const quiet = how.quiet === true;
+      soundRef.current = !quiet;
+      setSoundState(!quiet);
+      setMicProblem(null);
+      // Quiet: the microphone is never opened, so nothing around them is heard.
+      mutedRef.current = quiet;
+      setMuted(quiet);
       // Made as close to the press as can be: a phone plays nothing a press did not start.
       const ctx = new AudioContext();
       void ctx.resume().catch(() => {});
-      const [mic, first] = await Promise.all([openMic(ctx), connect(null)]);
+      buildGraph(ctx);
+      const [mic, first] = await Promise.all([quiet ? Promise.resolve(null) : attachMic(), connect(null)]);
       let ok = first;
       // One more try before anything else: the line is usually there a second later.
-      if (!ok && !mic && wanted.current && (failureNow.current === null || failureNow.current === 'busy')) {
+      if (!ok && wanted.current && (failureNow.current === null || failureNow.current === 'busy')) {
         failureNow.current = null;
         setFailure(null);
         await new Promise((r) => setTimeout(r, 800));
         if (wanted.current) ok = await connect(null);
       }
       if (!wanted.current) return;
-      if (mic) {
-        closeAll();
-        setFailure(mic);
-        setPhase('idle');
-        return;
-      }
       if (!ok) {
         closeAll();
         setPhase('idle');
         setFailure((f) => f ?? 'busy');
         return;
       }
-      if (ctx.state !== 'running') setNeedsTap(true);
+      if (mic) {
+        // No microphone, or the browser said no: the conversation goes on, typed.
+        setMicProblem(mic);
+        mutedRef.current = true;
+        setMuted(true);
+      }
+      if (soundRef.current && ctx.state !== 'running') setNeedsTap(true);
     },
-    [uid, openMic, connect, closeAll, setFailure],
+    [uid, buildGraph, attachMic, connect, closeAll, setFailure],
   );
 
   /** A press that lets a browser that held the sound back play it. */
@@ -710,14 +807,46 @@ export function useLiveTalk(uid: string | null) {
     void g.ctx.resume().then(() => setNeedsTap(g.ctx.state !== 'running')).catch(() => {});
   }, []);
 
+  /**
+   * The mic, pressed. Turning it on opens the microphone if it never was
+   * (they started quiet, or it was refused - a press is when to ask again).
+   */
   const mute = useCallback(() => {
-    const next = !mutedRef.current;
-    mutedRef.current = next;
-    setMuted(next);
-    setIdle(false);
-    if (next) send({ realtimeInput: { audioStreamEnd: true } });
-    else anyoneAt.current = Date.now();
-  }, [send]);
+    if (!mutedRef.current) {
+      micTo(false);
+      return;
+    }
+    const g = graph.current;
+    if (g?.mic) {
+      setMicProblem(null);
+      micTo(true);
+      return;
+    }
+    void attachMic().then((problem) => {
+      if (!wanted.current) return;
+      setMicProblem(problem);
+      if (!problem) micTo(true);
+    });
+  }, [micTo, attachMic]);
+
+  /**
+   * Its voice out loud, or on screen only. Off stops it mid-sentence; its
+   * words keep arriving. On, a press is what lets a phone play sound.
+   */
+  const setSound = useCallback(
+    (on: boolean) => {
+      soundRef.current = on;
+      setSoundState(on);
+      if (!on) {
+        hush();
+        setNeedsTap(false);
+        return;
+      }
+      const g = graph.current;
+      if (g) void g.ctx.resume().catch(() => {});
+    },
+    [hush],
+  );
 
   /** Somebody knocked on their room: quiet at once, the microphone off; the press carries on. */
   const pause = useCallback(() => {
@@ -770,6 +899,7 @@ export function useLiveTalk(uid: string | null) {
     if (!was || !uid || !worthKeeping(linesRef.current)) return null;
     const talk = talkNow();
     await keepTalk(uid, talk).catch(() => {});
+    onKept.current?.(talk);
     return talk;
   }, [closeAll, commitYou, commitXo, uid, talkNow]);
 
@@ -798,7 +928,8 @@ export function useLiveTalk(uid: string | null) {
       // Its voice has finished playing.
       if (sources.current.size === 0) {
         setFloor((f) => {
-          if (f === 'xo') return 'quiet';
+          // Quiet: nothing plays, so it is "writing" for as long as its turn is arriving.
+          if (f === 'xo') return !soundRef.current && xoTurnOpen.current ? 'xo' : 'quiet';
           if (f === 'thinking' && thinkingSince.current && Date.now() - thinkingSince.current > THINKING_MS) return 'quiet';
           if (f === 'you' && Date.now() - voicedAt.current > 1500) return thinkingSince.current ? 'thinking' : 'quiet';
           return f;
@@ -814,6 +945,35 @@ export function useLiveTalk(uid: string | null) {
     return () => {
       cancelAnimationFrame(raf);
       clearInterval(tick);
+    };
+  }, [phase, send]);
+
+  /**
+   * A PHONE PUT AWAY (27 Oct, his "you can't simply let the mic open"): locked,
+   * in a pocket, another app. After half a minute out of sight the microphone
+   * pauses, so a bus or a canteen is not heard as them and answered; whatever
+   * it was saying finishes. A laptop is left alone - there, the tab going out
+   * of sight usually means their code editor came forward, and talking a
+   * problem through while looking at it is the point.
+   */
+  useEffect(() => {
+    if (phase !== 'live') return;
+    let timer = 0;
+    const seen = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== 'hidden' || !onPhone()) return;
+      timer = window.setTimeout(() => {
+        if (document.visibilityState !== 'hidden' || mutedRef.current) return;
+        mutedRef.current = true;
+        setMuted(true);
+        setIdle(true);
+        send({ realtimeInput: { audioStreamEnd: true } });
+      }, AWAY_MS);
+    };
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', seen);
     };
   }, [phase, send]);
 
@@ -859,10 +1019,13 @@ export function useLiveTalk(uid: string | null) {
     distress,
     reconnecting,
     seconds,
+    sound,
+    micProblem,
     levels: { you: youLevel, xo: xoLevel } as { you: MutableRefObject<number>; xo: MutableRefObject<number> },
     start,
     tap,
     mute,
+    setSound,
     pause,
     type,
     changeVoice,

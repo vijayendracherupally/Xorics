@@ -31,16 +31,18 @@ import { ScreenHead } from '@/components/ui';
 import { useWaiting } from '@/components/Waiting';
 import { useChrome } from '@/lib/chrome';
 import { letGo } from '@/lib/following';
-import { introOf } from '@/lib/intros';
+import { introFromTalk, introOf } from '@/lib/intros';
 import { fingerprintOf, idFor, type Ledger } from '@/lib/ledger';
 import { aboutOf, VOICES, type Continued, type VoiceId } from '@/lib/live-talk';
 import { useLiveTalk, type LiveTalk, type StartWith } from '@/lib/live-talking';
 import {
   dropCarried,
   dropStart,
+  keepQuiet,
   keepVoice,
   liveAvailable,
   readCarried,
+  readQuiet,
   readStart,
   readVoice,
   startTalk,
@@ -113,11 +115,15 @@ type Outcome = 'solved' | 'not-yet' | null;
  * themselves, then what they have said about themselves since. Never what we
  * guessed. A slow table never holds the conversation up past a second and a half.
  */
-async function aboutThem(uid: string, ledger: Ledger): Promise<string[]> {
+async function aboutThem(uid: string, ledger: Ledger): Promise<{ about: string[]; told: boolean }> {
   const intro = await Promise.race([
-    introOf(uid).catch(() => null),
-    new Promise<null>((r) => setTimeout(() => r(null), 1500)),
+    introOf(uid).catch(() => 'missing' as const),
+    new Promise<'slow'>((r) => setTimeout(() => r('slow'), 1500)),
   ]);
+  // Only a definite "never told us" asks the three questions: a slow or
+  // missing table must not quiz somebody who answered long ago.
+  const told = intro !== null;
+  if (intro === 'slow') return { about: aboutOf(sinceThen(ledger)), told };
   // A line they took off or rewrote on You stays off: the record remembers
   // what was deleted (`forgotten`), and a wipe of all of it, by its time.
   const gone = new Set(ledger.forgotten ?? []);
@@ -125,11 +131,15 @@ async function aboutThem(uid: string, ledger: Ledger): Promise<string[]> {
     intro && intro !== 'missing' && !(ledger.wipedAt && ledger.wipedAt >= intro.at)
       ? intro.lines.map((l) => l.text).filter((t) => !gone.has(fingerprintOf(idFor(t))))
       : [];
-  const since = ledger.beliefs
+  return { about: aboutOf([...kept, ...sinceThen(ledger)]), told };
+}
+
+/** What they have said about themselves on their record, newest first. */
+function sinceThen(ledger: Ledger): string[] {
+  return ledger.beliefs
     .filter((b) => b.source === 'signup' || b.source === 'said')
     .sort((a, b) => b.last - a.last)
     .map((b) => b.text);
-  return aboutOf([...kept, ...since]);
 }
 
 function LiveRoom({
@@ -144,7 +154,13 @@ function LiveRoom({
   onOver: () => void;
 }) {
   const router = useRouter();
-  const t = useLiveTalk(uid);
+  // This conversation asked the three questions: its words are read for who they are once it is kept.
+  const asking = useRef(false);
+  const t = useLiveTalk(uid, {
+    onKept: (talk) => {
+      if (asking.current) void introFromTalk(uid, talk.lines);
+    },
+  });
   const talks = useTalks(uid);
   const { ledger, ready: knownToUs } = useLedger(uid);
   const waiting = useWaiting();
@@ -152,8 +168,12 @@ function LiveRoom({
   const [carried] = useState<Carried | null>(() => readCarried());
   const [begin] = useState(() => readStart());
   const [voice, setVoice] = useState<VoiceId>(() => readVoice());
+  // Quiet on this device (chosen here, or Home's "type instead"): it starts silent, with the keyboard.
+  const [quietStart] = useState(() => readQuiet());
   const [picking, setPicking] = useState(false);
-  const [typing, setTyping] = useState(false);
+  // The keyboard: what they chose, else open whenever talking out loud is not on.
+  const [typingChosen, setTyping] = useState<boolean | null>(null);
+  const typing = typingChosen ?? (Boolean(t.micProblem) || (!t.sound && t.muted));
   const [kept, setKept] = useState<Talk | null>(null);
   const [noting, setNoting] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
@@ -167,7 +187,10 @@ function LiveRoom({
     if (!talks.ready || !knownToUs || begun.current) return;
     begun.current = true;
     void (async () => {
-      const about = await aboutThem(uid, ledger);
+      const { about, told } = await aboutThem(uid, ledger);
+      // Never told Xorics who they are (or asked to tell it again): it asks, out loud.
+      const hello = begin?.hello === true || !told;
+      asking.current = hello;
       let continued: Continued | null = null;
       if (begin?.about === 'again' && begin.again) {
         const was = await getTalk(uid, begin.again);
@@ -188,6 +211,7 @@ function LiveRoom({
             memory: memoryOf(talks.talks),
             about,
             first: talks.talks.length === 0,
+            hello,
           }
         : {
             intent: continued ? 'again' : (begin?.about ?? 'open'),
@@ -196,13 +220,14 @@ function LiveRoom({
             memory: memoryOf(talks.talks, begin?.again),
             about,
             first: talks.talks.length === 0,
+            hello,
           };
       // Used: the next conversation starts fresh unless something carries a new one here.
       dropStart();
       dropCarried();
-      await start(w, voice);
+      await start(w, voice, { quiet: quietStart });
     })();
-  }, [talks.ready, talks.talks, knownToUs, ledger, carried, begin, uid, start, voice]);
+  }, [talks.ready, talks.talks, knownToUs, ledger, carried, begin, uid, start, voice, quietStart]);
 
   // The live voice could not be reached: the older partner takes over, now.
   useEffect(() => {
@@ -267,13 +292,22 @@ function LiveRoom({
     );
   }
 
-  const failed =
-    t.failure === 'denied' ||
-    t.failure === 'no-mic' ||
-    t.failure === 'signed-out' ||
-    t.failure === 'limit' ||
-    t.failure === 'dropped';
+  const failed = t.failure === 'signed-out' || t.failure === 'limit' || t.failure === 'dropped';
   if (failed) return <Failed failure={t.failure} onAgain={onAgain} />;
+
+  /**
+   * QUIET, one press: its voice silent and the microphone off, the keyboard
+   * open - a bus, a library, no headset. Remembered on this device. Off again:
+   * its voice back, and the microphone if it can be had.
+   */
+  // Before the line opens, what it is about to be.
+  const quiet = t.phase === 'idle' ? quietStart : !t.sound;
+  const toQuiet = (on: boolean) => {
+    keepQuiet(on);
+    t.setSound(!on);
+    if (on !== t.muted) t.mute();
+    setTyping(null);
+  };
 
   const floor = t.phase !== 'live' || t.muted ? 'quiet' : t.floor;
   // Large until anybody has said anything, then small at the top of the thread.
@@ -290,10 +324,23 @@ function LiveRoom({
           {statusOf(t)}
           <em>{clock(t.seconds)}</em>
         </span>
-        <button type="button" className="pill-btn" onClick={() => setPicking(true)}>
-          <Icon name="volume" size={16} />
-          Voice
-        </button>
+        <span className="talk-top-end">
+          <button
+            type="button"
+            className="pill-btn"
+            aria-pressed={quiet}
+            onClick={() => toQuiet(!quiet)}
+            title={quiet ? 'Talk out loud again' : 'Type and read instead: no sound, no microphone'}
+          >
+            <Icon name={quiet ? 'volumeOff' : 'volume'} size={16} />
+            Quiet
+          </button>
+          {!quiet && (
+            <button type="button" className="pill-btn" onClick={() => setPicking(true)} aria-label="Choose its voice">
+              Voice
+            </button>
+          )}
+        </span>
       </header>
 
       <button
@@ -316,7 +363,7 @@ function LiveRoom({
         supported
         onMic={t.mute}
         left={
-          <button type="button" className="pill-btn" aria-pressed={typing} onClick={() => setTyping((x) => !x)}>
+          <button type="button" className="pill-btn" aria-pressed={typing} onClick={() => setTyping(!typing)}>
             <Icon name="edit" size={16} />
             Type
           </button>
@@ -338,12 +385,12 @@ function clock(s: number): string {
 }
 
 function statusOf(t: LiveTalk): string {
-  if (t.phase === 'connecting') return 'Connecting';
+  if (t.phase === 'connecting' || t.phase === 'idle') return 'Connecting';
   if (t.reconnecting) return 'Reconnecting';
   if (t.idle) return 'Paused';
-  if (t.muted) return 'Mic off';
-  if (t.floor === 'xo') return 'Speaking';
+  if (t.floor === 'xo') return t.sound ? 'Speaking' : 'Writing';
   if (t.floor === 'thinking') return 'Thinking';
+  if (t.muted) return t.sound ? 'Mic off' : 'Quiet';
   return 'Listening';
 }
 
@@ -427,8 +474,18 @@ function Thread({ t }: { t: LiveTalk }) {
             tap the two of you to start
           </p>
         )}
-        {quiet && t.phase === 'live' && !t.needsTap && (
-          <p className="hint">talk whenever you&rsquo;re ready &middot; it waits while you think</p>
+        {quiet && t.phase === 'live' && !t.needsTap && t.sound && !t.micProblem && (
+          <p className="hint">talk whenever you&rsquo;re ready &middot; on the move? tap quiet and type</p>
+        )}
+        {quiet && t.phase === 'live' && !t.sound && !t.micProblem && (
+          <p className="hint">quiet &middot; it writes instead of speaking &middot; type below</p>
+        )}
+        {t.micProblem && t.phase === 'live' && (
+          <p className="hint">
+            {t.micProblem === 'denied'
+              ? 'your mic is blocked, so it’s typing for now · allow it from the address bar, then tap the mic'
+              : 'no microphone found, so it’s typing for now'}
+          </p>
         )}
         {t.idle && <p className="hint">paused &middot; tap the mic to carry on</p>}
       </div>
@@ -545,15 +602,8 @@ function Voices({ voice, onChoose, onClose }: { voice: VoiceId; onChoose: (v: Vo
 }
 
 function Failed({ failure, onAgain }: { failure: LiveTalk['failure']; onAgain: () => void }) {
+  // A blocked or missing microphone is not here since 27 Oct: the conversation goes on, typed.
   const say: Record<string, { title: string; sub: string }> = {
-    denied: {
-      title: 'Your microphone is blocked.',
-      sub: 'Allow it from the address bar and try again. If you opened this from inside another app, open it in Chrome or Safari.',
-    },
-    'no-mic': {
-      title: 'No microphone found.',
-      sub: 'Plug one in, or use your phone, and try again.',
-    },
     'signed-out': {
       title: 'Sign in again to talk.',
       sub: 'Your session ran out.',

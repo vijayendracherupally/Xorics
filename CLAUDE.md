@@ -27,6 +27,19 @@ project `honest-room`, the npm package name, and the word "honest" in comments
 and prompts, where it is English rather than the brand. The domain is on
 Hostinger (his account): A `@` 216.198.79.1, CNAME `www` ->
 c310b7739779537f.vercel-dns-017.com.
+**27 OCT - BUILT, NOT DEPLOYED: IN AT ONCE, AND QUIET.** His notes, recalling
+the demo: the sign-up layers made getting in "too hard", with too much
+"latency... to introduce the platform"; the standard is a ready voice that
+welcomes you and asks a few basic questions, and knowing the person stays
+mandatory. And a student travelling "can't simply let the mic open". Now:
+sign-up goes straight to /talk, where Xorics asks THREE questions out loud
+(no /hello screens, no review); the answers are read from the conversation
+and kept; Quiet (no sound, mic never opened, type and read) on /talk and
+Home, remembered per device; a blocked or missing mic no longer ends the
+conversation. See "27 October". Checked: every pure suite, a production
+build with a `useUser` stub + gate bypass (both restored from git), the
+three questions MEASURED on Gemini Live, the intro read on the real models.
+**NOT verified: a real account saving the intro (RLS), a real mic, his phone.**
 **24 OCT, LATE NIGHT - DEPLOYED `dpl_ECwW9BttrfDPEoVbk7AYgbUcxioL`: HOME
 OPENS ON A CONVERSATION ALREADY UNDER WAY.** The night's "only what is
 yours" Home was WRONG and he said so: "right after the sign up... the blank
@@ -3431,6 +3444,73 @@ speaks first, in context, and your words are carried in.
   people (no room code - that stays in Rooms), new write-ups as stickies.
   Chats' empty state got "Have your first one". `Now` and `LeftOpen` are gone
   (the bubble offers the newest left-open thing; cards show "Still open").
+
+## 27 October - in at once, three questions out loud, and quiet (NOT DEPLOYED)
+
+His words: the sign-up flow added "an extra layer that is making user too
+hard" and was "not acceptable because of the amount of latency" before
+anybody met the product. Counted from the code: front page, sign-in page,
+Home that jumped to /hello, four question screens, a ~5s read, a review,
+Home again, then the mic - about ten screens before Xorics said a word. And
+the gate bought little: the story seed is worth about one engine game
+(check-engine). His standard (Ethos): "it just doesn't ask for anything" -
+a ready voice welcomes you and asks a few basic questions - and "I can't
+really say we can neglect it". Then: "you can't simply let the mic open...
+everyone won't have a ready headset".
+- **Sign-up -> /talk** (AuthForm; `next` still wins). **Home no longer
+  redirects to /hello**; /hello is a plain `window.location.replace` into a
+  hello conversation (TRAP: a `router.replace` on that page's first render
+  fetched /talk and never showed it).
+- **Three questions, out loud** (`ASKED_ALOUD` / `askedAloud` in intro.ts:
+  where you are, what you're learning, the last problem that made you stop -
+  the story the engine starts from; "what you want to get better at" is no
+  longer asked). `helloText` in live-talk.ts: one at a time, a few words back,
+  "skip" is fine, never a form/test/rating; led by them on sign-up or Home,
+  otherwise after what they came for is settled. /talk turns it on while
+  `introOf` answers a DEFINITE null (a slow or missing table never quizzes
+  anybody) or You's "Answer them now" / "Redo" (`TalkStart.hello`).
+  MEASURED on Gemini Live: a newcomer gets the welcome + why + Q1, each answer
+  a few words back, "skip" accepted, then "what's on your mind"; a carried
+  doubt is answered first, the questions after.
+- **Kept from the conversation** (`introFromTalk` in intros.ts, run from the
+  hook's new `onKept`): `/api/intro` takes `talk` (who said what; quotes
+  checked against THEIR lines only, both ends of a long one), then the same
+  three places /hello wrote: `introductions`, the record as `signup`, and
+  `seed_skills`. No review screen - the lines show on You and can be removed
+  there. Nothing read = nothing kept, so Xorics asks again. MEASURED: 1.9s,
+  three correct lines, nothing from Xorics' words. `useWholeIntro` removed.
+- **Home**: Xorics' bubble says three quick questions come first until they
+  are answered (`untold` in home-scene.ts; after a room up, before anything
+  left open); the set-up row "Introduce yourself" is gone; the recovery-code
+  row waits for the first conversation.
+- **Quiet** (`StartHow`, `setSound`, `micProblem` in live-talking.ts; `readQuiet`
+  / `keepQuiet` in talk-entry.ts, localStorage `honest-room.talk.quiet`): its
+  voice silent (nothing scheduled; the gate never holds their voice, there is
+  no echo), the microphone NEVER OPENED, the keyboard open; floor stays 'xo'
+  ("Writing") while its turn arrives. The Quiet pill on /talk does both halves
+  at once; Home's "or type instead" / "or talk out loud" under the mic sets it
+  and starts. MEASURED typed: first words 1.1s after Enter, the whole reply on
+  screen by 1.9s (the turn completes ~8s later - it is still making audio).
+- **A refused or missing mic is not the end** (it used to be a Failed screen):
+  the line opens anyway, typed, with a hint; pressing the mic asks again
+  (`attachMic`, opened lazily). **A phone put away** for 30s pauses the mic
+  (`AWAY_MS`; never on a laptop - the hidden tab is usually their editor).
+- Phone Home: "or type instead" replaces the side note under 640px, so the
+  person's door stays above the fold (button ends 724 of 844).
+**Considered, not built:** quieting itself when headphones are unplugged
+(`devicechange`) - phones do not list outputs, and on Windows a Bluetooth
+headset can swap endpoints when its mic opens, which would silence Xorics
+for nobody's reason; nothing here could test it.
+**Verified:** tsc, eslint, all 34 pure suites (new checks in check-live,
+check-intro, check-home), production build; in the browser with a `useUser`
+stub + gate bypass (restored from git, identical): Home 1440 and 390/375,
+/talk quiet at 1440 and 375 (0 sideways, nothing played), a typed intro end
+to end (`/api/intro` 200 with three lines; the save refused by RLS for the
+fake user, as expected), mic blocked -> typed with the hint, /hello -> /talk;
+signed-out /talk -> /, no hydration errors without the stub. **My slip:**
+during the /hello check I pressed Quiet before the conversation had started
+and its voice was on for ~8s in the pane. **NOT verified:** a real account
+saving the intro, a real microphone, a phone, the 30s phone pause.
 
 ## Environment traps
 

@@ -102,6 +102,7 @@ export async function POST(request: Request) {
         ? { title: text(continued.title, 120), summary: text(continued.summary, 600), lines: linesOf(continued.lines, 12) }
         : null,
     picked: pickedOf(body.picked),
+    hello: body.hello === true,
     now: new Date(),
   });
   const handle = text(body.handle, 400) || null;
@@ -140,7 +141,7 @@ export async function POST(request: Request) {
     return Response.json({ error: 'busy' }, { status: 503 });
   }
   console.log(
-    `[live] token ${JSON.stringify({ intent, voice, memory: memory.length, about: aboutOf(body.about).length, picked: Boolean(pickedOf(body.picked)), resumed: Boolean(handle), first: body.first === true, ms: Date.now() - began })}`,
+    `[live] token ${JSON.stringify({ intent, voice, memory: memory.length, about: aboutOf(body.about).length, picked: Boolean(pickedOf(body.picked)), resumed: Boolean(handle), first: body.first === true, hello: body.hello === true, ms: Date.now() - began })}`,
   );
   // With it, a ticket for our own English-only hearing (`/api/hear`): a turn
   // the voice model wrote down in another script is heard again in English.

@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: a2324547-828d-4ab0-a638-ed8b2719a5c9
-  modified: 2026-10-26T08:17:34.630Z
+  modified: 2026-10-28T04:33:09.909Z
 ---
 
 26 Oct 2026, on my rewrite of the YC W27 field "What is your company going to make?" (it opened "Xorics is a voice AI that students talk their problems through with..."). He listed about ten errors in one answer and asked "this is how you want me to perform?" at "the world's best accelerator". What he pointed out:
@@ -33,6 +33,8 @@ metadata:
 - **26 Oct, competitors answer:** I kept the "voice AI ignored 'two'" bug and the "rebuilt turn-taking three times from measurements" line as evidence. His words: "why are you including that... no one can even understand that." No engineering war stories or build details in pitch answers, even as proof. Evidence has to be something a partner understands in one read. He also rejected two openings: "our biggest competitor is ChatGPT" ("every AI slop company's competitor is ChatGPT... we are already lost") and "a student calls a friend or a senior, that's our real competitor" (vague, made up). What works: open with real named competitors in groups, as Courier, Slite and Paystack do.
 
 - **26 Oct, who writes code:** he rejected "I didn't hand-write this code, and I'd rather say so plainly" after "Claude Code writes the code". It repeats itself and sounds apologetic. Say how the work is done ("I build it with Claude Code: I decide..., it writes the code, I test...") and stop. No defensive or confessional lines.
+
+- **28 Oct, the sharpest one: XORICS STARTS FROM A DOUBT, NOT FROM "LEARNING".** On 27 Oct I folded his long-run vision ([[learn-anything-by-talking]]) into the CURRENT answers: "What you make" became "helps students learn by talking things through out loud... learning anything, from scratch", and Competitors led with video courses. Then, asked to add "voice-first", I rewrote the opening as "a voice-first place to learn by talking things through". His words: "we haven't even built a proper platform to learn... The person comes here with a doubt. That was the first entire idea. To meet a person, you need to have one question... The question is a doubt. You simply can't learn from other person." And: other applications are "good, to the point, straightforward. They know the clarity." So: the unit of Xorics is ONE DOUBT. You bring a doubt, you say it out loud, you talk it through with a person on your path or our voice AI. Competitors are what people do with a doubt today (ask an AI, post and wait, pay a tutor), never video courses. The learning vision is direction, for "why this idea" at most, never the product today. And when he asks to add one idea (like voice-first), add THAT idea - do not re-frame the whole answer around something else.
 
 **Why:** a YC partner reads the first answer to see whether the founder understands his own company. Mine read like a feature list for a chatbot.
 

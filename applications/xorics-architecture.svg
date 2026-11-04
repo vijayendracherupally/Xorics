@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="752" viewBox="0 0 1200 752" role="img" aria-label="Each student's browser talks to the Next.js server on Vercel, the Supabase database, and Gemini Live directly for voice. A room between two students runs browser to browser over WebRTC.">
+<style>
+.d-panel { fill: #1d1a15; stroke: #4a4337; stroke-width: 1.5; }
+.d-box { fill: #25211b; stroke: #4a4337; stroke-width: 1.2; }
+.d-box-acc { fill: #25211b; stroke: #ff5a2a; stroke-width: 1.8; }
+.d-off { stroke-dasharray: 5 4; }
+.d-grp { fill: none; stroke: #4a4337; stroke-width: 1.2; }
+.d-line { fill: none; stroke: #d6cdbd; stroke-width: 1.5; }
+.d-acc { fill: none; stroke: #ff5a2a; stroke-width: 2.6; }
+.d-offline { fill: none; stroke: #a89f8e; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.mk { fill: #d6cdbd; }
+.mk-acc { fill: #ff5a2a; }
+.d-ttl { font-family: 'Bricolage Grotesque', 'Segoe UI', Arial, sans-serif; font-weight: 600; font-size: 14.5px; fill: #ece2cf; }
+.d-name { font-family: 'Bricolage Grotesque', 'Segoe UI', Arial, sans-serif; font-weight: 600; font-size: 13px; fill: #ece2cf; }
+.d-route { font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 500; font-size: 12.5px; fill: #ece2cf; }
+.d-sub { font-family: 'Bricolage Grotesque', 'Segoe UI', Arial, sans-serif; font-size: 11.5px; fill: #a89f8e; }
+.d-lbl { font-family: 'Bricolage Grotesque', 'Segoe UI', Arial, sans-serif; font-weight: 500; font-size: 11.5px; fill: #d6cdbd; }
+.d-cap { font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 500; font-size: 10.5px; letter-spacing: .08em; fill: #a89f8e; }
+.d-cap-acc { font-family: 'JetBrains Mono', Consolas, monospace; font-weight: 500; font-size: 10.5px; letter-spacing: .08em; fill: #ff5a2a; }
+.d-top { font-family: 'Bricolage Grotesque', 'Segoe UI', Arial, sans-serif; font-weight: 600; font-size: 12.5px; fill: #ff5a2a; }
+.d-hand { font-family: 'Caveat', 'Segoe Print', cursive; font-weight: 700; font-size: 20px; fill: #ff5a2a; }
+</style>
+<rect width="1200" height="752" fill="#13110e"/>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="mk"/>
+          </marker>
+          <marker id="ah-acc" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" class="mk-acc"/>
+          </marker>
+        </defs>
+
+        <!-- the students -->
+        <rect x="24" y="64" width="276" height="660" rx="14" class="d-grp"/>
+        <text x="40" y="89" class="d-cap">EACH STUDENT · PHONE OR LAPTOP</text>
+
+        <rect x="44" y="100" width="236" height="140" rx="10" class="d-box"/>
+        <text x="62" y="128" class="d-ttl">Student A's browser</text>
+        <text x="62" y="152" class="d-sub">Next.js 16 · React 19</text>
+        <text x="62" y="172" class="d-sub">mic → 16 kHz phrases</text>
+        <text x="62" y="192" class="d-sub">voice gate: no noise is sent</text>
+        <text x="62" y="212" class="d-sub">WebRTC peer</text>
+
+        <line x1="100" y1="240" x2="100" y2="548" class="d-acc" marker-start="url(#ah-acc)" marker-end="url(#ah-acc)"/>
+        <text x="116" y="296" class="d-cap-acc">A ROOM</text>
+        <text x="116" y="318" class="d-lbl">voice · screen · notes</text>
+        <text x="116" y="337" class="d-lbl">browser to browser,</text>
+        <text x="116" y="356" class="d-lbl">encrypted</text>
+        <text x="116" y="390" class="d-hand">we never hear it</text>
+
+        <line x1="100" y1="449" x2="150" y2="449" class="d-offline"/>
+        <rect x="150" y="420" width="130" height="58" rx="8" class="d-box d-off"/>
+        <text x="164" y="444" class="d-name">TURN relay</text>
+        <text x="164" y="463" class="d-sub">Cloudflare · off</text>
+
+        <rect x="44" y="548" width="236" height="140" rx="10" class="d-box"/>
+        <text x="62" y="576" class="d-ttl">Student B's browser</text>
+        <text x="62" y="600" class="d-sub">Next.js 16 · React 19</text>
+        <text x="62" y="620" class="d-sub">mic → 16 kHz phrases</text>
+        <text x="62" y="640" class="d-sub">voice gate: no noise is sent</text>
+        <text x="62" y="660" class="d-sub">WebRTC peer</text>
+
+        <!-- browsers to the server -->
+        <line x1="300" y1="141" x2="438" y2="141" class="d-line" marker-end="url(#ah)"/>
+        <text x="369" y="132" text-anchor="middle" class="d-lbl">HTTPS</text>
+        <text x="369" y="158" text-anchor="middle" class="d-sub">signed in</text>
+
+        <!-- Vercel -->
+        <rect x="440" y="70" width="320" height="330" rx="14" class="d-panel"/>
+        <text x="458" y="100" class="d-ttl">Vercel · Mumbai</text>
+        <text x="742" y="100" text-anchor="end" class="d-cap">NEXT.JS SERVER</text>
+
+        <rect x="456" y="118" width="288" height="46" rx="8" class="d-box"/>
+        <text x="470" y="137" class="d-name">Gate</text>
+        <text x="470" y="154" class="d-sub">signed in? any of today's limit left?</text>
+
+        <rect x="456" y="173" width="288" height="46" rx="8" class="d-box"/>
+        <text x="470" y="192" class="d-route">/api/live</text>
+        <text x="470" y="209" class="d-sub">mints a short-lived voice token</text>
+
+        <rect x="456" y="228" width="288" height="46" rx="8" class="d-box"/>
+        <text x="470" y="247" class="d-route">/api/hear</text>
+        <text x="470" y="264" class="d-sub">a phrase of audio → its words</text>
+
+        <rect x="456" y="283" width="288" height="46" rx="8" class="d-box"/>
+        <text x="470" y="302" class="d-route">/api/read · intro · answer</text>
+        <text x="470" y="319" class="d-sub">words → the problem, said back</text>
+
+        <rect x="456" y="338" width="288" height="46" rx="8" class="d-box d-off"/>
+        <text x="470" y="357" class="d-route">/api/relay</text>
+        <text x="470" y="374" class="d-sub">TURN credentials · off</text>
+
+        <!-- server to models -->
+        <line x1="760" y1="196" x2="878" y2="196" class="d-line" marker-end="url(#ah)"/>
+        <text x="819" y="188" text-anchor="middle" class="d-sub">mints token</text>
+        <line x1="760" y1="251" x2="878" y2="251" class="d-line" marker-end="url(#ah)"/>
+        <text x="819" y="243" text-anchor="middle" class="d-sub">audio</text>
+        <line x1="760" y1="306" x2="878" y2="306" class="d-line" marker-end="url(#ah)"/>
+        <text x="819" y="298" text-anchor="middle" class="d-sub">text</text>
+
+        <!-- AI models -->
+        <rect x="880" y="70" width="290" height="276" rx="14" class="d-panel"/>
+        <text x="898" y="100" class="d-ttl">AI models</text>
+        <text x="898" y="122" class="d-sub">keys stay on our server</text>
+
+        <rect x="896" y="173" width="258" height="46" rx="8" class="d-box-acc"/>
+        <text x="910" y="192" class="d-name">Gemini Live</text>
+        <text x="910" y="209" class="d-sub">Xorics: hears and speaks</text>
+
+        <rect x="896" y="228" width="258" height="46" rx="8" class="d-box"/>
+        <text x="910" y="247" class="d-name">Whisper on Groq</text>
+        <text x="910" y="264" class="d-sub">Deepgram as backup</text>
+
+        <rect x="896" y="283" width="258" height="46" rx="8" class="d-box"/>
+        <text x="910" y="302" class="d-name">Reading pool</text>
+        <text x="910" y="319" class="d-sub">Groq + Gemini, 7 free models</text>
+
+        <!-- talking to Xorics: straight to Google (drawn over the panel so it reaches the row) -->
+        <path d="M160 64 V36 H1140 V171" class="d-acc" marker-start="url(#ah-acc)" marker-end="url(#ah-acc)"/>
+        <text x="650" y="25" text-anchor="middle" class="d-top">Talking to Xorics: both voices go straight between the browser and Google</text>
+
+        <!-- server to database -->
+        <line x1="600" y1="400" x2="600" y2="458" class="d-line" marker-end="url(#ah)"/>
+        <text x="612" y="434" class="d-sub">who is it · spend today's limit</text>
+
+        <!-- Supabase -->
+        <rect x="440" y="460" width="320" height="264" rx="14" class="d-panel"/>
+        <text x="458" y="494" class="d-ttl">Supabase · Mumbai</text>
+        <text x="742" y="494" text-anchor="end" class="d-cap">AP-SOUTH-1</text>
+
+        <rect x="456" y="520" width="288" height="42" rx="8" class="d-box"/>
+        <text x="470" y="537" class="d-name">Auth</text>
+        <text x="470" y="553" class="d-sub">username + password</text>
+
+        <rect x="456" y="570" width="288" height="42" rx="8" class="d-box"/>
+        <text x="470" y="587" class="d-name">Postgres + row-level security</text>
+        <text x="470" y="603" class="d-sub">doubts · record · chats · write-ups</text>
+
+        <rect x="456" y="620" width="288" height="42" rx="8" class="d-box"/>
+        <text x="470" y="637" class="d-name">Matching engine, in SQL</text>
+        <text x="470" y="653" class="d-sub">hidden ratings, person vs problem</text>
+
+        <rect x="456" y="670" width="288" height="42" rx="8" class="d-box"/>
+        <text x="470" y="687" class="d-name">Realtime</text>
+        <text x="470" y="703" class="d-sub">your own inbox · room signaling</text>
+
+        <!-- browsers to the database -->
+        <line x1="300" y1="591" x2="438" y2="591" class="d-line" marker-end="url(#ah)"/>
+        <text x="369" y="583" text-anchor="middle" class="d-lbl">reads + writes</text>
+        <line x1="300" y1="641" x2="438" y2="641" class="d-line" marker-end="url(#ah)"/>
+        <text x="369" y="633" text-anchor="middle" class="d-lbl">match me · every 4s</text>
+        <line x1="440" y1="691" x2="302" y2="691" class="d-line" marker-end="url(#ah)"/>
+        <text x="369" y="683" text-anchor="middle" class="d-lbl">knocks · room setup</text>
+
+        <!-- how to read it -->
+        <rect x="880" y="460" width="290" height="264" rx="14" class="d-grp"/>
+        <text x="898" y="490" class="d-cap">HOW TO READ THE LINES</text>
+        <line x1="898" y1="521" x2="938" y2="521" class="d-acc"/>
+        <text x="952" y="517" class="d-lbl">Straight from the browser:</text>
+        <text x="952" y="534" class="d-sub">our servers aren't in the middle</text>
+        <line x1="898" y1="567" x2="938" y2="567" class="d-line"/>
+        <text x="952" y="571" class="d-lbl">Through our server or database</text>
+        <line x1="898" y1="604" x2="938" y2="604" class="d-offline"/>
+        <text x="952" y="608" class="d-lbl">Built, switched off today</text>
+        <line x1="898" y1="634" x2="1152" y2="634" class="d-grp"/>
+        <text x="898" y="660" class="d-sub">Server and database both in Mumbai</text>
+        <text x="898" y="682" class="d-sub">Model keys never reach a browser</text>
+        <text x="898" y="704" class="d-sub">Nothing said in a room reaches us</text>
+      </svg>

@@ -13,7 +13,7 @@ Deadline 2 November 2026. Written 25 October 2026.
 ## Before you press Submit
 
 - **Your founder profile is shared across applications.** Open "Edit profile" and read every answer in it. If anything there says you wrote all the code, or describes Circuits as current, fix it to match this application.
-- **Record the founder video** (required, one minute, under 100 MB). Script below.
+- **Record the founder video** (required, one minute, under 100 MB). Bullets below: YC asks you not to read a script.
 - **Record the demo** (optional, but do it: 3 minutes max). Shot list below.
 - **Make a reviewer account on xorics.com** yourself, and paste its username and password in the credentials field. Don't reuse your own account.
 - **Fill or delete every `[bracket]`.** If real students use Xorics before you submit, switch "Are people using your product?" to the Yes version with the real number.
@@ -35,19 +35,26 @@ Yes
 
 # PART 2 · FOUNDER VIDEO
 
-### Please record a one minute video introducing the founder(s). (script, about 150 words)
-Face the camera, one take, a quiet room, no slides. Say it, don't read it.
-```
-Hi, I'm Vijayendra, and I'm building Xorics.
+### Please record a one minute video introducing the founder(s). (bullets, not a script)
+YC's own page (ycombinator.com/video): about one minute, only you talking, no demo, and "Do not recite a written script: Use bullet points instead." Glance at these, then say each point in your own words.
 
-I've solved more than 1,600 coding problems, and I still used to get stuck alone at 1am. I'd ask ChatGPT, read a perfect answer, nod, and then fail the next problem. What actually worked was talking it through with someone: halfway through explaining, I'd find the hole myself.
+1. **You** (about 10s)
+   - Vijayendra, final-year computer science, Hyderabad.
+   - Building Xorics alone.
+2. **Xorics** (about 15s)
+   - A student stuck on a coding doubt says it out loud, the messy way.
+   - Talks it through, right then: with another student on the same path (voice and screen) or with our voice AI. They choose.
+   - Voice-first: you just talk.
+3. **Why you** (about 20s)
+   - JEE: months alone with YouTube. Content was never the problem; nobody to talk it through with.
+   - College: 1,600+ problems solved, still stuck alone.
+   - ChatGPT: a clean answer, you nod, then fail the next one.
+   - What worked: explaining to someone, and finding the hole yourself mid-sentence.
+4. **Where it is** (about 10s)
+   - Live at xorics.com. First students since 21 October [the real number, if you have one].
+5. **Close** (about 5s), in your words. For example: "Nobody should be stuck alone with a doubt they could talk through."
 
-So Xorics is a place to learn by talking. You say your doubt out loud, messy is fine, and talk it through right away, with Xorics, a voice AI that answers in about a second and remembers how you think, or with a student on your path, live by voice and screen.
-
-It's live at xorics.com. I'm a final-year computer science student in Hyderabad, and I built it in eight weeks with an AI coding agent as my engineering team.
-
-Answers are free now. Understanding still happens out loud. Thanks for watching.
-```
+Shooting: phone at eye level, landscape, facing a window, fan off, phone within arm's length. One take, no cuts, music, captions or screens. Do five or six takes in one sitting and keep the one that sounds most like you talking to a friend. Over 100 MB? Record at 720p.
 
 # PART 3 · COMPANY
 
@@ -58,7 +65,7 @@ Xorics
 
 ### Describe what your company does in 50 characters or less.
 ```
-Learn by talking it through, with AI or a peer
+Solve coding doubts out loud, with a peer or AI
 ```
 
 ### Company URL, if any
@@ -67,12 +74,20 @@ https://xorics.com
 ```
 
 ### If you have a demo, attach it below. (the shot list, under 3 minutes)
-Record your screen with your real voice. No music, no slides, no editing tricks.
-1. **0:00–0:15** Open xorics.com signed in. Home: Xorics speaks first in its bubble. Say one sentence over it: "This is Xorics. You learn by talking."
-2. **0:15–1:30** Press the mic and say a real doubt out loud, messy (the linked-list "why do they have to meet?" works). Let Xorics say it back and explain. Interrupt it once with a follow-up, and answer one of its questions with a single word.
-3. **1:30–2:00** End the conversation. Show it saved in Chats, with its note and what was left open.
-4. **2:00–2:40** Put a doubt up for a person. Show your problem said back (PROBLEM / TRIED / STUCK AT), then Rooms.
-5. **2:40–3:00** If you have a second device, show a room connecting. If not, stop on Rooms and say: "Rooms with strangers open to the public after ID verification."
+Record your laptop screen with your real voice. No music, no slides; trimming the start and end is fine.
+
+**Set up first**
+- Laptop: Chrome, your own account. Phone: your second account. Both must have answered Xorics' three questions, or the phone is sent to them before it can join a room.
+- Record with OBS: the screen, Desktop Audio (so Xorics' voice is in the video) and your mic. Wear earphones so its voice doesn't loop back into the mic.
+- Mute the phone's mic in the room: two devices in one room will howl.
+- Chats should show real conversations, not test ones. Windows notifications off, other tabs closed, zoom 100%.
+
+**The shots**
+1. **0:00–0:15 Home.** Say: "This is Xorics. You bring a coding doubt and talk it through out loud, with another student or with our voice AI."
+2. **0:15–1:15 A person.** Press **Post your doubt** and say a real doubt, messy (the linked-list "why do the two pointers have to meet?"). Your words appear as you speak. Press **Read it back**: the problem is written up, what's given, what you tried, where it breaks. Say: "Xorics writes it up, so whoever joins starts from the real problem." Press **Put it up for a person**. On the phone: Rooms, **Go in**. On the laptop: **Let them in**. In the room, share your screen with the code and send one note from the phone. Say: "Live voice, screen share and notes, with no camera and no real names."
+3. **1:15–2:30 The voice AI.** From Home's mic, start casually: "I solved a sliding window problem today, can I walk you through it?" Don't narrate here; the conversation is the demo. Let it ask you back, answer one question with a single word, cut in once mid-sentence, then ask it to explain something ("why is binary search log n?"). Press **Quiet** and type one line. End it: **Saved to your conversations**, with its title and note.
+4. **2:30–2:55 What it keeps.** Chats: the conversation, and search a word from it. Back on Home: Xorics picks up where you left off, with your week and your open doubts.
+5. **2:55–3:00** Say: "Xorics is live at xorics.com."
 
 ### Please provide a link to the product, if any.
 ```
@@ -86,15 +101,13 @@ https://xorics.com
 
 ### What is your company going to make? Please describe your product and what it does or will do.
 ```
-Xorics is a place to learn by talking it through, out loud, the moment you're stuck.
+Xorics lets students talk their coding doubts through out loud, live with another student or with our voice AI.
 
-Open it and Xorics speaks first, with a line that fits where you left off. Press the mic and answer out loud. Say your doubt messy and out of order, the way you'd tell a friend: "I've written this ten times and I still don't get why the two pointers have to meet." Xorics, our voice AI, says the problem back so you know it understood, then talks it through at your pace: the whole idea in one go when you want it, a nudge when you'd rather work it out. It replies in about a second, takes a one-word answer as an answer, and remembers what you left open and who you are, so tomorrow it picks up where you stopped.
+A student says their doubt, messy as it is, and Xorics writes it up as a clear problem. Our matching engine pairs them with a student working on similar problems, and they talk it through live by voice and screen share, anonymous and with no camera, and can meet again if both want to. An unsolved doubt stays open, with a hint, then the approach, then the full solution.
 
-When a person would move you further, you put the doubt up and a student on your path joins you in a live room: voice, screen share and notes, browser to browser, no camera, no real names. Before you say hello they've read your problem said back in plain words, so nobody starts from zero. A matching engine pairs people on how they're stuck, not on topic tags.
+Our voice AI is there any time, not only for doubts: students tell it about their day's work, ask it to explain a topic, or have it quiz them. It asks back instead of lecturing and remembers every conversation.
 
-Why this matters: AI made answers free, but reading an answer isn't understanding it. Understanding forms when you put your own reasoning into words and something pushes back. Every learning product is racing to answer faster; Xorics is built for the moment the learner talks. Every conversation teaches Xorics how you reason, which makes each explanation and each match fit you better.
-
-We start with coding, where students get stuck reasoning alone every day. The same mechanism works for anything people learn by thinking: maths, finance, physics, system design.
+Chatbots hand students answers. Xorics gets them explaining their own reasoning, which is where understanding comes from.
 ```
 
 ### Where do you live now, and where would the company be based after YC?
@@ -112,9 +125,7 @@ I'll be in San Francisco for the batch. Xorics isn't tied to a place: it's voice
 
 ### How far along are you?
 ```
-Xorics is live at xorics.com and works end to end. Xorics, the voice AI, replies about a second after you stop talking, says your doubt back, explains it at your pace, and remembers what you left open and who you are; every conversation is kept and searchable. Live rooms connect two students by voice, screen share and notes, browser to browser, with the problem said back before they say hello, and a matching engine pairs people on how they're stuck. Every message is screened, and the backend is benchmarked for 200 people at once.
-
-We haven't launched publicly. I've been inviting the first students by hand since 21 October. Rooms between strangers open to the public only after ID verification (a government ID plus a live selfie), which is the first thing we'll spend money on.
+Xorics went live at xorics.com on 13 September with live rooms, and our voice AI went live on 10 October. Anyone can sign up, but we haven't announced it yet. Since 19 October I've been inviting students one by one, a mix of competitive programmers, class toppers and students focused on their coursework, and 40 have signed up so far. We're taking their feedback and reworking the design around it; it has already changed how sign-up works and the first questions our voice AI asks. Then we'll add ID verification, so only checked adults can meet strangers in a room, and launch publicly.
 ```
 
 ### How long have each of you been working on this? How much of that has been full-time? Please explain.
@@ -168,18 +179,18 @@ No
 
 ### Why did you pick this idea to work on? Do you have domain expertise in this area? How do you know people need what you're making?
 ```
-Because I lived it twice. Preparing for JEE, I studied alone for months with YouTube and online courses. Content was never the problem. I had nobody to talk problems through with and no one to check my thinking, and it hurt my result despite the effort. In college it happened again with coding: I've solved 1,600+ problems and I'm in LeetCode's top 10%, and I still got stuck alone at 1am. AI gave me clean answers that left me unable to do the next problem. The times I actually got better, I was explaining a half-formed idea to someone at my level and found the hole myself, mid-sentence. Talking was the medicine.
+I spent years studying alone, first for JEE and then for coding, and the clarity I was missing only came when I started talking problems through with other students. Saying my reasoning out loud opened it up, and explaining an idea until someone else understood it was the fastest way I got unstuck. Research backs this: explaining your own reasoning is one of the most reliable ways to understand something (the self-explanation effect).
 
-So the domain expertise is being the user at the sharp end. The idea is also one of the best-supported in learning research: people overestimate how well they understand something until they try to explain it (the illusion of explanatory depth), and putting your own reasoning into words is one of the most reliable ways to learn (the self-explanation effect).
+I'm the user. I'm a final-year engineering student and a competitive programmer, rated 1789 on LeetCode (top 10% globally) and 3-star on CodeChef, so I know these problems and where students struggle with them.
 
-How I know people need it: when I went looking, I found students on Reddit asking each other for virtual study rooms. And the places learners used to ask other people are emptying: new Stack Overflow questions fell by about three quarters from late 2022 to late 2024. Students now learn alone with a chatbot. [Add one real thing a student said after trying Xorics.]
+How I know people need it: once I started looking, I saw how many students are sitting alone like I was. On Reddit they keep asking for tips because they study alone, can't focus and get distracted. They look for study groups and virtual study rooms, and where those exist, people are already talking problems out, just in a messy, scattered way. Xorics is that conversation, built properly.
 ```
 
 ### Who are your competitors? What do you understand about your business that they don't?
 ```
-Students today use ChatGPT and Gemini, YouTube and courses, Reddit and Discord, tutors, and friends on a call. The big AI assistants are the real competition: both have voice and both have added study modes. But they're answer machines with a learning setting, used alone, and they learn what you ask, not how you think. Earlier live peer products either needed both people booked in advance (Pramp) or died of safety and empty rooms (Omegle, Clubhouse, Reddit Talk).
+Our competitors are live help from people and AI tutors. Filo connects students to a tutor in under 60 seconds and has its own AI, Pramp pairs strangers for mock interviews, and Discord study servers put students together with nobody matched to their problem. ChatGPT's study mode and Gemini's Guided Learning ask questions as you go, but it's one student and a chatbot. We fear Filo most: it already has the habit we want, a live person within a minute, and says it has 5 million students.
 
-What I understand: answers were never the scarce part of learning, and AI has made that obvious. Understanding forms when the learner talks, so we built for the learner's voice, not the AI's. That changes everything downstream. The product has to handle silence, half-finished thoughts and one-word answers, which chat products treat as edge cases; we've rebuilt our turn-taking three times, from measured pauses. The data is different: ChatGPT knows your questions, Xorics knows your explanations, and explanations show how a person reasons. And people come back in: an AI can't be someone at your level who thinks differently, so what Xorics learns about how you reason becomes how it chooses who you should talk to.
+What we understand: you find out whether you've understood something when you try to explain it, and a student on the same path is often the better listener, because they ask the questions an expert has forgotten were hard. Most of this field competes to explain better to the student. Xorics is built for the student to do the explaining, out loud, with another student or with our voice AI.
 ```
 
 ### How do or will you make money? How much could you make?

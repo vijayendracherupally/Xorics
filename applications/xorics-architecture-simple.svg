@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="700" viewBox="0 0 1040 700" role="img" aria-label="Xorics architecture: the student uses the Next.js interface, which signs in through Supabase Auth and passes the doubt to doubt understanding. From there it goes to the Xorics AI partner, to the backend API, and to the matching and rating engine, which pairs students into live peer rooms. AI models, the database and hosting sit underneath.">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#2a8aa8"/>
+          </marker>
+        </defs>
+        <rect width="1040" height="700" fill="#ffffff"/>
+        <g font-family="Figtree, 'Segoe UI', Arial, sans-serif">
+          <text x="40" y="46" font-size="22" font-weight="800" fill="#1a1d3a">Xorics · System Architecture</text>
+          <text x="1000" y="46" text-anchor="end" font-size="13" fill="#5b6080">November 2026</text>
+
+          <!-- arrows -->
+          <g stroke="#2a8aa8" stroke-width="2.5" fill="none">
+            <line x1="280" y1="135" x2="378" y2="135" marker-end="url(#arr)"/>
+            <line x1="660" y1="135" x2="718" y2="135" marker-end="url(#arr)"/>
+            <line x1="520" y1="190" x2="520" y2="228" marker-end="url(#arr)"/>
+            <line x1="860" y1="190" x2="860" y2="228" marker-end="url(#arr)"/>
+            <line x1="380" y1="280" x2="322" y2="280" marker-end="url(#arr)"/>
+            <line x1="660" y1="280" x2="718" y2="280" marker-end="url(#arr)"/>
+            <line x1="180" y1="360" x2="180" y2="398" marker-end="url(#arr)"/>
+            <line x1="860" y1="360" x2="860" y2="398" marker-end="url(#arr)"/>
+            <line x1="520" y1="360" x2="520" y2="398" marker-end="url(#arr)"/>
+            <path d="M380 330 H350 V465 H322" marker-end="url(#arr)"/>
+            <line x1="662" y1="465" x2="718" y2="465" marker-start="url(#arr)" marker-end="url(#arr)"/>
+            <line x1="520" y1="530" x2="520" y2="568" marker-end="url(#arr)"/>
+          </g>
+
+          <!-- row 1 -->
+          <rect x="80" y="109" width="200" height="52" rx="12" fill="#1e2850"/>
+          <text x="180" y="141" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">Student</text>
+
+          <rect x="380" y="80" width="280" height="110" rx="12" fill="#dcf5f9" stroke="#2a9fb8" stroke-width="2"/>
+          <text x="402" y="114" font-size="18" font-weight="700" fill="#1a1d3a">User Interface</text>
+          <circle cx="404" cy="135" r="3.2" fill="#2a9fb8"/><text x="414" y="140" font-size="14.5" fill="#2c3050">Next.js 16 (App Router)</text>
+          <circle cx="404" cy="159" r="3.2" fill="#2a9fb8"/><text x="414" y="164" font-size="14.5" fill="#2c3050">Mic with a voice gate</text>
+
+          <rect x="720" y="80" width="280" height="110" rx="12" fill="#e8e4fb" stroke="#4a3f91" stroke-width="2"/>
+          <text x="742" y="114" font-size="18" font-weight="700" fill="#1a1d3a">Authentication</text>
+          <circle cx="744" cy="135" r="3.2" fill="#2a9fb8"/><text x="754" y="140" font-size="14.5" fill="#2c3050">Supabase Auth</text>
+          <circle cx="744" cy="159" r="3.2" fill="#2a9fb8"/><text x="754" y="164" font-size="14.5" fill="#2c3050">Username + password</text>
+
+          <!-- row 2 -->
+          <rect x="40" y="230" width="280" height="130" rx="12" fill="#dcf5f9" stroke="#2a9fb8" stroke-width="2"/>
+          <text x="62" y="264" font-size="18" font-weight="700" fill="#1a1d3a">Xorics AI Partner</text>
+          <circle cx="64" cy="287" r="3.2" fill="#2a9fb8"/><text x="74" y="292" font-size="14.5" fill="#2c3050">Talks a doubt through aloud</text>
+          <circle cx="64" cy="311" r="3.2" fill="#2a9fb8"/><text x="74" y="316" font-size="14.5" fill="#2c3050">Voice in, voice out</text>
+          <circle cx="64" cy="335" r="3.2" fill="#2a9fb8"/><text x="74" y="340" font-size="14.5" fill="#2c3050">Remembers past talks</text>
+
+          <rect x="380" y="230" width="280" height="130" rx="12" fill="#e8e4fb" stroke="#4a3f91" stroke-width="2"/>
+          <text x="402" y="264" font-size="18" font-weight="700" fill="#1a1d3a">Doubt Understanding</text>
+          <circle cx="404" cy="287" r="3.2" fill="#2a9fb8"/><text x="414" y="292" font-size="14.5" fill="#2c3050">Speech to text</text>
+          <circle cx="404" cy="311" r="3.2" fill="#2a9fb8"/><text x="414" y="316" font-size="14.5" fill="#2c3050">The problem, said back</text>
+          <circle cx="404" cy="335" r="3.2" fill="#2a9fb8"/><text x="414" y="340" font-size="14.5" fill="#2c3050">Kept until it's solved</text>
+
+          <rect x="720" y="230" width="280" height="130" rx="12" fill="#e8e4fb" stroke="#4a3f91" stroke-width="2"/>
+          <text x="742" y="264" font-size="18" font-weight="700" fill="#1a1d3a">Backend API</text>
+          <circle cx="744" cy="287" r="3.2" fill="#2a9fb8"/><text x="754" y="292" font-size="14.5" fill="#2c3050">Next.js API routes</text>
+          <circle cx="744" cy="311" r="3.2" fill="#2a9fb8"/><text x="754" y="316" font-size="14.5" fill="#2c3050">Vercel (Mumbai)</text>
+          <circle cx="744" cy="335" r="3.2" fill="#2a9fb8"/><text x="754" y="340" font-size="14.5" fill="#2c3050">Sign-in check + daily limits</text>
+
+          <!-- row 3 -->
+          <rect x="40" y="400" width="280" height="130" rx="12" fill="#e8e4fb" stroke="#4a3f91" stroke-width="2"/>
+          <text x="62" y="434" font-size="18" font-weight="700" fill="#1a1d3a">AI Models</text>
+          <circle cx="64" cy="457" r="3.2" fill="#2a9fb8"/><text x="74" y="462" font-size="14.5" fill="#2c3050">Gemini Live</text>
+          <circle cx="64" cy="481" r="3.2" fill="#2a9fb8"/><text x="74" y="486" font-size="14.5" fill="#2c3050">Whisper on Groq</text>
+          <circle cx="64" cy="505" r="3.2" fill="#2a9fb8"/><text x="74" y="510" font-size="14.5" fill="#2c3050">Groq + Gemini reading</text>
+
+          <rect x="380" y="400" width="280" height="130" rx="12" fill="#e8e4fb" stroke="#4a3f91" stroke-width="2"/>
+          <text x="402" y="434" font-size="18" font-weight="700" fill="#1a1d3a">Matching &amp; Rating Engine</text>
+          <circle cx="404" cy="457" r="3.2" fill="#2a9fb8"/><text x="414" y="462" font-size="14.5" fill="#2c3050">Hidden ratings (Glicko)</text>
+          <circle cx="404" cy="481" r="3.2" fill="#2a9fb8"/><text x="414" y="486" font-size="14.5" fill="#2c3050">Learner vs problem</text>
+          <circle cx="404" cy="505" r="3.2" fill="#2a9fb8"/><text x="414" y="510" font-size="14.5" fill="#2c3050">Pairs who can help whom</text>
+
+          <rect x="720" y="400" width="280" height="130" rx="12" fill="#dcf5f9" stroke="#2a9fb8" stroke-width="2"/>
+          <text x="742" y="434" font-size="18" font-weight="700" fill="#1a1d3a">Database</text>
+          <circle cx="744" cy="457" r="3.2" fill="#2a9fb8"/><text x="754" y="462" font-size="14.5" fill="#2c3050">PostgreSQL (Supabase)</text>
+          <circle cx="744" cy="481" r="3.2" fill="#2a9fb8"/><text x="754" y="486" font-size="14.5" fill="#2c3050">Row-level security</text>
+          <circle cx="744" cy="505" r="3.2" fill="#2a9fb8"/><text x="754" y="510" font-size="14.5" fill="#2c3050">Realtime inbox</text>
+
+          <!-- row 4 -->
+          <rect x="380" y="570" width="280" height="100" rx="12" fill="#dcf5f9" stroke="#2a9fb8" stroke-width="2"/>
+          <text x="402" y="604" font-size="18" font-weight="700" fill="#1a1d3a">Live Peer Rooms</text>
+          <circle cx="404" cy="625" r="3.2" fill="#2a9fb8"/><text x="414" y="630" font-size="14.5" fill="#2c3050">WebRTC voice + screen</text>
+          <circle cx="404" cy="649" r="3.2" fill="#2a9fb8"/><text x="414" y="654" font-size="14.5" fill="#2c3050">Browser to browser</text>
+
+          <rect x="720" y="570" width="280" height="100" rx="12" fill="#dcf5f9" stroke="#2a9fb8" stroke-width="2"/>
+          <text x="742" y="604" font-size="18" font-weight="700" fill="#1a1d3a">DevOps &amp; Hosting</text>
+          <circle cx="744" cy="625" r="3.2" fill="#2a9fb8"/><text x="754" y="630" font-size="14.5" fill="#2c3050">Vercel deployment</text>
+          <circle cx="744" cy="649" r="3.2" fill="#2a9fb8"/><text x="754" y="654" font-size="14.5" fill="#2c3050">GitHub repository</text>
+        </g>
+      </svg>
